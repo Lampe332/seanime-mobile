@@ -1,11 +1,11 @@
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryLibraryData, Anime_EntryListData, Anime_NakamaEntryLibraryData, Manga_EntryListData } from "@/api/types"
+import type { AnilistAnime, AnilistManga, AnimeFilesSummary, AnimeListState, SharedFilesSummary, MangaListState } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
 import { getImageUrl } from "@/lib/server/assets"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __mangaLibrary_latestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
+import { mangaLibraryLatestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
 import { Image } from "expo-image"
 import { useAtomValue } from "jotai"
@@ -47,12 +47,12 @@ import { cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, 
  * plugins' badges (Dub, 2.17).
  */
 export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, width: outerWidth, listData, libraryData, nakamaLibraryData, showLibraryBadge, hideReleasingBadge, withScore = true, episodeTag, subline, note, seasonTop, withFormat }: {
-    media: AL_BaseAnime | AL_BaseManga
+    media: AnilistAnime | AnilistManga
     type: "anime" | "manga"
     width: number
-    listData?: Anime_EntryListData | Manga_EntryListData
-    libraryData?: Anime_EntryLibraryData
-    nakamaLibraryData?: Anime_NakamaEntryLibraryData
+    listData?: AnimeListState | MangaListState
+    libraryData?: AnimeFilesSummary
+    nakamaLibraryData?: SharedFilesSummary
     showLibraryBadge?: boolean
     hideReleasingBadge?: boolean
     withScore?: boolean
@@ -81,10 +81,10 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const ts = useThemeSettings()
     const total = cardProgressTotal(type, media)
     const bar = cardProgressBar(type, media, listData)
-    const label = cardProgressLabel(type, listData?.progress, total, (media as AL_BaseAnime).nextAiringEpisode?.episode)
+    const label = cardProgressLabel(type, listData?.progress, total, (media as AnilistAnime).nextAiringEpisode?.episode)
     const watching = listData?.status === "CURRENT" || listData?.status === "REPEATING"
     const unwatched = type === "anime" && watching && ts.showAnimeUnwatchedCount
-        ? cardUnwatchedCount(media as AL_BaseAnime, listData?.progress, libraryData, nakamaLibraryData) : 0
+        ? cardUnwatchedCount(media as AnilistAnime, listData?.progress, libraryData, nakamaLibraryData) : 0
     const veiled = !!serverStatus?.settings?.anilist?.blurAdultContent && !!media.isAdult
     const title = media.title?.userPreferred || ""
     const t = useTr()
@@ -194,7 +194,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
 /** The unwatched episodes, else the unread chapters of a manga (Settings: show unread count) */
 function useUnreadCount(type: "anime" | "manga", mediaId: number, progress: number | undefined, unwatched: number) {
     const ts = useThemeSettings()
-    const mangaData = useAtomValue(__mangaLibrary_latestChapterNumbersAtom)
+    const mangaData = useAtomValue(mangaLibraryLatestChapterNumbersAtom)
     if (unwatched > 0) return unwatched
     const unread = type === "manga" && ts.showMangaUnreadCount
         ? getMangaEntryUnreadState(mediaId, progress || 0, mangaData.latestChapterNumbers, mangaData.storedProviders, mangaData.storedFilters)

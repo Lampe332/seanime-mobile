@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/types"
+import type { AnilistAnimeDetails, AnimeEntry } from "@/api/types"
 import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { cn } from "@/components/ui/core/styling"
@@ -131,8 +131,8 @@ export function AnimeEntryBannerVeil({ height, left, edge, ramp = 0, follow }: {
 const STREAM_VIEWS = ["onlinestream", "torrentstream", "debridstream"] as const
 
 export function NewEntryHeader({ entry, details, wide, tablet, view, sources, onPickView, onEpisodes, actions, after, aboutMore, aboutOpen, onAbout, onEdit }: {
-    entry: Anime_Entry
-    details?: AL_AnimeDetailsById_Media
+    entry: AnimeEntry
+    details?: AnilistAnimeDetails
     wide: boolean
     tablet: boolean
     view: AnimeEntryView

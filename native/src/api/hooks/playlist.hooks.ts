@@ -1,7 +1,7 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
-import type { CreatePlaylist_Variables, DeletePlaylist_Variables, UpdatePlaylist_Variables } from "@/api/types/variables"
+import type { CreatePlaylistInput, DeletePlaylistInput, SavePlaylistInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Anime_Playlist, Anime_PlaylistEpisode } from "@/api/types"
+import type { AnimePlaylist, PlaylistEpisode } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import type { Nullish } from "@/types/common"
@@ -9,24 +9,24 @@ import { useQueryClient } from "@tanstack/react-query"
 
 const { PLAYLIST } = API_ENDPOINTS
 
-export function useGetPlaylists() {
-    return useCoreQuery<Anime_Playlist[]>(PLAYLIST.GetPlaylists)
+export function usePlaylists() {
+    return useCoreQuery<AnimePlaylist[]>(PLAYLIST.GetPlaylists)
 }
 
-export function useGetPlaylistEpisodes(id: Nullish<number>) {
-    return useCoreQuery<Anime_PlaylistEpisode[]>(PLAYLIST.GetPlaylistEpisodes, { id, enabled: !!id })
+export function usePlaylistEpisodes(id: Nullish<number>) {
+    return useCoreQuery<PlaylistEpisode[]>(PLAYLIST.GetPlaylistEpisodes, { id, enabled: !!id })
 }
 
 export function useCreatePlaylist() {
-    return useCoreMutation<Anime_Playlist, CreatePlaylist_Variables>(PLAYLIST.CreatePlaylist, {
+    return useCoreMutation<AnimePlaylist, CreatePlaylistInput>(PLAYLIST.CreatePlaylist, {
         reload: [PLAYLIST.GetPlaylists],
         message: () => tr("Playlist created", "Playlist erstellt"),
     })
 }
 
-export function useUpdatePlaylist() {
+export function useSavePlaylist() {
     const queryClient = useQueryClient()
-    return useCoreMutation<Anime_Playlist, UpdatePlaylist_Variables>(PLAYLIST.UpdatePlaylist, {
+    return useCoreMutation<AnimePlaylist, SavePlaylistInput>(PLAYLIST.UpdatePlaylist, {
         onSuccess: async () => {
             // fetched right away, also when no screen shows the list
             await queryClient.refetchQueries({ queryKey: [PLAYLIST.GetPlaylists.key] })
@@ -36,7 +36,7 @@ export function useUpdatePlaylist() {
 }
 
 export function useDeletePlaylist() {
-    return useCoreMutation<boolean, DeletePlaylist_Variables>(PLAYLIST.DeletePlaylist, {
+    return useCoreMutation<boolean, DeletePlaylistInput>(PLAYLIST.DeletePlaylist, {
         reload: [PLAYLIST.GetPlaylists],
         message: () => tr("Playlist deleted", "Playlist gelöscht"),
     })

@@ -1,7 +1,7 @@
 import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
 import { usePagePreview } from "@/lib/page-preview"
 import { preloadMediaEntry } from "@/lib/entry-preloader"
-import { __navigationPreloadModeAtom, isNavigationPreloadingEnabled } from "@/lib/navigation-preload-settings"
+import { navigationPreloadModeAtom, isNavigationPreloadingEnabled } from "@/lib/navigation-preload-settings"
 import { type Href, usePathname as useRouterPathname, useRouter as useExpoRouter } from "expo-router"
 import { useAtomValue } from "jotai/react"
 import React from "react"
@@ -29,7 +29,7 @@ export function PathnameTracker() {
 
 export function useRouter() {
     const router = useExpoRouter()
-    const navigationPreloadMode = useAtomValue(__navigationPreloadModeAtom)
+    const navigationPreloadMode = useAtomValue(navigationPreloadModeAtom)
     const isSimulatedUser = useIsSimulatedUser()
     // R22: a page in Settings → UI's live preview never navigates
     const preview = usePagePreview()

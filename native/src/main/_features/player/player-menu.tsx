@@ -12,15 +12,15 @@ import { getSkipPatternError } from "@/main/_features/media-core/media-core-chap
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
 import type { StreamChoice } from "@/main/onlinestream/_lib/onlinestream-source"
 import {
-    vc_autoNextAtom,
-    vc_autoPlayVideoAtom,
-    vc_autoSkipOPEDAtom,
-    vc_beautifyImageAtom,
-    vc_highlightOPEDChaptersAtom,
-    vc_settings,
-    vc_sleepTimerAtom,
-    vc_storedVolumeBoostAtom,
-    vc_videoFitAtom,
+    playerAutoNextAtom,
+    playerAutoPlayVideoAtom,
+    autoSkipOpeningsAtom,
+    playerBeautifyImageAtom,
+    highlightOpeningsAtom,
+    playerSettingsAtom,
+    playerSleepTimerAtom,
+    playerStoredVolumeBoostAtom,
+    playerVideoFitAtom,
     type VideoCoreFit,
     type VideoCoreSettings,
 } from "@/main/_features/video-core/video-core.atoms"
@@ -53,7 +53,7 @@ import { sameLanguage } from "@/main/onlinestream/_lib/onlinestream-languages"
 import type { StreamLanguages } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { languageList, type PlayerTrack, runningQuality, sleepTimerChoice, sleepTimerFrom, sleepTimerRemainingMs } from "./player-logic"
 import { useRealWindow } from "./page-window"
-import { player_sleepPickAtom } from "./player.atoms"
+import { playerSleepPickAtom } from "./player.atoms"
 import { type KeepState, keepRowOf } from "./keep-stream"
 import {
     CAPTION_BACKGROUND_OPACITIES,
@@ -322,16 +322,16 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
 }) {
     const t = useTr()
     const { fontScale } = useRealWindow()
-    const [autoNext, setAutoNext] = useAtom(vc_autoNextAtom)
-    const [autoPlay, setAutoPlay] = useAtom(vc_autoPlayVideoAtom)
-    const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
-    const [sleepTimer, setSleepTimer] = useAtom(vc_sleepTimerAtom)
-    const [sleepPick, setSleepPick] = useAtom(player_sleepPickAtom)
-    const [boost, setBoost] = useAtom(vc_storedVolumeBoostAtom)
-    const [fit, setFit] = useAtom(vc_videoFitAtom)
-    const [highlight, setHighlight] = useAtom(vc_highlightOPEDChaptersAtom)
-    const [colourful, setColourful] = useAtom(vc_beautifyImageAtom)
-    const [settings, setSettings] = useAtom(vc_settings)
+    const [autoNext, setAutoNext] = useAtom(playerAutoNextAtom)
+    const [autoPlay, setAutoPlay] = useAtom(playerAutoPlayVideoAtom)
+    const [autoSkip, setAutoSkip] = useAtom(autoSkipOpeningsAtom)
+    const [sleepTimer, setSleepTimer] = useAtom(playerSleepTimerAtom)
+    const [sleepPick, setSleepPick] = useAtom(playerSleepPickAtom)
+    const [boost, setBoost] = useAtom(playerStoredVolumeBoostAtom)
+    const [fit, setFit] = useAtom(playerVideoFitAtom)
+    const [highlight, setHighlight] = useAtom(highlightOpeningsAtom)
+    const [colourful, setColourful] = useAtom(playerBeautifyImageAtom)
+    const [settings, setSettings] = useAtom(playerSettingsAtom)
     const [preferences, setPreferences] = useAtom(mediaCorePreferencesAtom)
 
     // the clock for "n min left", read when the menu opens and every 15 s while it is open
@@ -609,7 +609,7 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
     const t = useTr()
     const room = React.use(MenuRoom)
     const appLanguage = useAtomValue(appLanguageAtom)
-    const [settings, setSettings] = useAtom(vc_settings)
+    const [settings, setSettings] = useAtom(playerSettingsAtom)
     // the order of the languages stays while the window is open: a pick must not move the rows under the finger
     const [saved] = React.useState({ sub: settings.preferredSubtitleLanguage, audio: settings.preferredAudioLanguage })
     const title = { sub: t("Subtitles", "Untertitel"), audio: t("Audio", "Ton"), look: t("Subtitle look", "Aussehen") }

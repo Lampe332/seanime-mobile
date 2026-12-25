@@ -1,7 +1,7 @@
-// geschrieben nach: lib/updates/updates-policy.ts, chapter-check.ts und den App-Hooks useGetAnimeCollectionSchedule/useGetAnimeCollection; eigene Regel
+// geschrieben nach: lib/updates/updates-policy.ts, chapter-check.ts und den App-Hooks useAnimeSchedule/useAnilistAnimeLists; eigene Regel
 
-import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
-import { useGetAnimeCollection } from "@/api/hooks/anilist.hooks"
+import { useAnimeSchedule } from "@/api/hooks/anime_collection.hooks"
+import { useAnilistAnimeLists } from "@/api/hooks/anilist.hooks"
 import { atomWithStorage } from "@/lib/storage"
 import { useAtomValue } from "jotai"
 import React from "react"
@@ -26,8 +26,8 @@ function useNow(stepMs: number = 5 * 60 * 1000) {
  * could not be loaded, `refetch` loads both again (read only).
  */
 export function useUpdateItems(): { items: UpdateItem[], loading: boolean, failed: boolean, now: number, refetch: () => Promise<unknown> } {
-    const scheduleQuery = useGetAnimeCollectionSchedule()
-    const collectionQuery = useGetAnimeCollection()
+    const scheduleQuery = useAnimeSchedule()
+    const collectionQuery = useAnilistAnimeLists()
     const schedule = scheduleQuery.data
     const collection = collectionQuery.data
     const { refetch: refetchSchedule } = scheduleQuery

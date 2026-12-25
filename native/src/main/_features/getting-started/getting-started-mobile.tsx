@@ -1,4 +1,4 @@
-import { useGettingStarted } from "@/api/hooks/settings.hooks"
+import { useFinishSetup } from "@/api/hooks/settings.hooks"
 import type { Status } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 /*
  * First start on Android (getting-started-page.tsx + getting-started-mobile.tsx/.css), kept to one step: language and
  * one start button. Streaming and manga start switched on (DEFAULT_GETTING_STARTED_FEATURES), both stay in Settings.
- * The core answers with the new status; useGettingStarted then opens the AniList sheet, the second and last step.
+ * The core answers with the new status; useFinishSetup then opens the AniList sheet, the second and last step.
  * Look (`.gsm`): sunken page with a faint brand tint over the top 28rem, at most 32rem wide, the block centred.
  * `onPreviewStart` (test and scratch only, intro-preview.ts): the button goes on to the preview's AniList sheet and
  * nothing is saved.
@@ -31,7 +31,7 @@ export function MobileGettingStarted({ status, onPreviewStart }: { status: Statu
     const router = useRouter()
     const setServerStatus = useSetServerStatus()
     const [language, setLanguage] = useAtom(appLanguageAtom)
-    const { mutate, data, isPending } = useGettingStarted()
+    const { mutate, data, isPending } = useFinishSetup()
 
     // If the settings are returned, go home (getting-started-page.tsx)
     const onStarted = React.useEffectEvent((next: Status) => {

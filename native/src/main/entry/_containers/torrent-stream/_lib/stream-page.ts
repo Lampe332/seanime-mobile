@@ -1,13 +1,13 @@
-import type { Anime_Entry, Anime_Episode, Torrentstream_BatchHistoryResponse } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode, BatchHistory } from "@/api/types"
 import { getBatchSelectionParams } from "@/main/_features/autoplay/batches"
 
 export type StreamPageType = "torrentstream" | "debridstream"
 
 /** What plays after `episode`: null when nothing can follow, undefined when the page does not know enough to say */
 export function nextStreamEpisode({ episode, allEpisodes, entry, type }: {
-    episode: Anime_Episode
-    allEpisodes: Anime_Episode[] | undefined
-    entry: Anime_Entry
+    episode: AnimeEpisode
+    allEpisodes: AnimeEpisode[] | undefined
+    entry: AnimeEntry
     type: StreamPageType
 }) {
     if (!episode.aniDBEpisode || !allEpisodes) return undefined
@@ -18,7 +18,7 @@ export function nextStreamEpisode({ episode, allEpisodes, entry, type }: {
 
 /** How an episode starts from the remembered batch; null when the user has to pick the file */
 export function torrentBatchStreamOf({ batch, episodeNumber, aniDBEpisode, autoSelectFile }: {
-    batch: Torrentstream_BatchHistoryResponse | undefined
+    batch: BatchHistory | undefined
     episodeNumber: number
     aniDBEpisode: string
     autoSelectFile: boolean

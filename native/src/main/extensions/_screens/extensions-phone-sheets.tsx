@@ -1,16 +1,16 @@
 import { browseHref } from "@/main/extensions/_lib/source-browse"
-import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions, ExtensionRepo_UpdateData } from "@/api/types"
+import type { ExtensionInfo, BrokenExtension, ExtensionOverview, ExtensionUpdate } from "@/api/types"
 import {
-    useFetchExternalExtensionData,
-    useGetExtensionPayload,
-    useGetExtensionUserConfig,
-    useGrantPluginPermissions,
-    useInstallExternalExtension,
-    useInstallExternalExtensionRepository,
-    useReloadExternalExtension,
+    useExtensionManifest,
+    useExtensionCode,
+    useExtensionUserConfig,
+    useAllowPluginPermissions,
+    useInstallExtension,
+    useInstallRepository,
+    useReloadExtension,
     useSaveExtensionUserConfig,
-    useSetExternalExtensionDisabled,
-    useUninstallExternalExtension,
+    useSetExtensionDisabled,
+    useUninstallExtension,
     useUpdateExtensionCode,
 } from "@/api/hooks/extensions.hooks"
 import { Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
@@ -67,7 +67,7 @@ const MONO = { fontFamily: "monospace" } as const
 
 /** Grants a plugin's permissions in two steps: the first request makes the server send a challenge over the websocket, the second answers it. */
 function usePluginPermissionGrant(id: string | undefined) {
-    const { mutate: grantPluginPermissions, isPending } = useGrantPluginPermissions()
+    const { mutate: grantPluginPermissions, isPending } = useAllowPluginPermissions()
     const pendingGrantRef = React.useRef(false)
 
     useWebsocketMessageListener<string>({
@@ -92,7 +92,7 @@ function usePluginPermissionGrant(id: string | undefined) {
 }
 
 /** `.mex-icon`: the extension's own picture on a quiet tile, else its first letter */
-export function ExtensionIcon({ extension, large }: { extension: Extension_Extension | undefined, large?: boolean }) {
+export function ExtensionIcon({ extension, large }: { extension: ExtensionInfo | undefined, large?: boolean }) {
     const icon = extension?.icon
     // the picture that failed to load; another icon gets its own try
     const [failedIcon, setFailedIcon] = React.useState<string>()
@@ -156,12 +156,12 @@ export function BlockText({ children, className }: { children: React.ReactNode, 
 }
 
 /** Type and meta line under the sheet's title (`.mex-sheet-meta`, .8125rem muted): the sheet's description, the icon sits in the title */
-function sheetHeadLine(extension: Extension_Extension, t: Translate) {
+function sheetHeadLine(extension: ExtensionInfo, t: Translate) {
     return [extensionTypeLabel(extension.type, t), extensionMeta(extension, t)].filter(Boolean).join(" · ")
 }
 
 /** `.mex-facts`: label left, value right; links and long IDs on their own line, read from the left */
-function FactList({ extension, t }: { extension: Extension_Extension, t: Translate }) {
+function FactList({ extension, t }: { extension: ExtensionInfo, t: Translate }) {
     const builtin = extension.manifestURI === "builtin"
     const facts: [string, string][] = [
         [t("Type", "Art"), extensionTypeLabel(extension.type, t)],
@@ -188,7 +188,7 @@ function FactList({ extension, t }: { extension: Extension_Extension, t: Transla
     )
 }
 
-function AboutText({ extension, t }: { extension: Extension_Extension, t: Translate }) {
+function AboutText({ extension, t }: { extension: ExtensionInfo, t: Translate }) {
     return <>
         {!!extension.description && <Text className="leading-[23px]">{extension.description}</Text>}
         {!!extension.notes && (
@@ -207,11 +207,11 @@ type ExtensionSheetProps = {
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
-    extension: Extension_Extension
+    extension: ExtensionInfo
     /** set when the extension failed to load or waits for permissions */
-    invalid?: Extension_InvalidExtension
-    userConfigError?: Extension_InvalidExtension
-    updateData?: ExtensionRepo_UpdateData
+    invalid?: BrokenExtension
+    userConfigError?: BrokenExtension
+    updateData?: ExtensionUpdate
     disabled?: boolean
     unsafe?: boolean
     /** opens preferences or code; the page closes this sheet meanwhile and opens it again after */
@@ -229,11 +229,11 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
     // As on desktop, an extension that failed to load can only be updated or removed when its manifest is known.
     const manageable = !builtin && (!invalid || (!!extension.id && !!extension.manifestURI))
 
-    const { mutate: uninstall, isPending: uninstalling } = useUninstallExternalExtension()
-    const { mutate: fetchLatest, data: latest, isPending: checking, reset: resetLatest } = useFetchExternalExtensionData(extension.id)
-    const { mutate: reload, isPending: reloading } = useReloadExternalExtension()
-    const { mutate: setDisabled, isPending: toggling } = useSetExternalExtensionDisabled()
-    const { mutate: install, isPending: updating } = useInstallExternalExtension()
+    const { mutate: uninstall, isPending: uninstalling } = useUninstallExtension()
+    const { mutate: fetchLatest, data: latest, isPending: checking, reset: resetLatest } = useExtensionManifest(extension.id)
+    const { mutate: reload, isPending: reloading } = useReloadExtension()
+    const { mutate: setDisabled, isPending: toggling } = useSetExtensionDisabled()
+    const { mutate: install, isPending: updating } = useInstallExtension()
     const { grant, isGranting } = usePluginPermissionGrant(waitsForPermission ? extension.id : undefined)
     const [confirmOpen, setConfirmOpen] = React.useState(false)
 
@@ -356,7 +356,7 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
  * "Does it work?": tries a source before it is installed, only when tapped (one search with a popular AniList title,
  * nothing is installed). `inset` when it sits inside a card that is already raised.
  */
-function SourceCheckBlock({ t, extension, inset }: { t: Translate, extension: Extension_Extension, inset?: boolean }) {
+function SourceCheckBlock({ t, extension, inset }: { t: Translate, extension: ExtensionInfo, inset?: boolean }) {
     const themeColors = useThemeColors()
     const check = useExtensionSourceCheck(extension, t)
     if (!check.checkable) return null
@@ -391,11 +391,11 @@ export function MarketplaceSheet({ t, open, onOpenChange, extension, installed }
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
-    extension: Extension_Extension
+    extension: ExtensionInfo
     installed: boolean
 }) {
     const colors = useThemeColors()
-    const { mutate: install, isPending: installing } = useInstallExternalExtension()
+    const { mutate: install, isPending: installing } = useInstallExtension()
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={extension.name || extension.id} titleIcon={<ExtensionIcon extension={extension} large />} description={sheetHeadLine(extension, t)} dense
             footer={installed
@@ -473,15 +473,15 @@ export function AddExtensionSheet({ t, open, onOpenChange, all, onBrowseMarketpl
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
-    all: ExtensionRepo_AllExtensions | undefined
+    all: ExtensionOverview | undefined
     onBrowseMarketplace: () => void
 }) {
     const colors = useThemeColors()
     const [manifestUrl, setManifestUrl] = React.useState("")
     const [repositoryUrl, setRepositoryUrl] = React.useState("")
-    const { mutate: find, data: found, isPending: finding, isError: notFound, reset: resetFound } = useFetchExternalExtensionData(null)
-    const { mutate: fromRepository, data: repository, isPending: importing, reset: resetRepository } = useInstallExternalExtensionRepository()
-    const { mutate: install, isPending: installing } = useInstallExternalExtension()
+    const { mutate: find, data: found, isPending: finding, isError: notFound, reset: resetFound } = useExtensionManifest(null)
+    const { mutate: fromRepository, data: repository, isPending: importing, reset: resetRepository } = useInstallRepository()
+    const { mutate: install, isPending: installing } = useInstallExtension()
     // The page gives the sheet a new key per opening, so links and results of the last visit are gone.
 
     const findManifest = () => {
@@ -585,11 +585,11 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
-    extension: Extension_Extension
-    userConfigError?: Extension_InvalidExtension
+    extension: ExtensionInfo
+    userConfigError?: BrokenExtension
 }) {
     const colors = useThemeColors()
-    const { data, isLoading, isError, refetch } = useGetExtensionUserConfig(extension.id)
+    const { data, isLoading, isError, refetch } = useExtensionUserConfig(extension.id)
     const { mutate: save, isPending } = useSaveExtensionUserConfig()
     // Per extension: the form starts from what this extension saved, never from another one's typed values
     const [values, setValues] = React.useState<Record<string, string>>({})
@@ -668,12 +668,12 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
-    extension: Extension_Extension
+    extension: ExtensionInfo
     readOnly: boolean
     diff?: string
 }) {
     const colors = useThemeColors()
-    const { data: payload, isLoading, isError, refetch } = useGetExtensionPayload(extension.id)
+    const { data: payload, isLoading, isError, refetch } = useExtensionCode(extension.id)
     const failed = isError && payload === undefined && !extension.payload
     const { mutate: updateCode, isPending } = useUpdateExtensionCode()
     const [code, setCode] = React.useState(extension.payload ?? "")

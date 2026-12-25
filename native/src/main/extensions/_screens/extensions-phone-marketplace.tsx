@@ -1,5 +1,5 @@
-import type { Extension_Extension } from "@/api/types"
-import { useGetMarketplaceExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
+import type { ExtensionInfo } from "@/api/types"
+import { useMarketplaceExtensions, useInstallExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -35,7 +35,7 @@ import { ExtensionIcon, MarketplaceSheet, SheetAction, UrlField } from "./extens
 import { SourcePickerSheet } from "./extensions-phone-source-picker"
 
 /** The marketplace's type filter; the Installed tab's "Add" actions and `/extensions?type=` open it on a type. */
-export const __extensions_marketTypeAtom = atom("all")
+export const extensionsMarketTypeAtom = atom("all")
 
 /**
  * Phone marketplace (web extensions-phone-marketplace.tsx): the marketplace in use with its reload and change actions
@@ -64,8 +64,8 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const colors = useThemeColors()
     const [url, setUrl] = useAtom(marketplaceUrlAtom)
     const appLanguage = useAtomValue(appLanguageAtom)
-    const { data, isPending, isError, errorUpdateCount, isFetching, refetch } = useGetMarketplaceExtensions(url)
-    const [type, setType] = useAtom(__extensions_marketTypeAtom)
+    const { data, isPending, isError, errorUpdateCount, isFetching, refetch } = useMarketplaceExtensions(url)
+    const [type, setType] = useAtom(extensionsMarketTypeAtom)
     const [language, setLanguage] = React.useState("all")
     const [search, setSearch] = React.useState("")
     const [repoOpen, setRepoOpen] = React.useState(false)
@@ -75,7 +75,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const [pickOpen, setPickOpen] = React.useState(false)
     const [pickKey, setPickKey] = React.useState(0)
     const [recent, setRecent] = useAtom(recentMarketplacesAtom)
-    const [selected, setSelected] = React.useState<Extension_Extension | null>(null)
+    const [selected, setSelected] = React.useState<ExtensionInfo | null>(null)
     const [sheetOpen, setSheetOpen] = React.useState(false)
     const [offline, setOffline] = React.useState(false)
     // hidden behind Installed it starts over as a newly opened marketplace did: no search, all languages, no sheet
@@ -154,7 +154,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
         setLanguage("all")
         setSearch("")
     }
-    const openSheet = React.useCallback((extension: Extension_Extension) => {
+    const openSheet = React.useCallback((extension: ExtensionInfo) => {
         setSelected(extension)
         setSheetOpen(true)
     }, [])
@@ -295,9 +295,9 @@ function TypeChip({ t, chip, chosen, tourOn, onPress }: {
     )
 }
 
-const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpen, tourOn }: { t: Translate, extension: Extension_Extension, installed: boolean, onOpen: (extension: Extension_Extension) => void, tourOn: boolean }) {
+const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpen, tourOn }: { t: Translate, extension: ExtensionInfo, installed: boolean, onOpen: (extension: ExtensionInfo) => void, tourOn: boolean }) {
     const colors = useThemeColors()
-    const { mutate: install, isPending } = useInstallExternalExtension()
+    const { mutate: install, isPending } = useInstallExtension()
     // The list only learns about the install from the server's reload event; until then the row keeps the result.
     const [justInstalled, setJustInstalled] = React.useState(false)
     // from then on the list says it, so that an extension uninstalled later can be installed here again
@@ -371,7 +371,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     const checked = useDebounce(link, 400)
     const duplicate = !!link && sameMarketplace(link, current)
     const ready = !!link && checked === link && !duplicate
-    const { data, isFetching, isError, error, refetch } = useGetMarketplaceExtensions(ready ? link : undefined, ready)
+    const { data, isFetching, isError, error, refetch } = useMarketplaceExtensions(ready ? link : undefined, ready)
     const preview = ready && !isFetching && !isError && data ? marketplacePreview(data, installedIds) : null
     const canAdd = !!preview && preview.total > 0
     const failure = isError && ready && !isFetching ? marketplaceLoadFailure(error) : null

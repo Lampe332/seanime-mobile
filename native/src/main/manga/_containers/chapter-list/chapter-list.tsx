@@ -1,6 +1,6 @@
-import type { HibikeManga_ChapterDetails, Manga_ChapterContainer, Manga_Entry, Manga_MediaDownloadData } from "@/api/types"
-import { useDeleteMangaDownloadedChapters } from "@/api/hooks/manga_download.hooks"
-import { useGetMangaSourceRefresh, useStartMangaSourceRefresh } from "@/api/hooks/manga.hooks"
+import type { SourceChapter, MangaChapters, MangaEntry, MangaDownloadStatus } from "@/api/types"
+import { useDeleteDownloadedChapters } from "@/api/hooks/manga_download.hooks"
+import { useMangaSourceRefresh, useStartMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"
 import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { Button } from "@/components/ui/button/button"
@@ -26,14 +26,14 @@ import {
     parseChapterQuery,
     visibleCountFor,
 } from "@/main/manga/_lib/chapter-list-order"
-import { __manga_selectedChapterAtom, useMangaReaderSource } from "@/main/manga/_lib/handle-chapter-reader"
+import { mangaSelectedChapterAtom, useMangaReaderSource } from "@/main/manga/_lib/handle-chapter-reader"
 import { useHandleMangaChapters } from "@/main/manga/_lib/handle-manga-chapters"
 import { useHandleDownloadMangaChapter, useMangaEntryDownloadedChapters, useRetryFailedMangaDownloads } from "@/main/manga/_lib/handle-manga-downloads"
-import { __manga_preferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
+import { mangaPreferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { getChapterNumberFromChapter, getDecimalFromChapter, useMangaDownloadDataUtils } from "@/main/manga/_lib/handle-manga-utils"
 import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
-import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
-import { __manga_continueIntentAtom, getMangaResumeChapter, isMangaContinueIntentFor } from "@/main/manga/_lib/manga-continue"
+import { mangaResumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
+import { mangaContinueIntentAtom, getMangaResumeChapter, isMangaContinueIntentFor } from "@/main/manga/_lib/manga-continue"
 import type { MangaDownloadChapterItem } from "@/main/manga/_lib/manga-downloads"
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import ArrowDownWideNarrow from "lucide-react-native/icons/arrow-down-wide-narrow"
@@ -103,8 +103,8 @@ const RowCheckIcon = React.memo(function RowCheckIcon({ color }: { color: string
     </View>
 })
 
-const __manga_chapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.all.key, CHAPTER_ORDER_STORAGE.all.initial as "newest" | "oldest")
-const __manga_unreadChapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.unread.key, CHAPTER_ORDER_STORAGE.unread.initial as "newest" | "oldest")
+const mangaChapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.all.key, CHAPTER_ORDER_STORAGE.all.initial as "newest" | "oldest")
+const mangaUnreadChapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.unread.key, CHAPTER_ORDER_STORAGE.unread.initial as "newest" | "oldest")
 
 /** The chapter list publishes its read action (start / continue / resume) for the page header (mobile-anime-header.tsx). */
 type MangaReadAction = { label: string, detail?: string, onPress: () => void }
@@ -112,8 +112,8 @@ export const mangaReadActionAtom = atom<MangaReadAction | null>(null)
 
 export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading, onJumpTo }: {
     mediaId: string
-    entry: Manga_Entry
-    downloadData: Manga_MediaDownloadData | undefined
+    entry: MangaEntry
+    downloadData: MangaDownloadStatus | undefined
     downloadDataLoading: boolean
     /** scrolls the page so the given y (within this list) is in sight */
     onJumpTo: (y: number) => void
@@ -134,10 +134,10 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
         return map
     }, [chapterContainer?.chapters])
 
-    const setSelectedChapter = useSetAtom(__manga_selectedChapterAtom)
-    const { data: sourceRefreshJob } = useGetMangaSourceRefresh()
+    const setSelectedChapter = useSetAtom(mangaSelectedChapterAtom)
+    const { data: sourceRefreshJob } = useMangaSourceRefresh()
     const { mutate: startSourceRefresh, isPending: isStartingSourceRefresh } = useStartMangaSourceRefresh()
-    const preferencesHydrated = useAtomValue(__manga_preferencesHydratedAtom)
+    const preferencesHydrated = useAtomValue(mangaPreferencesHydratedAtom)
     const sourceRefreshRunning = sourceRefreshJob?.status === "running" || sourceRefreshJob?.status === "stopping"
     const sourceRefreshEligible = entry.listData?.status === "CURRENT" || entry.listData?.status === "REPEATING"
     const { downloadChapters, isSendingDownloadRequest } = useHandleDownloadMangaChapter(mediaId)
@@ -149,8 +149,8 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const rowsReady = useAfterPageEnter(mediaId)
     const windowHeight = useWindowDimensions().height
     const rowCount = rowsReady ? mobileVisible : Math.min(mobileVisible, Math.ceil(windowHeight / ROW_MIN_HEIGHT))
-    const [allOrder, setAllOrder] = useAtom(__manga_chapterListOrderAtom)
-    const [unreadOrder, setUnreadOrder] = useAtom(__manga_unreadChapterListOrderAtom)
+    const [allOrder, setAllOrder] = useAtom(mangaChapterListOrderAtom)
+    const [unreadOrder, setUnreadOrder] = useAtom(mangaUnreadChapterListOrderAtom)
     const [jumpText, setJumpText] = React.useState("")
     // the manga page stays mounted under the next one: the field lets go of the keyboard then (page-focus.ts)
     const jumpField = React.useRef<TextInputInstance>(null)
@@ -160,10 +160,10 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const savedChapters = useMangaEntryDownloadedChapters()
     const savedCount = savedChapters.filter(ch => ch.downloaded).length
 
-    const isUnread = React.useCallback((chapter: HibikeManga_ChapterDetails) => !entry.listData || !chapterIdToNumbersMap.has(chapter.id)
+    const isUnread = React.useCallback((chapter: SourceChapter) => !entry.listData || !chapterIdToNumbersMap.has(chapter.id)
         || isChapterUnread(chapterIdToNumbersMap.get(chapter.id), entry.listData?.progress), [chapterIdToNumbersMap, entry.listData])
     const unreadChapters = React.useMemo(() => chapterContainer?.chapters?.filter(isUnread) ?? [], [chapterContainer?.chapters, isUnread])
-    const resumeLocations = useAtomValue(__manga_resumeLocationsAtom)
+    const resumeLocations = useAtomValue(mangaResumeLocationsAtom)
     const resumeLocation = resumeLocations[String(mediaId)]
     const [now] = React.useState(() => Date.now())
     const resumeChapter = React.useMemo(() => getMangaResumeChapter(unreadChapters, resumeLocation, selectedProvider, now),
@@ -196,7 +196,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     }), [mediaId, setSelectedChapter])
 
     // The reader reads from this page's chapter list (or, for a downloaded chapter without one, its own container)
-    const [downloadedContainer, setDownloadedContainer] = React.useState<Manga_ChapterContainer | null>(null)
+    const [downloadedContainer, setDownloadedContainer] = React.useState<MangaChapters | null>(null)
     const readerContainer = chapterContainer || downloadedContainer
     const readerSource = React.useMemo(() => readerContainer ? { entry, chapterContainer: readerContainer } : null, [entry, readerContainer])
     useMangaReaderSource(readerSource)
@@ -243,7 +243,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     React.useEffect(() => () => setReadAction(null), [setReadAction])
 
     // "Continue reading" on the library opens the reading chapter once the saved source has answered
-    const [continueIntent, setContinueIntent] = useAtom(__manga_continueIntentAtom)
+    const [continueIntent, setContinueIntent] = useAtom(mangaContinueIntentAtom)
     React.useEffect(() => {
         if (!continueIntent) return
         // another manga's or an expired intent never opens the reader here
@@ -464,7 +464,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
 
 /** The "Downloaded" tab: read a saved chapter with a tap, delete one with its trash button (after a question). */
 function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onRead }: {
-    entry: Manga_Entry
+    entry: MangaEntry
     chapters: MangaDownloadChapterItem[]
     /** the sources by name; one that is gone shows its id */
     sources: { label: string, value: string }[]
@@ -474,7 +474,7 @@ function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onR
 }) {
     const colors = useThemeColors()
     const t = useTr()
-    const { mutate: deleteChapters, isPending: isDeleting } = useDeleteMangaDownloadedChapters(String(entry.mediaId), null)
+    const { mutate: deleteChapters, isPending: isDeleting } = useDeleteDownloadedChapters(String(entry.mediaId), null)
     const sorted = React.useMemo(() => chapters.slice().sort((a, b) => getDecimalFromChapter(a.chapterNumber) - getDecimalFromChapter(b.chapterNumber)), [chapters])
     const [deleting, setDeleting] = React.useState<MangaDownloadChapterItem | null>(null)
 

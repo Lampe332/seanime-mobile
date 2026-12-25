@@ -1,8 +1,8 @@
-import type { AL_BaseManga } from "@/api/types"
+import type { AnilistManga } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { chapterDownloadState, groupMangaDownloads, mangaDownloadChapterItems, mangaDownloadRows, mangaNextDelay, mangaQueueCounts, readyChapters } from "./manga-downloads"
 
-const manga = (id: number, title: string) => ({ id, title: { userPreferred: title } }) as AL_BaseManga
+const manga = (id: number, title: string) => ({ id, title: { userPreferred: title } }) as AnilistManga
 
 describe("manga chapter downloads", () => {
     it("shows a failed chapter as failed, not as queued", () => {

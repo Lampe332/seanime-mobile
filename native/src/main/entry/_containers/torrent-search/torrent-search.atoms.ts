@@ -2,8 +2,8 @@ import { atom } from "jotai"
 
 // The web app defined these next to its drawer/container components (torrent-search-drawer.tsx,
 // torrent-search-container.tsx); the native sheet (E2) and the search hook share them from here.
-export const __torrentSearch_selectionAtom = atom<TorrentSelectionType | undefined>(undefined)
-export const __torrentSearch_selectionEpisodeAtom = atom<number | undefined>(undefined)
+export const torrentSearchSelectionAtom = atom<TorrentSelectionType | undefined>(undefined)
+export const torrentSearchSelectionEpisodeAtom = atom<number | undefined>(undefined)
 
 export type TorrentSelectionType =
     "torrentstream-select"

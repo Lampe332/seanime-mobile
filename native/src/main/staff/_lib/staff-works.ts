@@ -1,12 +1,12 @@
-import type { AL_BaseAnime } from "@/api/types"
+import type { AnilistAnime } from "@/api/types"
 
 /*
  * A person's titles (staff-phone.tsx): AniList sends one edge per role, so a title with two roles comes twice. Here each
  * title is one item with its roles, in AniList's order (most popular first), split into anime and manga.
  */
 
-type StaffWorkInput = { staffRole?: string | null, node?: (AL_BaseAnime & { chapters?: number }) | null } | null
-export type StaffWork = { media: AL_BaseAnime, roles: string[] }
+type StaffWorkInput = { staffRole?: string | null, node?: (AnilistAnime & { chapters?: number }) | null } | null
+export type StaffWork = { media: AnilistAnime, roles: string[] }
 
 export function staffWorks(edges: readonly StaffWorkInput[] | null | undefined, adultAllowed: boolean): { anime: StaffWork[], manga: StaffWork[] } {
     const byId = new Map<number, StaffWork & { kind: "anime" | "manga" }>()

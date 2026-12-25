@@ -1,6 +1,6 @@
-import type { Anime_Playlist, Anime_PlaylistEpisode } from "@/api/types"
+import type { AnimePlaylist, PlaylistEpisode } from "@/api/types"
 import { coreHearPlaylist } from "@/api/client/core-switch"
-import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
+import { useAnimeEntryData } from "@/api/hooks/anime_entries.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -16,10 +16,10 @@ import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { usesAndroidBuiltInPlayer, useCurrentDevicePlaybackSettings } from "@/main/_atoms/playback.atoms"
 import { useAutoPlaySelectedTorrent } from "@/main/_features/autoplay/autoplay.atoms"
-import { nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
-import { player_boxSlotAtom, player_nowAtom } from "@/main/_features/player/player-box"
+import { playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
+import { playerBoxSlotAtom, playerNowAtom } from "@/main/_features/player/player-box"
 import { miniFrame, miniPlayerShown, playlistButtonBottom } from "@/main/_features/player/player-chrome"
-import { player_miniAtom } from "@/main/_features/player/player.atoms"
+import { playerMiniAtom } from "@/main/_features/player/player.atoms"
 import { playingEpisodeText, playlistEpisodeKey, samePlaylistEpisode } from "@/main/_features/playlists/lib/mobile-playlist-state"
 import {
     type PlaylistDirection,
@@ -32,11 +32,11 @@ import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleStartDebridStream } from "@/main/entry/_containers/debrid-stream/_lib/handle-debrid-stream"
 import { TorrentSearchPhone } from "@/main/entry/_containers/torrent-search/torrent-search-phone"
-import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { torrentSearchSelectionAtom, torrentSearchSelectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { useHandleStartTorrentStream } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import {
-    __debridStream_autoSelectFileAtom,
-    __torrentStream_autoSelectFileAtom,
+    debridStreamAutoSelectFileAtom,
+    torrentStreamAutoSelectFileAtom,
     useTorrentSearchSelectedStreamEpisode,
 } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
@@ -55,8 +55,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 const log = logger("PLAYLIST MANAGER")
 
-const playlistAtom = atom<Anime_Playlist | null>(null)
-const runningEpisodeAtom = atom<Anime_PlaylistEpisode | null>(null)
+const playlistAtom = atom<AnimePlaylist | null>(null)
+const runningEpisodeAtom = atom<PlaylistEpisode | null>(null)
 /** The direction waiting for "update the progress?" */
 const progressQuestionAtom = atom<PlaylistDirection | null>(null)
 const requestPendingAtom = atom(false)
@@ -95,7 +95,7 @@ export function usePlaylistManager() {
         currentPlaylist,
         nextPlaylistEpisode: next,
         prevPlaylistEpisode: previous,
-        startPlaylist: (playlist: Anime_Playlist) => {
+        startPlaylist: (playlist: AnimePlaylist) => {
             toast.info(t("Starting playlist…", "Playlist wird gestartet …"))
             coreHearPlaylist({
                 type: "start-playlist",
@@ -124,17 +124,17 @@ function useStartPlaylistEpisode() {
     const t = useTr()
     const router = useRouter()
     const serverStatus = useServerStatus()
-    const torrentFile = useAtomValue(__torrentStream_autoSelectFileAtom)
-    const debridFile = useAtomValue(__debridStream_autoSelectFileAtom)
-    const setSearchSelection = useSetAtom(__torrentSearch_selectionAtom)
-    const setSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
+    const torrentFile = useAtomValue(torrentStreamAutoSelectFileAtom)
+    const debridFile = useAtomValue(debridStreamAutoSelectFileAtom)
+    const setSearchSelection = useSetAtom(torrentSearchSelectionAtom)
+    const setSearchEpisode = useSetAtom(torrentSearchSelectionEpisodeAtom)
     const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
     const { autoPlayTorrent, setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
     const { playMediaFile } = useHandlePlayMedia()
     const torrentStream = useHandleStartTorrentStream()
     const debridStream = useHandleStartDebridStream()
 
-    return (playlistEpisode: Anime_PlaylistEpisode) => {
+    return (playlistEpisode: PlaylistEpisode) => {
         const start = playlistStart(playlistEpisode, {
             torrent: { autoSelect: !!serverStatus?.torrentstreamSettings?.autoSelect, autoSelectFile: torrentFile },
             debrid: { autoSelect: !!serverStatus?.debridSettings?.streamAutoSelect, autoSelectFile: debridFile },
@@ -175,9 +175,9 @@ function useStartPlaylistEpisode() {
 }
 
 type PlaylistEvent =
-    | { type: "current-playlist", payload?: { playlist?: Anime_Playlist | null, playlistEpisode?: Anime_PlaylistEpisode | null } }
+    | { type: "current-playlist", payload?: { playlist?: AnimePlaylist | null, playlistEpisode?: PlaylistEpisode | null } }
     | { type: "playing-episode" }
-    | { type: "play-episode", payload?: { playlistEpisode?: Anime_PlaylistEpisode | null } }
+    | { type: "play-episode", payload?: { playlistEpisode?: PlaylistEpisode | null } }
 
 /** Follows the playlist the core runs and shows its button and sheet. Once, over all pages. */
 export function GlobalPlaylistManager() {
@@ -185,7 +185,7 @@ export function GlobalPlaylistManager() {
     const connected = useAtomValue(websocketConnectedAtom)
     const [playlist, setPlaylist] = useAtom(playlistAtom)
     const setRunning = useSetAtom(runningEpisodeAtom)
-    const setSearchSelection = useSetAtom(__torrentSearch_selectionAtom)
+    const setSearchSelection = useSetAtom(torrentSearchSelectionAtom)
     const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
     const startEpisode = useStartPlaylistEpisode()
 
@@ -228,7 +228,7 @@ export function GlobalPlaylistManager() {
 function PlaylistTorrentSheet() {
     const pathname = usePathname()
     const { torrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
-    const { data: entry } = useGetAnimeEntry(torrentSearchStreamEpisode?.baseAnime?.id)
+    const { data: entry } = useAnimeEntryData(torrentSearchStreamEpisode?.baseAnime?.id)
     return entry && pathname !== "/entry" ? <TorrentSearchPhone entry={entry} /> : null
 }
 
@@ -262,11 +262,11 @@ function ProgressQuestion() {
     )
 }
 
-function PlaylistControls({ playlist }: { playlist: Anime_Playlist }) {
+function PlaylistControls({ playlist }: { playlist: AnimePlaylist }) {
     const t = useTr()
     const colors = useThemeColors()
     const [open, setOpen] = React.useState(false)
-    const playerActive = useAtomValue(nativePlayer_stateAtom).active
+    const playerActive = useAtomValue(playerSessionAtom).active
     const running = useAtomValue(runningEpisodeAtom)
     const pending = useAtomValue(requestPendingAtom)
     const stopPlaylist = useSetAtom(stopPlaylistAtom)
@@ -339,7 +339,7 @@ function PlaylistButton({ open, onPress }: { open: boolean, onPress: () => void 
     const insets = useSafeAreaInsets()
     const { rail } = useTabletLayout()
     const navBar = useNavBarHeight()
-    const mini = miniPlayerShown(useAtomValue(player_miniAtom), useAtomValue(player_nowAtom), useAtomValue(player_boxSlotAtom)?.owner)
+    const mini = miniPlayerShown(useAtomValue(playerMiniAtom), useAtomValue(playerNowAtom), useAtomValue(playerBoxSlotAtom)?.owner)
     const Icon = open ? X : ListVideo
 
     return (
@@ -366,7 +366,7 @@ function PlaylistButton({ open, onPress }: { open: boolean, onPress: () => void 
     )
 }
 
-function EpisodeRow({ item, running }: { item: Anime_PlaylistEpisode, running: boolean }) {
+function EpisodeRow({ item, running }: { item: PlaylistEpisode, running: boolean }) {
     const t = useTr()
     const { hideAnimeSpoilers, hideAnimeSpoilerThumbnails } = useThemeSettings()
     const { episode, isCompleted } = item

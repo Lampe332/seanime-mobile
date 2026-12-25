@@ -1,4 +1,4 @@
-import { useGetPluginSettings, useListDevelopmentModeExtensions, useReloadExternalExtension, useSetPluginSettingsPinnedTrays } from "@/api/hooks/extensions.hooks"
+import { usePluginSettings, useDevelopmentExtensions, useReloadExtension, useSetPinnedTrays } from "@/api/hooks/extensions.hooks"
 import { SearchField, TextAction } from "@/components/shared/phone-kit"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -30,15 +30,15 @@ import { pinnedTrayIcons, togglePin, withTrayBadge, withTrayIcon } from "./plugi
  * closes a plugin. The development tools (debug log window) are a desktop tool and not here; development plugins keep
  * their reload button.
  */
-const __plugin_trayIconsAtom = atom<TrayIcon[]>([])
+const pluginTrayIconsAtom = atom<TrayIcon[]>([])
 /** the plugin whose window is open */
-const __plugin_openedTrayAtom = atom<string | null>(null)
-const __plugin_chooserOpenAtom = atom(false)
+const pluginOpenedTrayAtom = atom<string | null>(null)
+const pluginChooserOpenAtom = atom(false)
 
 function useOpenTray() {
     const send = usePluginSend()
-    const setOpened = useSetAtom(__plugin_openedTrayAtom)
-    const setChooser = useSetAtom(__plugin_chooserOpenAtom)
+    const setOpened = useSetAtom(pluginOpenedTrayAtom)
+    const setChooser = useSetAtom(pluginChooserOpenAtom)
     return (icon: TrayIcon) => {
         setChooser(false)
         send(PluginClientEvents.TrayClicked, {}, icon.extensionId)
@@ -48,9 +48,9 @@ function useOpenTray() {
 }
 
 export function PluginTrayHost() {
-    const [icons, setIcons] = useAtom(__plugin_trayIconsAtom)
+    const [icons, setIcons] = useAtom(pluginTrayIconsAtom)
     const send = usePluginSend()
-    const { refetch } = useListDevelopmentModeExtensions()
+    const { refetch } = useDevelopmentExtensions()
 
     // every plugin with a tray icon answers with its icon
     React.useEffect(() => send(PluginClientEvents.ListTrayIcons, {}, ""), [send])
@@ -82,7 +82,7 @@ function PluginTrayWindow({ icon }: { icon: TrayIcon }) {
     const colors = useThemeColors()
     const t = useTr()
     const send = usePluginSend()
-    const [opened, setOpened] = useAtom(__plugin_openedTrayAtom)
+    const [opened, setOpened] = useAtom(pluginOpenedTrayAtom)
     const open = opened === icon.extensionId
     // listen before opening: the plugin may render at once on click; the latest tree stays on the window
     const [data, setData] = React.useState<{ components?: unknown } | null>(null)
@@ -152,20 +152,20 @@ function PluginIcon({ icon, size = 40 }: { icon: TrayIcon, size?: number }) {
  */
 /** Whether PluginTrayButton draws anything (same rule as its early return): the floating head leaves its capsule out otherwise */
 export function usePluginTrayShown() {
-    const icons = useAtomValue(__plugin_trayIconsAtom)
+    const icons = useAtomValue(pluginTrayIconsAtom)
     const { isFeatureDisabled } = useServerDisabledFeatures()
-    const { data: developmentModeExtensions } = useListDevelopmentModeExtensions()
+    const { data: developmentModeExtensions } = useDevelopmentExtensions()
     return !isFeatureDisabled("PluginTray") && (icons.length > 0 || !!developmentModeExtensions?.length)
 }
 
 export function PluginTrayButton({ variant }: { variant: "home" | "bar" }) {
     const colors = useThemeColors()
     const t = useTr()
-    const icons = useAtomValue(__plugin_trayIconsAtom)
-    const [chooserOpen, setChooserOpen] = useAtom(__plugin_chooserOpenAtom)
+    const icons = useAtomValue(pluginTrayIconsAtom)
+    const [chooserOpen, setChooserOpen] = useAtom(pluginChooserOpenAtom)
     const { isFeatureDisabled } = useServerDisabledFeatures()
-    const { data: settings } = useGetPluginSettings()
-    const { data: developmentModeExtensions } = useListDevelopmentModeExtensions()
+    const { data: settings } = usePluginSettings()
+    const { data: developmentModeExtensions } = useDevelopmentExtensions()
     const openTray = useOpenTray()
     const pins = settings?.pinnedTrayPluginIds ?? []
     const pinned = pinnedTrayIcons(pins, icons)
@@ -199,12 +199,12 @@ function PluginChooser({ open, onOpenChange, icons }: { open: boolean, onOpenCha
     const colors = useThemeColors()
     const t = useTr()
     const [query, setQuery] = React.useState("")
-    const { data: settings, isLoading, isError, refetch } = useGetPluginSettings()
-    const mutation = useSetPluginSettingsPinnedTrays()
+    const { data: settings, isLoading, isError, refetch } = usePluginSettings()
+    const mutation = useSetPinnedTrays()
     const [optimisticPins, setOptimisticPins] = React.useState<string[] | null>(null)
     const pinLock = React.useRef(false)
-    const { data: developmentModeExtensions } = useListDevelopmentModeExtensions()
-    const { mutate: reloadExtension, isPending: reloading } = useReloadExternalExtension()
+    const { data: developmentModeExtensions } = useDevelopmentExtensions()
+    const { mutate: reloadExtension, isPending: reloading } = useReloadExtension()
     const openTray = useOpenTray()
     const pins = optimisticPins ?? settings?.pinnedTrayPluginIds ?? []
     const toggle = (id: string) => {

@@ -4,9 +4,9 @@ import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { player_boxSlotAtom, player_nowAtom } from "@/main/_features/player/player-box"
+import { playerBoxSlotAtom, playerNowAtom } from "@/main/_features/player/player-box"
 import { type MiniFrame, miniFrame, miniPlayerShown, pageBottomPad } from "@/main/_features/player/player-chrome"
-import { player_miniAtom } from "@/main/_features/player/player.atoms"
+import { playerMiniAtom } from "@/main/_features/player/player.atoms"
 import { type TourScrollHost, TourScrollContext } from "@/main/_features/tour/tour-targets"
 import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { useAtomValue } from "jotai"
@@ -49,9 +49,9 @@ export function useMiniPlayerFrame(): MiniFrame | null {
     const navBar = useNavBarHeight()
     const { rail } = useTabletLayout()
     const { width } = useWindowDimensions()
-    const now = useAtomValue(player_nowAtom)
-    const slot = useAtomValue(player_boxSlotAtom)
-    const small = useAtomValue(player_miniAtom)
+    const now = useAtomValue(playerNowAtom)
+    const slot = useAtomValue(playerBoxSlotAtom)
+    const small = useAtomValue(playerMiniAtom)
     return miniPlayerShown(small, now, slot?.owner) ? miniFrame({ width, rail, navBar, insets }) : null
 }
 

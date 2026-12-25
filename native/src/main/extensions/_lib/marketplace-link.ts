@@ -2,7 +2,7 @@
 // einer http(s)-Adresse, die offizielle als `marketplace.json` im Hauptordner ihres GitHub-Repos) und den Link-Formen von GitHub
 // (github.com/<owner>/<repo>[/blob|raw|tree/<ref>/<pfad>], raw.githubusercontent.com/<owner>/<repo>[/refs/heads]/<ref>/<pfad>)
 
-import type { Extension_Extension } from "@/api/types"
+import type { ExtensionInfo } from "@/api/types"
 import { DEFAULT_MARKETPLACE_URL as OFFICIAL_MARKETPLACE_URL } from "@/core/extensions/manage/manage"
 import { hasPlainHost, isMarketplaceExtension } from "./extensions-phone"
 import { isWebUrl } from "./extensions-screen"
@@ -74,7 +74,7 @@ export function rememberMarketplace(recent: string[], url: string): string[] {
 type MarketplacePreview = { total: number, streaming: number, manga: number, installed: number }
 
 /** What a marketplace offers the phone app before it is added: its usable extensions, the sources and those already installed */
-export function marketplacePreview(data: Extension_Extension[] | undefined, installedIds: Set<string>): MarketplacePreview {
+export function marketplacePreview(data: ExtensionInfo[] | undefined, installedIds: Set<string>): MarketplacePreview {
     const usable = (data ?? []).filter(isMarketplaceExtension)
     return {
         total: usable.length,

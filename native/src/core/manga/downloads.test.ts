@@ -1,7 +1,7 @@
 // geschrieben nach: App-Typen der Manga-Downloads (native/src/api/types, endpoint.types.ts), dem Vertrag manga-provider.d.ts und docs/EIGENER-KERN.md §4o Phase 4b-C2 und Phase 4c-2 (Form der alten Ablage am Gerät beobachtet, Werte erfunden); kein Server-Quelltext
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { ChapterDownloader_DownloadID, Manga_ChapterContainer, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_PageContainer, Models_ChapterDownloadQueueItem } from "@/api/types"
+import type { ChapterDownloadId, MangaChapters, DownloadedManga, MangaDownloadStatus, MangaPages, QueuedChapter } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { mangaDownloads } from "../database/schema"
@@ -156,8 +156,8 @@ afterEach(async () => {
     stopEvents()
 })
 
-const queue = () => call<Models_ChapterDownloadQueueItem[]>("GET", "/api/v1/manga/download-queue")
-const data = () => call<Manga_MediaDownloadData>("POST", "/api/v1/manga/download-data", { mediaId: 30, cached: false })
+const queue = () => call<QueuedChapter[]>("GET", "/api/v1/manga/download-queue")
+const data = () => call<MangaDownloadStatus>("POST", "/api/v1/manga/download-data", { mediaId: 30, cached: false })
 
 describe("manga downloads in the core", () => {
     it("names folders and files safely", () => {
@@ -173,10 +173,10 @@ describe("manga downloads in the core", () => {
         expect(requests).toEqual([])
         const waiting = await queue()
         expect(waiting.map(item => [item.chapterId, item.chapterNumber, item.status])).toEqual([["c-0", "1", "not_started"], ["c-2", "3", "not_started"]])
-        const first: Models_ChapterDownloadQueueItem = waiting[0]
+        const first: QueuedChapter = waiting[0]
         expect(Object.keys(first).sort()).toEqual(["chapterId", "chapterNumber", "createdAt", "id", "mediaId", "provider", "status", "updatedAt"])
         expect(first.createdAt).toMatch(/^\d{4}-\d\d-\d\dT/)
-        const queued: Manga_MediaDownloadData = await data()
+        const queued: MangaDownloadStatus = await data()
         expect(queued).toEqual({ downloaded: {}, queued: { manga: [{ chapterId: "c-0", chapterNumber: "1" }, { chapterId: "c-2", chapterNumber: "3" }] } })
 
         expect(await call("POST", "/api/v1/manga/download-queue/start")).toBe(true)
@@ -198,19 +198,19 @@ describe("manga downloads in the core", () => {
         await settle()
         expect(await queue()).toEqual([])
         expect(await data()).toEqual({ downloaded: { manga: [{ chapterId: "c-0", chapterNumber: "1" }, { chapterId: "c-2", chapterNumber: "3" }] }, queued: {} })
-        const list: Manga_DownloadListItem[] = await call("GET", "/api/v1/manga/downloads")
+        const list: DownloadedManga[] = await call("GET", "/api/v1/manga/downloads")
         expect(list).toEqual([{ mediaId: 30, downloadData: { manga: [{ chapterId: "c-0", chapterNumber: "1" }, { chapterId: "c-2", chapterNumber: "3" }] } }])
-        const containers = await call<Manga_ChapterContainer[]>("GET", "/api/v1/manga/downloaded-chapters/30")
+        const containers = await call<MangaChapters[]>("GET", "/api/v1/manga/downloaded-chapters/30")
         expect(containers.map(container => [container.mediaId, container.provider, container.chapters?.map(chapter => chapter.id)])).toEqual([[30, "manga", ["c-0", "c-2"]]])
 
-        const pages: Manga_PageContainer = await call("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-0", doublePage: false })
+        const pages: MangaPages = await call("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-0", doublePage: false })
         expect(pages).toEqual({
             mediaId: 30, provider: "manga", chapterId: "c-0", pageDimensions: null, isDownloaded: true,
             pages: [0, 1, 2].map(index => ({ provider: "manga", url: `${ROOT}/manga/30/c-0/00${index}.${index === 2 ? "png" : "jpg"}`, index, headers: {} })),
         })
         // the double-page view reads the saved files too (4.3.0)
         expect(await call("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-0", doublePage: true })).toEqual(pages)
-        const online = await call<Manga_PageContainer>("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-3/x y", doublePage: false })
+        const online = await call<MangaPages>("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-3/x y", doublePage: false })
         expect(online.isDownloaded).toBe(false)
         expect(online.pages?.[0].url).toMatch(/^https:/)
         expect(events).toContain("chapter-download-queue-updated")
@@ -275,7 +275,7 @@ describe("manga downloads in the core", () => {
         loaderSays({ type: "done", id: requests[1].id, bytes: 10, resumedFrom: 0 })
         await settle()
         expect((await data()).downloaded).toEqual({ manga: [{ chapterId: "c-2", chapterNumber: "3" }] })
-        expect((await data() as Manga_MediaDownloadData & { errored?: unknown }).errored)
+        expect((await data() as MangaDownloadStatus & { errored?: unknown }).errored)
             .toEqual({ manga: [{ chapterId: "c-1", chapterNumber: "2" }, { chapterId: "c-0", chapterNumber: "1" }] })
         expect(await call("POST", "/api/v1/manga/download-queue/reset-errored")).toBe(true)
         expect((await queue()).map(item => item.status)).toEqual(["errored", "downloading"])
@@ -340,7 +340,7 @@ describe("manga downloads in the core", () => {
         expect(await call("DELETE", "/api/v1/manga/download-queue")).toBe(true)
         expect(await queue()).toEqual([])
         expect(removed).toEqual([`${ROOT}/manga/30/c-2`, expect.stringMatching(new RegExp(`^${ROOT}/manga/30/c-3_x_y-`))])
-        const ids: ChapterDownloader_DownloadID[] = [{ provider: "manga", mediaId: 30, chapterId: "c-0", chapterNumber: "1" }]
+        const ids: ChapterDownloadId[] = [{ provider: "manga", mediaId: 30, chapterId: "c-0", chapterNumber: "1" }]
         expect(await call("DELETE", "/api/v1/manga/download-chapter", { downloadIds: ids })).toBe(true)
         expect(removed.at(-1)).toBe(`${ROOT}/manga/30/c-0`)
         expect(await data()).toEqual({ downloaded: {}, queued: {} })
@@ -535,14 +535,14 @@ describe("the server's saved chapters (phase 4c-2)", () => {
         const saved = await data()
         expect(saved).toEqual({ downloaded: { manga: [{ chapterId: "c-0", chapterNumber: "1" }, { chapterId: "c_9", chapterNumber: "9.5" }] }, queued: {} })
         expect(lines).toEqual(["move from the server: saved manga chapters taken 2, left with the server 3"])
-        const containers = await call<Manga_ChapterContainer[]>("GET", "/api/v1/manga/downloaded-chapters/30")
+        const containers = await call<MangaChapters[]>("GET", "/api/v1/manga/downloaded-chapters/30")
         expect(containers).toEqual([{ mediaId: 30, provider: "manga", chapters: [
             { provider: "manga", id: "c-0", url: "", title: "Chapter 1", chapter: "1", index: 1 },
             { provider: "manga", id: "c_9", url: "", title: "Chapter 9.5", chapter: "9.5", index: 9.5 },
         ] }])
-        const list = await call<Manga_DownloadListItem[]>("GET", "/api/v1/manga/downloads")
+        const list = await call<DownloadedManga[]>("GET", "/api/v1/manga/downloads")
         expect(list.map(item => [item.mediaId, item.downloadData?.manga?.length])).toEqual([[30, 2]])
-        const pages = await call<Manga_PageContainer>("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-0" })
+        const pages = await call<MangaPages>("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "c-0" })
         expect(pages.isDownloaded).toBe(true)
         expect(pages.pages?.map(page => page.url)).toEqual(["01", "02", "03"].map(name => `file:///data/files/manga/manga_30_c-0_1/${name}.jpeg`))
         expect(requests).toEqual([])

@@ -1,4 +1,4 @@
-// geschrieben nach: öffentliche Doku des Dienstes ani.zip (api.ani.zip/mappings?anilist_id=…, Felder titles, episodes, episodeCount, specialCount, images, mappings; images an echten Antworten vom 29.11.2026 geprüft: coverType Banner/Poster/Fanart/Clearlogo, Fanart 1920x1080 von artworks.thetvdb.com), der Aufzeichnung api vom 13.11.2026 (ANIME.GetAnimeEpisodeCollection: Form von `metadata`), den App-Typen Metadata_AnimeMetadata/Metadata_EpisodeMetadata (src/api/types) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: öffentliche Doku des Dienstes ani.zip (api.ani.zip/mappings?anilist_id=…, Felder titles, episodes, episodeCount, specialCount, images, mappings; images an echten Antworten vom 29.11.2026 geprüft: coverType Banner/Poster/Fanart/Clearlogo, Fanart 1920x1080 von artworks.thetvdb.com), der Aufzeichnung api vom 13.11.2026 (ANIME.GetAnimeEpisodeCollection: Form von `metadata`), den App-Typen AnimeExtraInfo/EpisodeExtraInfo (src/api/types) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
@@ -11,7 +11,7 @@ import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
 /*
  * The episode metadata of an anime: titles in several languages, a title, picture, air date and length for each episode,
  * and the anime's numbers in other databases (AniDB, TheTVDB, MyAnimeList, …). The source is the public service ani.zip
- * (free, no key, asked by AniList number); its answer is turned into the form the app knows (`Metadata_AnimeMetadata`)
+ * (free, no key, asked by AniList number); its answer is turned into the form the app knows (`AnimeExtraInfo`)
  * and kept in `core.db` (table `episode_metadata`). Own rules (docs/EIGENER-KERN.md §4p):
  *
  * - A kept answer younger than a day is used as it is; an older one is asked again.

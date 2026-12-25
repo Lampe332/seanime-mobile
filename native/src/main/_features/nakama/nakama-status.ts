@@ -1,4 +1,4 @@
-import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant as Nakama_WatchPartyParticipant } from "@/api/types"
+import type { NakamaStatus, WatchPartyMember as Nakama_WatchPartyParticipant } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /*
@@ -16,7 +16,7 @@ type WatchPartyMembership = {
     isPeer: boolean
 }
 
-export function watchPartyMembership(status: Nakama_NakamaStatus | null | undefined): WatchPartyMembership {
+export function watchPartyMembership(status: NakamaStatus | null | undefined): WatchPartyMembership {
     const session = status?.currentWatchPartySession
     const me = status?.isHost ? "host" : status?.hostConnectionStatus?.peerId || null
     const isParticipant = !!session?.participants && (!!status?.isHost || (!!me && me in session.participants))
@@ -40,6 +40,6 @@ export function participantTags(participant: Nakama_WatchPartyParticipant, relay
 }
 
 /** The Menu's Nakama entry badge: devices connected to this host (main-sidebar.tsx) */
-export function nakamaBadge(status: Nakama_NakamaStatus | null | undefined) {
+export function nakamaBadge(status: NakamaStatus | null | undefined) {
     return status?.isHost ? status.connectedPeers?.length ?? 0 : 0
 }

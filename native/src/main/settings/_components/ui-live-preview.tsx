@@ -1,4 +1,4 @@
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
 import { NavBar, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
 import { cn } from "@/components/ui/core/styling"
 import { useGlass } from "@/components/ui/glass/glass-surface"
@@ -55,7 +55,7 @@ export function UiLivePreview({ t, column = false, focus }: { t: Translate, colu
     }, [])
     const live = previewLive({ focused, appActive, entered })
 
-    const { data: collection } = useGetLibraryCollection()
+    const { data: collection } = useAnimeLibrary()
     const animeId = previewAnimeId(collection)
     const [page, setPage] = React.useState<PreviewPage>("home")
     const shown: PreviewPage = page === "anime" && animeId == null ? "home" : page

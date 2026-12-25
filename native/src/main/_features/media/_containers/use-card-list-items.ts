@@ -1,9 +1,9 @@
 // geschrieben nach: card-list-actions.ts, anilist-media-entry-sheet.tsx (Zur-Liste-Knopf), episode-section.tsx (Fortschritt +1), manga-library-phone.tsx ("Continue reading")
 
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
-import { useEditAnilistListEntry } from "@/api/hooks/anilist.hooks"
-import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
+import type { AnilistAnime, AnilistManga } from "@/api/types"
+import { useEditListEntry } from "@/api/hooks/anilist.hooks"
+import { useUpdateAnimeProgress } from "@/api/hooks/anime_entries.hooks"
 import { useUpdateMangaProgress } from "@/api/hooks/manga.hooks"
 import type { CardMenuItem } from "@/components/shared/card-menu"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -13,7 +13,7 @@ import { useAnilistUserAnimeListData } from "@/main/_hooks/anilist-collection-lo
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { cardListActions, type CardListState } from "@/main/_features/media/_lib/card-list-actions"
 import { mediaEntryHref } from "@/main/_features/media/_lib/media-card"
-import { __manga_continueIntentAtom } from "@/main/manga/_lib/manga-continue"
+import { mangaContinueIntentAtom } from "@/main/manga/_lib/manga-continue"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useSetAtom } from "jotai"
 import BookOpen from "lucide-react-native/icons/book-open"
@@ -29,19 +29,19 @@ import React from "react"
  * the raw collections, which the shared hooks do not refresh: they are refreshed here after a change. `onEdit` opens the
  * list entry; the sheet belongs to the screen, as the menu (and with it this hook) is gone once an item is tapped.
  */
-export function useCardListItems(media: AL_BaseAnime | AL_BaseManga, type: "anime" | "manga", open: (href: string) => void, listEntry?: CardListState, onEdit?: () => void): CardMenuItem[] {
+export function useCardListItems(media: AnilistAnime | AnilistManga, type: "anime" | "manga", open: (href: string) => void, listEntry?: CardListState, onEdit?: () => void): CardMenuItem[] {
     const t = useTr()
     const user = useCurrentUser()
     const queryClient = useQueryClient()
     const animeListData = useAnilistUserAnimeListData(media.id, type === "anime" && !listEntry)
     const mangaEntry = useAtomValue(getMangaCollectionEntryAtom(media.id))
     const listData = listEntry ?? (type === "anime" ? animeListData : mangaEntry?.listData)
-    const { mutate: editEntry } = useEditAnilistListEntry(media.id, type)
-    const { mutate: animeProgress } = useUpdateAnimeEntryProgress(media.id, 0, false)
+    const { mutate: editEntry } = useEditListEntry(media.id, type)
+    const { mutate: animeProgress } = useUpdateAnimeProgress(media.id, 0, false)
     const { mutate: mangaProgress } = useUpdateMangaProgress(media.id)
-    const setContinueIntent = useSetAtom(__manga_continueIntentAtom)
+    const setContinueIntent = useSetAtom(mangaContinueIntentAtom)
 
-    const actions = cardListActions({ type, signedIn: !!user, listData, media: media as AL_BaseAnime & AL_BaseManga, onListScreen: !!listEntry })
+    const actions = cardListActions({ type, signedIn: !!user, listData, media: media as AnilistAnime & AnilistManga, onListScreen: !!listEntry })
         .filter(action => action.id !== "edit" || !!onEdit)
     const key = actions.map(action => action.id === "increment" ? `${action.id}:${action.progress}` : action.id).join(",")
 

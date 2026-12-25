@@ -1,6 +1,6 @@
-import type { AL_BaseAnime } from "@/api/types"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
-import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
+import type { AnilistAnime } from "@/api/types"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
+import { useAnimeEntryData } from "@/api/hooks/anime_entries.hooks"
 import { useRemoveMediaServerMapping, useSaveMediaServerMapping } from "@/api/hooks/mediaserver.hooks"
 import { ActionRow, FORMAT_LABELS, Notice, PickRow, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -36,9 +36,9 @@ import { TextInput, View } from "react-native"
 
 type Picked = { id: number, title: string, cover?: string, note?: string }
 
-const animeTitle = (media?: AL_BaseAnime) => media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || ""
+const animeTitle = (media?: AnilistAnime) => media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || ""
 
-function animeNote(t: Translate, media: AL_BaseAnime) {
+function animeNote(t: Translate, media: AnilistAnime) {
     const format = media.format ? t(...(FORMAT_LABELS[media.format] ?? [media.format, media.format])) : ""
     return [format, media.startDate?.year, media.episodes ? plural(t, media.episodes, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : ""].filter(Boolean).join(" · ")
 }
@@ -108,10 +108,10 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     const [searchFocused, setSearchFocused] = React.useState(false)
     const searchingUp = searchFocused && keyboard > 0
 
-    const { data: results, isFetching: searching, isError: searchFailed, refetch: searchAgain } = useAnilistListAnime({
+    const { data: results, isFetching: searching, isError: searchFailed, refetch: searchAgain } = useAnimeSearch({
         search, page: 1, perPage: 8, isAdult: serverStatus?.settings?.anilist?.enableAdultContent ? undefined : false,
     }, open && search.length > 1)
-    const { data: byId, isFetching: loadingId } = useGetAnimeEntry(open && asId ? asId : null)
+    const { data: byId, isFetching: loadingId } = useAnimeEntryData(open && asId ? asId : null)
     // the sheet says why under the fields, in the app's language: no toast with the core's English text
     const save = useSaveMediaServerMapping(() => undefined)
     const remove = useRemoveMediaServerMapping(() => undefined)
@@ -143,7 +143,7 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     const error = save.error ?? remove.error
     // digits can be an AniList ID or a title ("86"): the ID's anime first, then the titles found
     const idHit = asId ? byId?.media : undefined
-    const titleHits = search.length > 1 ? results?.Page?.media?.filter((m): m is AL_BaseAnime => !!m && m.id !== idHit?.id) ?? [] : []
+    const titleHits = search.length > 1 ? results?.Page?.media?.filter((m): m is AnilistAnime => !!m && m.id !== idHit?.id) ?? [] : []
     const choices: Picked[] = search
         ? [...(idHit ? [idHit] : []), ...titleHits]
             .map(media => ({ id: media.id, title: animeTitle(media) || String(media.id), cover: media.coverImage?.medium || media.coverImage?.large, note: animeNote(t, media) }))

@@ -1,7 +1,7 @@
-import { useGetLibraryExplorerFileTree, useRefreshLibraryExplorerFileTree } from "@/api/hooks/library_explorer.hooks"
-import type { Anime_LocalFile } from "@/api/types"
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
-import { useDeleteLocalFiles, useUpdateLocalFiles } from "@/api/hooks/localfiles.hooks"
+import { useLibraryFileTree, useReloadLibraryFileTree } from "@/api/hooks/library_explorer.hooks"
+import type { LocalFile } from "@/api/types"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
+import { useDeleteLocalFiles, useEditLocalFiles } from "@/api/hooks/localfiles.hooks"
 import { ActionRow, Facts, LoadingRows, RowGroup, SearchField } from "@/components/shared/phone-kit"
 import { ChipRow, PhoneEmpty } from "@/components/shared/phone-cards"
 import { Button } from "@/components/ui/button/button"
@@ -22,7 +22,7 @@ import {
     sortChildren,
     treeFiles,
 } from "@/main/_features/library-explorer/library-explorer-tree"
-import { libraryExplorer_drawerOpenAtom, libraryExplorer_openDirectoryAtom } from "@/main/_features/library-explorer/library-explorer.atoms"
+import { libraryExplorerDrawerOpenAtom, libraryExplorerOpenDirectoryAtom } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { useAtom, useAtomValue } from "jotai"
 import ArrowUp from "lucide-react-native/icons/arrow-up"
 import File from "lucide-react-native/icons/file"
@@ -53,7 +53,7 @@ const MAX_ROWS = 200
 
 /** Mounted in the main layout; the file tree loads on the first opening, not with every app start. */
 export function LibraryExplorerPhone() {
-    const open = useAtomValue(libraryExplorer_drawerOpenAtom)
+    const open = useAtomValue(libraryExplorerDrawerOpenAtom)
     const [used, setUsed] = React.useState(open)
     if (open && !used) setUsed(true)
     return used ? <ExplorerSheet /> : null
@@ -63,12 +63,12 @@ function ExplorerSheet() {
     const colors = useThemeColors()
     const t = useTr()
     const language = useAppLanguage()
-    const [open, setOpen] = useAtom(libraryExplorer_drawerOpenAtom)
-    const [openDirectory, setOpenDirectory] = useAtom(libraryExplorer_openDirectoryAtom)
-    const { data: tree, isLoading, isError, refetch } = useGetLibraryExplorerFileTree()
-    const { mutate: refresh, isPending: refreshing } = useRefreshLibraryExplorerFileTree()
-    const { data: collection } = useGetLibraryCollection()
-    const { mutate: updateFiles, isPending: updating } = useUpdateLocalFiles()
+    const [open, setOpen] = useAtom(libraryExplorerDrawerOpenAtom)
+    const [openDirectory, setOpenDirectory] = useAtom(libraryExplorerOpenDirectoryAtom)
+    const { data: tree, isLoading, isError, refetch } = useLibraryFileTree()
+    const { mutate: refresh, isPending: refreshing } = useReloadLibraryFileTree()
+    const { data: collection } = useAnimeLibrary()
+    const { mutate: updateFiles, isPending: updating } = useEditLocalFiles()
     const { mutate: deleteFiles, isPending: deleting } = useDeleteLocalFiles()
 
     const [trailPaths, setTrailPaths] = React.useState<string[]>([])
@@ -76,7 +76,7 @@ function ExplorerSheet() {
     const [query, setQuery] = React.useState("")
     const [filePath, setFilePath] = React.useState<string | null>(null)
     const [confirmDelete, setConfirmDelete] = React.useState(false)
-    const [matchGroup, setMatchGroup] = React.useState<{ dir: string, localFiles: Anime_LocalFile[] } | null>(null)
+    const [matchGroup, setMatchGroup] = React.useState<{ dir: string, localFiles: LocalFile[] } | null>(null)
 
     const titles = React.useMemo(() => {
         const map = new Map<number, string>()
@@ -152,7 +152,7 @@ function ExplorerSheet() {
     }, [view])
 
     const animeName = (mediaId: number) => titles.get(mediaId) || t(`AniList ID ${mediaId}`, `AniList-ID ${mediaId}`)
-    const state = (local?: Anime_LocalFile) => {
+    const state = (local?: LocalFile) => {
         if (!local) return t("Not scanned yet", "Noch nicht gescannt")
         if (local.ignored) return t("Ignored", "Ignoriert")
         if (!local.mediaId) return t("No anime", "Kein Anime")

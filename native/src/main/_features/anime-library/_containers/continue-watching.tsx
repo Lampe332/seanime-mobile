@@ -1,7 +1,7 @@
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Anime_Episode, Continuity_WatchHistory } from "@/api/types"
-import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import type { AnimeEpisode, WatchPositions } from "@/api/types"
+import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { Button } from "@/components/ui/button/button"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { CONTINUE_WATCHING_EMPTY_ACTIONS } from "@/main/_features/anime-library/_lib/continue-watching-empty"
@@ -34,11 +34,11 @@ import { backdropImageOf } from "@/lib/helpers/media-images"
  * Phone (P17, Nick): two tiles and a peek of the third, the picture 16:9 with a play mark and the progress at its foot,
  * title and episode under it. The tablet keeps the tall tile above.
  */
-export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
+export function ContinueWatching({ episodes }: { episodes: AnimeEpisode[] }) {
     const t = useTr()
     const ts = useThemeSettings()
     const spoilerActive = useContinueWatchingSpoilers(ts)
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const { data: watchHistory } = useWatchPositions()
     const { width: tileWidth, snapInterval, gap, tablet, onLayout } = useResumeTileFit(episodes.length)
     const router = useRouter()
 
@@ -87,12 +87,12 @@ const SCRIM_BLEED = 2 / PixelRatio.get()
 const COMPACT_RADIUS = 12
 
 const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spoilerActive, watchHistory }: {
-    episode: Anime_Episode
+    episode: AnimeEpisode
     width: number
     /** Phone: picture on top, text under it */
     compact: boolean
     spoilerActive: boolean
-    watchHistory: Continuity_WatchHistory | undefined
+    watchHistory: WatchPositions | undefined
 }) {
     const colors = useThemeColors()
     const t = useTr()

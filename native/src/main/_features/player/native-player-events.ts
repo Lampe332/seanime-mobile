@@ -1,4 +1,4 @@
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
+import type { PlaybackInfo } from "@/api/types"
 import { coreErrorText } from "@/api/client/core-error-text"
 import type { NativePlayerState } from "@/main/_features/native-player/native-player.atoms"
 
@@ -7,7 +7,7 @@ export type CoreStreamEvent =
     | { type: "open-and-await", payload?: string | null }
     /** it will not come, with the reason unless it was called off */
     | { type: "abort-open", payload?: string | null }
-    | { type: "watch", payload: NativePlayer_PlaybackInfo }
+    | { type: "watch", payload: PlaybackInfo }
     | { type: "error", payload?: { error?: unknown } | null }
 
 /** The player's state after an event of the core; null = the player is put away */

@@ -1,11 +1,11 @@
 import type { Day, Edges, Flags, Numbers, Sorted, Texts } from "./base"
 
-export type AL_FuzzyDateInput = Day
-export type AL_MediaFormat = "TV" | "TV_SHORT" | "MOVIE" | "SPECIAL" | "OVA" | "ONA" | "MUSIC" | "MANGA" | "NOVEL" | "ONE_SHOT"
-export type AL_MediaListStatus = "CURRENT" | "PLANNING" | "COMPLETED" | "DROPPED" | "PAUSED" | "REPEATING"
-export type AL_MediaSeason = "WINTER" | "SPRING" | "SUMMER" | "FALL"
-export type AL_MediaStatus = "FINISHED" | "RELEASING" | "NOT_YET_RELEASED" | "CANCELLED" | "HIATUS"
-export type AL_MediaSort =
+export type PartialDate = Day
+export type AnilistFormat = "TV" | "TV_SHORT" | "MOVIE" | "SPECIAL" | "OVA" | "ONA" | "MUSIC" | "MANGA" | "NOVEL" | "ONE_SHOT"
+export type ListStatus = "CURRENT" | "PLANNING" | "COMPLETED" | "DROPPED" | "PAUSED" | "REPEATING"
+export type AnilistSeason = "WINTER" | "SPRING" | "SUMMER" | "FALL"
+export type AnilistStatus = "FINISHED" | "RELEASING" | "NOT_YET_RELEASED" | "CANCELLED" | "HIATUS"
+export type AnilistSort =
     | "SEARCH_MATCH"
     | Sorted<
         | "ID" | "TYPE" | "FORMAT" | "STATUS" | "TITLE_ROMAJI" | "TITLE_ENGLISH" | "TITLE_NATIVE"
@@ -17,9 +17,9 @@ type Media = {
     id: number
     idMal?: number
     type?: "ANIME" | "MANGA"
-    format?: AL_MediaFormat
-    status?: AL_MediaStatus
-    season?: AL_MediaSeason
+    format?: AnilistFormat
+    status?: AnilistStatus
+    season?: AnilistSeason
     title?: Partial<Texts<"english" | "native" | "romaji" | "userPreferred">>
     synonyms?: string[]
     description?: string
@@ -36,7 +36,7 @@ type Media = {
 
 type Airing = Numbers<"airingAt" | "episode" | "timeUntilAiring">
 
-export type AL_BaseAnime = Media & {
+export type AnilistAnime = Media & {
     seasonYear?: number
     episodes?: number
     duration?: number
@@ -44,7 +44,7 @@ export type AL_BaseAnime = Media & {
     nextAiringEpisode?: Airing
 }
 
-export type AL_BaseManga = Media & Partial<Numbers<"chapters" | "volumes">>
+export type AnilistManga = Media & Partial<Numbers<"chapters" | "volumes">>
 
 // Detail pages
 
@@ -60,9 +60,9 @@ type Ranking = {
     type: "RATED" | "POPULAR"
     rank: number
     context: string
-    format: AL_MediaFormat
+    format: AnilistFormat
     allTime?: boolean
-    season?: AL_MediaSeason
+    season?: AnilistSeason
     year?: number
 }
 
@@ -78,12 +78,12 @@ type Around<M, Recommended> = {
 }
 
 type RecommendedAnime = Omit<
-    AL_BaseAnime,
+    AnilistAnime,
     "seasonYear" | "synonyms" | "countryOfOrigin" | "genres" | "duration" | "endDate" | "nextAiringEpisode"
 >
 
-export type AL_AnimeDetailsById_Media = Around<AL_BaseAnime, RecommendedAnime>
-    & Pick<AL_BaseAnime, "id" | "siteUrl" | "description" | "genres" | "duration" | "meanScore" | "startDate" | "endDate" | "trailer">
+export type AnilistAnimeDetails = Around<AnilistAnime, RecommendedAnime>
+    & Pick<AnilistAnime, "id" | "siteUrl" | "description" | "genres" | "duration" | "meanScore" | "startDate" | "endDate" | "trailer">
     & {
         averageScore?: number
         popularity?: number
@@ -91,30 +91,30 @@ export type AL_AnimeDetailsById_Media = Around<AL_BaseAnime, RecommendedAnime>
         studios?: { nodes?: { id: number; name: string }[] }
     }
 
-export type AL_MangaDetailsById_Media = Around<AL_BaseManga, Omit<AL_BaseManga, "genres">>
-    & Pick<AL_BaseAnime, "id" | "siteUrl" | "genres" | "duration">
+export type AnilistMangaDetails = Around<AnilistManga, Omit<AnilistManga, "genres">>
+    & Pick<AnilistAnime, "id" | "siteUrl" | "genres" | "duration">
 
 // Personal lists
 
 type ListEntry<M> = {
     id: number
     media?: M
-    status?: AL_MediaListStatus
+    status?: ListStatus
     notes?: string
     private?: boolean
     startedAt?: Day
     completedAt?: Day
 } & Partial<Numbers<"progress" | "score" | "repeat" | "createdAt" | "updatedAt">>
 
-type MediaList<M> = { name?: string; status?: AL_MediaListStatus; isCustomList?: boolean; entries?: ListEntry<M>[] }
+type MediaList<M> = { name?: string; status?: ListStatus; isCustomList?: boolean; entries?: ListEntry<M>[] }
 type Collection<M> = { MediaListCollection?: { lists?: MediaList<M>[] } }
 
-export type AL_AnimeCollection = Collection<AL_BaseAnime>
-export type AL_AnimeCollection_MediaListCollection_Lists = MediaList<AL_BaseAnime>
-export type AL_AnimeCollection_MediaListCollection_Lists_Entries = ListEntry<AL_BaseAnime>
-export type AL_MangaCollection = Collection<AL_BaseManga>
-export type AL_MangaCollection_MediaListCollection_Lists = MediaList<AL_BaseManga>
-export type AL_MangaCollection_MediaListCollection_Lists_Entries = ListEntry<AL_BaseManga>
+export type AnilistAnimeLists = Collection<AnilistAnime>
+export type AnilistAnimeList = MediaList<AnilistAnime>
+export type AnilistAnimeListEntry = ListEntry<AnilistAnime>
+export type AnilistMangaLists = Collection<AnilistManga>
+export type AnilistMangaList = MediaList<AnilistManga>
+export type AnilistMangaListEntry = ListEntry<AnilistManga>
 
 // Search results
 
@@ -124,14 +124,14 @@ type Paged<T> = {
     }
 }
 
-export type AL_ListAnime = Paged<{ media?: AL_BaseAnime[] }>
-export type AL_ListManga = Paged<{ media?: AL_BaseManga[] }>
-export type AL_ListRecentAnime_Page_AiringSchedules = Airing & { id: number; media?: AL_BaseAnime }
-export type AL_ListRecentAnime = Paged<{ airingSchedules?: AL_ListRecentAnime_Page_AiringSchedules[] }>
+export type AnimeSearchPage = Paged<{ media?: AnilistAnime[] }>
+export type MangaSearchPage = Paged<{ media?: AnilistManga[] }>
+export type AiringSlot = Airing & { id: number; media?: AnilistAnime }
+export type AiringPage = Paged<{ airingSchedules?: AiringSlot[] }>
 
 type Studio = { id: number; name: string } & Flags<"isAnimationStudio">
 
-export type AL_StudioDetails = { Studio?: Studio & { media?: { nodes?: AL_BaseAnime[] } } }
+export type AnilistStudio = { Studio?: Studio & { media?: { nodes?: AnilistAnime[] } } }
 
 // Statistics
 
@@ -139,15 +139,15 @@ type StatRows<T> = (T & Numbers<"count" | "meanScore" | "minutesWatched" | "chap
 
 type CommonStats = Numbers<"count" | "meanScore"> & {
     genres?: StatRows<{ genre?: string }>
-    statuses?: StatRows<{ status?: AL_MediaListStatus }>
+    statuses?: StatRows<{ status?: ListStatus }>
     scores?: StatRows<{ score?: number }>
     startYears?: StatRows<{ startYear?: number }>
     releaseYears?: StatRows<{ releaseYear?: number }>
 }
 
-export type AL_AnimeStats = CommonStats & Numbers<"minutesWatched" | "episodesWatched"> & {
-    formats?: StatRows<{ format?: AL_MediaFormat }>
+export type AnilistAnimeStats = CommonStats & Numbers<"minutesWatched" | "episodesWatched"> & {
+    formats?: StatRows<{ format?: AnilistFormat }>
     studios?: StatRows<{ studio?: Studio }>
 }
-export type AL_MangaStats = CommonStats & Numbers<"chaptersRead">
-export type AL_Stats = { animeStats?: AL_AnimeStats; mangaStats?: AL_MangaStats }
+export type AnilistMangaStats = CommonStats & Numbers<"chaptersRead">
+export type AnilistStats = { animeStats?: AnilistAnimeStats; mangaStats?: AnilistMangaStats }

@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { AnilistAnime, AnimeEntry, MissingEpisodesInfo, TorrentResult } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { dateFnsLocale, intlLanguage, localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
@@ -34,11 +34,11 @@ export function initialTorrentLanguages(legacyGerman: string | undefined, stored
 }
 
 // The providers searched together (the first decides what the search can do) and the languages, kept for the next search
-export const __torrentSearchPhone_providersAtom = atomWithStorage<string[]>("sea-torrent-search-phone-providers", [])
-export const __torrentSearchPhone_languagesAtom = atomWithStorage<TorrentLanguage[]>(LANGUAGES_KEY,
+export const torrentSearchPhoneProvidersAtom = atomWithStorage<string[]>("sea-torrent-search-phone-providers", [])
+export const torrentSearchPhoneLanguagesAtom = atomWithStorage<TorrentLanguage[]>(LANGUAGES_KEY,
     initialTorrentLanguages(storage.getString(LEGACY_GERMAN_KEY), readStoredJSON<TorrentLanguage[] | undefined>(LANGUAGES_KEY, undefined)))
 /** 4.2.0 (A2): whether the search and its filters are open above the results; closed at first, so the cards come first */
-export const __torrentSearchPhone_filtersOpenAtom = atomWithStorage<boolean>("sea-torrent-search-phone-filters-open", false)
+export const torrentSearchPhoneFiltersOpenAtom = atomWithStorage<boolean>("sea-torrent-search-phone-filters-open", false)
 
 type ActiveFilters = { resolution: string, flags: string[], languages: string[], codecs: string[], sources: string[], maxSize: number }
 
@@ -74,8 +74,8 @@ export function streamKind(type: TorrentSelectionType | undefined): TorrentSheet
  * Whether the search starts with whole seasons: a download of missing episodes of an anime that ended at least 6 days
  * ago, a stream of one that ended at least a month ago (and the provider can search batches for it).
  */
-export function shouldLookForBatches(kind: TorrentSheetKind, downloadInfo: Pick<Anime_EntryDownloadInfo, "canBatch" | "episodesToDownload"> | undefined,
-    endDate: AL_BaseAnime["endDate"] | undefined, now = new Date()) {
+export function shouldLookForBatches(kind: TorrentSheetKind, downloadInfo: Pick<MissingEpisodesInfo, "canBatch" | "episodesToDownload"> | undefined,
+    endDate: AnilistAnime["endDate"] | undefined, now = new Date()) {
     const end = endDate?.year ? new Date(endDate.year, (endDate.month || 1) - 1, endDate.day || 1) : null
     if (kind === "download") return !!downloadInfo?.canBatch && !!downloadInfo?.episodesToDownload?.length && !(end && subDays(now, 6) < end)
     return !!downloadInfo?.canBatch && !(end && subMonths(now, 1) < end)
@@ -106,7 +106,7 @@ function relative(value: number, unit: AgoUnit, language: string) {
 }
 
 /** The facts line under a result: provider (several searched), best, cached, batch, group, resolution, size, seeders, age */
-export function torrentMeta(torrent: HibikeTorrent_AnimeTorrent, t: Translate, language: string, cached: boolean, provider = "", now = Date.now()) {
+export function torrentMeta(torrent: TorrentResult, t: Translate, language: string, cached: boolean, provider = "", now = Date.now()) {
     const parts = [
         provider,
         torrent.isBestRelease ? t("Best release", "Bestes Release") : "",
@@ -158,8 +158,8 @@ export function downloadError(reason: string, t: Translate) {
 }
 
 /** One torrent holding the whole season of a finished series of which some, not all, episodes are missing */
-export function canSmartSelect(torrents: Pick<HibikeTorrent_AnimeTorrent, "isBatch">[] | null | undefined,
-    media: Pick<AL_BaseAnime, "format" | "status" | "episodes"> | undefined, missing: number[]) {
+export function canSmartSelect(torrents: Pick<TorrentResult, "isBatch">[] | null | undefined,
+    media: Pick<AnilistAnime, "format" | "status" | "episodes"> | undefined, missing: number[]) {
     return torrents?.length === 1 && !!torrents[0].isBatch && media?.format !== "MOVIE" && media?.status === "FINISHED"
         && (media?.episodes ?? 0) > 1 && missing.length > 0 && missing.length !== media?.episodes
 }
@@ -170,7 +170,7 @@ const SEASON_FOLDER = /^(?:season|staffel|s)\s*\d+$|^specials?$/i
  * torrent-download-file-selection.tsx: next to the anime's files, else a folder named after it in the library. Files in
  * a torrent's own folder below that one (no season's folder): the anime's folder, else each torrent went into the last.
  */
-export function getDefaultDestination(entry: Pick<Anime_Entry, "localFiles" | "media">, libraryPath?: string): string {
+export function getDefaultDestination(entry: Pick<AnimeEntry, "localFiles" | "media">, libraryPath?: string): string {
     const files = entry.localFiles ?? []
     const fPath = files.length ? files[files.length - 1]?.path : undefined
     const newPath = libraryPath ? upath.join(libraryPath, sanitizeDirectoryName(entry.media?.title?.romaji || "")) : ""

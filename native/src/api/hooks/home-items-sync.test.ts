@@ -1,9 +1,9 @@
-import type { Models_HomeItem } from "@/api/types"
+import type { HomeItem } from "@/api/types"
 import { MutationObserver, QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 import { HOME_ITEMS_QUERY_KEY, homeItemsSaveOptions } from "./home-items-sync"
 
-const section = (id: string, type = "anime-library"): Models_HomeItem => ({ id, type, schemaVersion: 1 })
+const section = (id: string, type = "anime-library"): HomeItem => ({ id, type, schemaVersion: 1 })
 const before = [section("a"), section("b", "missed-sequels")]
 
 /** A save the test answers by hand, standing in for the core's PATCH */
@@ -21,11 +21,11 @@ function setup() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     qc.setQueryData(HOME_ITEMS_QUERY_KEY, before)
     const failed = vi.fn()
-    const saves: { items: Models_HomeItem[], answer: ReturnType<typeof deferred> }[] = []
-    const save = (items: Models_HomeItem[]) => {
+    const saves: { items: HomeItem[], answer: ReturnType<typeof deferred> }[] = []
+    const save = (items: HomeItem[]) => {
         const observer = new MutationObserver(qc, {
             ...homeItemsSaveOptions(qc, failed),
-            mutationFn: async (variables: { items: Models_HomeItem[] }) => {
+            mutationFn: async (variables: { items: HomeItem[] }) => {
                 const answer = deferred()
                 saves.push({ items: variables.items, answer })
                 return answer.promise
@@ -33,7 +33,7 @@ function setup() {
         })
         return observer.mutate({ items }).catch(() => undefined)
     }
-    const shown = () => qc.getQueryData<Models_HomeItem[]>(HOME_ITEMS_QUERY_KEY)
+    const shown = () => qc.getQueryData<HomeItem[]>(HOME_ITEMS_QUERY_KEY)
     return { qc, failed, saves, save, shown }
 }
 
@@ -63,8 +63,8 @@ describe("saving Home's sections", () => {
     it("does not let an older load overwrite the change", async () => {
         const { qc, save, saves, shown } = setup()
         // a load of the list that started before the tap and answers after it with the old list
-        let answerLoad!: (items: Models_HomeItem[]) => void
-        const load = qc.fetchQuery({ queryKey: HOME_ITEMS_QUERY_KEY, queryFn: () => new Promise<Models_HomeItem[]>(ok => { answerLoad = ok }) }).catch(() => undefined)
+        let answerLoad!: (items: HomeItem[]) => void
+        const load = qc.fetchQuery({ queryKey: HOME_ITEMS_QUERY_KEY, queryFn: () => new Promise<HomeItem[]>(ok => { answerLoad = ok }) }).catch(() => undefined)
         const next = [section("x", "my-lists")]
         const done = save(next)
         await tick()

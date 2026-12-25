@@ -1,7 +1,7 @@
 import { useAppSwitches, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
 import { SelectRow } from "@/main/settings/_components/settings-kit"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useGetMobileOfflineSnapshot, useMobileOfflineAction, useMobileOfflineSettings } from "@/api/hooks/mobile_offline.hooks"
+import { useTorrentSources } from "@/api/hooks/extensions.hooks"
+import { useOfflineSnapshot, useOfflineAction, useSaveOfflineSettings } from "@/api/hooks/mobile_offline.hooks"
 import { offlineFailureText, offlineWaitingText } from "@/api/hooks/mobile_offline.helpers"
 import { PhoneEmpty, PhoneSection, useTextZoom } from "@/components/shared/phone-cards"
 import { cardSizeFactor } from "@/components/shared/cover-layout"
@@ -79,14 +79,14 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const focused = useIsFocused()
     // part "downloads" (4.6.0 package 12c): the tab's one switch point, handed down as a plain look
     const look = downloadsLook(usePart("downloads"))
-    const { data: torrentProviders } = useAnimeListTorrentProviderExtensions()
+    const { data: torrentProviders } = useTorrentSources()
     // Torrents get a tab once the app can find them (a torrent provider is installed) or one is already open
     const showTorrents = kind === "torrents" || !!torrentProviders?.length
     // Manga only with manga turned on in the settings, like the old page (or when a link opens it)
     const mangaEnabled = !!useServerStatus()?.settings?.library?.enableManga
     const showManga = kind === "manga" || mangaEnabled
 
-    const { data: snapshot, isLoading, isError, refetch } = useGetMobileOfflineSnapshot()
+    const { data: snapshot, isLoading, isError, refetch } = useOfflineSnapshot()
     const items = React.useMemo(() => snapshot?.items ?? [], [snapshot?.items])
     const groups = React.useMemo(() => groupItems(items), [items])
     const selected = selectedKey ? groups.find(group => group.key === selectedKey) : undefined
@@ -114,7 +114,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     // a manga (?kind=manga&manga=ID) goes back to the Manga tab's overview, not to the tab visited before (4.3.1)
     useCloseOnBack(focused && kind === "manga" && mangaId > 0, () => router.replace(`${PATH}?kind=manga`))
 
-    const { mutate: runAction } = useMobileOfflineAction()
+    const { mutate: runAction } = useOfflineAction()
     const act = React.useCallback((item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => runAction({ id: item.id, action }), [runAction])
     const playOffline = usePlayOffline()
 
@@ -405,7 +405,7 @@ function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOn
     const t = useTr()
     const usedBytes = episodeBytes + useMangaBytes()
     const { rail } = useTabletLayout()
-    const { mutate: saveSettings, isPending } = useMobileOfflineSettings()
+    const { mutate: saveSettings, isPending } = useSaveOfflineSettings()
     const switches = useAppSwitches().data
     const deleteWatched = switches?.deleteWatchedEpisodes ?? ""
     const prefetch = String(switches?.prefetchEpisodes ?? 0)

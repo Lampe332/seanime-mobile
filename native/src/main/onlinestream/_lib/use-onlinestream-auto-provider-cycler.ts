@@ -1,4 +1,4 @@
-import type { ExtensionRepo_OnlinestreamProviderExtensionItem, Onlinestream_EpisodeListResponse, Onlinestream_EpisodeSource } from "@/api/types"
+import type { StreamSourceInfo, OnlineEpisodeList, OnlineEpisodeSource } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { useLatestFunction } from "@/lib/helpers/debug"
@@ -19,7 +19,7 @@ import {
     withProviderTimeout,
 } from "./onlinestream-provider-trial"
 
-type ProviderExtension = ExtensionRepo_OnlinestreamProviderExtensionItem
+type ProviderExtension = StreamSourceInfo
 
 type CyclerProps = {
     mediaId: number
@@ -32,11 +32,11 @@ type CyclerProps = {
     dubbed: boolean
     sourceDubbed: boolean
     currentEpisodeNumber: number | null
-    episodeListResponse?: Onlinestream_EpisodeListResponse
+    episodeListResponse?: OnlineEpisodeList
     episodeListLoading: boolean
     isEpisodeListFetched: boolean
     isEpisodeListError: boolean
-    episodeSource?: Onlinestream_EpisodeSource
+    episodeSource?: OnlineEpisodeSource
     episodeSourceLoading: boolean
     isEpisodeSourceError: boolean
     /** The core's words for the failed source (a stream addon's reason) */
@@ -55,7 +55,7 @@ type CyclerProps = {
         episodeNumber: number
         dubbed: boolean
         refresh?: boolean
-    }) => Promise<Onlinestream_EpisodeSource | undefined>
+    }) => Promise<OnlineEpisodeSource | undefined>
     /** true: the page went back to the source that played before, nothing is left to rescue */
     onSourceFailed?: () => boolean
 }
@@ -68,7 +68,7 @@ type CyclerProps = {
 type ProviderRun = { providers: string[], provider: number, server: number }
 
 /** The servers a source names, each once, in its order */
-export function serversOf(source: Onlinestream_EpisodeSource | undefined): string[] {
+export function serversOf(source: OnlineEpisodeSource | undefined): string[] {
     return [...new Set((source?.videoSources ?? []).map(video => video.server).filter(Boolean))]
 }
 
@@ -253,7 +253,7 @@ export function useOnlinestreamAutoProviderCycler(props: CyclerProps) {
     }
 
     /** `asked` is what the reload was for: once the user has moved on, its answer no longer matters */
-    const endReload = useLatestFunction((asked: string, reason: string, source?: Onlinestream_EpisodeSource) => {
+    const endReload = useLatestFunction((asked: string, reason: string, source?: OnlineEpisodeSource) => {
         if (asked === getRefreshKey(provider, server, currentEpisodeNumber)) {
             if (source?.videoSources?.length) {
                 setPlaybackError(null)

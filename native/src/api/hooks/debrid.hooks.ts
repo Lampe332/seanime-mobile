@@ -1,20 +1,20 @@
 import { useCoreMutation, useReload } from "@/api/client/core-hooks"
 import type { SeaError } from "@/api/client/requests"
-import type { DebridAddTorrents_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/types/variables"
+import type { AddDebridTorrentsInput, StartDebridStreamInput, SaveDebridSettingsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_DebridSettings } from "@/api/types"
+import type { DebridSettings } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 
 const { DEBRID, STATUS } = API_ENDPOINTS
 
 export function useSaveDebridSettings() {
-    return useCoreMutation<Models_DebridSettings, SaveDebridSettings_Variables>(DEBRID.SaveDebridSettings, { reload: [STATUS.GetStatus] })
+    return useCoreMutation<DebridSettings, SaveDebridSettingsInput>(DEBRID.SaveDebridSettings, { reload: [STATUS.GetStatus] })
 }
 
-export function useDebridAddTorrents(onSuccess: () => void) {
+export function useAddDebridTorrents(onSuccess: () => void) {
     const reload = useReload()
-    return useCoreMutation<boolean, DebridAddTorrents_Variables>(DEBRID.DebridAddTorrents, {
+    return useCoreMutation<boolean, AddDebridTorrentsInput>(DEBRID.DebridAddTorrents, {
         onSuccess: async () => {
             onSuccess()
             toast.success(tr("Torrent added", "Torrent hinzugefügt"))
@@ -23,6 +23,6 @@ export function useDebridAddTorrents(onSuccess: () => void) {
     })
 }
 
-export function useDebridStartStream(onError?: (error: SeaError) => void) {
-    return useCoreMutation<boolean, DebridStartStream_Variables>(DEBRID.DebridStartStream, { onError })
+export function useStartDebridStream(onError?: (error: SeaError) => void) {
+    return useCoreMutation<boolean, StartDebridStreamInput>(DEBRID.DebridStartStream, { onError })
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { MobileOffline_Failure, MobileOffline_Item } from "@/api/types"
+import type { SavedMediaFailure, SavedMediaItem } from "@/api/types"
 import { networkReport, offlineFailureText, offlineWaitingText, pendingItems } from "./mobile_offline.helpers"
 
 const de = (_en: string, de: string) => de
@@ -19,7 +19,7 @@ describe("network report", () => {
 
 describe("offline texts and lists", () => {
     it("has a German and English text for every failure", () => {
-        const failures: (MobileOffline_Failure | undefined)[] = ["SOURCE_REFUSED", "CONNECTION", "STORAGE_FULL", "SOURCE_UNAVAILABLE", "UNKNOWN", undefined]
+        const failures: (SavedMediaFailure | undefined)[] = ["SOURCE_REFUSED", "CONNECTION", "STORAGE_FULL", "SOURCE_UNAVAILABLE", "UNKNOWN", undefined]
         for (const failure of failures) {
             expect(offlineFailureText(failure, de)).not.toBe(offlineFailureText(failure, en))
         }
@@ -28,7 +28,7 @@ describe("offline texts and lists", () => {
     })
 
     it("lists everything not ready as pending", () => {
-        const items = ["ready", "queued", "failed", "paused"].map(status => ({ status }) as MobileOffline_Item)
+        const items = ["ready", "queued", "failed", "paused"].map(status => ({ status }) as SavedMediaItem)
         expect(pendingItems(items).map(i => i.status)).toEqual(["queued", "failed", "paused"])
         expect(pendingItems(undefined)).toEqual([])
     })

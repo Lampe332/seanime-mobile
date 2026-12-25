@@ -1,18 +1,18 @@
 import { useCoreMutation, useReload } from "@/api/client/core-hooks"
-import type { ScanLocalFiles_Variables } from "@/api/types/variables"
+import type { ScanLibraryInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { useRefreshLibraryExplorerFileTree } from "@/api/hooks/library_explorer.hooks"
-import type { Anime_LocalFile } from "@/api/types"
+import { useReloadLibraryFileTree } from "@/api/hooks/library_explorer.hooks"
+import type { LocalFile } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 
 const { ANIME_COLLECTION, ANIME_ENTRIES, SCAN } = API_ENDPOINTS
 
-export function useScanLocalFiles(onSuccess?: () => void) {
+export function useScanLibrary(onSuccess?: () => void) {
     const reload = useReload()
-    const { mutate: refreshFileTree } = useRefreshLibraryExplorerFileTree()
+    const { mutate: refreshFileTree } = useReloadLibraryFileTree()
 
-    return useCoreMutation<Anime_LocalFile[], ScanLocalFiles_Variables>(SCAN.ScanLocalFiles, {
+    return useCoreMutation<LocalFile[], ScanLibraryInput>(SCAN.ScanLocalFiles, {
         onSuccess: async () => {
             await reload(ANIME_COLLECTION.GetLibraryCollection)
             toast.success(tr("Library scanned", "Bibliothek gescannt"))

@@ -1,10 +1,10 @@
-import type { Anime_LocalFile, LibraryExplorer_FileTreeNodeJSON } from "@/api/types"
+import type { LocalFile, LibraryFileTreeNode } from "@/api/types"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
 
 /** Pure parts of the phone library explorer (library-explorer-phone.tsx, here and on the web): the tree walk, the filters, sizes. */
 
 export type ExplorerFilter = "unmatched" | "ignored" | "unlocked"
-export type ExplorerNode = LibraryExplorer_FileTreeNodeJSON
+export type ExplorerNode = LibraryFileTreeNode
 
 /** A path compared case-blind with forward slashes and no trailing slash. */
 export const normPath = (path: string) => path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
@@ -37,7 +37,7 @@ export function findDir(node: ExplorerNode | undefined, path: string): ExplorerN
 }
 
 /** No anime (and not ignored), ignored, or matched but not locked. */
-export const matchesFilter = (lf: Anime_LocalFile | undefined, filter: ExplorerFilter) => !!lf && (filter === "unmatched" ? !lf.mediaId && !lf.ignored
+export const matchesFilter = (lf: LocalFile | undefined, filter: ExplorerFilter) => !!lf && (filter === "unmatched" ? !lf.mediaId && !lf.ignored
     : filter === "ignored" ? !!lf.ignored : !!lf.mediaId && !lf.locked && !lf.ignored)
 
 /** Folders first, then files, each in natural name order ("Episode 2" before "Episode 10"). */

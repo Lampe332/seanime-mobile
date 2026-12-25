@@ -3,9 +3,9 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { logger } from "@/lib/helpers/debug"
 import {
-    __onlinestream_dubbedPreferenceByMediaAtom,
-    __onlinestream_providerByMediaAtom,
-    __onlinestream_selectedProviderAtom,
+    onlinestreamDubbedPreferenceByMediaAtom,
+    onlinestreamProviderByMediaAtom,
+    onlinestreamSelectedProviderAtom,
 } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { getDefaultStore } from "jotai"
 
@@ -27,9 +27,9 @@ export function requestPrefetch(mediaId?: number, episode?: number): void {
     asked.set(key, now)
     const store = getDefaultStore()
     const data = {
-        providers: store.get(__onlinestream_providerByMediaAtom),
-        fallback: store.get(__onlinestream_selectedProviderAtom) ?? "",
-        dubbed: store.get(__onlinestream_dubbedPreferenceByMediaAtom),
+        providers: store.get(onlinestreamProviderByMediaAtom),
+        fallback: store.get(onlinestreamSelectedProviderAtom) ?? "",
+        dubbed: store.get(onlinestreamDubbedPreferenceByMediaAtom),
         ...(mediaId !== undefined ? { mediaId } : {}),
     }
     void buildSeaQuery<string, typeof data>({ endpoint: "/api/v1/mobile-offline/prefetch", method: "POST", data })

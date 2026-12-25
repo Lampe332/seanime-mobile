@@ -1,7 +1,7 @@
 // geschrieben nach: Mihon/Kotatsu Verlauf-Seite (zuletzt gesehen/gelesen nach Tag, Eintrag entfernen, alles löschen) und dem Stil von scan-summaries-phone.tsx (Zeilen mit Cover)
 
-import { useClearWatchHistory, useHistoryMedia, useIncognito, useRemoveWatchHistoryItem } from "@/api/hooks/app-switches.hooks"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { useClearWatchPositions, useHistoryMedia, useIncognito, useForgetWatchPosition } from "@/api/hooks/app-switches.hooks"
+import { useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -12,7 +12,7 @@ import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useClock } from "@/lib/use-clock"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
-import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
+import { mangaResumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
 import { ConfirmSheet } from "@/main/settings/_components/settings-kit"
 import { Image } from "expo-image"
 import { useAtom, useAtomValue } from "jotai"
@@ -35,8 +35,8 @@ export function HistoryPhone() {
     const router = useRouter()
     const { setPlayNext } = usePlayNext()
     const incognito = useIncognito()
-    const { data: watchHistory, isLoading, isError, refetch: refetchHistory } = useGetContinuityWatchHistory()
-    const [locations, setLocations] = useAtom(__manga_resumeLocationsAtom)
+    const { data: watchHistory, isLoading, isError, refetch: refetchHistory } = useWatchPositions()
+    const [locations, setLocations] = useAtom(mangaResumeLocationsAtom)
     const entries = React.useMemo(() => historyEntries(animeHistory(watchHistory), mangaHistory(locations)), [watchHistory, locations])
     const ids = React.useMemo(() => [...new Set(entries.map(entry => entry.mediaId))].sort((a, b) => a - b), [entries])
     const { data, isFetched: mediaLoaded, refetch: refetchMedia } = useHistoryMedia(ids)
@@ -50,8 +50,8 @@ export function HistoryPhone() {
     // the page is one scroll view: a long history mounts in steps
     const [limit, setLimit] = React.useState(PAGE_SIZE)
     const days = React.useMemo(() => groupByDay(shown.slice(0, limit), now, language), [shown, limit, now, language])
-    const { mutate: removeAnime } = useRemoveWatchHistoryItem()
-    const { mutate: clearAnime } = useClearWatchHistory()
+    const { mutate: removeAnime } = useForgetWatchPosition()
+    const { mutate: clearAnime } = useClearWatchPositions()
     const [removing, setRemoving] = React.useState<HistoryEntry | null>(null)
     const [clearing, setClearing] = React.useState(false)
 

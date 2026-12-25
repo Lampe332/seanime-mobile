@@ -63,7 +63,7 @@ import {
 } from "./player-logic"
 import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"
 import { colourProperties, subtitleLookProperties } from "./player-menu-logic"
-import { vc_initialSettings } from "@/main/_features/video-core/video-core.atoms"
+import { playerDefaults } from "@/main/_features/video-core/video-core.atoms"
 
 describe("time bar", () => {
     it("does not scrub before 10 px sideways", () => {
@@ -478,9 +478,9 @@ describe("track memory per anime", () => {
 
     it("the look applied on load and on every track change never selects or hides a track", () => {
         const sent = [
-            ...(["ass", "text", null] as const).flatMap(kind => subtitleLookProperties(vc_initialSettings, kind, 1)),
+            ...(["ass", "text", null] as const).flatMap(kind => subtitleLookProperties(playerDefaults, kind, 1)),
             ...(["contain", "cover", "fill"] as const).flatMap(pictureFitProperties),
-            ...colourProperties(true, vc_initialSettings.videoEnhancement),
+            ...colourProperties(true, playerDefaults.videoEnhancement),
         ].map(([name]) => name)
         expect(sent.filter(name => ["sid", "sub", "secondary-sid", "sub-visibility", "sub-auto"].includes(name))).toEqual([])
     })

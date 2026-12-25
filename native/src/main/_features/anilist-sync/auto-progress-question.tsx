@@ -1,6 +1,6 @@
 // geschrieben nach: main/_features/external-player/external-player-watched-prompt.tsx (Blatt mit zwei Knöpfen) und der Entscheidung vom 22.12.2026
 
-import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
+import { useUpdateAnimeProgress } from "@/api/hooks/anime_entries.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import type { UnsavedEpisode } from "@/core/playback/progress-question"
 import { useTr } from "@/lib/app-language"
 import { noteAutoProgressDecided, watchUnsavedEpisodes } from "@/lib/auto-progress-question"
-import { player_offlineItemAtom } from "@/main/_features/player/player.atoms"
+import { playerOfflineItemAtom } from "@/main/_features/player/player.atoms"
 import { useSaveSetting } from "@/main/settings/_components/settings-kit"
 import { useAtomValue } from "jotai"
 import React from "react"
@@ -22,9 +22,9 @@ export function AutoProgressQuestion() {
     const [episode, setEpisode] = React.useState<UnsavedEpisode | null>(null)
     const [open, setOpen] = React.useState(false)
     // a downloaded episode is told when it ends, and the next one may start right away: the question waits for the player
-    const playing = useAtomValue(player_offlineItemAtom) !== null
+    const playing = useAtomValue(playerOfflineItemAtom) !== null
     const saveSetting = useSaveSetting()
-    const { mutate: updateProgress } = useUpdateAnimeEntryProgress(episode?.mediaId, episode?.episodeNumber ?? 0, false)
+    const { mutate: updateProgress } = useUpdateAnimeProgress(episode?.mediaId, episode?.episodeNumber ?? 0, false)
 
     React.useEffect(() => watchUnsavedEpisodes(unsaved => {
         setEpisode(unsaved)

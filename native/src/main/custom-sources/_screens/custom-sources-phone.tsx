@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
-import { useCustomSourceListAnime, useCustomSourceListManga } from "@/api/hooks/custom_source.hooks"
-import { useListCustomSourceExtensions } from "@/api/hooks/extensions.hooks"
+import type { AnilistAnime, AnilistManga } from "@/api/types"
+import { useCustomSourceAnime, useCustomSourceManga } from "@/api/hooks/custom_source.hooks"
+import { useCustomSources } from "@/api/hooks/extensions.hooks"
 import { GridBones, PhoneCoverCard, PhoneEmpty, useGridColumns } from "@/components/shared/phone-cards"
 import { FORMAT_LABELS, LoadingRows, Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -18,7 +18,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right"
 import React from "react"
 import { View } from "react-native"
 import { customSourceType, pickCustomSource } from "../_lib/custom-sources"
-import { __customSources_paramsAtom, __customSources_providerAtom, type CustomSourcesParams } from "../custom-sources.atoms"
+import { customSourcesParamsAtom, customSourcesProviderAtom, type CustomSourcesParams } from "../custom-sources.atoms"
 
 /*
  * Custom sources (web custom-sources-phone.tsx + .css `.pcs-*`): a source's anime or manga as the phone tabs' cover grid,
@@ -30,9 +30,9 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
     const t = useTr()
     const router = useRouter()
     const serverStatus = useServerStatus()
-    const { data: sources, isLoading: sourcesLoading, isError: sourcesFailed, refetch: refetchSources } = useListCustomSourceExtensions()
-    const [params, setParams] = useAtom(__customSources_paramsAtom)
-    const [stored, setStored] = useAtom(__customSources_providerAtom)
+    const { data: sources, isLoading: sourcesLoading, isError: sourcesFailed, refetch: refetchSources } = useCustomSources()
+    const [params, setParams] = useAtom(customSourcesParamsAtom)
+    const [stored, setStored] = useAtom(customSourcesProviderAtom)
     const [search, setSearch] = React.useState(params.search)
     const [searchFor, setSearchFor] = React.useState(params.search)
     if (searchFor !== params.search) {
@@ -46,8 +46,8 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
     const manga = !!source?.settings?.supportsManga
     const type = customSourceType(params.type, anime, manga)
     const query = { provider: provider || "", search: params.search, page: params.page, perPage: 30 }
-    const animeQuery = useCustomSourceListAnime(query, { enabled: !!source && type === "anime" && anime })
-    const mangaQuery = useCustomSourceListManga(query, { enabled: !!source && type === "manga" && manga })
+    const animeQuery = useCustomSourceAnime(query, { enabled: !!source && type === "anime" && anime })
+    const mangaQuery = useCustomSourceManga(query, { enabled: !!source && type === "manga" && manga })
     const { data, isLoading, isError, refetch } = type === "anime" ? animeQuery : mangaQuery
 
     // The source in use is remembered for the next visit
@@ -63,7 +63,7 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
     const update = (change: Partial<CustomSourcesParams>) => setParams(draft => {
         Object.assign(draft, { page: 1, ...change })
     })
-    const media = (data?.media ?? []) as (AL_BaseAnime | AL_BaseManga)[]
+    const media = (data?.media ?? []) as (AnilistAnime | AnilistManga)[]
     const pages = Math.max(1, data?.totalPages ?? 1)
     const blurAdult = !!serverStatus?.settings?.anilist?.blurAdultContent
     const [contentWidth, setContentWidth] = React.useState(0)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
+import type { PlaybackInfo } from "@/api/types"
 import { endedEarlyText, playerErrorText, playingKind } from "./player-error"
 
 const t = (english: string) => english
@@ -29,7 +29,7 @@ describe("the player's error text", () => {
         expect(endedEarlyText("stream", t)).toBe("The stream stopped early.")
     })
     it("knows what plays", () => {
-        const info = (streamType: string, episode = {}) => ({ streamType, episode }) as unknown as NativePlayer_PlaybackInfo
+        const info = (streamType: string, episode = {}) => ({ streamType, episode }) as unknown as PlaybackInfo
         expect(playingKind(info("localfile"), true, false)).toBe("saved")
         expect(playingKind(info("localfile"), false, false)).toBe("file")
         expect(playingKind(info("localfile", { _isMediaServerEpisode: true }), false, false)).toBe("mediaServer")

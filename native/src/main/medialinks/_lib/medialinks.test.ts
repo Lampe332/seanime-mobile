@@ -1,15 +1,15 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { downloadedEpisodeGroups, encodeFilePath, episodeFacts, isWatched } from "./medialinks"
 
 const t = (en: string) => en
-const ep = (type: string, n: number, path?: string, extra: Partial<Anime_Episode> = {}) => ({
+const ep = (type: string, n: number, path?: string, extra: Partial<AnimeEpisode> = {}) => ({
     type, progressNumber: n, displayTitle: `E${n}`, episodeTitle: "", localFile: path ? { path } : undefined, ...extra,
-}) as unknown as Anime_Episode
+}) as unknown as AnimeEpisode
 
 describe("medialinks", () => {
     it("groups only downloaded episodes, main first", () => {
-        const entry = { episodes: [ep("special", 1, "/s1"), ep("main", 1, "/e1"), ep("main", 2), ep("nc", 0, "/op")] } as unknown as Anime_Entry
+        const entry = { episodes: [ep("special", 1, "/s1"), ep("main", 1, "/e1"), ep("main", 2), ep("nc", 0, "/op")] } as unknown as AnimeEntry
         const groups = downloadedEpisodeGroups(entry, t)
         expect(groups.map(g => [g.key, g.episodes.length])).toEqual([["main", 1], ["special", 1], ["nc", 1]])
         expect(downloadedEpisodeGroups(undefined, t)).toEqual([])

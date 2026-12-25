@@ -1,36 +1,36 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
 import type { SeaError } from "@/api/client/requests"
 import type {
-    DeleteTorrentstreamBatchHistory_Variables,
-    SaveTorrentstreamSettings_Variables,
-    TorrentstreamStartStream_Variables,
+    ForgetBatchHistoryInput,
+    SaveTorrentStreamSettingsInput,
+    StartTorrentStreamInput,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_TorrentstreamSettings, Torrentstream_BatchHistoryResponse } from "@/api/types"
+import type { TorrentStreamSettings, BatchHistory } from "@/api/types"
 import type { Nullish } from "@/types/common"
 
 const { STATUS, TORRENT_CLIENT, TORRENTSTREAM } = API_ENDPOINTS
 
-export function useSaveTorrentstreamSettings() {
-    return useCoreMutation<Models_TorrentstreamSettings, SaveTorrentstreamSettings_Variables>(TORRENTSTREAM.SaveTorrentstreamSettings, {
+export function useSaveTorrentStreamSettings() {
+    return useCoreMutation<TorrentStreamSettings, SaveTorrentStreamSettingsInput>(TORRENTSTREAM.SaveTorrentstreamSettings, {
         reload: [STATUS.GetStatus],
     })
 }
 
-export function useTorrentstreamStartStream(onError?: (error: SeaError) => void) {
-    return useCoreMutation<boolean, TorrentstreamStartStream_Variables>(TORRENTSTREAM.TorrentstreamStartStream, { onError })
+export function useStartTorrentStream(onError?: (error: SeaError) => void) {
+    return useCoreMutation<boolean, StartTorrentStreamInput>(TORRENTSTREAM.TorrentstreamStartStream, { onError })
 }
 
 /** "Keep in library": the streamed torrent goes on as a download */
-export function useTorrentstreamKeep(onError: (error: SeaError) => void) {
+export function useKeepTorrentStream(onError: (error: SeaError) => void) {
     return useCoreMutation<{ hash: string, destination: string }, { destination: string }>(TORRENTSTREAM.TorrentstreamKeep, {
         reload: [TORRENT_CLIENT.GetActiveTorrentList],
         onError,
     })
 }
 
-export function useGetTorrentstreamBatchHistory(mediaId: Nullish<string | number>, enabled: boolean) {
-    return useCoreQuery<Torrentstream_BatchHistoryResponse>(TORRENTSTREAM.GetTorrentstreamBatchHistory, {
+export function useBatchHistory(mediaId: Nullish<string | number>, enabled: boolean) {
+    return useCoreQuery<BatchHistory>(TORRENTSTREAM.GetTorrentstreamBatchHistory, {
         // `enabled` only changes the key: opening the sheet asks anew
         key: [String(mediaId), enabled],
         data: { mediaId: Number(mediaId) },
@@ -38,8 +38,8 @@ export function useGetTorrentstreamBatchHistory(mediaId: Nullish<string | number
     })
 }
 
-export function useDeleteTorrentstreamBatchHistory() {
-    return useCoreMutation<boolean, DeleteTorrentstreamBatchHistory_Variables>(TORRENTSTREAM.DeleteTorrentstreamBatchHistory, {
+export function useForgetBatchHistory() {
+    return useCoreMutation<boolean, ForgetBatchHistoryInput>(TORRENTSTREAM.DeleteTorrentstreamBatchHistory, {
         reload: [TORRENTSTREAM.GetTorrentstreamBatchHistory],
     })
 }

@@ -1,11 +1,11 @@
-import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime, AL_BaseManga, Anime_LibraryCollectionList, Manga_CollectionList, Models_HomeItem } from "@/api/types"
-import { useAnilistListAnime, useAnilistListMissedSequels, useAnilistListRecentAiringAnime, useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
+import type { AnilistAnimeList, AnilistAnime, AnilistManga, AnimeLibraryList, MangaShelfList, HomeItem } from "@/api/types"
+import { useAnimeSearch, useMissedSequels, useAiringAnime, useFullAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useAnilistListManga, useGetMangaSourceRefresh, useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
+import { useMangaSearch, useMangaSourceRefresh, useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { MangaSourceRefreshSheet } from "@/main/manga/_components/manga-source-refresh-sheet"
-import { useGetHomeItems, useUpdateHomeItems } from "@/api/hooks/status.hooks"
-import { useUpdateTheme } from "@/api/hooks/theme.hooks"
+import { useHomeItems, useSaveHomeItems } from "@/api/hooks/status.hooks"
+import { useSaveThemeSettings } from "@/api/hooks/theme.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePageBottomPad } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
@@ -22,7 +22,7 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { __anilist_userAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
+import { anilistUserAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
 import { ContinueWatching } from "@/main/_features/anime-library/_containers/continue-watching"
 import { useContinueWatchingWidget } from "@/lib/widget/continue-widget-task"
 import { LibraryView } from "@/main/_features/anime-library/_containers/library-collection"
@@ -35,13 +35,13 @@ import {
     LibraryPhoneAttention,
     UnmatchedPhoneSheet,
 } from "@/main/_features/anime-library/_screens/library-phone"
-import { __scanner_modalIsOpen } from "@/main/_features/anime-library/library-phone.atoms"
+import { scannerOpenAtom } from "@/main/_features/anime-library/library-phone.atoms"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
 import { MediaEntryCard } from "@/main/_features/media/_components/media-entry-card"
 import { airedAgoLabel, episodeTag } from "@/main/discover/_lib/discover-phone"
 import { useIsSimulatedUser, useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleUserAnilistLists } from "@/main/lists/_lib/handle-user-anilist-lists"
-import { __mangaLibrary_paramsAtom, useHandleMangaCollection } from "@/main/manga/_lib/handle-manga-collection"
+import { mangaLibraryParamsAtom, useHandleMangaCollection } from "@/main/manga/_lib/handle-manga-collection"
 import { subDays } from "date-fns/subDays"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import { usePlaylistEditorManager } from "@/main/_features/playlists/lib/playlist-editor-manager"
@@ -75,7 +75,7 @@ import { HOME_TINT_CLEAR, HOME_TINT_STOPS } from "./home-hero-model"
 import { HomeScheduleCalendar } from "./home-schedule-calendar"
 import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, showsEmptyHome, withCurrentSchema } from "./home-layout"
 import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
-import { __home_settingsModalOpen, HomeSettingsSheet } from "./home-settings-sheet"
+import { homeSettingsOpenAtom, HomeSettingsSheet } from "./home-settings-sheet"
 import { HomeGift } from "./home-gift"
 import { HomeWinter } from "./home-winter"
 import { MyShowsRow } from "./my-shows-row"
@@ -106,8 +106,8 @@ export function HomeScreen() {
     const pillCompact = useNavPillCompact()
     const pill = useNavPillShown()
     const pageBottom = usePageBottomPad((rail ? 32 : pill ? homePillRoom(pillCompact) : barHeight + 24) + insets.bottom)
-    const { data: savedItems, isLoading: loadingItems, isError: itemsError, refetch: retryItems } = useGetHomeItems()
-    const { isError: collectionError, refetch: retryCollection } = useGetLibraryCollection()
+    const { data: savedItems, isLoading: loadingItems, isError: itemsError, refetch: retryItems } = useHomeItems()
+    const { isError: collectionError, refetch: retryCollection } = useAnimeLibrary()
     const library = useHandleLibraryCollection()
     // the home screen widget shows the same "Continue watching" list
     useContinueWatchingWidget(library.continueWatchingList, !library.isLoading && !collectionError)
@@ -241,7 +241,7 @@ export function HomeScreen() {
 const HERO_FOLLOW_MS = 80
 
 /** Home while it loads: the first sections as bones in their own shape and place, so nothing jumps when they arrive */
-function HomeBones({ items }: { items: Models_HomeItem[] }) {
+function HomeBones({ items }: { items: HomeItem[] }) {
     const t = useTr()
     const label = t("Loading Home", "Startseite wird geladen")
     return (
@@ -265,7 +265,7 @@ function PlaylistsAction() {
 
 function CustomizeAction() {
     const t = useTr()
-    const setOpen = useSetAtom(__home_settingsModalOpen)
+    const setOpen = useSetAtom(homeSettingsOpenAtom)
     return <HomeHeaderAction icon={Settings2} label={t("Customize", "Anpassen")} onPress={() => setOpen(true)} />
 }
 
@@ -273,7 +273,7 @@ function CustomizeAction() {
 function NoSections() {
     const colors = useThemeColors()
     const t = useTr()
-    const setCustomize = useSetAtom(__home_settingsModalOpen)
+    const setCustomize = useSetAtom(homeSettingsOpenAtom)
     return (
         <View className="items-center gap-4 py-10">
             <SectionTitle className="text-center">{t("Home has no sections", "Die Startseite hat keine Bereiche")}</SectionTitle>
@@ -287,15 +287,15 @@ function NoSections() {
 function EmptyHome() {
     const t = useTr()
     const serverStatus = useServerStatus()
-    const allUserMedia = useAtomValue(__anilist_userAnimeMediaAtom)
-    const setScanner = useSetAtom(__scanner_modalIsOpen)
-    const setCustomize = useSetAtom(__home_settingsModalOpen)
+    const allUserMedia = useAtomValue(anilistUserAnimeMediaAtom)
+    const setScanner = useSetAtom(scannerOpenAtom)
+    const setCustomize = useSetAtom(homeSettingsOpenAtom)
     const router = useRouter()
     const hasLibraryPath = !!serverStatus?.settings?.library?.libraryPath
     const streaming = !!(serverStatus?.torrentstreamSettings?.includeInLibrary || serverStatus?.debridSettings?.includeDebridStreamInLibrary
         || serverStatus?.settings?.library?.includeOnlineStreamingInLibrary)
-    const trendingQuery = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
-    const trending = mediaPage<AL_BaseAnime>(trendingQuery.data as never)
+    const trendingQuery = useAnimeSearch({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
+    const trending = mediaPage<AnilistAnime>(trendingQuery.data as never)
     const trendingState = listRowState(trendingQuery, trending)
 
     const signedOut = useIsSimulatedUser()
@@ -348,7 +348,7 @@ function HomeSection({ gap, measured, children }: { gap: boolean, measured: bool
     )
 }
 
-function HomeScreenItem({ item: saved, index, library, myShows }: { item: Models_HomeItem, index: number, library: HandleLibraryCollectionProps, myShows?: React.ReactNode }) {
+function HomeScreenItem({ item: saved, index, library, myShows }: { item: HomeItem, index: number, library: HandleLibraryCollectionProps, myShows?: React.ReactNode }) {
     const item = React.useMemo(() => withCurrentSchema(saved), [saved])
     const rows = usePart("home-rows")
     if (!item) return null
@@ -361,7 +361,7 @@ function HomeScreenItem({ item: saved, index, library, myShows }: { item: Models
 }
 
 /** A saved Home section as Classic draws it */
-function classicHomeItem(item: Models_HomeItem, library: HandleLibraryCollectionProps, myShows?: React.ReactNode): React.ReactElement | null {
+function classicHomeItem(item: HomeItem, library: HandleLibraryCollectionProps, myShows?: React.ReactNode): React.ReactElement | null {
     switch (item.type) {
         case "centered-title":
             if (!item.options?.text) return null
@@ -422,16 +422,16 @@ function CarouselHeading({ children }: { children: React.ReactNode }) {
 }
 
 /** Anime / manga carousel: a row chosen by the section's options; without a name it is named after its sorting. */
-function MediaCarousel({ item, type }: { item: Models_HomeItem, type: "anime" | "manga" }) {
+function MediaCarousel({ item, type }: { item: HomeItem, type: "anime" | "manga" }) {
     const t = useTr()
     const options = item.options as Record<string, never> | undefined
     const name = options?.name || carouselDefaultName(t, type, options?.sorting)
     // the same query as the Top 10 (home-rows.ts), so both share AniList's answer
-    const anime = useAnilistListAnime(carouselVariables(options, "anime") as never, type === "anime")
-    const manga = useAnilistListManga(carouselVariables(options, "manga") as never, type === "manga")
+    const anime = useAnimeSearch(carouselVariables(options, "anime") as never, type === "anime")
+    const manga = useMangaSearch(carouselVariables(options, "manga") as never, type === "manga")
     const query = type === "anime" ? anime : manga
     // in AniList's order: it is the order the section's sorting asks for; undefined: a broken answer
-    const media = mediaPage<AL_BaseAnime | AL_BaseManga>(query.data as never)
+    const media = mediaPage<AnilistAnime | AnilistManga>(query.data as never)
     // a failed request or a broken answer shows the error with Reload, never the empty note
     const state = listRowState(query, media)
 
@@ -449,10 +449,10 @@ function MediaCarousel({ item, type }: { item: Models_HomeItem, type: "anime" | 
 }
 
 /** An empty carousel says which option empties it and can go back to its defaults. */
-function CarouselEmpty({ item, type }: { item: Models_HomeItem, type: "anime" | "manga" }) {
+function CarouselEmpty({ item, type }: { item: HomeItem, type: "anime" | "manga" }) {
     const t = useTr()
-    const { data: savedItems } = useGetHomeItems()
-    const { mutate: updateHomeItems, isPending } = useUpdateHomeItems()
+    const { data: savedItems } = useHomeItems()
+    const { mutate: updateHomeItems, isPending } = useSaveHomeItems()
     const cause = carouselEmptyCause(item.options, type)
     const named = "options" in cause ? cause.options.map(label => homeOptionLabel(t, label)).join(", ") : ""
     const note = "genres" in cause
@@ -478,7 +478,7 @@ function CarouselEmpty({ item, type }: { item: Models_HomeItem, type: "anime" | 
 function AiredRecently() {
     const t = useTr()
     const now = useClock()
-    const { data: answer, isLoading, isError, refetch } = useAnilistListRecentAiringAnime({
+    const { data: answer, isLoading, isError, refetch } = useAiringAnime({
         page: 1,
         perPage: 50,
         airingAt_lesser: Math.floor(now / 1000),
@@ -500,7 +500,7 @@ function AiredRecently() {
                 : (
                 <MediaCardRow data={aired} keyOf={item => String(item.id)}
                     renderCard={(item, width) => (
-                        <MediaEntryCard media={item.media as AL_BaseAnime} type="anime" width={width} showLibraryBadge hideReleasingBadge
+                        <MediaEntryCard media={item.media as AnilistAnime} type="anime" width={width} showLibraryBadge hideReleasingBadge
                             episodeTag={episodeTag(t, item)} subline={airedAgoLabel(t, item.airingAt, now)} />
                     )} />
             )}
@@ -511,7 +511,7 @@ function AiredRecently() {
 /** Missed sequels: stays visible while loading, empty or failed instead of silently rendering nothing. */
 function MissedSequels() {
     const t = useTr()
-    const { data, isLoading, isError, refetch } = useAnilistListMissedSequels(true)
+    const { data, isLoading, isError, refetch } = useMissedSequels(true)
     return (
         <View className="gap-2">
             <SectionTitle>{t("Missed sequels", "Verpasste Fortsetzungen")}</SectionTitle>
@@ -528,16 +528,16 @@ function MissedSequels() {
 }
 
 /** My lists: anime or manga of the picked statuses, or one custom list, each as a row under its name and count. */
-function MyLists({ item }: { item: Models_HomeItem }) {
+function MyLists({ item }: { item: HomeItem }) {
     const t = useTr()
     const type: "anime" | "manga" = item.options?.type === "manga" ? "manga" : "anime"
     const lists = useHandleUserAnilistLists("", type)
-    const animeLists = useGetRawAnimeCollection()
-    const mangaLists = useGetRawAnilistMangaCollection()
+    const animeLists = useFullAnimeLists()
+    const mangaLists = useAnilistMangaLists()
     const query = type === "anime" ? animeLists : mangaLists
     const statuses: string[] | undefined = item.options?.statuses?.length ? item.options.statuses : undefined
     const customName = String(item.options?.customListName ?? "").trim()
-    const byStatus: [string, string, AL_AnimeCollection_MediaListCollection_Lists | undefined][] = [
+    const byStatus: [string, string, AnilistAnimeList | undefined][] = [
         ["CURRENT", type === "manga" ? t("Currently reading", "Lese ich gerade") : t("Currently watching", "Schaue ich gerade"), lists.currentList],
         ["REPEATING", type === "manga" ? t("Rereading", "Lese erneut") : t("Rewatching", "Schaue erneut"), lists.repeatingList],
         ["PLANNING", t("Planning", "Geplant"), lists.planningList],
@@ -577,7 +577,7 @@ function MyLists({ item }: { item: Models_HomeItem }) {
 }
 
 /** The manga library: one row per reading status, "Continue reading" with its ⋮ menu. */
-function MangaLibrary({ item }: { item: Models_HomeItem }) {
+function MangaLibrary({ item }: { item: HomeItem }) {
     // on Home itself: the section shows its error, nothing to leave for
     const { mangaCollection, mangaCollectionLoading, mangaCollectionError, refetchMangaCollection } = useHandleMangaCollection({ redirectOnError: false })
     const statuses: string[] | undefined = item.options?.statuses?.length ? item.options.statuses : undefined
@@ -589,9 +589,9 @@ function MangaLibrary({ item }: { item: Models_HomeItem }) {
     return <View>{shown.map(list => <MangaListRow key={list.type} list={list} />)}</View>
 }
 
-function MangaListRow({ list }: { list: Manga_CollectionList }) {
+function MangaListRow({ list }: { list: MangaShelfList }) {
     const t = useTr()
-    const [params, setParams] = useAtom(__mangaLibrary_paramsAtom)
+    const [params, setParams] = useAtom(mangaLibraryParamsAtom)
     const current = list.type === "CURRENT"
     return (
         <View>
@@ -616,10 +616,10 @@ function MangaListMenu() {
     const colors = useThemeColors()
     const t = useTr()
     const ts = useThemeSettings()
-    const [params, setParams] = useAtom(__mangaLibrary_paramsAtom)
-    const { mutate: updateTheme, isPending } = useUpdateTheme()
+    const [params, setParams] = useAtom(mangaLibraryParamsAtom)
+    const { mutate: updateTheme, isPending } = useSaveThemeSettings()
     const [refreshOpen, setRefreshOpen] = React.useState(false)
-    const { data: refreshJob } = useGetMangaSourceRefresh()
+    const { data: refreshJob } = useMangaSourceRefresh()
     const pluginItems = usePluginActions("mangaLibraryItems")
     const runPlugin = useRunPluginAction()
     return (
@@ -668,7 +668,7 @@ function LocalAnimeLibrary({ library }: { library: HandleLibraryCollectionProps 
     const t = useTr()
     const { libraryCollectionList } = useHandleDetailedLibraryCollection()
     if (library.isLoading || !library.hasEntries) return null
-    const filled = libraryCollectionList.filter((list: Anime_LibraryCollectionList) => !!list.entries?.length)
+    const filled = libraryCollectionList.filter((list: AnimeLibraryList) => !!list.entries?.length)
     if (!filled.length) return (
         <HomeState>
             <SectionTitle>{t("Anime on this device", "Anime auf diesem Gerät")}</SectionTitle>
@@ -697,7 +697,7 @@ function LocalLibraryStats({ isNakamaLibrary }: { isNakamaLibrary: boolean }) {
     const t = useTr()
     const language = useAppLanguage()
     const { rail } = useTabletLayout()
-    const { data } = useGetLibraryCollection()
+    const { data } = useAnimeLibrary()
     const stats = data?.stats
     const facts: [string, React.ReactNode][] = [
         ...(isNakamaLibrary ? [] : [[t("Size", "Größe"), stats && localSize(stats.totalSize, language)] as [string, React.ReactNode]]),

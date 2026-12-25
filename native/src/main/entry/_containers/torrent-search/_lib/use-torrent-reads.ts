@@ -1,4 +1,4 @@
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent, Torrent_TorrentMetadata } from "@/api/types"
+import type { ReleaseNameParts, TorrentResult, TorrentNameFacts } from "@/api/types"
 import { parse } from "@/core/extensions/helpers/prelude/habari"
 import React from "react"
 
@@ -13,16 +13,16 @@ import React from "react"
 export const NAMES_PER_TURN = 8
 const KEPT = 600
 
-const readings = new Map<string, Habari_Metadata>()
+const readings = new Map<string, ReleaseNameParts>()
 
-function keep(name: string, metadata: Habari_Metadata) {
+function keep(name: string, metadata: ReleaseNameParts) {
     if (readings.has(name)) return
     if (readings.size >= KEPT) readings.delete(readings.keys().next().value!)
     readings.set(name, metadata)
 }
 
 /** The reading of a name, if it was read already */
-export function readingOf(name: string): Habari_Metadata | undefined {
+export function readingOf(name: string): ReleaseNameParts | undefined {
     return readings.get(name)
 }
 
@@ -34,7 +34,7 @@ export function readNamesInTurns(names: string[], done: () => void, later: (step
     const step = () => {
         if (stopped) return
         for (const end = Math.min(at + NAMES_PER_TURN, waiting.length); at < end; at++) {
-            keep(waiting[at]!, parse(waiting[at]!) as unknown as Habari_Metadata)
+            keep(waiting[at]!, parse(waiting[at]!) as unknown as ReleaseNameParts)
         }
         done()
         if (at < waiting.length) later(step)
@@ -49,7 +49,7 @@ export function readNamesInTurns(names: string[], done: () => void, later: (step
  * The readings of these torrents' names: the search's own first, the rest read in turns. The returned function changes
  * when new readings arrived, so the cards show them.
  */
-export function useTorrentReads(torrents: HibikeTorrent_AnimeTorrent[], metadata?: Record<string, Torrent_TorrentMetadata>) {
+export function useTorrentReads(torrents: TorrentResult[], metadata?: Record<string, TorrentNameFacts>) {
     const [turn, setTurn] = React.useState(0)
     // the search's readings, taken before the first frame so most cards show complete at once
     for (const torrent of torrents) {
@@ -59,5 +59,5 @@ export function useTorrentReads(torrents: HibikeTorrent_AnimeTorrent[], metadata
     const namesKey = torrents.map(torrent => torrent.name).join("\n")
     React.useEffect(() => readNamesInTurns(namesKey ? namesKey.split("\n") : [], () => setTurn(value => value + 1)), [namesKey])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    return React.useCallback((torrent: Pick<HibikeTorrent_AnimeTorrent, "name">) => readings.get(torrent.name), [turn])
+    return React.useCallback((torrent: Pick<TorrentResult, "name">) => readings.get(torrent.name), [turn])
 }

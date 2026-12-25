@@ -1,13 +1,13 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { utf8ToBase64 } from "@/lib/helpers/base64"
 
 /* The external player's page (web medialinks/page.tsx + medialinks-phone.tsx) without the screen. */
 
-type EpisodeGroup = { key: "main" | "special" | "nc", title: string, episodes: Anime_Episode[] }
+type EpisodeGroup = { key: "main" | "special" | "nc", title: string, episodes: AnimeEpisode[] }
 
 /** The anime's downloaded episodes: main episodes first, then specials and openings/endings; empty groups left out */
-export function downloadedEpisodeGroups(entry: Anime_Entry | undefined, t: Translate): EpisodeGroup[] {
+export function downloadedEpisodeGroups(entry: AnimeEntry | undefined, t: Translate): EpisodeGroup[] {
     const episodes = (entry?.episodes ?? []).filter(episode => !!episode.localFile?.path)
     const groups: EpisodeGroup[] = [
         { key: "main", title: t("Episodes", "Folgen"), episodes: episodes.filter(episode => episode.type === "main") },
@@ -18,12 +18,12 @@ export function downloadedEpisodeGroups(entry: Anime_Entry | undefined, t: Trans
 }
 
 /** A main episode counts as watched once the list progress reaches it */
-export function isWatched(episode: Anime_Episode, progress: number) {
+export function isWatched(episode: AnimeEpisode, progress: number) {
     return episode.type === "main" && episode.progressNumber > 0 && progress >= episode.progressNumber
 }
 
 /** The small facts under an episode: length, filler, missing metadata */
-export function episodeFacts(episode: Anime_Episode, t: Translate) {
+export function episodeFacts(episode: AnimeEpisode, t: Translate) {
     const meta = episode.episodeMetadata
     return [meta?.length ? t(`${meta.length} min`, `${meta.length} Min.`) : "", meta?.isFiller ? t("Filler", "Filler") : "",
         episode.isInvalid ? t("No metadata", "Keine Metadaten") : ""].filter(Boolean).join(" · ")

@@ -102,7 +102,7 @@ export type PlaceEvent =
     | { kind: "mini-tap", hasBoxPage: boolean }
 
 /**
- * `handled`: the player took the event (Back is not passed on); `small`: the new value of player_miniAtom;
+ * `handled`: the player took the event (Back is not passed on); `small`: the new value of playerMiniAtom;
  * `openBoxPage`: the anime page with the player's box is opened (the box then holds the player).
  */
 type PlaceStep = { handled: boolean, small: boolean, openBoxPage: boolean }

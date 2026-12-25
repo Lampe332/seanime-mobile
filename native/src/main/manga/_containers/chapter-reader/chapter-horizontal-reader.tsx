@@ -1,19 +1,19 @@
-import type { Manga_PageContainer } from "@/api/types"
+import type { MangaPages } from "@/api/types"
 import { DEFAULT_PAGE_RATIO, pageOfStep, pagedPageSize, pagesLeftToRight, readerTapZone, stepPaginationMap, stepsPastEnd } from "@/main/manga/_lib/chapter-reader"
 import { useEffectiveReadingMode, useHandleChapterPageStatus, useHydrateMangaPaginationMap } from "@/main/manga/_lib/handle-chapter-reader"
 import {
-    __manga_currentPageIndexAtom,
-    __manga_currentPaginationMapIndexAtom,
-    __manga_hiddenBarAtom,
-    __manga_isLastPageAtom,
-    __manga_pageFitAtom,
-    __manga_pageGapAtom,
-    __manga_pageGapShadowAtom,
-    __manga_pageOverflowContainerWidthAtom,
-    __manga_pageZoomAtom,
-    __manga_paginationMapAtom,
-    __manga_readingDirectionAtom,
-    __manga_tapToggleControlsAtom,
+    mangaCurrentPageIndexAtom,
+    mangaCurrentSpreadIndexAtom,
+    mangaHiddenBarAtom,
+    mangaIsLastPageAtom,
+    mangaPageFitAtom,
+    mangaPageGapAtom,
+    mangaPageGapShadowAtom,
+    mangaPageOverflowContainerWidthAtom,
+    mangaPageZoomAtom,
+    mangaSpreadsAtom,
+    mangaReadingDirectionAtom,
+    mangaTapToggleControlsAtom,
     MangaPageFit,
     MangaReadingMode,
 } from "@/main/manga/_lib/manga-chapter-reader.atoms"
@@ -40,25 +40,25 @@ export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, onR
     onPastEnd: () => void
     /** a failed page is loaded again */
     onRetry: () => void
-    pageContainer: Manga_PageContainer | undefined
+    pageContainer: MangaPages | undefined
     pageUrl: (index: number) => string | undefined
     pageHeaders?: (index: number) => Record<string, string> | undefined
     width: number
     height: number
 }) {
     const readingMode = useEffectiveReadingMode()
-    const setIsLastPage = useSetAtom(__manga_isLastPageAtom)
-    const readingDirection = useAtomValue(__manga_readingDirectionAtom)
-    const pageFit = useAtomValue(__manga_pageFitAtom)
-    const pageGap = useAtomValue(__manga_pageGapAtom)
-    const pageGapShadow = useAtomValue(__manga_pageGapShadowAtom)
-    const overflowWidth = useAtomValue(__manga_pageOverflowContainerWidthAtom)
-    const pageZoom = useAtomValue(__manga_pageZoomAtom)
-    const setHideBar = useSetAtom(__manga_hiddenBarAtom)
-    const tapToggleControls = useAtomValue(__manga_tapToggleControlsAtom)
-    const setCurrentPageIndex = useSetAtom(__manga_currentPageIndexAtom)
-    const paginationMap = useAtomValue(__manga_paginationMapAtom)
-    const [currentMapIndex, setCurrentMapIndex] = useAtom(__manga_currentPaginationMapIndexAtom)
+    const setIsLastPage = useSetAtom(mangaIsLastPageAtom)
+    const readingDirection = useAtomValue(mangaReadingDirectionAtom)
+    const pageFit = useAtomValue(mangaPageFitAtom)
+    const pageGap = useAtomValue(mangaPageGapAtom)
+    const pageGapShadow = useAtomValue(mangaPageGapShadowAtom)
+    const overflowWidth = useAtomValue(mangaPageOverflowContainerWidthAtom)
+    const pageZoom = useAtomValue(mangaPageZoomAtom)
+    const setHideBar = useSetAtom(mangaHiddenBarAtom)
+    const tapToggleControls = useAtomValue(mangaTapToggleControlsAtom)
+    const setCurrentPageIndex = useSetAtom(mangaCurrentPageIndexAtom)
+    const paginationMap = useAtomValue(mangaSpreadsAtom)
+    const [currentMapIndex, setCurrentMapIndex] = useAtom(mangaCurrentSpreadIndexAtom)
     const [sizes, setSizes] = React.useState<Record<number, { width: number, height: number }>>({})
     const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     const box = React.useRef<React.ComponentRef<typeof View>>(null)

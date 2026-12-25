@@ -1,22 +1,22 @@
-import type { AL_BaseManga, AL_MediaListStatus } from "./anilist"
+import type { AnilistManga, ListStatus } from "./anilist"
 import type { Numbers, Row, Texts } from "./base"
-import type { Anime_EntryListData } from "./library"
+import type { AnimeListState } from "./library"
 
 // Entries and collections
 
-export type Manga_EntryListData = Anime_EntryListData
-export type Manga_Entry = { mediaId: number; media?: AL_BaseManga; listData?: Manga_EntryListData }
-export type Manga_CollectionEntry = Manga_Entry
-export type Manga_CollectionList = {
-    type?: AL_MediaListStatus
-    status?: AL_MediaListStatus
-    entries?: Manga_CollectionEntry[]
+export type MangaListState = AnimeListState
+export type MangaEntry = { mediaId: number; media?: AnilistManga; listData?: MangaListState }
+export type MangaShelfEntry = MangaEntry
+export type MangaShelfList = {
+    type?: ListStatus
+    status?: ListStatus
+    entries?: MangaShelfEntry[]
 }
-export type Manga_Collection = { lists?: Manga_CollectionList[] }
+export type MangaShelf = { lists?: MangaShelfList[] }
 
 // Chapters and pages
 
-export type HibikeManga_SearchResult = Texts<"provider" | "id" | "title"> & {
+export type MangaMatch = Texts<"provider" | "id" | "title"> & {
     synonyms?: string[]
     year?: number
     image?: string
@@ -24,34 +24,34 @@ export type HibikeManga_SearchResult = Texts<"provider" | "id" | "title"> & {
     searchRating?: number
 }
 
-export type HibikeManga_ChapterDetails = Texts<"provider" | "id" | "url" | "title" | "chapter">
+export type SourceChapter = Texts<"provider" | "id" | "url" | "title" | "chapter">
     & Partial<Texts<"scanlator" | "language" | "updatedAt">>
     & { index: number; rating?: number }
 
-export type Manga_ChapterContainer = { mediaId: number; provider: string; chapters?: HibikeManga_ChapterDetails[] }
+export type MangaChapters = { mediaId: number; provider: string; chapters?: SourceChapter[] }
 
-export type Manga_PageContainer = Texts<"provider" | "chapterId"> & {
+export type MangaPages = Texts<"provider" | "chapterId"> & {
     mediaId: number
     isDownloaded: boolean
     pages?: (Texts<"provider" | "url"> & { index: number; headers?: Record<string, string> })[]
     pageDimensions?: Record<number, Numbers<"width" | "height">>
 }
 
-export type Manga_MangaLatestChapterNumberItem = Texts<"provider" | "scanlator" | "language"> & { number: number }
+export type LatestChapterNumber = Texts<"provider" | "scanlator" | "language"> & { number: number }
 
 // Source per manga
 
-export type Manga_MangaEntryPreference = {
+export type MangaEntryPreference = {
     provider: string
     filters?: Record<string, { scanlators?: string[]; language: string }>
 }
-export type Manga_MangaPreferences = { entries?: Record<number, Manga_MangaEntryPreference> }
-export type Manga_MappingResponse = { mangaId?: string }
-export type Manga_MappingPreview = { chapterCount: number; latest: string; languages?: string[]; scanlators?: string[] }
+export type MangaPreferences = { entries?: Record<number, MangaEntryPreference> }
+export type MangaMatchAnswer = { mangaId?: string }
+export type MangaMatchPreview = { chapterCount: number; latest: string; languages?: string[]; scanlators?: string[] }
 
 type SourceChange = { mediaId: number } & Texts<"title" | "kind">
 
-export type Manga_MangaSourceRefreshJob = Numbers<"current" | "total"> & {
+export type MangaSourceRefresh = Numbers<"current" | "total"> & {
     id: string
     mode: "refresh_selected" | "find_missing" | "refresh_and_find" | "reevaluate_all"
     status: "running" | "stopping" | "completed" | "cancelled" | "failed"
@@ -65,8 +65,8 @@ export type Manga_MangaSourceRefreshJob = Numbers<"current" | "total"> & {
 
 // Downloads
 
-export type ChapterDownloader_DownloadID = { mediaId: number } & Texts<"provider" | "chapterId" | "chapterNumber">
-export type Models_ChapterDownloadQueueItem = Row<ChapterDownloader_DownloadID & { status: string; pageData?: string[] }>
-export type Manga_ProviderDownloadMap = Record<string, Texts<"chapterId" | "chapterNumber">[]>
-export type Manga_MediaDownloadData = Record<"downloaded" | "queued", Manga_ProviderDownloadMap>
-export type Manga_DownloadListItem = { mediaId: number; media?: AL_BaseManga; downloadData: Manga_ProviderDownloadMap }
+export type ChapterDownloadId = { mediaId: number } & Texts<"provider" | "chapterId" | "chapterNumber">
+export type QueuedChapter = Row<ChapterDownloadId & { status: string; pageData?: string[] }>
+export type ChaptersBySource = Record<string, Texts<"chapterId" | "chapterNumber">[]>
+export type MangaDownloadStatus = Record<"downloaded" | "queued", ChaptersBySource>
+export type DownloadedManga = { mediaId: number; media?: AnilistManga; downloadData: ChaptersBySource }

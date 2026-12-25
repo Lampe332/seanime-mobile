@@ -1,7 +1,7 @@
 import { useServerMutation } from "@/api/client/requests"
-import type { PatchSetting_Variables, UpdateTheme_Variables } from "@/api/types/variables"
+import type { PatchSettingInput, SaveThemeSettingsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_Theme, Status } from "@/api/types"
+import type { ThemeSettings, Status } from "@/api/types"
 import { Button } from "@/components/ui/button/button"
 import { HueRing } from "@/components/ui/color-wheel/color-wheel"
 import { cn } from "@/components/ui/core/styling"
@@ -79,7 +79,7 @@ export function useSaveSetting() {
     const qc = useQueryClient()
     const store = useStore()
     const { begin, end } = usePending()
-    const { mutateAsync } = useServerMutation<Status, PatchSetting_Variables>({
+    const { mutateAsync } = useServerMutation<Status, PatchSettingInput>({
         endpoint: API_ENDPOINTS.SETTINGS.PatchSetting.endpoint,
         method: API_ENDPOINTS.SETTINGS.PatchSetting.methods[0],
         mutationKey: [API_ENDPOINTS.SETTINGS.PatchSetting.key],
@@ -120,13 +120,13 @@ export function useSaveTheme() {
     const qc = useQueryClient()
     const store = useStore()
     const { begin, end } = usePending()
-    const { mutateAsync } = useServerMutation<Models_Theme, UpdateTheme_Variables>({
+    const { mutateAsync } = useServerMutation<ThemeSettings, SaveThemeSettingsInput>({
         endpoint: API_ENDPOINTS.THEME.UpdateTheme.endpoint,
         method: API_ENDPOINTS.THEME.UpdateTheme.methods[0],
         mutationKey: [API_ENDPOINTS.THEME.UpdateTheme.key, "settings-phone"],
         onError: () => {},
     })
-    return React.useCallback(async (patch: Partial<Models_Theme>) => {
+    return React.useCallback(async (patch: Partial<ThemeSettings>) => {
         const entries = Object.fromEntries(Object.entries(patch).map(([field, value]) => [`theme:${field}`, value]))
         begin(entries)
         try {
@@ -135,7 +135,7 @@ export function useSaveTheme() {
                 // Fields still being saved by an earlier change go along, so this save cannot undo them
                 const pending = Object.fromEntries(Object.entries(store.get(pendingAtom))
                     .filter(([key]) => key.startsWith("theme:")).map(([key, value]) => [key.slice(6), value]))
-                return mutateAsync({ theme: { ...stored, ...pending, ...patch } as Models_Theme })
+                return mutateAsync({ theme: { ...stored, ...pending, ...patch } as ThemeSettings })
             })
             const status = store.get(serverStatusAtom)
             if (theme && status) {
@@ -165,13 +165,13 @@ export function useSettingValue<T>(path: string, fallback: T): T {
 }
 
 /** A theme field as shown: the value being saved, else the stored one, else the app's default (as useThemeSettings reads it). */
-export function useThemeValue<K extends Exclude<keyof Models_Theme, "id">>(field: K): Models_Theme[K] {
+export function useThemeValue<K extends Exclude<keyof ThemeSettings, "id">>(field: K): ThemeSettings[K] {
     const status = useServerStatus()
     const pending = useAtomValue(pendingAtom)
     const key = `theme:${field}`
-    if (key in pending) return pending[key] as Models_Theme[K]
+    if (key in pending) return pending[key] as ThemeSettings[K]
     const stored = status?.themeSettings?.[field]
-    const fallback = THEME_DEFAULT_VALUES[field] as Models_Theme[K]
+    const fallback = THEME_DEFAULT_VALUES[field] as ThemeSettings[K]
     if (stored === undefined || stored === null || typeof stored !== typeof fallback) return fallback
     if (typeof fallback === "string" && stored === "" && fallback !== "") return fallback
     return stored
@@ -390,7 +390,7 @@ export function SettingSwitch({ path, label, note, disabled, invert, sub, scope,
 
 /** A switch row for a theme field; a dot marks a value that is not the app's default. */
 export function ThemeSwitch({ field, label, note, sub, scope }: {
-    field: Exclude<keyof Models_Theme, "id">
+    field: Exclude<keyof ThemeSettings, "id">
     label: string
     note?: string
     sub?: boolean

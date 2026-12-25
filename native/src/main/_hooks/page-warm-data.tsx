@@ -1,7 +1,7 @@
-import { useGetAnimeCollection, useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
-import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
+import { useAnilistAnimeLists, useFullAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnimeSchedule } from "@/api/hooks/anime_collection.hooks"
+import { useWatchPositions } from "@/api/hooks/continuity.hooks"
+import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { usePageDataWarm } from "@/components/ui/core/page-transition"
 
 /**
@@ -14,10 +14,10 @@ export function PageWarmData() {
 }
 
 function WarmQueries() {
-    useGetRawAnimeCollection()
-    useGetRawAnilistMangaCollection()
-    useGetAnimeCollection()
-    useGetAnimeCollectionSchedule()
-    useGetContinuityWatchHistory()
+    useFullAnimeLists()
+    useAnilistMangaLists()
+    useAnilistAnimeLists()
+    useAnimeSchedule()
+    useWatchPositions()
     return null
 }

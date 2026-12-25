@@ -1,13 +1,13 @@
 import { buildSeaQuery } from "@/api/client/requests"
-import type { DebridStartStream_Variables } from "@/api/types/variables"
+import type { StartDebridStreamInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles, Torrentstream_BatchHistoryResponse } from "@/api/types"
-import { useDebridStartStream } from "@/api/hooks/debrid.hooks"
+import type { TorrentResult, BatchEpisodeFiles, BatchHistory } from "@/api/types"
+import { useStartDebridStream } from "@/api/hooks/debrid.hooks"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { getBatchSelectionParams } from "@/main/_features/autoplay/batches"
 import { cancelWhenClosed, wasCancelled } from "@/main/entry/_containers/debrid-stream/_lib/cancel-when-closed"
 import { useStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
-import { __debridstream_stateAtom, __debridStream_currentSessionAutoSelectAtom } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
+import { debridStreamStateAtom, debridStreamCurrentSessionAutoSelectAtom } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { useSetAtom } from "jotai"
 import React from "react"
 
@@ -16,9 +16,9 @@ const log = logger("DEBRID STREAM")
 type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string }
 
 type StreamSelection = StreamEpisode & {
-    torrent: HibikeTorrent_AnimeTorrent
+    torrent: TorrentResult
     chosenFileId: string
-    batchEpisodeFiles: HibikeTorrent_BatchEpisodeFiles | undefined
+    batchEpisodeFiles: BatchEpisodeFiles | undefined
 }
 
 /**
@@ -26,7 +26,7 @@ type StreamSelection = StreamEpisode & {
  * episode number; TorBox names files in a way of its own, so there only the core can pick it.
  */
 export function batchStreamOf({ batch, episodeNumber, aniDBEpisode, autoSelectFile, isTorBox }: {
-    batch: Torrentstream_BatchHistoryResponse | undefined
+    batch: BatchHistory | undefined
     episodeNumber: number
     aniDBEpisode: string
     autoSelectFile: boolean
@@ -48,13 +48,13 @@ function cancelStream() {
 
 export function useHandleStartDebridStream() {
     const { store, reportFailure, playTarget } = useStreamStart()
-    const { mutateAsync, isPending } = useDebridStartStream(error => {
+    const { mutateAsync, isPending } = useStartDebridStream(error => {
         if (!wasCancelled(error)) reportFailure(error)
     })
-    const setStreamState = useSetAtom(__debridstream_stateAtom)
-    const setAutoSelect = useSetAtom(__debridStream_currentSessionAutoSelectAtom)
+    const setStreamState = useSetAtom(debridStreamStateAtom)
+    const setAutoSelect = useSetAtom(debridStreamCurrentSessionAutoSelectAtom)
 
-    const start = (stream: Omit<DebridStartStream_Variables, "playbackType" | "clientId">) => {
+    const start = (stream: Omit<StartDebridStreamInput, "playbackType" | "clientId">) => {
         const target = playTarget()
         const started = mutateAsync({ ...stream, ...target })
         // the core waits up to two hours for the service, long after the user may have closed the player

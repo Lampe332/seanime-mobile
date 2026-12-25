@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/api/hooks/torrentstream.hooks.ts, handle-torrent-stream.ts und native-player.tsx (Ereignisse "open-and-await", "watch", "abort-open"), App-Typen Models_TorrentstreamSettings, TorrentstreamStartStream_Variables, HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles, Torrentstream_BatchHistoryResponse, Torrentstream_FilePreview, Torrentstream_TorrentStatus und NativePlayer_PlaybackInfo (src/api/generated), Form der Aufzeichnungen TORRENTSTREAM.* vom 13.11.2026, eigenem $habari (extensions/helpers/prelude/habari.js, über library/local-files.ts) und docs/EIGENER-KERN.md §4q (Phase 6b-2); kein Server-Quelltext
+// geschrieben nach: App-Code src/api/hooks/torrentstream.hooks.ts, handle-torrent-stream.ts und native-player.tsx (Ereignisse "open-and-await", "watch", "abort-open"), App-Typen TorrentStreamSettings, StartTorrentStreamInput, TorrentResult, BatchEpisodeFiles, BatchHistory, TorrentFilePreview, TorrentStreamStatus und PlaybackInfo (src/api/generated), Form der Aufzeichnungen TORRENTSTREAM.* vom 13.11.2026, eigenem $habari (extensions/helpers/prelude/habari.js, über library/local-files.ts) und docs/EIGENER-KERN.md §4q (Phase 6b-2); kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { listDataOf } from "../anilist/changes"
@@ -166,7 +166,7 @@ export async function keep(environment: CoreEnvironment, key: string, content: J
     await inOrder(database, () => database.insert(torrentKept).values(values).onConflictDoUpdate({ target: torrentKept.key, set: values }))
 }
 
-/** The settings as the screens know them (`Models_TorrentstreamSettings`), before the user saved any */
+/** The settings as the screens know them (`TorrentStreamSettings`), before the user saved any */
 const TORRENT_SETTINGS: Json = {
     enabled: false, autoSelect: true, preferredResolution: "", disableIPV6: false, downloadDir: "", addToLibrary: false,
     torrentClientHost: "", torrentClientPort: 0, streamingServerHost: "", streamingServerPort: 0, includeInLibrary: false,

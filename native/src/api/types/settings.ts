@@ -35,7 +35,7 @@ type Torrent =
     >
     & Flags<"showActiveTorrentCount" | "hideTorrentList">
 
-export type Models_Settings = Row<{
+export type AppSettings = Row<{
     library?: Library
     mediaPlayer?: MediaPlayer
     torrent?: Torrent
@@ -54,12 +54,12 @@ export type Models_Settings = Row<{
         & { hostUnsharedAnimeIds: number[] }
 }>
 
-export type Models_DebridSettings = Row<
+export type DebridSettings = Row<
     & Texts<"provider" | "apiKey" | "streamPreferredResolution">
     & Flags<"enabled" | "includeDebridStreamInLibrary" | "streamAutoSelect">
 >
 
-export type Models_TorrentstreamSettings = Row<
+export type TorrentStreamSettings = Row<
     & Texts<"preferredResolution" | "downloadDir" | "torrentClientHost" | "streamingServerHost" | "streamUrlAddress">
     & Numbers<"torrentClientPort" | "streamingServerPort">
     & Flags<
@@ -68,7 +68,7 @@ export type Models_TorrentstreamSettings = Row<
     >
 >
 
-export type Models_Theme = Row<
+export type ThemeSettings = Row<
     & Texts<
         | "backgroundColor" | "accentColor" | "sidebarBackgroundColor" | "animeEntryScreenLayout" | "customCSS" | "mobileCustomCSS"
         | "libraryScreenBannerType" | "libraryScreenCustomBannerImage" | "libraryScreenCustomBannerPosition"
@@ -88,5 +88,5 @@ export type Models_Theme = Row<
     & { unpinnedMenuItems: string[]; homeItems?: string[] }
 >
 
-export type Models_HomeItem = Texts<"id" | "type"> & { schemaVersion: number; options?: any }
-export type Models_MediaMetadataParent = Row<Numbers<"mediaId" | "parentId" | "specialOffset">>
+export type HomeItem = Texts<"id" | "type"> & { schemaVersion: number; options?: any }
+export type MetadataParent = Row<Numbers<"mediaId" | "parentId" | "specialOffset">>

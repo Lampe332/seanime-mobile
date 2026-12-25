@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 import { resumeHomeEpisode } from "./home-playback"
 
-const episode = { baseAnime: { id: 209983 }, episodeNumber: 11 } as Anime_Episode
+const episode = { baseAnime: { id: 209983 }, episodeNumber: 11 } as AnimeEpisode
 describe("Home resume routing", () => {
     it("selects the correct series before navigating through the existing continuation manager", () => {
         let ready: (() => void) | undefined
@@ -21,7 +21,7 @@ describe("Home resume routing", () => {
     })
     it.each([{ baseAnime: undefined }, { ...episode, isInvalid: true }])("does not route an unavailable episode", value => {
         const select = vi.fn(), push = vi.fn()
-        resumeHomeEpisode(value as Anime_Episode, select, push)
+        resumeHomeEpisode(value as AnimeEpisode, select, push)
         expect(select).not.toHaveBeenCalled()
         expect(push).not.toHaveBeenCalled()
     })

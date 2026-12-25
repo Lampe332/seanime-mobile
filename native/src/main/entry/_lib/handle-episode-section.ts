@@ -1,10 +1,10 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { usePlayNextVideoOnMount } from "@/main/entry/_lib/handle-play-on-mount"
 import React from "react"
 
-type EntryEpisodes = Pick<Anime_Entry, "episodes" | "nextEpisode" | "listData">
+type EntryEpisodes = Pick<AnimeEntry, "episodes" | "nextEpisode" | "listData">
 
 /** Main episodes in the server's order */
 export function getMainEpisodes(entry: EntryEpisodes) {
@@ -27,12 +27,12 @@ export function getNcEpisodes(entry: EntryEpisodes) {
  * The episodes of the "up next" row: everything after the list progress while there is a next episode; with the series
  * watched through (progress, no next episode) all of them, the last one first.
  */
-export function getEpisodesToWatch(entry: EntryEpisodes, mainEpisodes: Anime_Episode[]) {
+export function getEpisodesToWatch(entry: EntryEpisodes, mainEpisodes: AnimeEpisode[]) {
     const ret = mainEpisodes.filter(ep => !entry.nextEpisode || ep.progressNumber > (entry.listData?.progress ?? 0))
     return (!!entry.listData?.progress && !entry.nextEpisode) ? ret.reverse() : ret
 }
 
-export function useHandleEpisodeSection(props: { entry: Anime_Entry }) {
+export function useHandleEpisodeSection(props: { entry: AnimeEntry }) {
     const { entry } = props
     const media = entry.media
 

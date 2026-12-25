@@ -1,14 +1,14 @@
-import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/types"
+import { MangaSourceInfo, MangaEntryPreference, MangaPreferences } from "@/api/types"
 
 export type MangaEntryFilters = { scanlators: string[], language: string }
 
-type Sources = ExtensionRepo_MangaProviderExtensionItem[] | undefined
+type Sources = MangaSourceInfo[] | undefined
 
 const isInstalled = (extensions: Sources, provider: string | undefined) => !!extensions?.some(extension => extension.id === provider)
 
 /** The app keeps one flat map ("mediaId$source"), the server one entry per manga. */
-export function toMangaPreferences(providers: Record<string, string>, filters: Record<string, MangaEntryFilters>): Manga_MangaPreferences {
-    const entries: Record<number, Manga_MangaEntryPreference> = {}
+export function toMangaPreferences(providers: Record<string, string>, filters: Record<string, MangaEntryFilters>): MangaPreferences {
+    const entries: Record<number, MangaEntryPreference> = {}
     for (const [mediaId, provider] of Object.entries(providers)) entries[Number(mediaId)] = { provider, filters: {} }
 
     for (const [key, filter] of Object.entries(filters)) {
@@ -22,7 +22,7 @@ export function toMangaPreferences(providers: Record<string, string>, filters: R
     return { entries }
 }
 
-export function fromMangaPreferences(preferences: Manga_MangaPreferences) {
+export function fromMangaPreferences(preferences: MangaPreferences) {
     const providers: Record<string, string> = {}
     const filters: Record<string, MangaEntryFilters> = {}
     for (const [mediaId, entry] of Object.entries(preferences.entries ?? {})) {
@@ -77,7 +77,7 @@ export function activeMangaProviders(stored: Record<string, string>, savedDefaul
 /** Replaces sources that are not installed; null when all are. */
 export function withInstalledProviders(
     stored: Record<string, string>,
-    extensions: ExtensionRepo_MangaProviderExtensionItem[],
+    extensions: MangaSourceInfo[],
     fallback: string,
 ): Record<string, string> | null {
     const installed = new Set(extensions.map(extension => extension.id))

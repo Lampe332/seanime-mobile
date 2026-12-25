@@ -1,7 +1,7 @@
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { headSlots } from "@/components/shared/page-head"
-import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
+import { useFullAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { ChipRow, PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { useAfterPageEnter } from "@/components/shared/cover-flight"
@@ -46,8 +46,8 @@ export function WrappedPhone() {
     const hasUser = !!serverStatus?.user
     const enableManga = !!serverStatus?.settings?.library?.enableManga
     const showAdult = !!serverStatus?.settings?.anilist?.enableAdultContent
-    const animeQuery = useGetRawAnimeCollection()
-    const mangaQuery = useGetRawAnilistMangaCollection()
+    const animeQuery = useFullAnimeLists()
+    const mangaQuery = useAnilistMangaLists()
     const animeData = animeQuery.data?.MediaListCollection?.lists
     const mangaData = enableManga ? mangaQuery.data?.MediaListCollection?.lists : undefined
     // the first frame is the page with its placeholder; the counting over the whole lists (years, the year's view) follows

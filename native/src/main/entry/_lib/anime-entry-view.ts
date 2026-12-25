@@ -1,4 +1,4 @@
-import type { Anime_Entry, Status } from "@/api/types"
+import type { AnimeEntry, Status } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"
@@ -19,10 +19,10 @@ const STREAM_VIEWS = ["torrentstream", "debridstream", "onlinestream"] as const
 export const NATIVE_VIEW_READY: Record<(typeof STREAM_VIEWS)[number], boolean> = { torrentstream: true, debridstream: true, onlinestream: true }
 export const NOT_READY_VIEWS: string[] = STREAM_VIEWS.filter(view => !NATIVE_VIEW_READY[view])
 
-export const __anime_entryPageViewAtom = atom<AnimeEntryView>("library")
+export const animeEntryPageViewAtom = atom<AnimeEntryView>("library")
 
 /** Streaming tabs hidden on this device's anime pages (More → Tabs); the library tab always stays. */
-export const __anime_hiddenEntryViewsAtom = atomWithStorage<string[]>("sea-anime-entry-hidden-views", [])
+export const animeHiddenEntryViewsAtom = atomWithStorage<string[]>("sea-anime-entry-hidden-views", [])
 
 type StatusLike = Pick<Status, "debridSettings" | "torrentstreamSettings" | "settings"> | null | undefined
 
@@ -43,7 +43,7 @@ export function isBuiltInAnimeEntryViewAvailable(view: string, serverStatus: Sta
 }
 
 /** Online streaming for an anime outside the library when it is on, the library otherwise */
-export function getAutomaticAnimeEntryView(entry: Pick<Anime_Entry, "libraryData"> | undefined, serverStatus: StatusLike, hidden: string[]): AnimeEntryView {
+export function getAutomaticAnimeEntryView(entry: Pick<AnimeEntry, "libraryData"> | undefined, serverStatus: StatusLike, hidden: string[]): AnimeEntryView {
     return isBuiltInAnimeEntryViewAvailable("onlinestream", serverStatus, hidden) && !entry?.libraryData ? "onlinestream" : "library"
 }
 
@@ -52,7 +52,7 @@ export function getAutomaticAnimeEntryView(entry: Pick<Anime_Entry, "libraryData
  * playback source of the settings, then the automatic view.
  */
 export function getInitialAnimeEntryView({ entry, serverStatus, hidden, tab }: {
-    entry: Pick<Anime_Entry, "libraryData" | "media"> | undefined
+    entry: Pick<AnimeEntry, "libraryData" | "media"> | undefined
     serverStatus: StatusLike
     hidden: string[]
     tab?: string | null
@@ -106,7 +106,7 @@ export function builtAnimeEntryViews(built: BuiltAnimeEntryViews, mediaId: strin
 export const VIEW_BOTTOM_GAP: Record<AnimeEntryView, number> = { library: 40, torrentstream: 24, debridstream: 24, onlinestream: 0 }
 
 /** The source tabs over the episodes; none when only the library is there (EntrySectionTabs). `narrow`: the pinned row between the head's buttons */
-export function getAnimeEntryTabs(t: Translate, entry: Pick<Anime_Entry, "media"> | undefined, serverStatus: StatusLike, hidden: string[], narrow = false) {
+export function getAnimeEntryTabs(t: Translate, entry: Pick<AnimeEntry, "media"> | undefined, serverStatus: StatusLike, hidden: string[], narrow = false) {
     if (!entry || entry.media?.status === "NOT_YET_RELEASED") return []
     const on = STREAM_VIEWS.filter(view => isBuiltInAnimeEntryViewAvailable(view, serverStatus, hidden))
     if (!on.length) return []

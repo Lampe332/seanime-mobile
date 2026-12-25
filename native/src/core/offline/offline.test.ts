@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
+import type { SavedMediaItem, SavedMediaOverview } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
@@ -145,7 +145,7 @@ const ITEM_FORM = {
     progress: true, bytes: true, position: true, failure: false, error: false, files: true, order: true, title: false, description: false, genres: false, year: false,
     format: false, totalEpisodes: false, duration: false, score: false, coverUrl: false, bannerUrl: false, episodeTitle: false, episodeImageUrl: false,
     episodeDescription: false, airDate: false, coverAsset: false, bannerAsset: false, episodeImageAsset: false, metadataSaved: true,
-} satisfies Record<keyof MobileOffline_Item, boolean>
+} satisfies Record<keyof SavedMediaItem, boolean>
 
 function expectItemForm(item: object) {
     const form: Record<string, boolean> = ITEM_FORM
@@ -155,19 +155,19 @@ function expectItemForm(item: object) {
 
 describe("the form of the answers", () => {
     it("is the one the screens know: snapshot, item and the event with the whole snapshot", async () => {
-        const item: MobileOffline_Item = await offlineDownload(environment(), direct({ title: "Other anime", episodeTitle: "The third" }))
+        const item: SavedMediaItem = await offlineDownload(environment(), direct({ title: "Other anime", episodeTitle: "The third" }))
         expectItemForm(item)
         // its turn has come at once: the queue was empty
         expect(["queued", "resolving"]).toContain(item.status)
         expect(item).toMatchObject({ id: "7-3-sub", key: "7-3-sub", ready: false, mediaId: 7, episode: "3", dubbed: false, progress: 0, bytes: 0, position: 0, files: {}, order: 1, title: "Other anime", episodeTitle: "The third", metadataSaved: false })
         await reaches("7-3-sub", "downloading")
-        const snapshot: MobileOffline_Snapshot = await offlineSnapshot(environment())
+        const snapshot: SavedMediaOverview = await offlineSnapshot(environment())
         expect(Object.keys(snapshot).sort()).toEqual(["items", "network", "waiting", "wifiOnly"])
         expect(snapshot).toMatchObject({ wifiOnly: false, network: { known: true, connected: true, metered: false }, waiting: "" })
         for (const entry of snapshot.items ?? []) expectItemForm(entry)
 
-        await vi.waitFor(() => expect(events.some(event => event.type === OFFLINE_EVENT && (event.payload as MobileOffline_Snapshot).items?.[0]?.status === "downloading")).toBe(true))
-        const last = events.filter(event => event.type === OFFLINE_EVENT).at(-1)!.payload as MobileOffline_Snapshot
+        await vi.waitFor(() => expect(events.some(event => event.type === OFFLINE_EVENT && (event.payload as SavedMediaOverview).items?.[0]?.status === "downloading")).toBe(true))
+        const last = events.filter(event => event.type === OFFLINE_EVENT).at(-1)!.payload as SavedMediaOverview
         expect(last).toEqual(JSON.parse(JSON.stringify(snapshot)))
         expect(OFFLINE_EVENT).toBe("mobile-offline-updated")
         expect([...OFFLINE_FAILURES].sort()).toEqual(["CONNECTION", "SOURCE_REFUSED", "SOURCE_UNAVAILABLE", "STORAGE_FULL", "UNKNOWN"])

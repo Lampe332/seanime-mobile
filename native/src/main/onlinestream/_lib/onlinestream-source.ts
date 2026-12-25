@@ -1,7 +1,7 @@
-import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { TorrentResult } from "@/api/types"
 import type { StremioTorrent } from "@/api/hooks/stremio.hooks"
-import type { MobileOfflineDownload_Variables } from "@/api/types/variables"
-import type { AL_BaseAnime, Onlinestream_EpisodeSource, Onlinestream_Episode, Onlinestream_VideoSource } from "@/api/types"
+import type { OfflineDownloadInput } from "@/api/types/variables"
+import type { AnilistAnime, OnlineEpisodeSource, OnlineEpisode, StreamVideo } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { noConnectionText } from "@/main/_features/player/player-connection"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
@@ -23,7 +23,7 @@ function qualityResolution(value: string | null | undefined) {
 }
 
 /** Only real URLs may reach the player; status-only entries stay in the server list so a hoster remains selectable. */
-export function playableVideoSources(source: Onlinestream_EpisodeSource | undefined, server: string | undefined) {
+export function playableVideoSources(source: OnlineEpisodeSource | undefined, server: string | undefined) {
     const seen = new Set<string>()
     return (source?.videoSources ?? []).filter(item => {
         if (item.server !== server || !item.url?.trim()) return false
@@ -35,7 +35,7 @@ export function playableVideoSources(source: Onlinestream_EpisodeSource | undefi
 }
 
 /** The servers of an episode: the ones with a status first, then those that only have sources. */
-export function episodeServers(source: Onlinestream_EpisodeSource | undefined) {
+export function episodeServers(source: OnlineEpisodeSource | undefined) {
     if (!source) return []
     const names = [
         ...(source.servers ?? []).map(status => status.server),
@@ -48,7 +48,7 @@ export function episodeServers(source: Onlinestream_EpisodeSource | undefined) {
  * The source to play for the stored quality: the exact label, else the same resolution, else "auto"/"default", else the
  * best of 1080p/720p/480p/360p (preferring "default" among them).
  */
-export function chooseVideoSource(sources: Onlinestream_VideoSource[], server: string | undefined, quality: string | undefined) {
+export function chooseVideoSource(sources: StreamVideo[], server: string | undefined, quality: string | undefined) {
     let filtered = [...sources]
     if (server && filtered.some(n => n.server === server)) filtered = filtered.filter(n => n.server === server)
     const normalizedQuality = normalizeLabel(quality)
@@ -82,7 +82,7 @@ export type StreamChoice = { quality: string, name: string, description: string 
  * The streams of a stream addon to choose from (core/stremio/streams.ts streamName/streamDescription), in the addon's
  * order and with every line of its texts. Sources of other providers carry no such texts and give [].
  */
-export function streamChoices(sources: (Onlinestream_VideoSource & { streamName?: unknown, streamDescription?: unknown })[]): StreamChoice[] {
+export function streamChoices(sources: (StreamVideo & { streamName?: unknown, streamDescription?: unknown })[]): StreamChoice[] {
     return sources.filter(source => typeof source.streamName === "string").map(source => ({
         quality: source.quality,
         name: (source.streamName as string) || source.quality,
@@ -104,7 +104,7 @@ export function carriedStreamPick(choices: StreamChoice[], pick: StreamPick | nu
 }
 
 /** The source to play: the stream picked from an addon's list (by its unique quality), else chooseVideoSource */
-export function pickedVideoSource(sources: Onlinestream_VideoSource[], server: string | undefined, quality: string | undefined, picked: string | undefined) {
+export function pickedVideoSource(sources: StreamVideo[], server: string | undefined, quality: string | undefined, picked: string | undefined) {
     const hit = picked ? sources.find(source => source.quality === picked && (!server || source.server === server)) : undefined
     return hit ?? chooseVideoSource(sources, server, quality)
 }
@@ -135,7 +135,7 @@ export type VideoSourceExtras = { audioTracks?: { url: string; language: string 
  * `direct` (core area "streams", docs/EIGENER-KERN.md, off by default): no proxy; the provider's own addresses go to the
  * player together with the headers, and mpv sends them with every request of the stream.
  */
-export function buildOnlineStream(source: Onlinestream_VideoSource & VideoSourceExtras, baseUrl: string, tokenQuery: string, direct: boolean = false): OnlineStream {
+export function buildOnlineStream(source: StreamVideo & VideoSourceExtras, baseUrl: string, tokenQuery: string, direct: boolean = false): OnlineStream {
     const headers = source.headers
     const shouldProxy = !direct && !!headers && Object.keys(headers).length > 0
     const wrap = (url: string) => shouldProxy ? proxyUrl(baseUrl, url, headers!, tokenQuery) : url
@@ -155,7 +155,7 @@ export function buildOnlineStream(source: Onlinestream_VideoSource & VideoSource
 }
 
 /** Whether a source needs the proxy, i.e. whether its stream URL carries the app's token. */
-export function needsProxy(source: Onlinestream_VideoSource) {
+export function needsProxy(source: StreamVideo) {
     return !!source.headers && Object.keys(source.headers).length > 0
 }
 
@@ -165,11 +165,11 @@ export function needsProxy(source: Onlinestream_VideoSource) {
  * there). Offline downloads only take whole episode numbers.
  */
 export function onlineDownloadRequest({ media, episode, source, dubbed }: {
-    media: AL_BaseAnime
-    episode: Onlinestream_Episode
-    source: Onlinestream_VideoSource
+    media: AnilistAnime
+    episode: OnlineEpisode
+    source: StreamVideo
     dubbed: boolean
-}): MobileOfflineDownload_Variables | null {
+}): OfflineDownloadInput | null {
     if (!Number.isInteger(episode.number) || !source.url?.trim()) return null
     return {
         key: "",
@@ -265,7 +265,7 @@ export function magnetOfStremio(torrent: StremioTorrent): string {
 }
 
 /** An addon's torrent as the torrent and debrid streams take it (they need its hash and magnet link, not its numbers) */
-export function animeTorrentOfStremio(torrent: StremioTorrent): HibikeTorrent_AnimeTorrent {
+export function animeTorrentOfStremio(torrent: StremioTorrent): TorrentResult {
     const magnet = magnetOfStremio(torrent)
     return {
         name: torrent.title || torrent.name || torrent.infoHash, date: "", size: 0, formattedSize: "", seeders: 0, leechers: 0, downloadCount: 0,

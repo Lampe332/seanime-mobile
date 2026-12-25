@@ -1,6 +1,6 @@
 import { type AppLanguage, translate, type Translate } from "@/lib/app-language"
 import { formatDate } from "@/lib/i18n/format"
-// geschrieben nach: Plan „Updates-Seite + Benachrichtigung neue Manga-Kapitel“ (belege 2026-11-15 P-plan, Vorbild Mihon/Kotatsu-Updates), den App-Typen Anime_ScheduleItem/Manga_Collection und core/manga/library.ts (chapterNumberOf); eigene Regel
+// geschrieben nach: Plan „Updates-Seite + Benachrichtigung neue Manga-Kapitel“ (belege 2026-11-15 P-plan, Vorbild Mihon/Kotatsu-Updates), den App-Typen ScheduleItem/MangaShelf und core/manga/library.ts (chapterNumberOf); eigene Regel
 
 import { chapterNumberOf } from "@/core/manga/library"
 
@@ -39,7 +39,7 @@ const READING_STATUSES = new Set(["CURRENT", "REPEATING"])
 
 type ListLike = { status?: string | null, entries?: ({ status?: string | null, media?: { id?: number } | null } | null)[] | null }
 
-/** media id → list status of an AniList collection (AL_AnimeCollection) */
+/** media id → list status of an AniList collection (AnilistAnimeLists) */
 export function listStatuses(collection: { MediaListCollection?: { lists?: (ListLike | null)[] | null } | null } | null | undefined): Record<number, string> {
     const out: Record<number, string> = {}
     for (const list of collection?.MediaListCollection?.lists ?? []) {

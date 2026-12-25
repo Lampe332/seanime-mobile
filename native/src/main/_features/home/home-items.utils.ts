@@ -1,4 +1,4 @@
-import type { Models_HomeItem } from "@/api/types"
+import type { HomeItem } from "@/api/types"
 import { GENRES } from "@/main/search/_lib/anilist-names"
 import { SEARCH_COUNTRIES } from "@/main/search/_lib/search-phone"
 import type { Nullish } from "@/types/common"
@@ -7,7 +7,7 @@ type Choice = { value: string, label: string }
 type Field = { label: string, name: string, type: "text" | "select" | "multi-select" | "number", options?: Choice[] }
 type Schema = { name: string, schemaVersion: number, options?: Field[] }
 
-export const DEFAULT_HOME_ITEMS: Models_HomeItem[] = [
+export const DEFAULT_HOME_ITEMS: HomeItem[] = [
     { id: "anime-continue-watching", type: "anime-continue-watching", schemaVersion: 1 },
     { id: "anime-library", type: "anime-library", schemaVersion: 2, options: { statuses: ["CURRENT", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"] } },
     // below the user's own lists, so a short library does not end in an empty page
@@ -23,7 +23,7 @@ const LIBRARY_SECTIONS = new Set([
     "library-upcoming-episodes",
 ])
 
-export function isAnimeLibraryItemsOnly(items: Nullish<Models_HomeItem[]>): boolean {
+export function isAnimeLibraryItemsOnly(items: Nullish<HomeItem[]>): boolean {
     return (items ?? []).every(item => LIBRARY_SECTIONS.has(item.type))
 }
 

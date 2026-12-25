@@ -1,5 +1,5 @@
 import { coreErrorText } from "@/api/client/core-error-text"
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
+import type { PlaybackInfo } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { noConnectionText } from "./player-connection"
@@ -8,7 +8,7 @@ import { isMediaServerEpisode, mediaServerStreamError } from "@/main/entry/_lib/
 /** What plays, for the player's error text: a saved episode, a file of the device, a media server's episode or a stream */
 type PlayingKind = "saved" | "file" | "mediaServer" | "stream"
 
-export function playingKind(info: NativePlayer_PlaybackInfo | null, saved: boolean, online: boolean): PlayingKind {
+export function playingKind(info: PlaybackInfo | null, saved: boolean, online: boolean): PlayingKind {
     if (saved) return "saved"
     if (online || !info) return "stream"
     if (isMediaServerEpisode(info.episode)) return "mediaServer"

@@ -8,21 +8,21 @@ import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { defaultPageLayout, isDefaultPageLayout } from "@/main/manga/_lib/chapter-reader"
 import { useEffectiveReadingMode, useMangaPageZoomControls } from "@/main/manga/_lib/handle-chapter-reader"
 import {
-    __manga_autoHideControlsAtom,
-    __manga_doublePageOffsetAtom,
-    __manga_entryReaderSettings,
-    __manga_hiddenBarAtom,
-    __manga_keepScreenOnAtom,
-    __manga_pageFitAtom,
-    __manga_pageGapAtom,
-    __manga_pageGapShadowAtom,
-    __manga_pageOverflowContainerWidthAtom,
-    __manga_pageStretchAtom,
-    __manga_readerBackgroundAtom,
-    __manga_readerBrightnessAtom,
-    __manga_readingDirectionAtom,
-    __manga_readingModeAtom,
-    __manga_tapToggleControlsAtom,
+    mangaAutoHideControlsAtom,
+    mangaDoublePageOffsetAtom,
+    mangaEntryReaderSettingsAtom,
+    mangaHiddenBarAtom,
+    mangaKeepScreenOnAtom,
+    mangaPageFitAtom,
+    mangaPageGapAtom,
+    mangaPageGapShadowAtom,
+    mangaPageOverflowContainerWidthAtom,
+    mangaPageStretchAtom,
+    mangaReaderBackgroundAtom,
+    mangaReaderBrightnessAtom,
+    mangaReadingDirectionAtom,
+    mangaReadingModeAtom,
+    mangaTapToggleControlsAtom,
     MANGA_PAGE_ZOOM_DEFAULT,
     MANGA_PAGE_ZOOM_MAX,
     MANGA_PAGE_ZOOM_MIN,
@@ -49,19 +49,19 @@ import { Pressable, View } from "react-native"
  * and keys as before; mode, direction and the page layout are remembered per manga ("sea-manga-entry-reader-settings").
  */
 
-export const __manga_readerSettingsOpenAtom = atom(false)
+export const mangaReaderSettingsOpenAtom = atom(false)
 
 /** Loads this manga's remembered reader settings once, then stores every change for it. */
 export function useEntryReaderSettings(mediaId: number) {
-    const [readingDirection, setReadingDirection] = useAtom(__manga_readingDirectionAtom)
-    const [readingMode, setReadingMode] = useAtom(__manga_readingModeAtom)
-    const [pageFit, setPageFit] = useAtom(__manga_pageFitAtom)
-    const [pageStretch, setPageStretch] = useAtom(__manga_pageStretchAtom)
-    const [pageGap, setPageGap] = useAtom(__manga_pageGapAtom)
-    const [pageGapShadow, setPageGapShadow] = useAtom(__manga_pageGapShadowAtom)
-    const [doublePageOffset, setDoublePageOffset] = useAtom(__manga_doublePageOffsetAtom)
-    const [overflowWidth, setOverflowWidth] = useAtom(__manga_pageOverflowContainerWidthAtom)
-    const [entrySettings, setEntrySettings] = useAtom(__manga_entryReaderSettings)
+    const [readingDirection, setReadingDirection] = useAtom(mangaReadingDirectionAtom)
+    const [readingMode, setReadingMode] = useAtom(mangaReadingModeAtom)
+    const [pageFit, setPageFit] = useAtom(mangaPageFitAtom)
+    const [pageStretch, setPageStretch] = useAtom(mangaPageStretchAtom)
+    const [pageGap, setPageGap] = useAtom(mangaPageGapAtom)
+    const [pageGapShadow, setPageGapShadow] = useAtom(mangaPageGapShadowAtom)
+    const [doublePageOffset, setDoublePageOffset] = useAtom(mangaDoublePageOffsetAtom)
+    const [overflowWidth, setOverflowWidth] = useAtom(mangaPageOverflowContainerWidthAtom)
+    const [entrySettings, setEntrySettings] = useAtom(mangaEntryReaderSettingsAtom)
     const loadedFor = React.useRef<number | null>(null)
 
     React.useEffect(() => {
@@ -98,23 +98,23 @@ export function ChapterReaderSettings() {
     const colors = useThemeColors()
     const t = useTr()
     const isTablet = useIsTabletScreen()
-    const [open, setOpen] = useAtom(__manga_readerSettingsOpenAtom)
-    const [readingDirection, setReadingDirection] = useAtom(__manga_readingDirectionAtom)
-    const [readingMode, setReadingMode] = useAtom(__manga_readingModeAtom)
+    const [open, setOpen] = useAtom(mangaReaderSettingsOpenAtom)
+    const [readingDirection, setReadingDirection] = useAtom(mangaReadingDirectionAtom)
+    const [readingMode, setReadingMode] = useAtom(mangaReadingModeAtom)
     const effectiveMode = useEffectiveReadingMode()
-    const [pageFit, setPageFit] = useAtom(__manga_pageFitAtom)
-    const [pageStretch, setPageStretch] = useAtom(__manga_pageStretchAtom)
-    const [pageGap, setPageGap] = useAtom(__manga_pageGapAtom)
-    const [pageGapShadow, setPageGapShadow] = useAtom(__manga_pageGapShadowAtom)
-    const [doublePageOffset, setDoublePageOffset] = useAtom(__manga_doublePageOffsetAtom)
-    const [overflowWidth, setOverflowWidth] = useAtom(__manga_pageOverflowContainerWidthAtom)
+    const [pageFit, setPageFit] = useAtom(mangaPageFitAtom)
+    const [pageStretch, setPageStretch] = useAtom(mangaPageStretchAtom)
+    const [pageGap, setPageGap] = useAtom(mangaPageGapAtom)
+    const [pageGapShadow, setPageGapShadow] = useAtom(mangaPageGapShadowAtom)
+    const [doublePageOffset, setDoublePageOffset] = useAtom(mangaDoublePageOffsetAtom)
+    const [overflowWidth, setOverflowWidth] = useAtom(mangaPageOverflowContainerWidthAtom)
     const { pageZoom, setZoom, resetZoom } = useMangaPageZoomControls()
-    const [hiddenBar, setHideBar] = useAtom(__manga_hiddenBarAtom)
-    const [keepScreenOn, setKeepScreenOn] = useAtom(__manga_keepScreenOnAtom)
-    const [readerBackground, setReaderBackground] = useAtom(__manga_readerBackgroundAtom)
-    const [readerBrightness, setReaderBrightness] = useAtom(__manga_readerBrightnessAtom)
-    const [tapToggleControls, setTapToggleControls] = useAtom(__manga_tapToggleControlsAtom)
-    const [autoHideControls, setAutoHideControls] = useAtom(__manga_autoHideControlsAtom)
+    const [hiddenBar, setHideBar] = useAtom(mangaHiddenBarAtom)
+    const [keepScreenOn, setKeepScreenOn] = useAtom(mangaKeepScreenOnAtom)
+    const [readerBackground, setReaderBackground] = useAtom(mangaReaderBackgroundAtom)
+    const [readerBrightness, setReaderBrightness] = useAtom(mangaReaderBrightnessAtom)
+    const [tapToggleControls, setTapToggleControls] = useAtom(mangaTapToggleControlsAtom)
+    const [autoHideControls, setAutoHideControls] = useAtom(mangaAutoHideControlsAtom)
     const layoutDefaults = defaultPageLayout(effectiveMode)
     const isDefaultLayout = isDefaultPageLayout(effectiveMode, { pageFit, pageStretch, pageZoom })
 

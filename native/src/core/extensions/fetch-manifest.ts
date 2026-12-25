@@ -1,6 +1,6 @@
 // geschrieben nach: Aufzeichnung „api-faelle" vom 13.11.2026 (98 Fälle der Schnittstelle POST /api/v1/extensions/external/fetch,
 // erzeugt mit scripts/record-server.mjs manifest-cases; als Testdaten in fetch-manifest.recorded.json) und den Typen der
-// App (src/api/types, Extension_Extension)
+// App (src/api/types, ExtensionInfo)
 
 import { CoreError, errorText } from "../errors"
 

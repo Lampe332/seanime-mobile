@@ -1,13 +1,13 @@
-import type { Extension_Extension } from "@/api/types"
+import type { ExtensionInfo } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { extensionMeta, filterMarketplace, getInstalledOverview, installedCount, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
 
 const source = (id: string, lang: string, name = id) => ({
     id, name, type: "onlinestream-provider", version: "1.0.0", manifestURI: "https://example.com/" + id + ".json", language: "javascript", lang,
     author: "a", description: "", payload: "",
-}) as Extension_Extension
+}) as ExtensionInfo
 const all = { type: "all", language: "all", search: "" } as const
-const ids = (list: Extension_Extension[]) => list.map(extension => extension.id)
+const ids = (list: ExtensionInfo[]) => list.map(extension => extension.id)
 
 describe("line under the name", () => {
     const de = (_en: string, text: string) => text

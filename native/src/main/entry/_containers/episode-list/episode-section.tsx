@@ -1,7 +1,7 @@
-import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, Anime_Episode, Anime_LocalFileType } from "@/api/types"
-import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
-import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
-import { useUpdateLocalFileData } from "@/api/hooks/localfiles.hooks"
+import type { AnilistAnime, AnimeEntry, MissingEpisodesInfo, AnimeEpisode, LocalFileKind } from "@/api/types"
+import { useUpdateAnimeProgress } from "@/api/hooks/anime_entries.hooks"
+import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useWatchPositions } from "@/api/hooks/continuity.hooks"
+import { useEditLocalFile } from "@/api/hooks/localfiles.hooks"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -28,7 +28,7 @@ import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { isMediaServerEpisode, showsLibraryEpisodes } from "@/main/entry/_lib/media-server-play"
 import { PhoneDownloadedEpisodes } from "./phone-downloaded-episodes"
 import { useOfflineEpisodes } from "@/main/android-downloads/_lib/use-offline"
-import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { torrentSearchSelectionAtom, torrentSearchSelectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { useSetAtom } from "jotai"
 import { FlashList } from "@shopify/flash-list"
 import { Image } from "expo-image"
@@ -73,13 +73,13 @@ const libraryEpisodeItems = forEpisodeType("library")
 const PAGINATE_FROM = 29
 const UNDOWNLOADED_MAX = 28
 
-export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
+export function EpisodeSection({ entry, bottomSection }: { entry: AnimeEntry, bottomSection?: React.ReactNode }) {
     const colors = useThemeColors()
     const light = usePalette().mode === "light"
     const t = useTr()
     const { media, hasInvalidEpisodes, episodesToWatch, mainEpisodes, specialEpisodes, ncEpisodes } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const { data: watchHistory } = useWatchPositions()
     const [chosenPage, setPage] = React.useState<number | null>(null)
     // R18 (V1): ten episodes from the next unwatched one, the rest (and the pages) behind "Show all" in place (per anime)
     const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
@@ -93,7 +93,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
     if (!media) return null
 
     const play = IN_APP_PLAYER_READY
-        ? (episode: Anime_Episode) => playMediaFile({ path: episode.localFile?.path ?? "", mediaId: entry.mediaId, episode })
+        ? (episode: AnimeEpisode) => playMediaFile({ path: episode.localFile?.path ?? "", mediaId: entry.mediaId, episode })
         : undefined
 
     if (!showsLibraryEpisodes(entry)) {
@@ -201,7 +201,7 @@ function HiddenTitle() {
 
 /** The episode cards over the list (the carousel of EpisodeCard): picture, episode title, "Episode 3", watch progress */
 export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
-    episodes: Anime_Episode[], entry: Anime_Entry, watchHistory: ReturnType<typeof useGetContinuityWatchHistory>["data"], onPlay?: (episode: Anime_Episode) => void
+    episodes: AnimeEpisode[], entry: AnimeEntry, watchHistory: ReturnType<typeof useWatchPositions>["data"], onPlay?: (episode: AnimeEpisode) => void
 }) {
     const light = usePalette().mode === "light"
     const t = useTr()
@@ -231,7 +231,7 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
 }
 
 type EpisodeRowProps = {
-    media: AL_BaseAnime
+    media: AnilistAnime
     image?: string | null
     title: string
     episodeTitle?: string | null
@@ -383,7 +383,7 @@ const PLUGIN_EPISODE_FILTERS = {
  * The plugins' ⋯ on an episode that has no menu of its own (PluginEpisodeGridItemMenuItems isDropdownMenu): episodes not
  * in the library and the torrent/debrid stream lists. Nothing without plugin items.
  */
-export function PluginEpisodeMenu({ type, episode, title }: { type: keyof typeof PLUGIN_EPISODE_FILTERS, episode: Anime_Episode, title: string }) {
+export function PluginEpisodeMenu({ type, episode, title }: { type: keyof typeof PLUGIN_EPISODE_FILTERS, episode: AnimeEpisode, title: string }) {
     const t = useTr()
     const items = usePluginActions("episodeGridItems", PLUGIN_EPISODE_FILTERS[type])
     const run = useRunPluginAction()
@@ -400,18 +400,18 @@ export function PluginEpisodeMenu({ type, episode, title }: { type: keyof typeof
 /** A library episode: lock toggle and its menu (Mark as watched, File info, Update metadata, Unmatch) */
 /** memo: a stage of more rows (staged-count.ts) leaves the rows already built alone */
 const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched, watchedProgress, onPlay, percentageComplete, mobileEntry }: {
-    episode: Anime_Episode
-    media: AL_BaseAnime
+    episode: AnimeEpisode
+    media: AnilistAnime
     isWatched?: boolean
     watchedProgress?: number
-    onPlay?: (episode: Anime_Episode) => void
+    onPlay?: (episode: AnimeEpisode) => void
     percentageComplete?: number
     mobileEntry?: boolean
 }) {
     const colors = useThemeColors()
     const t = useTr()
-    const { updateLocalFile, isPending } = useUpdateLocalFileData()
-    const { mutate: updateProgress, isPending: isUpdatingProgress } = useUpdateAnimeEntryProgress(media.id, episode.progressNumber, false)
+    const { updateLocalFile, isPending } = useEditLocalFile()
+    const { mutate: updateProgress, isPending: isUpdatingProgress } = useUpdateAnimeProgress(media.id, episode.progressNumber, false)
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
     const [sheet, setSheet] = React.useState<"info" | "metadata" | null>(null)
     const closeMenu = React.useCallback(() => setMenuAt(null), [])
@@ -460,7 +460,7 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
 })
 
 /** "File info": the file name and the episode's details, instead of the name under every title */
-export function EpisodeInfoDialog({ episode, onClose }: { episode: Anime_Episode, onClose: () => void }) {
+export function EpisodeInfoDialog({ episode, onClose }: { episode: AnimeEpisode, onClose: () => void }) {
     const t = useTr()
     const summary = (episode.episodeMetadata?.summary || episode.episodeMetadata?.overview)?.replaceAll("`", "'")?.replace(/source:.*/gi, "")
     const own = ownEpisodeTitle(episode.displayTitle, episode.episodeTitle, episode.episodeNumber)
@@ -479,15 +479,15 @@ export function EpisodeInfoDialog({ episode, onClose }: { episode: Anime_Episode
 }
 
 /** Episode number, AniDB episode and type of a local file */
-function MetadataSheet({ episode, onClose }: { episode: Anime_Episode, onClose: () => void }) {
+function MetadataSheet({ episode, onClose }: { episode: AnimeEpisode, onClose: () => void }) {
     const t = useTr()
-    const { updateLocalFile, isPending } = useUpdateLocalFileData()
+    const { updateLocalFile, isPending } = useEditLocalFile()
     const [number, setNumber] = React.useState(String(episode.fileMetadata?.episode ?? ""))
     const [anidb, setAnidb] = React.useState(episode.fileMetadata?.aniDBEpisode ?? "")
     const [type, setType] = React.useState<string>(episode.fileMetadata?.type ?? "main")
     const valid = number.trim() !== "" && Number(number) >= 0
     const save = () => episode.localFile && updateLocalFile(episode.localFile, {
-        metadata: { ...episode.localFile.metadata, type: type as Anime_LocalFileType, episode: Number(number), aniDBEpisode: anidb.toUpperCase() },
+        metadata: { ...episode.localFile.metadata, type: type as LocalFileKind, episode: Number(number), aniDBEpisode: anidb.toUpperCase() },
     }, () => {
         onClose()
         toast.success(t("Metadata saved", "Metadaten gespeichert"))
@@ -518,8 +518,8 @@ function SeasonDownloadButton() {
     const colors = useThemeColors()
     const t = useTr()
     const { hasTorrentProvider } = useHasTorrentProvider()
-    const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
-    const openTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
+    const setTorrentSearchEpisode = useSetAtom(torrentSearchSelectionEpisodeAtom)
+    const openTorrentSearch = useSetAtom(torrentSearchSelectionAtom)
     if (!hasTorrentProvider) return null
     return <Button intent="secondary" onPress={() => {
         setTorrentSearchEpisode(undefined)
@@ -532,15 +532,15 @@ function SeasonDownloadButton() {
 
 /** Episodes neither in the library nor (with a torrent provider) watched; at most 28. `underHeading`: under "Not in your library" */
 function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHeading, rows = UNDOWNLOADED_MAX }: {
-    downloadInfo: Anime_EntryDownloadInfo | undefined, media: AL_BaseAnime, watchedProgress?: number, underHeading?: boolean, rows?: number
+    downloadInfo: MissingEpisodesInfo | undefined, media: AnilistAnime, watchedProgress?: number, underHeading?: boolean, rows?: number
 }) {
     const colors = useThemeColors()
     const light = usePalette().mode === "light"
     const t = useTr()
     const { hasTorrentProvider } = useHasTorrentProvider()
-    const [info, setInfo] = React.useState<Anime_Episode | null>(null)
-    const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
-    const openTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
+    const [info, setInfo] = React.useState<AnimeEpisode | null>(null)
+    const setTorrentSearchEpisode = useSetAtom(torrentSearchSelectionEpisodeAtom)
+    const openTorrentSearch = useSetAtom(torrentSearchSelectionAtom)
     // episodes already saved (or on their way) on the phone are not offered again (web excludeEpisodes)
     const onPhone = useOfflineEpisodes(media.id)
     const episodes = downloadInfo?.episodesToDownload?.filter(ep => !onPhone.some(item => Number(item.episode) === ep.episodeNumber))

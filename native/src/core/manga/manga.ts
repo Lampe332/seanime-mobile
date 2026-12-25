@@ -435,7 +435,7 @@ export async function mangaManualMapping(environment: MangaEnvironment, body: un
 
 /**
  * POST /api/v1/manga/manual-mapping/preview: what a chosen entry of a provider holds before it is kept, as the app's
- * type Manga_MappingPreview (not recorded; phase 5a-2b): the number of chapters, the newest chapter's number (the one
+ * type MangaMatchPreview (not recorded; phase 5a-2b): the number of chapters, the newest chapter's number (the one
  * with the highest `index`), and its languages and scanlators once each, left out when there are none. Nothing is kept.
  */
 export async function mangaMappingPreview(environment: MangaEnvironment, body: unknown): Promise<unknown> {

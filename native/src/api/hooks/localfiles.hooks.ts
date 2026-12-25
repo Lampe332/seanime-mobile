@@ -1,12 +1,12 @@
 import { type CoreRoute, useCoreMutation, useReload } from "@/api/client/core-hooks"
 import type {
-    DeleteLocalFiles_Variables,
-    LocalFileBulkAction_Variables,
-    UpdateLocalFileData_Variables,
-    UpdateLocalFiles_Variables,
+    DeleteLocalFilesInput,
+    LocalFilesActionInput,
+    EditLocalFileInput,
+    EditLocalFilesInput,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Anime_LocalFile } from "@/api/types"
+import type { LocalFile } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 
@@ -23,22 +23,22 @@ function useFileMutation<R, V>(route: CoreRoute, message?: () => string) {
     })
 }
 
-export function useLocalFileBulkAction() {
-    return useFileMutation<Anime_LocalFile[], LocalFileBulkAction_Variables>(LOCALFILES.LocalFileBulkAction)
+export function useLocalFilesAction() {
+    return useFileMutation<LocalFile[], LocalFilesActionInput>(LOCALFILES.LocalFileBulkAction)
 }
 
-export function useUpdateLocalFiles() {
-    return useFileMutation<boolean, UpdateLocalFiles_Variables>(LOCALFILES.UpdateLocalFiles)
+export function useEditLocalFiles() {
+    return useFileMutation<boolean, EditLocalFilesInput>(LOCALFILES.UpdateLocalFiles)
 }
 
-export function useUpdateLocalFileData() {
-    const mutation = useFileMutation<Anime_LocalFile[], UpdateLocalFileData_Variables>(
+export function useEditLocalFile() {
+    const mutation = useFileMutation<LocalFile[], EditLocalFileInput>(
         LOCALFILES.UpdateLocalFileData,
         () => tr("File metadata updated", "Datei-Metadaten aktualisiert"),
     )
 
     /** The core wants the whole file: what `variables` leaves out stays as it is */
-    function updateLocalFile(lf: Anime_LocalFile, variables: Partial<UpdateLocalFileData_Variables>, onSuccess?: () => void) {
+    function updateLocalFile(lf: LocalFile, variables: Partial<EditLocalFileInput>, onSuccess?: () => void) {
         const { path, metadata, locked, ignored, mediaId } = lf
         mutation.mutate({ path, metadata, locked, ignored, mediaId, ...variables }, { onSuccess: () => onSuccess?.() })
     }
@@ -47,7 +47,7 @@ export function useUpdateLocalFileData() {
 }
 
 export function useDeleteLocalFiles() {
-    return useFileMutation<Anime_LocalFile[], DeleteLocalFiles_Variables>(LOCALFILES.DeleteLocalFiles, () => tr("Files deleted", "Dateien gelöscht"))
+    return useFileMutation<LocalFile[], DeleteLocalFilesInput>(LOCALFILES.DeleteLocalFiles, () => tr("Files deleted", "Dateien gelöscht"))
 }
 
 export function useRemoveEmptyDirectories() {

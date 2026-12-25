@@ -10,11 +10,11 @@ export type CustomSourcesParams = {
     type: "anime" | "manga"
 }
 
-export const __customSources_paramsAtom = atomWithImmer<CustomSourcesParams>({
+export const customSourcesParamsAtom = atomWithImmer<CustomSourcesParams>({
     type: "anime",
     search: "",
     page: 1,
     perPage: 100,
 })
 
-export const __customSources_providerAtom = atomWithStorage<string | null>("sea-custom-sources-provider", null)
+export const customSourcesProviderAtom = atomWithStorage<string | null>("sea-custom-sources-provider", null)

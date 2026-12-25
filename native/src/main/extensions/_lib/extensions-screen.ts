@@ -1,4 +1,4 @@
-import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/types"
+import type { ExtensionInfo, BrokenExtension, ExtensionOverview } from "@/api/types"
 import { plural, type Translate } from "@/lib/app-language"
 import { filterMarketplace, isMarketplaceExtension, languageKey, MARKETPLACE_EXTENSION_TYPES, PHONE_EXTENSION_TYPES } from "./extensions-phone"
 
@@ -9,16 +9,16 @@ import { filterMarketplace, isMarketplaceExtension, languageKey, MARKETPLACE_EXT
  */
 
 export type ExtensionSelection = {
-    extension: Extension_Extension
-    invalid?: Extension_InvalidExtension
-    userConfigError?: Extension_InvalidExtension
-    updateData?: NonNullable<ExtensionRepo_AllExtensions["hasUpdate"]>[number]
+    extension: ExtensionInfo
+    invalid?: BrokenExtension
+    userConfigError?: BrokenExtension
+    updateData?: NonNullable<ExtensionOverview["hasUpdate"]>[number]
     disabled: boolean
     unsafe: boolean
 }
 
 /** Everything the sheet of one installed (on, off or broken) extension needs; null once it is uninstalled. */
-export function findSelection(all: ExtensionRepo_AllExtensions | undefined, id: string | null): ExtensionSelection | null {
+export function findSelection(all: ExtensionOverview | undefined, id: string | null): ExtensionSelection | null {
     if (!all || !id) return null
     const enabled = all.extensions?.find(extension => extension.id === id)
     const disabled = all.disabledExtensions?.find(extension => extension.id === id)
@@ -36,7 +36,7 @@ export function findSelection(all: ExtensionRepo_AllExtensions | undefined, id: 
 }
 
 /** IDs of every installed extension, broken ones included (the marketplace marks them as installed). */
-export function installedExtensionIds(all: ExtensionRepo_AllExtensions | undefined) {
+export function installedExtensionIds(all: ExtensionOverview | undefined) {
     return new Set([...(all?.extensions ?? []), ...(all?.disabledExtensions ?? [])].map(extension => extension.id)
         .concat((all?.invalidExtensions ?? []).map(item => item.id)))
 }
@@ -45,7 +45,7 @@ export function installedExtensionIds(all: ExtensionRepo_AllExtensions | undefin
  * What "From a link" offers for the extension found there: an install, or an update when it is installed in another version
  * (the update check's rule too); null when there is nothing to do. A broken one can be installed over.
  */
-export function linkOffer(all: ExtensionRepo_AllExtensions | undefined, found: { id: string, version?: string }): "install" | "update" | null {
+export function linkOffer(all: ExtensionOverview | undefined, found: { id: string, version?: string }): "install" | "update" | null {
     const installed = [...(all?.extensions ?? []), ...(all?.disabledExtensions ?? [])].find(extension => extension.id === found.id)
     if (installed) return installed.manifestURI !== "builtin" && !!found.version && installed.version !== found.version ? "update" : null
     return all?.invalidExtensions?.some(item => item.id === found.id) ? "update" : "install"
@@ -75,11 +75,11 @@ export const OVERVIEW_ROWS = 4
 type MarketplaceFilterState = { type: string, language: string, search: string }
 
 type MarketplaceView = {
-    usable: Extension_Extension[]
+    usable: ExtensionInfo[]
     languages: string[]
     /** chips: all + each phone type, with counts that follow language and search */
     chips: { type: string, tabName: string, chipEn: string, chipDe: string, count: number }[]
-    groups: (typeof PHONE_EXTENSION_TYPES[number] & { items: Extension_Extension[] })[]
+    groups: (typeof PHONE_EXTENSION_TYPES[number] & { items: ExtensionInfo[] })[]
     /** the official repository lists no streaming or manga sources: what is missing */
     missing: typeof PHONE_EXTENSION_TYPES[number][]
     /** a chosen type this repository has nothing of (another repository is needed, not another filter) */
@@ -90,7 +90,7 @@ type MarketplaceView = {
 }
 
 /** The marketplace's lists (MarketplacePhone): phone types without plugins, chips and groups after language and search. */
-export function marketplaceView(data: Extension_Extension[] | undefined, filters: MarketplaceFilterState, appLanguage: string, isDefault: boolean): MarketplaceView {
+export function marketplaceView(data: ExtensionInfo[] | undefined, filters: MarketplaceFilterState, appLanguage: string, isDefault: boolean): MarketplaceView {
     const usable = (data ?? []).filter(isMarketplaceExtension)
     const languages = [...new Set(usable.map(extension => languageKey(extension.lang)).filter(Boolean) as string[])].sort()
     const narrowed = filterMarketplace(usable, { type: "all", language: filters.language, search: filters.search }, appLanguage, isDefault)

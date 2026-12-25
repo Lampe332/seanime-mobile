@@ -5,7 +5,7 @@ import {
 } from "@/lib/theme/ui-settings"
 import { useRouter } from "@/lib/navigation"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __anime_hiddenEntryViewsAtom, getEntryTabSettings } from "@/main/entry/_lib/anime-entry-view"
+import { animeHiddenEntryViewsAtom, getEntryTabSettings } from "@/main/entry/_lib/anime-entry-view"
 import { thisDeviceGlassLevel } from "@/lib/theme/use-ui-settings"
 import { InfoRow, LinkRow, LocalSwitch, SelectRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { usePageFocus } from "@/main/settings/_components/settings-page"
@@ -126,7 +126,7 @@ function MotionGroup({ t }: { t: Translate }) {
 function AnimePageGroup({ t }: { t: Translate }) {
     const router = useRouter()
     const [banner, setBanner] = useAtom(entryBannerAtom)
-    const [hiddenViews, setHiddenViews] = useAtom(__anime_hiddenEntryViewsAtom)
+    const [hiddenViews, setHiddenViews] = useAtom(animeHiddenEntryViewsAtom)
     const tabs = getEntryTabSettings(t, useServerStatus())
     return <SettingsGroup title={t("Anime page", "Anime-Seite")}
         note={t("For every anime page on this device. The library tab always stays.", "Für jede Anime-Seite auf diesem Gerät. Der Bibliothek-Tab bleibt immer.")}>

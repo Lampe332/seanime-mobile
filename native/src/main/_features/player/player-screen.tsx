@@ -1,5 +1,5 @@
 import { GlassFill, useGlass } from "@/components/ui/glass/glass-surface"
-import type { Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/types"
+import type { WatchPosition, PlaybackInfo } from "@/api/types"
 import { streamFileAddress } from "@/lib/server/without-server"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
@@ -24,20 +24,20 @@ import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
 import { useSkipData } from "@/main/_features/video-core/_lib/aniskip"
-import { useIntroDbSkip, vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
+import { useIntroDbSkip, playerIntroDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
 import {
-    vc_autoNextAtom,
-    vc_autoPlayVideoAtom,
-    vc_autoSkipOPEDAtom,
-    vc_beautifyImageAtom,
-    vc_highlightOPEDChaptersAtom,
-    vc_settings,
-    vc_sleepTimerAtom,
-    vc_storedMutedAtom,
-    vc_storedPlaybackRateAtom,
-    vc_storedVolumeAtom,
-    vc_storedVolumeBoostAtom,
-    vc_videoFitAtom,
+    playerAutoNextAtom,
+    playerAutoPlayVideoAtom,
+    autoSkipOpeningsAtom,
+    playerBeautifyImageAtom,
+    highlightOpeningsAtom,
+    playerSettingsAtom,
+    playerSleepTimerAtom,
+    playerStoredMutedAtom,
+    playerStoredPlaybackRateAtom,
+    playerStoredVolumeAtom,
+    playerStoredVolumeBoostAtom,
+    playerVideoFitAtom,
 } from "@/main/_features/video-core/video-core.atoms"
 import { ExpoMpvView, type ExpoMpvViewProps, type ExpoMpvViewRef } from "expo-mpv"
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler"
@@ -134,7 +134,7 @@ import {
     sleepTimerExpired,
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
-import { player_ambientLightAtom, player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_leavingAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
+import { playerAmbientLightAtom, playerAnime4kAtom, playerCastingAtom, playerDecodingAtom, playerVideoOutputAtom, playerFullscreenAtom, playerLeavingAtom, playerMiniAtom, playerSeekBackAtom, playerSeekForwardAtom, playerTrackMemoryAtom } from "./player.atoms"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { anime4kModeOf } from "./player-anime4k"
 import { ambientLightOf, type PictureSize } from "./player-ambient"
@@ -142,7 +142,7 @@ import { PlayerAmbientLight } from "./player-ambient-light"
 import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
-import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
+import { boxScroll, playerBoxSlotAtom, playerNowAtom } from "./player-box"
 import { SHEET_PICTURE_TOP, sheetPictureAlign, fromOtherSource, withStreamLanguages } from "./player-window-layout"
 import { SubtitlesAudioIcon } from "./subtitles-audio-icon"
 import { useRealWindow } from "./page-window"
@@ -158,7 +158,7 @@ import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePlayerPlaylist } from "./use-player-playlist"
 import { type OfflinePlayback, offlineWatched } from "@/main/android-downloads/_lib/offline-playback"
 import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-notifications"
-import { useMobileOfflineDownload } from "@/api/hooks/mobile_offline.hooks"
+import { useOfflineDownload } from "@/api/hooks/mobile_offline.hooks"
 import { successFeedback } from "@/lib/feedback"
 import type { OnlinePlayback } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { keepStreamPlace } from "@/main/onlinestream/_lib/onlinestream-pageless"
@@ -243,7 +243,7 @@ type PlayerOffline = {
     hasNext: boolean
     playNext: () => void
     /** where it starts: the newer of its own position and the watch history's */
-    startSeconds: (history: Continuity_WatchHistoryItem | undefined) => number
+    startSeconds: (history: WatchPosition | undefined) => number
     savePosition: (position: OfflinePosition) => void
 }
 
@@ -251,7 +251,7 @@ type PlayerOffline = {
 const OFFLINE_SAVE_EVERY_S = 15
 
 export function PlayerScreen({ info, loadingState, playbackError, onClose, offline, online, startingMediaId, failedStart, onRestart, onClearError }: {
-    info: NativePlayer_PlaybackInfo | null
+    info: PlaybackInfo | null
     loadingState: string | null
     playbackError: string | null
     onClose: () => void
@@ -274,9 +274,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const reduceMotion = useMotionMode() === "reduced"
     const mpv = React.useRef<ExpoMpvViewRef>(null)
 
-    const [small, setSmall] = useAtom(player_miniAtom)
-    const setFullscreen = useSetAtom(player_fullscreenAtom)
-    const [leaving, setLeaving] = useAtom(player_leavingAtom)
+    const [small, setSmall] = useAtom(playerMiniAtom)
+    const setFullscreen = useSetAtom(playerFullscreenAtom)
+    const [leaving, setLeaving] = useAtom(playerLeavingAtom)
     const landscape = window.width > window.height
     // on the way out the pages and the system bars come back as soon as the window is upright, still under the cover
     const holdsScreen = !small && !(leaving && !landscape)
@@ -285,22 +285,22 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         setFullscreen(false)
         setLeaving(false)
     }, [setFullscreen, setLeaving])
-    const casting = useAtomValue(player_castingAtom)
-    const [trackMemory, setTrackMemory] = useAtom(player_trackMemoryAtom)
-    const seekBack = useAtomValue(player_seekBackAtom)
-    const seekForward = useAtomValue(player_seekForwardAtom)
-    const settings = useAtomValue(vc_settings)
+    const casting = useAtomValue(playerCastingAtom)
+    const [trackMemory, setTrackMemory] = useAtom(playerTrackMemoryAtom)
+    const seekBack = useAtomValue(playerSeekBackAtom)
+    const seekForward = useAtomValue(playerSeekForwardAtom)
+    const settings = useAtomValue(playerSettingsAtom)
     const preferences = useAtomValue(mediaCorePreferencesAtom)
-    const autoNext = useAtomValue(vc_autoNextAtom)
-    const autoSkip = useAtomValue(vc_autoSkipOPEDAtom)
-    const [sleepTimer, setSleepTimer] = useAtom(vc_sleepTimerAtom)
-    const [speed, setSpeed] = useAtom(vc_storedPlaybackRateAtom)
+    const autoNext = useAtomValue(playerAutoNextAtom)
+    const autoSkip = useAtomValue(autoSkipOpeningsAtom)
+    const [sleepTimer, setSleepTimer] = useAtom(playerSleepTimerAtom)
+    const [speed, setSpeed] = useAtom(playerStoredPlaybackRateAtom)
 
     const mediaId = info?.media?.id
     const progressNumber = info?.episode?.progressNumber
     const { data: skipData } = useSkipData(info?.media?.idMal, progressNumber ?? -1)
     // IntroDB adds to AniSkip (recaps, gaps, TVmaze titles); not asked when the file has chapters or the switch is off
-    const introDbOn = useAtomValue(vc_introDbSkipAtom)
+    const introDbOn = useAtomValue(playerIntroDbSkipAtom)
     const { data: introDbData } = useIntroDbSkip(mediaId, progressNumber, introDbOn && !(info?.mkvMetadata?.chapters?.length))
     const continuity = usePlayerContinuity(info?.id, mediaId)
     const serverPlaylist = usePlayerPlaylist(offline || online ? null : info)
@@ -398,12 +398,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     React.useEffect(() => () => setAppLockPictureInPicture(false), [])
     // ── Where the player is (r22): full, the box on its anime page, or the mini player ──
     const owner = boxOwner(!!online, mediaId)
-    const setNow = useSetAtom(player_nowAtom)
+    const setNow = useSetAtom(playerNowAtom)
     React.useEffect(() => {
         setNow({ owner })
     }, [owner, setNow])
     React.useEffect(() => () => setNow(null), [setNow])
-    const slot = useAtomValue(player_boxSlotAtom)
+    const slot = useAtomValue(playerBoxSlotAtom)
     const boxSlot = slot && owner && slot.owner === owner ? slot : null
     const placed = playerView(small, !!boxSlot)
     const [seenLandscape, setSeenLandscape] = React.useState(landscape)
@@ -439,11 +439,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [menuAnchor, setMenuAnchor] = React.useState<MenuAnchor | null>(null)
     const rootRef = React.useRef<ViewRef>(null)
     // the player's own volume (top bar speaker, 2.0.32 MediaCoreVolumeButton)
-    const [volume, setVolume] = useAtom(vc_storedVolumeAtom)
-    const [muted, setMuted] = useAtom(vc_storedMutedAtom)
-    const volumeBoost = useAtomValue(vc_storedVolumeBoostAtom)
+    const [volume, setVolume] = useAtom(playerStoredVolumeAtom)
+    const [muted, setMuted] = useAtom(playerStoredMutedAtom)
+    const volumeBoost = useAtomValue(playerStoredVolumeBoostAtom)
     // "Auto play" off: a loaded episode waits paused (mpv always starts on load)
-    const autoPlay = useAtomValue(vc_autoPlayVideoAtom)
+    const autoPlay = useAtomValue(playerAutoPlayVideoAtom)
     const openMenu = (page: PlayerMenuPage, button: ViewRef | null) => {
         setMenuPage(page)
         // mpv had no track list within loadTracks' reads (readTrackList gives up): read it again, so the menu offers the
@@ -543,9 +543,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const mpvOptionsSet = optionsView === optionsKey
     // Anime4K shaders (settings → Playback) go in with the open options; a shader file that cannot be provided gives an
     // empty list and the episode plays without them (player-anime4k-files.ts)
-    const anime4k = anime4kModeOf(useAtomValue(player_anime4kAtom))
-    const hwdec = mpvHwdec(videoDecodingOf(useAtomValue(player_decodingAtom)))
-    const videoOutput = videoOutputOf(useAtomValue(player_videoOutputAtom))
+    const anime4k = anime4kModeOf(useAtomValue(playerAnime4kAtom))
+    const hwdec = mpvHwdec(videoDecodingOf(useAtomValue(playerDecodingAtom)))
+    const videoOutput = videoOutputOf(useAtomValue(playerVideoOutputAtom))
     React.useEffect(() => {
         const view = mpv.current
         if (!view) return
@@ -588,7 +588,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     }, [offline, info?.id])
 
     // ── "Save this episode" (online streams): the Go server downloads from the provider URL (no app token in it) ──
-    const { mutate: download, isPending: saving } = useMobileOfflineDownload()
+    const { mutate: download, isPending: saving } = useOfflineDownload()
     const saveEpisode = () => {
         const request = online?.download
         if (!request || saving) return
@@ -798,10 +798,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // The sheet "Subtitles & audio" of an upright screen (player-window-layout menuWindow) covers the middle: until it closes
     // the whole picture stands above it, without the bars, so every change to the subtitle can be seen
     const sheetOpen = menuOpen && menuPage === "languages" && window.width <= window.height && !mini && !pip
-    const chosenFit = useAtomValue(vc_videoFitAtom)
+    const chosenFit = useAtomValue(playerVideoFitAtom)
     const videoFit = sheetOpen && !box ? "contain" : chosenFit
     const subtitleDelay = settings.subtitleDelay ?? 0
-    const strongerColours = useAtomValue(vc_beautifyImageAtom)
+    const strongerColours = useAtomValue(playerBeautifyImageAtom)
     const playingSub = tracks.find(track => track.type === "sub" && track.id === subId)
     const playingSubKind = subtitleKind(playingSub?.codec)
     const playingSubStyles = assStyleCount(mkvSubs?.find(track => track.number === mpvIdToMkvNumber(mkvSubs, subId))?.codecPrivate)
@@ -809,7 +809,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [aspect, setAspect] = React.useState(16 / 9)
     // the shown size of the decoded video, null while there is none (ambient light)
     const [videoSize, setVideoSize] = React.useState<PictureSize | null>(null)
-    const ambientLight = ambientLightOf(useAtomValue(player_ambientLightAtom))
+    const ambientLight = ambientLightOf(useAtomValue(playerAmbientLightAtom))
     const frame = pip || mini ? null : box ? box.geometry.content : window
     const areaWidth = frame?.width ?? 0
     const areaHeight = frame?.height ?? 0
@@ -851,7 +851,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         return mergeSkipSegments(aniSkipSegments(skipData, duration), extra)
     }, [info?.mkvMetadata?.chapters, duration, skipData, introDbData, preferences.skipPatterns, t])
     // the time bar in chapters, openings/endings in amber while "Mark skippable parts" is on (2.0.32 Player appearance)
-    const highlightSkips = useAtomValue(vc_highlightOPEDChaptersAtom)
+    const highlightSkips = useAtomValue(highlightOpeningsAtom)
     const barPieces = React.useMemo(() => timeBarPieces(duration, (info?.mkvMetadata?.chapters ?? []).map(c => c.start), segments),
         [duration, info?.mkvMetadata?.chapters, segments])
     const skipSegment = usePlayerTime(timeStore, time => activeSkipSegment(segments, time.position))
@@ -2105,7 +2105,7 @@ function SkipPill({ bars, covered, alone, still, place, height, small, label, te
 }
 
 /** The episode's picture, darkened, while its video loads; a hidden spoiler picture gives way to the anime's */
-function EpisodePicture({ info }: { info: NativePlayer_PlaybackInfo | null | undefined }) {
+function EpisodePicture({ info }: { info: PlaybackInfo | null | undefined }) {
     const ts = useThemeSettings()
     const spoiler = useEpisodeSpoilerState(ts, {
         mediaId: info?.media?.id, episodeNumber: info?.episode?.progressNumber, watchedProgress: info?.entryListData?.progress,

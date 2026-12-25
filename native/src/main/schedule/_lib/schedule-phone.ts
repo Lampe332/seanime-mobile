@@ -1,4 +1,4 @@
-import type { AL_MediaListStatus, Anime_EntryListData, Anime_ScheduleItem } from "@/api/types"
+import type { ListStatus, AnimeListState, ScheduleItem } from "@/api/types"
 import { formatTime, weekdayNames } from "@/lib/i18n/format"
 import type { Day } from "date-fns"
 import { addDays } from "date-fns/addDays"
@@ -16,7 +16,7 @@ import { startOfWeek } from "date-fns/startOfWeek"
 
 /** Pure parts of the phone calendar (schedule-calendar.tsx + schedule-phone.tsx): events per day, the month grid. */
 
-type StatusFilter = { value: AL_MediaListStatus, en: string, de: string }
+type StatusFilter = { value: ListStatus, en: string, de: string }
 
 export const STATUS_FILTERS: StatusFilter[] = [
     { value: "CURRENT", en: "Watching", de: "Schaue ich" }, { value: "PLANNING", en: "Planning", de: "Geplant" },
@@ -24,7 +24,7 @@ export const STATUS_FILTERS: StatusFilter[] = [
     { value: "DROPPED", en: "Dropped", de: "Abgebrochen" }, { value: "REPEATING", en: "Rewatching", de: "Schaue erneut" },
 ]
 
-export type CalendarParams = { indicateWatchedEpisodes: boolean, listStatuses: AL_MediaListStatus[] }
+export type CalendarParams = { indicateWatchedEpisodes: boolean, listStatuses: ListStatus[] }
 
 export const DEFAULT_CALENDAR_PARAMS: CalendarParams = { indicateWatchedEpisodes: true, listStatuses: ["PLANNING", "CURRENT", "COMPLETED", "PAUSED"] }
 
@@ -48,8 +48,8 @@ const sameLocalDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() &
 const dayKey = (day: Date) => `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`
 
 /** The schedule sorted by local day once: the month grid asks for 42 days, each of them read every item's date before. */
-export function scheduleByDay(schedule: Anime_ScheduleItem[] | null | undefined): (day: Date) => Anime_ScheduleItem[] {
-    const byDay = new Map<string, Anime_ScheduleItem[]>()
+export function scheduleByDay(schedule: ScheduleItem[] | null | undefined): (day: Date) => ScheduleItem[] {
+    const byDay = new Map<string, ScheduleItem[]>()
     for (const item of schedule ?? []) {
         if (!item.dateTime) continue
         const key = dayKey(new Date(item.dateTime))
@@ -65,8 +65,8 @@ export function scheduleByDay(schedule: Anime_ScheduleItem[] | null | undefined)
  * null = every title, as for All anime and Home's items); an episode counts as watched once the list progress reached it.
  * Ordered by time, then episode. The time in the app language's clock, as everywhere in the app ("6:30 PM" / "18:30").
  */
-export function scheduleEvents(schedule: Anime_ScheduleItem[] | null | undefined, day: Date, listData: Record<string, Anime_EntryListData>,
-    statuses: AL_MediaListStatus[] | null, language: string): CalendarEvent[] {
+export function scheduleEvents(schedule: ScheduleItem[] | null | undefined, day: Date, listData: Record<string, AnimeListState>,
+    statuses: ListStatus[] | null, language: string): CalendarEvent[] {
     const events: CalendarEvent[] = []
     for (const item of schedule ?? []) {
         if (!item.dateTime) continue

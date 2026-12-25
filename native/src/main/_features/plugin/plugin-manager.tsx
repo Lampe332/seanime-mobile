@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { useListExtensionData } from "@/api/hooks/extensions.hooks"
+import { useExtensionList } from "@/api/hooks/extensions.hooks"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useTr } from "@/lib/app-language"
@@ -23,7 +23,7 @@ import { PluginBoundary, PluginTrayHost } from "./plugin-tray"
 import { PluginWebviewSlot } from "./plugin-webview"
 
 /** Plugins with a page of their own in the menu */
-export const __plugin_sidebarItemsAtom = atom<{ extensionId: string, label: string }[]>([])
+export const pluginSidebarItemsAtom = atom<{ extensionId: string, label: string }[]>([])
 
 const EVERY_PLUGIN = ""
 const RESIZE_WAIT_MS = 400
@@ -85,7 +85,7 @@ function usePluginServices() {
 /** Keeps the menu entries; gives the plugins the core has unloaded since the list was read */
 function useLoadedPlugins() {
     const send = usePluginSend()
-    const setMenu = useSetAtom(__plugin_sidebarItemsAtom)
+    const setMenu = useSetAtom(pluginSidebarItemsAtom)
     const [unloaded, setUnloaded] = React.useState<ReadonlySet<string>>(() => new Set())
 
     React.useEffect(() => {
@@ -105,7 +105,7 @@ function useLoadedPlugins() {
     useWebsocketMessageListener<string>({ type: WSEvents.PLUGIN_UNLOADED, onMessage: onUnloaded })
     useWebsocketMessageListener<string>({ type: WSEvents.PLUGIN_LOADED, onMessage: onLoaded })
 
-    const { data } = useListExtensionData()
+    const { data } = useExtensionList()
     return (data ?? []).filter(({ id, type }) => type === "plugin" && !unloaded.has(id))
 }
 

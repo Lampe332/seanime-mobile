@@ -1,5 +1,5 @@
-import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useNakamaReconnectToHost } from "@/api/hooks/nakama.hooks"
+import { useMangaSources } from "@/api/hooks/extensions.hooks"
+import { useReconnectToHost } from "@/api/hooks/nakama.hooks"
 import { TMDB_TOKEN_INVALID, useSaveTmdbToken, useTmdbStatus } from "@/api/hooks/tmdb.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -42,7 +42,7 @@ const storedProvidersHistoryAtom = atom<Record<string, string> | null>(null)
 export function SettingsMangaSection({ t }: { t: Translate }) {
     const save = useSaveSetting()
     const defaultProvider = useSettingValue("manga.defaultMangaProvider", "")
-    const { data: extensions } = useListMangaProviderExtensions()
+    const { data: extensions } = useMangaSources()
     const { storedProviders, overwriteStoredProviders, overwriteStoredProvidersWith } = useStoredMangaProviders(extensions)
     const [history, setHistory] = useAtom(storedProvidersHistoryAtom)
     const [confirm, setConfirm] = React.useState(false)
@@ -146,7 +146,7 @@ export function SettingsNakamaSection({ t }: { t: Translate }) {
 /** Whether the phone reached the host; a tap connects again, for example after the host was switched off. */
 function NakamaConnectionRow({ t }: { t: Translate }) {
     const status = useNakamaStatus()
-    const { mutate: reconnect, isPending } = useNakamaReconnectToHost()
+    const { mutate: reconnect, isPending } = useReconnectToHost()
     const connected = !!status?.isConnectedToHost
     const host = status?.hostConnectionStatus?.username
     // The state is the row's title: a value beside a two-line note would be cut off

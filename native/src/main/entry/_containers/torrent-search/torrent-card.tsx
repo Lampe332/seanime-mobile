@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { ReleaseNameParts, TorrentResult } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -69,7 +69,7 @@ const SEED_ICON = seedIconBox(13, 18)
 const COPY_PLACE = { marginVertical: -14 } as const
 
 /** Copies the magnet link and says so in a toast */
-async function copyMagnetWithToast(torrent: HibikeTorrent_AnimeTorrent, t: Translate) {
+async function copyMagnetWithToast(torrent: TorrentResult, t: Translate) {
     const copied = await copyMagnet(torrent, Clipboard.setStringAsync).catch(() => null)
     if (copied) toast.success(t("Magnet link copied", "Magnet-Link kopiert"))
     else toast.error(copied === null ? t("Couldn't copy the magnet link", "Magnet-Link konnte nicht kopiert werden")
@@ -84,9 +84,9 @@ export function PickBox({ checked }: { checked: boolean }) {
 }
 
 export const TorrentCard = React.memo(function TorrentCard({ torrent, parsed, t, language, mode, provider, best, otherShow, cached, checked, disabled, onChoose }: {
-    torrent: HibikeTorrent_AnimeTorrent
+    torrent: TorrentResult
     /** The name as $habari reads it (use-torrent-reads.ts); undefined while it is being read */
-    parsed: Habari_Metadata | undefined
+    parsed: ReleaseNameParts | undefined
     t: Translate
     language: string
     mode: TorrentCardMode
@@ -101,7 +101,7 @@ export const TorrentCard = React.memo(function TorrentCard({ torrent, parsed, t,
     checked?: boolean
     /** The tap does nothing (a stream without the app's player); the long press still copies */
     disabled?: boolean
-    onChoose?: (torrent: HibikeTorrent_AnimeTorrent) => void
+    onChoose?: (torrent: TorrentResult) => void
 }) {
     const colors = useThemeColors()
     const facts = React.useMemo(() => torrentFacts(torrent, parsed, t, language, { provider, otherShow }), [torrent, parsed, t, language, provider, otherShow])

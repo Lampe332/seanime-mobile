@@ -1,6 +1,6 @@
 // geschrieben nach: Seanime_Jellyfin_Plan.md §4 ("Start, Stand, Ende"), §6 ("Abstand der Meldungen") und use-player-server.ts (die Ereignisse des Players)
 
-import type { MediaServerPlayback_Variables } from "@/api/hooks/mediaserver.hooks"
+import type { MediaServerPlaybackInput } from "@/api/hooks/mediaserver.hooks"
 
 /*
  * Which reports a playing server episode sends to its media server, decided from the player's own events (the ones
@@ -13,7 +13,7 @@ import type { MediaServerPlayback_Variables } from "@/api/hooks/mediaserver.hook
 
 export const SERVER_REPORT_EVERY_MS = 10_000
 
-export type ServerReport = MediaServerPlayback_Variables
+export type ServerReport = MediaServerPlaybackInput
 
 /** One playing of a server episode: the player's playback id and what the server knows it by */
 export type ServerPlayback = { id: string, episodeId: string, mediaSourceId: string, playSessionId: string }

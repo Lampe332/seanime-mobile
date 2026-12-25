@@ -1,5 +1,5 @@
-import type { Anime_Entry, Anime_Episode, Anime_EpisodeCollection } from "@/api/types"
-import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import type { AnimeEntry, AnimeEpisode, AnimeEpisodeList } from "@/api/types"
+import { getEpisodePercentageComplete, useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { useLatestFunction } from "@/lib/helpers/debug"
@@ -25,16 +25,16 @@ const PAGINATE_FROM = 29
  * of the next episode. A tap on a card or row is the page's `onEpisodeClick`; without it they cannot be tapped.
  */
 export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisodeClick, onPlayNextEpisodeOnMount, bottomSection, pluginType }: {
-    entry: Anime_Entry
-    episodeCollection: Anime_EpisodeCollection | undefined
-    onEpisodeClick?: (episode: Anime_Episode) => void
-    onPlayNextEpisodeOnMount: (episode: Anime_Episode) => void
+    entry: AnimeEntry
+    episodeCollection: AnimeEpisodeList | undefined
+    onEpisodeClick?: (episode: AnimeEpisode) => void
+    onPlayNextEpisodeOnMount: (episode: AnimeEpisode) => void
     bottomSection?: React.ReactNode
     /** which plugin episode items this list shows (web contextType) */
     pluginType: "torrentstream" | "debridstream"
 }) {
     const t = useTr()
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const { data: watchHistory } = useWatchPositions()
     const progress = entry.listData?.progress
     const episodes = episodeCollection?.episodes
 
@@ -82,7 +82,7 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
     // the list shows whole, so the scroll position by the page buttons stays
     const rows = useStagedCount(pageEpisodes.length, { first: FIRST_ROWS, step: ROW_STEP, key: entry.mediaId })
     const shown = pageEpisodes.slice(0, rows)
-    const [info, setInfo] = React.useState<Anime_Episode | null>(null)
+    const [info, setInfo] = React.useState<AnimeEpisode | null>(null)
 
     if (!episodeCollection || !entry.media) return null
     const media = entry.media

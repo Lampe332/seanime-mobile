@@ -1,7 +1,7 @@
 import type { Flags, Row, Texts } from "./base"
-import type { Models_DebridSettings, Models_Settings, Models_Theme, Models_TorrentstreamSettings } from "./settings"
+import type { DebridSettings, AppSettings, ThemeSettings, TorrentStreamSettings } from "./settings"
 
-export type INTERNAL_FeatureKey =
+export type FeatureKey =
     | "ManageOfflineMode" | "ViewSettings" | "UpdateSettings" | "ViewLogs" | "ViewAccount" | "ManageAccount" | "ManageLists"
     | "ManagePlaylist" | "ManageLocalAnimeLibrary" | "RefreshMetadata" | "ManageMangaDownloads" | "ManageMangaSource"
     | "WatchingLocalAnime" | "TorrentStreaming" | "DebridStreaming" | "OnlineStreaming" | "Transcode" | "Reading"
@@ -28,10 +28,10 @@ export type Status =
     & Flags<"isOffline" | "updating" | "serverReady" | "serverHasPassword" | "contentLocked">
     & {
         user?: User
-        settings?: Models_Settings
-        themeSettings?: Models_Theme
-        torrentstreamSettings?: Models_TorrentstreamSettings
-        debridSettings?: Models_DebridSettings
+        settings?: AppSettings
+        themeSettings?: ThemeSettings
+        torrentstreamSettings?: TorrentStreamSettings
+        debridSettings?: DebridSettings
         mediastreamSettings?: Row<
             & Texts<
                 | "transcodeHwAccel" | "transcodeHwAccelCustomSettings" | "transcodePreset" | "preTranscodeLibraryDir"
@@ -41,5 +41,5 @@ export type Status =
             & { transcodeThreads: number }
         >
         featureFlags?: {}
-        disabledFeatures?: INTERNAL_FeatureKey[]
+        disabledFeatures?: FeatureKey[]
     }

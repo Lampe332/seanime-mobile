@@ -1,11 +1,11 @@
-import type { AL_MediaListStatus, Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList } from "@/api/types"
+import type { ListStatus, AnimeLibrary, AnimeLibraryEntry, AnimeLibraryList } from "@/api/types"
 
-const LIST_ORDER: AL_MediaListStatus[] = ["CURRENT", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"]
+const LIST_ORDER: ListStatus[] = ["CURRENT", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"]
 
-type Entries = Anime_LibraryCollectionEntry[]
+type Entries = AnimeLibraryEntry[]
 
 /** The lists in the app's order, each with the entries `pick` leaves; emptied lists stay */
-export function arrangeLibraryLists(lists: Anime_LibraryCollectionList[] | undefined, pick: (entries: Entries | undefined) => Entries): Anime_LibraryCollectionList[] {
+export function arrangeLibraryLists(lists: AnimeLibraryList[] | undefined, pick: (entries: Entries | undefined) => Entries): AnimeLibraryList[] {
     return LIST_ORDER.flatMap(type => {
         const list = lists?.find(candidate => candidate.type === type)
         return list ? [{ type, status: list.status, entries: pick(list.entries) }] : []
@@ -13,7 +13,7 @@ export function arrangeLibraryLists(lists: Anime_LibraryCollectionList[] | undef
 }
 
 /** Puts the anime that are only streamed into "Currently watching", which then comes first */
-export function withStreamedAnime(collection: Anime_LibraryCollection | undefined): Anime_LibraryCollection | undefined {
+export function withStreamedAnime(collection: AnimeLibrary | undefined): AnimeLibrary | undefined {
     const stream = collection?.stream
     if (!stream) return collection
     const lists = collection.lists ?? []

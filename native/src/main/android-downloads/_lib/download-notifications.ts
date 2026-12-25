@@ -1,5 +1,5 @@
-import type { MobileOffline_Snapshot } from "@/api/types"
-import { useGetMobileOfflineSnapshot } from "@/api/hooks/mobile_offline.hooks"
+import type { SavedMediaOverview } from "@/api/types"
+import { useOfflineSnapshot } from "@/api/hooks/mobile_offline.hooks"
 import { offlineFailureText } from "@/api/hooks/mobile_offline.helpers"
 import { tr } from "@/lib/app-language"
 import { shortcutLink } from "@/lib/app-links"
@@ -78,8 +78,8 @@ async function post(notice: OfflineNotice) {
 
 /** At the app root while the server runs: compares each snapshot with the one before and posts what changed. */
 export function useDownloadNotifications() {
-    const { data } = useGetMobileOfflineSnapshot()
-    const previous = React.useRef<MobileOffline_Snapshot | undefined>(undefined)
+    const { data } = useOfflineSnapshot()
+    const previous = React.useRef<SavedMediaOverview | undefined>(undefined)
     React.useEffect(() => {
         if (!data) return
         const notices = offlineNotices(previous.current, data).filter(notice => notice.kind === "waiting-wifi" || notice.kind === "waiting-wifi-over")

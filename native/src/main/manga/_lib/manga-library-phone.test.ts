@@ -1,9 +1,9 @@
-import { Manga_CollectionList } from "@/api/types"
+import { MangaShelfList } from "@/api/types"
 import { MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
 import { getMangaGenreCounts, getMangaStatusTabs, MANGA_PHONE_SORTING_OPTIONS, pickMangaStatus, withoutAdultManga } from "./manga-library-phone"
 
-function list(type: Manga_CollectionList["type"], genres: string[][]): Manga_CollectionList {
+function list(type: MangaShelfList["type"], genres: string[][]): MangaShelfList {
     return { type, status: type, entries: genres.map((g, i) => ({ mediaId: i + 1, media: { id: i + 1, genres: g } as any })) }
 }
 

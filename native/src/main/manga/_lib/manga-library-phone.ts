@@ -1,4 +1,4 @@
-import { Manga_Collection, Manga_CollectionList } from "@/api/types"
+import { MangaShelf, MangaShelfList } from "@/api/types"
 import { MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 
 /** The phone library's list tabs. Rereading arrives inside Reading: the server merges it into that list. */
@@ -15,7 +15,7 @@ export type MangaPhoneStatus = typeof MANGA_PHONE_STATUSES[number]["value"]
 type MangaStatusTab = typeof MANGA_PHONE_STATUSES[number] & { count: number }
 
 /** The collection without its 18+ titles while they are turned off, as My lists hides them, so both pages count alike */
-export function withoutAdultManga(collection: Manga_Collection | undefined, showAdult: boolean): Manga_Collection | undefined {
+export function withoutAdultManga(collection: MangaShelf | undefined, showAdult: boolean): MangaShelf | undefined {
     if (showAdult || !collection?.lists?.some(list => list.entries?.some(entry => entry.media?.isAdult))) return collection
     return { ...collection, lists: collection.lists.map(list => ({ ...list, entries: list.entries?.filter(entry => !entry.media?.isAdult) })) }
 }
@@ -24,7 +24,7 @@ export function withoutAdultManga(collection: Manga_Collection | undefined, show
  * One tab per status that holds manga. `count` comes from the filtered lists, so it matches the grid;
  * a tab stays while a filter empties it, so the filter can be seen and undone.
  */
-export function getMangaStatusTabs(rawLists: Manga_CollectionList[] | undefined, lists: Manga_CollectionList[] | undefined): MangaStatusTab[] {
+export function getMangaStatusTabs(rawLists: MangaShelfList[] | undefined, lists: MangaShelfList[] | undefined): MangaStatusTab[] {
     return MANGA_PHONE_STATUSES
         .filter(status => !!rawLists?.find(list => list.type === status.value)?.entries?.length)
         .map(status => ({ ...status, count: lists?.find(list => list.type === status.value)?.entries?.length ?? 0 }))
@@ -40,7 +40,7 @@ export function pickMangaStatus(selected: string | null | undefined, tabs: Manga
  * Genre chips for the filter sheet: every genre in the library (a selected genre never disappears),
  * with how many manga of the shown list carry it.
  */
-export function getMangaGenreCounts(rawLists: Manga_CollectionList[] | undefined, status: MangaPhoneStatus | null) {
+export function getMangaGenreCounts(rawLists: MangaShelfList[] | undefined, status: MangaPhoneStatus | null) {
     const counts = new Map<string, number>()
     for (const list of rawLists ?? []) {
         for (const entry of list.entries ?? []) {

@@ -1,4 +1,4 @@
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
@@ -27,7 +27,7 @@ export function useResumeTileFit(count: number) {
 }
 
 /** "New today" / "New" for an episode that just came out and is not started yet, else "" */
-export function useFreshLabel(episode: Anime_Episode, started: boolean): string {
+export function useFreshLabel(episode: AnimeEpisode, started: boolean): string {
     const t = useTr()
     const now = useClock()
     const fresh = started || episode.isInvalid ? null : freshEpisode(episode, now)

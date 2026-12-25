@@ -1,6 +1,6 @@
-import type { Anime_UpcomingEpisode } from "@/api/types"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
-import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
+import type { UpcomingEpisode } from "@/api/types"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
+import { useUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { TextAction } from "@/components/shared/phone-kit"
 import { SectionTitle, Text } from "@/components/ui/text/text"
@@ -72,7 +72,7 @@ export function HomeDiscoverFeature() {
     const t = useTr()
     const { rail } = useTabletLayout()
     const { setPreviewModalMediaId } = useMediaPreviewModal()
-    const { data, isError, refetch } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
+    const { data, isError, refetch } = useAnimeSearch({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
     const released = React.useMemo(() => (data?.Page?.media ?? []).filter(Boolean).filter(media => media.status !== "NOT_YET_RELEASED").slice(0, FEATURE_COUNT), [data])
     const [index, setIndex] = React.useState(0)
     // only while Home is in front: a visited tab stays mounted, and turning a card nobody sees re-renders and redraws it
@@ -138,7 +138,7 @@ export function HomeDiscoverFeature() {
  */
 export function LibraryUpcomingEpisodes({ hasEntries }: { hasEntries: boolean }) {
     const t = useTr()
-    const { data, isError, refetch } = useGetUpcomingEpisodes()
+    const { data, isError, refetch } = useUpcomingEpisodes()
     const { width } = useWindowDimensions()
     const { rail } = useTabletLayout()
     const ts = useThemeSettings()
@@ -147,7 +147,7 @@ export function LibraryUpcomingEpisodes({ hasEntries }: { hasEntries: boolean })
     // "Smaller episode cards" (settings → Appearance): about three quarters wide, so the next card shows beside it
     // the step on whole device pixels, so the carousel snaps without drift (snapRow)
     const { width: cardWidth, step, snapInterval } = snapRow(ts.smallerEpisodeCarouselSize ? (rail ? 264 : Math.round((width - 32) * 0.72)) : (rail ? 352 : width - 32), PixelRatio.get(), 16)
-    const list = React.useRef<FlashListRef<Anime_UpcomingEpisode>>(null)
+    const list = React.useRef<FlashListRef<UpcomingEpisode>>(null)
     const [listWidth, setListWidth] = React.useState(0)
     // snap places: the last one shows the last card at the row's end
     const visible = listWidth > 0 ? Math.max(1, Math.floor((listWidth - 32 + 16) / step)) : 1
@@ -240,7 +240,7 @@ function useCarouselAutoplay(places: number, scrollTo: (place: number) => void) 
 /** The card shows its still dimmed over sm-surface */
 const UPCOMING_OPACITY = 0.5
 
-const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActive }: { item: Anime_UpcomingEpisode, width: number, spoilerActive: boolean }) {
+const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActive }: { item: UpcomingEpisode, width: number, spoilerActive: boolean }) {
     const language = useAppLanguage()
     const colors = useThemeColors()
     const look = React.useMemo(() => ({ opacity: UPCOMING_OPACITY, ground: colors.smSurface }), [colors])

@@ -1,13 +1,13 @@
 import { askPlayOnLoad, playEpisodeKey } from "@/main/_features/player/player-chrome"
-import type { Anime_Entry, NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/types"
+import type { AnimeEntry, PlaybackInfo, OnlineEpisode } from "@/api/types"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { forEpisodeType, usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import {
-    useFetchOnlineStreamEpisodeList,
-    useGetOnlineStreamEpisodeList,
-    useGetOnlineStreamEpisodeSource,
-    useOnlineStreamEmptyCache,
-    useRefreshOnlineStreamEpisodeSource,
+    useFetchStreamEpisodes,
+    useStreamEpisodes,
+    useStreamEpisodeSource,
+    useClearStreamCache,
+    useReloadStreamEpisodeSource,
 } from "@/api/hooks/onlinestream.hooks"
 import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
@@ -22,7 +22,7 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import List from "lucide-react-native/icons/list"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { usePlaySavedEpisode } from "@/main/android-downloads/_lib/offline-start"
 import { noConnectionText, useIsOnline } from "@/main/_features/player/player-connection"
 import { startedPercent } from "@/main/onlinestream/_lib/episode-progress"
@@ -35,8 +35,8 @@ import { LoadingDisc } from "@/main/_features/player/torrent-stream-overlay"
 import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
-import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
-import { player_miniAtom, player_offlineItemAtom } from "@/main/_features/player/player.atoms"
+import { emptyPlayerSession, playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
+import { playerMiniAtom, playerOfflineItemAtom } from "@/main/_features/player/player.atoms"
 import { PlayerBoxSlot } from "@/main/_features/player/player-box"
 import { stepPlays } from "@/main/_features/player/player-logic"
 import { useServerHMACAuth } from "@/main/_hooks/use-server-status"
@@ -56,7 +56,7 @@ import { episodeForList, episodeInList, missingWantedEpisode, neighbourEpisode, 
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { audioSwitchDecision, audioSwitchMessage, providerSwitchMessage, sourceAudio } from "@/main/onlinestream/_lib/onlinestream-audio-switch"
 import { toast } from "@/components/ui/toast/toast-store"
-import { detachedOnline, type OnlinePlayerEvents, player_onlineAtom, switchedStreamStart, useKeptEpisodeList } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { detachedOnline, type OnlinePlayerEvents, playerOnlineAtom, switchedStreamStart, useKeptEpisodeList } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import {
     buildOnlineStream,
     episodeServers,
@@ -75,16 +75,16 @@ import {
 } from "@/main/onlinestream/_lib/onlinestream-source"
 import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, pickedLanguage, pickedQuality, rememberAudioLanguageAtom, sourceLanguages, streamLanguages } from "@/main/onlinestream/_lib/onlinestream-languages"
 import { streamInfo } from "@/main/onlinestream/_lib/onlinestream-pageless"
-import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
+import { playerTrackMemoryAtom } from "@/main/_features/player/player.atoms"
 import { trackLanguageName } from "@/main/_features/player/track-names"
 import { OnlinestreamStreamPicker } from "@/main/onlinestream/_containers/onlinestream-stream-picker"
 import {
-    __onlinestream_dubbedPreferenceByMediaAtom,
-    __onlinestream_qualityAtom,
-    __onlinestream_providerByMediaAtom,
-    __onlinestream_selectedProviderAtom,
-    __onlinestream_selectedServerAtom,
-    __onlinestream_subtitlePreferenceByMediaAtom,
+    onlinestreamDubbedPreferenceByMediaAtom,
+    onlinestreamQualityAtom,
+    onlinestreamProviderByMediaAtom,
+    onlinestreamSelectedProviderAtom,
+    onlinestreamSelectedServerAtom,
+    onlinestreamSubtitlePreferenceByMediaAtom,
 } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { providerTimeoutMs, withProviderTimeout } from "@/main/onlinestream/_lib/onlinestream-provider-trial"
 import { useOnlinestreamAutoProviderCycler } from "@/main/onlinestream/_lib/use-onlinestream-auto-provider-cycler"
@@ -127,18 +127,18 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 const onlineEpisodeItems = forEpisodeType("onlinestream")
 
 /** List or grid of episode numbers (web "sea-onlinestream-episode-view-mode") */
-const __onlinestream_episodeViewModeAtom = atomWithStorage<"list" | "grid">("sea-onlinestream-episode-view-mode", "list")
+const onlinestreamEpisodeViewModeAtom = atomWithStorage<"list" | "grid">("sea-onlinestream-episode-view-mode", "list")
 
 /** The pinned language of one episode at one provider (see `audioPin` in the page) */
 type AudioPin = LanguagePin & { request: string }
 
 const EXTENSIONS_MARKETPLACE = "/extensions?tab=marketplace&type=onlinestream-provider"
 
-const onlineEpisodeKey = (episode: Onlinestream_Episode) => `${episode.number}-${episode.title ?? ""}`
+const onlineEpisodeKey = (episode: OnlineEpisode) => `${episode.number}-${episode.title ?? ""}`
 /** EpisodeRow with a two-line title: 11 + 56 + 11 dp and the line below (only until the first rows were measured) */
 const ONLINE_ROW_ESTIMATE = 80
 
-export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
+export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, bottomSection?: React.ReactNode }) {
     const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
@@ -146,11 +146,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const mediaId = entry.mediaId
     const progress = entry.listData?.progress ?? 0
 
-    const [viewMode, setViewMode] = useAtom(__onlinestream_episodeViewModeAtom)
+    const [viewMode, setViewMode] = useAtom(onlinestreamEpisodeViewModeAtom)
     const pluginItems = usePluginActions("episodeGridItems", onlineEpisodeItems)
     const runPlugin = useRunPluginAction()
-    const [pluginMenu, setPluginMenu] = React.useState<{ anchor: CardMenuAnchor, episode: Onlinestream_Episode, title: string } | null>(null)
-    // The chosen episode belongs to its anime (web __onlinestream_selectedEpisodeNumberAtom + initializedMobileMedia)
+    const [pluginMenu, setPluginMenu] = React.useState<{ anchor: CardMenuAnchor, episode: OnlineEpisode, title: string } | null>(null)
+    // The chosen episode belongs to its anime (web onlinestreamSelectedEpisodeNumberAtom + initializedMobileMedia)
     const [selection, setSelection] = React.useState<{ mediaId: number, episode: number | null } | null>(null)
     const currentEpisodeNumber = selection?.mediaId === mediaId ? selection.episode : null
     const initializedMedia = selection?.mediaId ?? null
@@ -160,18 +160,18 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const { episode: urlEpisodeParam } = useLocalSearchParams<{ episode?: string }>()
     const urlEpisode = urlEpisodeParam ? Number(urlEpisodeParam) : undefined
     const { currentPlaylist, nextPlaylistEpisode, prevPlaylistEpisode, playEpisode: playPlaylistEpisode } = usePlaylistManager()
-    const [preferredServer, setPreferredServer] = useAtom(__onlinestream_selectedServerAtom)
+    const [preferredServer, setPreferredServer] = useAtom(onlinestreamSelectedServerAtom)
     const [server, setServer] = React.useState(preferredServer)
-    const [quality, setQuality] = useAtom(__onlinestream_qualityAtom)
-    const [dubbedByMedia, setDubbedByMedia] = useAtom(__onlinestream_dubbedPreferenceByMediaAtom)
-    const [preferredProvider, setPreferredProvider] = useAtom(__onlinestream_selectedProviderAtom)
-    const [providerByMedia, setProviderByMedia] = useAtom(__onlinestream_providerByMediaAtom)
+    const [quality, setQuality] = useAtom(onlinestreamQualityAtom)
+    const [dubbedByMedia, setDubbedByMedia] = useAtom(onlinestreamDubbedPreferenceByMediaAtom)
+    const [preferredProvider, setPreferredProvider] = useAtom(onlinestreamSelectedProviderAtom)
+    const [providerByMedia, setProviderByMedia] = useAtom(onlinestreamProviderByMediaAtom)
     const { providerExtensions, providerExtensionOptions, ready: extensionsReady } = useHandleOnlinestreamProviderExtensions()
     const installedIds = React.useMemo(() => providerExtensions.map(p => p.id), [providerExtensions])
     // this anime's own provider, else the one picked last (onlinestream-provider-choice.ts)
     const mediaProvider = providerForMedia(providerByMedia, mediaId, preferredProvider, installedIds)
     const [provider, setProvider] = React.useState(mediaProvider)
-    const [subtitlePreferences, setSubtitlePreferences] = useAtom(__onlinestream_subtitlePreferenceByMediaAtom)
+    const [subtitlePreferences, setSubtitlePreferences] = useAtom(onlinestreamSubtitlePreferenceByMediaAtom)
     // The stream is built only while the player has (or wants) this page's stream
     const [active, setActive] = React.useState(false)
     const dubbed = dubbedByMedia[String(mediaId)] ?? false
@@ -200,7 +200,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const [freshDub, setFreshDub] = React.useState<string | null>(null)
     const rememberAudio = useSetAtom(rememberAudioLanguageAtom)
     const ownLanguages = useAtomValue(ownAudioLanguagesAtom)
-    const animeLanguage = useAtomValue(React.useMemo(() => atom(get => get(player_trackMemoryAtom)[String(mediaId)]?.audio), [mediaId]))
+    const animeLanguage = useAtomValue(React.useMemo(() => atom(get => get(playerTrackMemoryAtom)[String(mediaId)]?.audio), [mediaId]))
     // Another anime on the same page (relations): its stream is not playing yet; the player keeps the old one (detached below)
     const [syncedMedia, setSyncedMedia] = React.useState(mediaId)
     if (syncedMedia !== mediaId) {
@@ -212,7 +212,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         setAudioPin(null)
     }
 
-    const { mutate: emptyCache, isPending: emptyingCache } = useOnlineStreamEmptyCache()
+    const { mutate: emptyCache, isPending: emptyingCache } = useClearStreamCache()
     const [cacheOpen, setCacheOpen] = React.useState(false)
     const [matchOpen, setMatchOpen] = React.useState(false)
 
@@ -236,7 +236,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         isError: episodeListFailed,
         error: episodeListFailure,
         refetch: retryEpisodeList,
-    } = useGetOnlineStreamEpisodeList(mediaId, provider, sourceDubbed)
+    } = useStreamEpisodes(mediaId, provider, sourceDubbed)
     // The list goes with its last reader (gcTime 0) and the hidden Online tab does not read (P5): shown again, the page
     // keeps the list it had for this anime, provider and audio while the list is fetched again, instead of building its
     // skeleton and then all rows anew
@@ -284,7 +284,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         isError: episodeSourceError,
         error: episodeSourceErrorValue,
         refetch: retryEpisodeSource,
-    } = useGetOnlineStreamEpisodeSource(
+    } = useStreamEpisodeSource(
         mediaId,
         provider,
         currentEpisodeNumber,
@@ -292,10 +292,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         !!mediaId && currentEpisodeNumber !== null && (episodeListFetched || (!!episodes && !episodeListFailed))
             && initializedMedia === mediaId && !!episodes?.some(e => e.number === currentEpisodeNumber),
     )
-    const { mutateAsync: refreshEpisodeSource } = useRefreshOnlineStreamEpisodeSource()
+    const { mutateAsync: refreshEpisodeSource } = useReloadStreamEpisodeSource()
 
     const episodeListLoading = fetchingEpisodeList || loadingEpisodeList
-    // a slow source gets a hint after 12 s; the query itself gives up after 30 s (useGetOnlineStreamEpisodeList)
+    // a slow source gets a hint after 12 s; the query itself gives up after 30 s (useStreamEpisodes)
     const waitingForList = loadingEpisodeList && !episodes
     const [listAttempt, setListAttempt] = React.useState(0)
     const [listWait, setListWait] = React.useState<ReturnType<typeof episodeListWait>>("loading")
@@ -470,14 +470,14 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     }
 
     // ── Starting playback: one player over all pages, so a saved episode or a server stream makes way ──
-    const setNativePlayerState = useSetAtom(nativePlayer_stateAtom)
-    const setOfflineItem = useSetAtom(player_offlineItemAtom)
-    const setSmall = useSetAtom(player_miniAtom)
+    const setNativePlayerState = useSetAtom(playerSessionAtom)
+    const setOfflineItem = useSetAtom(playerOfflineItemAtom)
+    const setSmall = useSetAtom(playerMiniAtom)
     // r22: a tap on the page plays in the box (small), "Continue" and a playlist start fullscreen, the player's own
     // previous/next keeps whatever size it has
     const start = useLatestFunction((resumeAt?: number, size: "box" | "full" | "keep" = "box") => {
         setOfflineItem(null)
-        setNativePlayerState(nativePlayer_initialState)
+        setNativePlayerState(emptyPlayerSession)
         if (size !== "keep") setSmall(size === "box")
         setStartSeconds(resumeAt)
         setStartPaused(false)
@@ -588,7 +588,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         setStartPlaying(next.startPlaying)
     }
     // a source or audio switch waits for the other list; only the last tap counts
-    const fetchEpisodeList = useFetchOnlineStreamEpisodeList()
+    const fetchEpisodeList = useFetchStreamEpisodes()
     const switchRef = React.useRef(0)
     const listNumbers = (ofProvider: string, dub: boolean) => fetchEpisodeList(mediaId, ofProvider, dub)
         .then(response => (response?.episodes ?? []).filter(Boolean).map(e => e.number))
@@ -730,7 +730,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // Before a playlist's online episode the server ends the running player session (playlist/manager.go playEpisode →
     // Terminate) and the player closes asynchronously: an episode of this page that is still in the player starts again
     // once the player has closed, or plays on in the same player if no session was ended (then "loaded" clears the wait).
-    const onlineInPlayer = useAtomValue(player_onlineAtom)
+    const onlineInPlayer = useAtomValue(playerOnlineAtom)
     const openLinkedEpisode = useLatestFunction((linked: number) => {
         setRouteParams({ episode: undefined })
         if (!Number.isFinite(linked)) return
@@ -774,7 +774,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     }, t), [isOnline, noPlayableSource, episodeSourceError, missingHere, onlyTorrents, currentEpisodeNumber, episodeSourceErrorValue, playbackError])
     const sourceFailure = failureIn(t)
     const shownError = cycler.isTrying ? null : sourceFailure
-    const info = React.useMemo<NativePlayer_PlaybackInfo>(() => {
+    const info = React.useMemo<PlaybackInfo>(() => {
         const { id, ...played } = streamInfo({ url: url ?? "", subtitles: subtitleTracks, audioTracks, mpvOptions }, streamReload)
         return {
             ...played,
@@ -808,7 +808,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const hasNext = nextNumber !== null
     const loadingState = url ? null : cycler.isTrying ? t("Trying sources…", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")
 
-    const setOnline = useSetAtom(player_onlineAtom)
+    const setOnline = useSetAtom(playerOnlineAtom)
     React.useEffect(() => {
         if (!active || currentEpisodeNumber === null) return
         setOnline({
@@ -861,18 +861,18 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     // Rows draw again only when what they show changes, not with every fetch state of the page (provider switch + scrolling)
     const selectEpisodeStable = useLatestFunction(selectEpisode)
-    const openEpisodeMenu = React.useCallback((anchor: CardMenuAnchor, episode: Onlinestream_Episode, title: string) =>
+    const openEpisodeMenu = React.useCallback((anchor: CardMenuAnchor, episode: OnlineEpisode, title: string) =>
         setPluginMenu({ anchor, episode, title }), [])
     const hasEpisodeMenu = pluginItems.length > 0
-    const { data: watchHistory } = useGetContinuityWatchHistory()
-    const renderEpisodeRow = React.useCallback((episode: Onlinestream_Episode) => <OnlineEpisodeRow episode={episode} media={media}
+    const { data: watchHistory } = useWatchPositions()
+    const renderEpisodeRow = React.useCallback((episode: OnlineEpisode) => <OnlineEpisodeRow episode={episode} media={media}
         selected={episode.number === currentEpisodeNumber} progress={progress}
         percent={startedPercent(watchHistory, mediaId, episode.number, progress)}
         hasMenu={hasEpisodeMenu} onSelect={selectEpisodeStable} onMenu={openEpisodeMenu} />,
     [media, mediaId, currentEpisodeNumber, progress, watchHistory, hasEpisodeMenu, selectEpisodeStable, openEpisodeMenu])
 
     // ── Page ──
-    const playing =useAtomValue(player_onlineAtom)?.events === eventsRef && active
+    const playing =useAtomValue(playerOnlineAtom)?.events === eventsRef && active
 
     // "Continue with episode N" in the head (play-request.ts): as a tap on that episode, once the list is there
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
@@ -1188,15 +1188,15 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 }
 
 type OnlineEpisodeRowProps = {
-    episode: Onlinestream_Episode
-    media: NonNullable<Anime_Entry["media"]>
+    episode: OnlineEpisode
+    media: NonNullable<AnimeEntry["media"]>
     selected: boolean
     progress: number
     /** how far a started episode is, for the bar */
     percent: number | undefined
     hasMenu: boolean
     onSelect: (number: number) => void
-    onMenu: (anchor: CardMenuAnchor, episode: Onlinestream_Episode, title: string) => void
+    onMenu: (anchor: CardMenuAnchor, episode: OnlineEpisode, title: string) => void
 }
 
 /** One list row; memo: a fetch state of the page leaves rows with the same props alone */
@@ -1213,7 +1213,7 @@ const OnlineEpisodeRow = React.memo(function OnlineEpisodeRow({ episode, media, 
 
 /** One grid tile; memo like the row */
 const OnlineEpisodeTile = React.memo(function OnlineEpisodeTile({ episode, selected, watched, onSelect }: {
-    episode: Onlinestream_Episode, selected: boolean, watched: boolean, onSelect: (number: number) => void
+    episode: OnlineEpisode, selected: boolean, watched: boolean, onSelect: (number: number) => void
 }) {
     const t = useTr()
     return <Pressable accessibilityRole="button" accessibilityState={{ selected }}

@@ -1,15 +1,15 @@
-import type { ExtensionRepo_OnlinestreamProviderExtensionItem } from "@/api/types"
-import { useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
+import type { StreamSourceInfo } from "@/api/types"
+import { useStreamSources } from "@/api/hooks/extensions.hooks"
 import { useAtom } from "jotai"
 import React from "react"
-import { __onlinestream_selectedProviderAtom } from "./onlinestream.atoms"
+import { onlinestreamSelectedProviderAtom } from "./onlinestream.atoms"
 
-const NONE_YET: ExtensionRepo_OnlinestreamProviderExtensionItem[] = []
+const NONE_YET: StreamSourceInfo[] = []
 
 /** The installed online sources; a chosen one that is gone gives way to the first of them */
 export function useHandleOnlinestreamProviderExtensions() {
-    const { data } = useListOnlinestreamProviderExtensions()
-    const [selected, setSelected] = useAtom(__onlinestream_selectedProviderAtom)
+    const { data } = useStreamSources()
+    const [selected, setSelected] = useAtom(onlinestreamSelectedProviderAtom)
 
     React.useLayoutEffect(() => {
         if (data && !data.some(extension => extension.id === selected)) setSelected(data[0]?.id ?? null)

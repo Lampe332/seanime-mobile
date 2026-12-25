@@ -1,4 +1,4 @@
-import type { TorrentClient_Torrent } from "@/api/types"
+import type { ClientTorrent } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /*
@@ -9,7 +9,7 @@ import type { Translate } from "@/lib/app-language"
 
 type TorrentState = "downloading" | "preparing" | "waiting" | "paused" | "seeding" | "done" | "failed"
 
-export function torrentStateOf(torrent: Pick<TorrentClient_Torrent, "status" | "progress">): TorrentState {
+export function torrentStateOf(torrent: Pick<ClientTorrent, "status" | "progress">): TorrentState {
     if (torrent.status === "error") return "failed"
     if (torrent.status === "seeding") return "seeding"
     if (torrent.status === "downloading") return "downloading"

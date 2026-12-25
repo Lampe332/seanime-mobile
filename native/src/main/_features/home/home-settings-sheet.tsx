@@ -1,10 +1,10 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_HomeItem } from "@/api/types"
+import type { HomeItem } from "@/api/types"
 import { useSaveDebridSettings } from "@/api/hooks/debrid.hooks"
 import { HOME_ITEMS_QUERY_KEY } from "@/api/hooks/home-items-sync"
 import { useSaveSettings } from "@/api/hooks/settings.hooks"
-import { useGetHomeItems, useUpdateHomeItems } from "@/api/hooks/status.hooks"
-import { useSaveTorrentstreamSettings } from "@/api/hooks/torrentstream.hooks"
+import { useHomeItems, useSaveHomeItems } from "@/api/hooks/status.hooks"
+import { useSaveTorrentStreamSettings } from "@/api/hooks/torrentstream.hooks"
 import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -77,7 +77,7 @@ import {
 } from "./home-options"
 import { carouselDefaultName, HOME_SECTION_INFO, homeOptionLabel } from "./home-section-info"
 
-export const __home_settingsModalOpen = atom(false)
+export const homeSettingsOpenAtom = atom(false)
 
 type IconType = React.ComponentType<{ size?: number, color?: string }>
 const HOME_ITEM_ICONS: Record<string, IconType> = {
@@ -118,15 +118,15 @@ export function HomeSettingsSheet() {
     const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
-    const [open, setOpen] = useAtom(__home_settingsModalOpen)
+    const [open, setOpen] = useAtom(homeSettingsOpenAtom)
     const queryClient = useQueryClient()
-    const { data: savedItems, isSuccess: loaded, isError: loadFailed, refetch: reload } = useGetHomeItems()
-    const { mutate: updateHomeItems } = useUpdateHomeItems()
+    const { data: savedItems, isSuccess: loaded, isError: loadFailed, refetch: reload } = useHomeItems()
+    const { mutate: updateHomeItems } = useSaveHomeItems()
     // The saved list as Home shows it; unsaved means the default sections, an emptied Home stays empty
     const items = React.useMemo(() => normalizeHomeItems(savedItems ?? DEFAULT_HOME_ITEMS), [savedItems])
     // Undo acts on the list as it is when tapped, not as it was when the toast came
-    const currentItems = () => normalizeHomeItems(queryClient.getQueryData<Models_HomeItem[] | null>(HOME_ITEMS_QUERY_KEY) ?? DEFAULT_HOME_ITEMS)
-    const save = (next: Models_HomeItem[]) => updateHomeItems({ items: next })
+    const currentItems = () => normalizeHomeItems(queryClient.getQueryData<HomeItem[] | null>(HOME_ITEMS_QUERY_KEY) ?? DEFAULT_HOME_ITEMS)
+    const save = (next: HomeItem[]) => updateHomeItems({ items: next })
 
     // The options sheet stays mounted while it slides out; a new opening starts a fresh form
     const [options, setOptions] = React.useState<{ id: string, session: number } | null>(null)
@@ -138,7 +138,7 @@ export function HomeSettingsSheet() {
     }
     const [confirmDefaults, setConfirmDefaults] = React.useState(false)
 
-    const remove = (item: Models_HomeItem, index: number) => {
+    const remove = (item: HomeItem, index: number) => {
         save(removeHomeItem(items, item.id))
         toast(t("Section removed", "Bereich entfernt"), {
             id: "home-section-removed",
@@ -161,7 +161,7 @@ export function HomeSettingsSheet() {
         || serverStatus?.settings?.library?.includeOnlineStreamingInLibrary)
     const hasLibraryFolder = !!serverStatus?.settings?.library?.libraryPath
     const { mutateAsync: saveSettings, isPending: savingSettings } = useSaveSettings()
-    const { mutateAsync: saveTorrentstream, isPending: savingTorrentstream } = useSaveTorrentstreamSettings()
+    const { mutateAsync: saveTorrentstream, isPending: savingTorrentstream } = useSaveTorrentStreamSettings()
     const { mutateAsync: saveDebrid, isPending: savingDebrid } = useSaveDebridSettings()
     const savingSource = savingSettings || savingTorrentstream || savingDebrid
 
@@ -321,9 +321,9 @@ function SectionText({ name, summary, notes }: { name: string, summary: string, 
 
 /** A section on Home: its text and "?", then up/down (a banner instead says it stays on top), Options and Remove. */
 function HomeSectionRow({ item, index, items, needs, onMove, onOptions, onRemove }: {
-    item: Models_HomeItem
+    item: HomeItem
     index: number
-    items: Models_HomeItem[]
+    items: HomeItem[]
     needs: string
     onMove: (direction: -1 | 1) => void
     onOptions: () => void
@@ -426,7 +426,7 @@ type OptionSchema = { label: string, name: string, type: string, options?: { lab
  * (Home › "Add series to your collection" › Discover).
  */
 function HomeItemOptionsSheet({ item: openedWith, open, onClose, onSave }: {
-    item: Models_HomeItem | undefined
+    item: HomeItem | undefined
     open: boolean
     onClose: () => void
     onSave: (options: HomeOptions) => void

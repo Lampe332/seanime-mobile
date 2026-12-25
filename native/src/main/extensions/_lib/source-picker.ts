@@ -1,4 +1,4 @@
-import type { Extension_Extension } from "@/api/types"
+import type { ExtensionInfo } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { extensionLanguageLabel, languageKey } from "./extensions-phone"
 
@@ -17,7 +17,7 @@ const SOURCE_KINDS: SourceKind[] = ["onlinestream-provider", "manga-provider", "
  * A marketplace entry; `markedBroken` is the marketplace's own "not working" mark where its reader hands one on.
  * `kind: "apk"`: an installed APK source, listed with the marketplace's sources and marked "APK".
  */
-export type SourceEntry = Extension_Extension & { markedBroken?: boolean, kind?: "apk" }
+export type SourceEntry = ExtensionInfo & { markedBroken?: boolean, kind?: "apk" }
 
 export function sourceKindLabel(kind: SourceKind, t: Translate) {
     if (kind === "manga-provider") return t("Read manga", "Manga lesen")

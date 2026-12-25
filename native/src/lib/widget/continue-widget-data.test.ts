@@ -1,11 +1,11 @@
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { type AppLanguage, translate } from "@/lib/app-language"
 import { continueEntries, continueLayout, continueTexts, createContinueStore } from "./continue-widget-data"
 
-const episode = (id: number | undefined, number: number, extra: Partial<Anime_Episode> = {}): Anime_Episode => ({
+const episode = (id: number | undefined, number: number, extra: Partial<AnimeEpisode> = {}): AnimeEpisode => ({
     episodeNumber: number,
     baseAnime: id === undefined ? undefined : {
         id,
@@ -13,7 +13,7 @@ const episode = (id: number | undefined, number: number, extra: Partial<Anime_Ep
         coverImage: { large: `https://img.example/${id}.jpg` },
     },
     ...extra,
-} as Anime_Episode)
+} as AnimeEpisode)
 
 describe("continue widget entries", () => {
     it("keeps Home's order, one row per anime", () => {

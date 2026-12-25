@@ -2,7 +2,7 @@ import { connectAppBuild, connectAppFront } from "@/api/client/core-switch"
 import { isOnline, refetchFailedOnReconnect } from "@/api/client/query-network"
 import { QUERY_RETRY_DELAY_MS, shouldRetryQuery } from "@/api/client/query-retry"
 import { buildSeaQuery } from "@/api/client/requests"
-import { useGetStatus } from "@/api/hooks/status.hooks"
+import { useStatusData } from "@/api/hooks/status.hooks"
 import { Toaster } from "@/components/ui/toast/toaster"
 import { pingUsageIfDue } from "@/lib/account/usage-ping-app"
 import { useAppLocked } from "@/lib/app-lock/app-lock"
@@ -60,7 +60,7 @@ function onFront() {
 }
 
 function ServerStatusLoader() {
-    const { data: status, refetch } = useGetStatus()
+    const { data: status, refetch } = useStatusData()
     const setServerStatus = useSetServerStatus()
 
     React.useEffect(() => {

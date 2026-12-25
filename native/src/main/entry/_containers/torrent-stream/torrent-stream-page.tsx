@@ -1,17 +1,17 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { useAutoPlaySelectedTorrent, useSetTorrentstreamAutoplayInfo } from "@/main/_features/autoplay/autoplay.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { torrentSearchSelectionAtom, torrentSearchSelectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { StreamPage, useStreamPage } from "@/main/entry/_containers/torrent-stream/_components/stream-page"
 import { useHandleStartTorrentStream } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import { nextStreamEpisode, torrentBatchStreamOf } from "@/main/entry/_containers/torrent-stream/_lib/stream-page"
 import {
-    __torrentStream_autoSelectChoiceAtom,
-    __torrentStream_autoSelectFileAtom,
-    __torrentStream_currentSessionAutoSelectAtom,
+    torrentStreamAutoSelectChoiceAtom,
+    torrentStreamAutoSelectFileAtom,
+    torrentStreamCurrentSessionAutoSelectAtom,
     useTorrentSearchSelectedStreamEpisode,
 } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { type ForcePlaybackMethod, useForcePlaybackMethod } from "@/main/entry/_lib/handle-play-media"
@@ -21,33 +21,33 @@ import React from "react"
 const log = logger("TORRENTSTREAM")
 
 /** The torrent source of an anime page: a tap starts right away or opens the torrent sheet */
-export function TorrentStreamPage({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
+export function TorrentStreamPage({ entry, bottomSection }: { entry: AnimeEntry, bottomSection?: React.ReactNode }) {
     const t = useTr()
     const { mediaId } = entry
     const page = useStreamPage(entry, {
         setting: useServerStatus()?.torrentstreamSettings?.autoSelect,
-        choiceAtom: __torrentStream_autoSelectChoiceAtom,
-        sessionAtom: __torrentStream_currentSessionAutoSelectAtom,
+        choiceAtom: torrentStreamAutoSelectChoiceAtom,
+        sessionAtom: torrentStreamCurrentSessionAutoSelectAtom,
     })
     const allEpisodes = page.collection.data?.episodes
 
-    const autoSelectFile = useAtomValue(__torrentStream_autoSelectFileAtom)
-    const setSearchSelection = useSetAtom(__torrentSearch_selectionAtom)
-    const setSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
+    const autoSelectFile = useAtomValue(torrentStreamAutoSelectFileAtom)
+    const setSearchSelection = useSetAtom(torrentSearchSelectionAtom)
+    const setSearchEpisode = useSetAtom(torrentSearchSelectionEpisodeAtom)
     const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
     const setAutoplayInfo = useSetTorrentstreamAutoplayInfo()
     const { setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
     const { forcePlaybackMethodFn } = useForcePlaybackMethod()
     const { handleStreamSelection, handleAutoSelectStream, isPending } = useHandleStartTorrentStream()
 
-    const planNextEpisode = (episode: Anime_Episode) => {
+    const planNextEpisode = (episode: AnimeEpisode) => {
         const next = nextStreamEpisode({ episode, allEpisodes, entry, type: "torrentstream" })
         if (next === undefined) return
         log.info("Auto select, Next episode", next?.episodeNumber)
         setAutoplayInfo(next)
     }
 
-    const autoStart = (episode: Anime_Episode) => {
+    const autoStart = (episode: AnimeEpisode) => {
         if (isPending || !allEpisodes) return
         const { episodeNumber, aniDBEpisode } = episode
         if (!aniDBEpisode) {
@@ -59,7 +59,7 @@ export function TorrentStreamPage({ entry, bottomSection }: { entry: Anime_Entry
     }
 
     /** false when the user has to choose in the sheet */
-    const startFromBatch = ({ episodeNumber, aniDBEpisode }: Anime_Episode, method?: ForcePlaybackMethod) => {
+    const startFromBatch = ({ episodeNumber, aniDBEpisode }: AnimeEpisode, method?: ForcePlaybackMethod) => {
         const { batch } = page
         if (!batch?.torrent || !aniDBEpisode) return false
         setAutoPlayTorrent(batch.torrent, entry, batch.batchEpisodeFiles)
@@ -69,7 +69,7 @@ export function TorrentStreamPage({ entry, bottomSection }: { entry: Anime_Entry
         return true
     }
 
-    const openEpisode = (episode: Anime_Episode, method?: ForcePlaybackMethod) => {
+    const openEpisode = (episode: AnimeEpisode, method?: ForcePlaybackMethod) => {
         if (isPending) return
         setTorrentSearchStreamEpisode(episode)
         React.startTransition(() => {

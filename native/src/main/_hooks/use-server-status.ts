@@ -1,5 +1,5 @@
-import type { INTERNAL_FeatureKey } from "@/api/types"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
+import type { FeatureKey } from "@/api/types"
+import { useTorrentSources } from "@/api/hooks/extensions.hooks"
 import { createServerPasswordHMACAuth } from "@/lib/server/hmac-auth"
 import { TORRENT_PROVIDER } from "@/lib/server/settings"
 import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
@@ -24,7 +24,7 @@ export function useIsSimulatedUser(): boolean {
 export function useHasTorrentProvider() {
     const chosen = useServerStatus()?.settings?.library?.torrentProvider
     // nothing chosen: searches use the first installed provider, so one that is installed is enough
-    const { data: installed } = useAnimeListTorrentProviderExtensions(!chosen)
+    const { data: installed } = useTorrentSources(!chosen)
     const hasTorrentProvider = chosen
         ? chosen !== TORRENT_PROVIDER.NONE
         : !!installed?.some(extension => extension.settings?.type === "main")
@@ -69,5 +69,5 @@ export function useServerHMACAuth() {
 
 export function useServerDisabledFeatures() {
     const disabled = useServerStatus()?.disabledFeatures
-    return { isFeatureDisabled: (feature: INTERNAL_FeatureKey): boolean => !!disabled?.includes(feature) }
+    return { isFeatureDisabled: (feature: FeatureKey): boolean => !!disabled?.includes(feature) }
 }

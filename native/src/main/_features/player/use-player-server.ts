@@ -1,5 +1,5 @@
 import { coreHearPlayer } from "@/api/client/core-switch"
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
+import type { PlaybackInfo } from "@/api/types"
 import { useMediaServerPlayback } from "@/api/hooks/mediaserver.hooks"
 import { REPORT_IDLE, reportStep, serverPlaybackOf } from "@/main/_features/player/server-report"
 import { logger } from "@/lib/helpers/debug"
@@ -36,7 +36,7 @@ export type PlayerCommands = {
 type PlayerServerOrigin = { playbackType: "onlinestream", onlinestreamParams: OnlinestreamParams }
 
 /** The VideoCore playback info the server expects from the native player (web native-player.tsx `ps`). */
-function toVideoCorePlaybackInfo(info: NativePlayer_PlaybackInfo, origin?: PlayerServerOrigin) {
+function toVideoCorePlaybackInfo(info: PlaybackInfo, origin?: PlayerServerOrigin) {
     return {
         id: info.id,
         playbackType: origin?.playbackType ?? info.streamType,
@@ -59,7 +59,7 @@ function toVideoCorePlaybackInfo(info: NativePlayer_PlaybackInfo, origin?: Playe
  * enabled false (an episode from the offline library): the server knows nothing of this playback, so the player tells it
  * nothing and takes no commands; offline playback never updates AniList or continuity (as in the old OfflineActivity).
  */
-export function usePlayerServer(info: NativePlayer_PlaybackInfo | null, commands: React.RefObject<PlayerCommands | null>, enabled = true, origin?: PlayerServerOrigin) {
+export function usePlayerServer(info: PlaybackInfo | null, commands: React.RefObject<PlayerCommands | null>, enabled = true, origin?: PlayerServerOrigin) {
     const clientId = useAtomValue(clientIdAtom)
     const infoRef = React.useRef(info)
     const enabledRef = React.useRef(enabled)

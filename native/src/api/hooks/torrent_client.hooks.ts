@@ -1,8 +1,8 @@
 import { useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
 import type { SeaError } from "@/api/client/requests"
-import type { TorrentClientAction_Variables, TorrentClientDownload_Variables } from "@/api/types/variables"
+import type { TorrentActionInput, DownloadTorrentsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { HibikeTorrent_AnimeTorrent, TorrentClient_Torrent, Torrentstream_FilePreview } from "@/api/types"
+import type { TorrentResult, ClientTorrent, TorrentFilePreview } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { successFeedback } from "@/lib/feedback"
@@ -15,9 +15,9 @@ export function torrentListQuery(category: string, sort: string): string {
     return query && `?${query}`
 }
 
-export function useGetActiveTorrentList(enabled: boolean, category: string, sort: string) {
+export function useActiveTorrents(enabled: boolean, category: string, sort: string) {
     const { endpoint, ...route } = TORRENT_CLIENT.GetActiveTorrentList
-    return useCoreQuery<TorrentClient_Torrent[]>({ ...route, endpoint: endpoint + torrentListQuery(category, sort) }, {
+    return useCoreQuery<ClientTorrent[]>({ ...route, endpoint: endpoint + torrentListQuery(category, sort) }, {
         key: [category, sort],
         enabled,
         refetchInterval: 1500,
@@ -39,9 +39,9 @@ function actionText(action: string): string | undefined {
     }
 }
 
-export function useTorrentClientAction(onSuccess?: (variables: TorrentClientAction_Variables) => void) {
+export function useTorrentAction(onSuccess?: (variables: TorrentActionInput) => void) {
     const reload = useReload()
-    return useCoreMutation<boolean, TorrentClientAction_Variables>(TORRENT_CLIENT.TorrentClientAction, {
+    return useCoreMutation<boolean, TorrentActionInput>(TORRENT_CLIENT.TorrentClientAction, {
         onSuccess: async (_data, variables) => {
             await reload(TORRENT_CLIENT.GetActiveTorrentList)
             // the limits are part of the settings
@@ -53,8 +53,8 @@ export function useTorrentClientAction(onSuccess?: (variables: TorrentClientActi
     })
 }
 
-export function useTorrentClientDownload(onSuccess?: () => void, onError?: (error: SeaError) => void) {
-    return useCoreMutation<boolean, TorrentClientDownload_Variables>(TORRENT_CLIENT.TorrentClientDownload, {
+export function useDownloadTorrents(onSuccess?: () => void, onError?: (error: SeaError) => void) {
+    return useCoreMutation<boolean, DownloadTorrentsInput>(TORRENT_CLIENT.TorrentClientDownload, {
         onSuccess: () => {
             toast.success(tr("Download started", "Download gestartet"))
             successFeedback()
@@ -65,8 +65,8 @@ export function useTorrentClientDownload(onSuccess?: () => void, onError?: (erro
 }
 
 /** The files to choose from in the download sheet: asked once a torrent, a magnet's list can take a minute */
-export function useTorrentFileList(torrent: Nullish<HibikeTorrent_AnimeTorrent>, enabled: boolean) {
-    return useCoreQuery<Torrentstream_FilePreview[]>(TORRENTSTREAM.GetTorrentstreamTorrentFilePreviews, {
+export function useTorrentFileList(torrent: Nullish<TorrentResult>, enabled: boolean) {
+    return useCoreQuery<TorrentFilePreview[]>(TORRENTSTREAM.GetTorrentstreamTorrentFilePreviews, {
         key: ["list-only", torrent?.infoHash || torrent?.link || torrent?.name],
         data: { torrent: torrent ?? undefined, episodeNumber: 0, listOnly: true },
         enabled: enabled && !!torrent,

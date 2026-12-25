@@ -4,7 +4,7 @@ import { usePageHead } from "@/components/shared/floating-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_BaseAnime, AL_BaseManga, AL_ListAnime, AL_ListManga, Anime_EntryLibraryData, Anime_EntryListData, Manga_EntryListData } from "@/api/types"
+import type { AnilistAnime, AnilistManga, AnimeSearchPage, MangaSearchPage, AnimeFilesSummary, AnimeListState, MangaListState } from "@/api/types"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { useSearchOtherSources } from "@/api/hooks/other_sources.hooks"
@@ -24,14 +24,14 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { searchBesideTabs, TABLET_SEARCH_MAX_WIDTH, TABLET_SEGMENT_WIDTH } from "@/lib/tablet-ui"
-import { __anilist_userAnimeListDataAtom } from "@/main/_atoms/anilist.atoms"
+import { anilistUserAnimeListDataAtom } from "@/main/_atoms/anilist.atoms"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { getMangaCollectionEntryAtom } from "@/main/_atoms/manga-collection.atoms"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { HomeHeaderAction } from "@/main/_features/home/home-mobile-header"
 import { useLibraryExplorer } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __mangaLibrary_latestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
+import { mangaLibraryLatestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
 import {
     activeSearchSort,
     clearSearchFilters,
@@ -84,7 +84,7 @@ import { AccessibilityInfo, ActivityIndicator, type NativeScrollEvent, type Nati
 import Animated from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-type Media = AL_BaseAnime | AL_BaseManga
+type Media = AnilistAnime | AnilistManga
 type StoredSearch = {
     state: SearchPhoneState
     /** The link params the search came from (with the stamp of the tap that sent them) */
@@ -487,7 +487,7 @@ function useSearchResults(type: SearchType, variables: ReturnType<typeof searchV
     return useInfiniteQuery({
         queryKey: ["search-phone", type, variables],
         initialPageParam: 1,
-        queryFn: ({ pageParam }) => buildSeaQuery<AL_ListAnime | AL_ListManga>({
+        queryFn: ({ pageParam }) => buildSeaQuery<AnimeSearchPage | MangaSearchPage>({
             endpoint: type === "anime" ? API_ENDPOINTS.ANILIST.AnilistListAnime.endpoint : API_ENDPOINTS.MANGA.AnilistListManga.endpoint,
             method: "POST",
             data: { ...variables, page: pageParam, perPage: SEARCH_PAGE_SIZE },
@@ -635,16 +635,16 @@ function ResultSlot({ media, index, type, width, paddingHorizontal, paddingBotto
 export const ResultCell = React.memo(function ResultCell({ media, type, width }: { media: Media, type: SearchType, width: number }) {
     const serverStatus = useServerStatus()
     const { showAnimeUnwatchedCount, showMangaUnreadCount } = useThemeSettings()
-    const chapters = useAtomValue(__mangaLibrary_latestChapterNumbersAtom)
+    const chapters = useAtomValue(mangaLibraryLatestChapterNumbersAtom)
     // List data as MediaEntryCard finds it: the AniList collection first, then the local library; manga from the manga collection.
-    const animeListData = useAtomValue(__anilist_userAnimeListDataAtom)
+    const animeListData = useAtomValue(anilistUserAnimeListDataAtom)
     // the collections' id indexes (one lookup, not a walk through every list per cell)
     const animeEntry = useAtomValue(getAnimeLibraryEntryAtom(media.id))
     const mangaCollectionEntry = useAtomValue(getMangaCollectionEntryAtom(media.id))
     const libraryEntry = type === "anime" ? animeEntry : undefined
     const mangaEntry = type === "manga" ? mangaCollectionEntry : undefined
-    const libraryData: Anime_EntryLibraryData | undefined = libraryEntry?.libraryData
-    const listData: Anime_EntryListData | Manga_EntryListData | undefined = type === "anime" ? animeListData[String(media.id)] ?? libraryEntry?.listData : mangaEntry?.listData
+    const libraryData: AnimeFilesSummary | undefined = libraryEntry?.libraryData
+    const listData: AnimeListState | MangaListState | undefined = type === "anime" ? animeListData[String(media.id)] ?? libraryEntry?.listData : mangaEntry?.listData
     const unseen = unseenCount(type, media, listData, { anime: showAnimeUnwatchedCount, manga: showMangaUnreadCount, library: libraryData, chapters })
     return <ResultCard media={media} type={type} width={width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
         listData={listData} local={!!libraryData?.mainFileCount} sharedPath={libraryData?.sharedPath} unseen={unseen} />
@@ -659,7 +659,7 @@ function ResultCard({ media, type, width, blurAdult, listData, local, sharedPath
     type: SearchType
     width: number
     blurAdult: boolean
-    listData: Anime_EntryListData | Manga_EntryListData | undefined
+    listData: AnimeListState | MangaListState | undefined
     local: boolean
     /** the title's folder in the local library */
     sharedPath?: string
@@ -668,7 +668,7 @@ function ResultCard({ media, type, width, blurAdult, listData, local, sharedPath
     const colors = useThemeColors()
     const t = useTr()
     const facts = resultCardFacts(t, type, media, listData, { unseen, local })
-    const total = type === "anime" ? (media as AL_BaseAnime).episodes : (media as AL_BaseManga).chapters
+    const total = type === "anime" ? (media as AnilistAnime).episodes : (media as AnilistManga).chapters
     const progress = listData?.status !== "COMPLETED" && listData?.progress && total ? { value: listData.progress, total } : undefined
     const { openDirInLibraryExplorer } = useLibraryExplorer()
     // "Open in library explorer" for a title with local files, at its folder (search-phone.tsx onExplorer)

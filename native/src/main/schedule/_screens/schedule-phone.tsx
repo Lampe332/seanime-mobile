@@ -1,8 +1,8 @@
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { headSlots } from "@/components/shared/page-head"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_MediaListStatus, Anime_ScheduleItem } from "@/api/types"
-import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
+import type { ListStatus, ScheduleItem } from "@/api/types"
+import { useAnimeSchedule } from "@/api/hooks/anime_collection.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { LoadingRows, Notice, PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -18,7 +18,7 @@ import { appLanguageAtom, plural, useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
 import { atomWithStorage } from "@/lib/storage"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { __anilist_userAnimeListDataAtom } from "@/main/_atoms/anilist.atoms"
+import { anilistUserAnimeListDataAtom } from "@/main/_atoms/anilist.atoms"
 import {
     calendarDays,
     type CalendarDayItem,
@@ -74,7 +74,7 @@ const calendarParamsAtom = atomWithStorage<CalendarParams>("sea-release-calendar
  * Menu and Home stays the user's choice, and a switch on the page is saved as before.
  */
 export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "all" } = {}) {
-    const anilistListData = useAtomValue(__anilist_userAnimeListDataAtom)
+    const anilistListData = useAtomValue(anilistUserAnimeListDataAtom)
     const [currentDate, setCurrentDate] = React.useState(() => new Date())
     const [selectedDate, setSelectedDate] = React.useState(() => format(new Date(), "yyyy-MM-dd"))
     // another day while the calendar stayed open: "today" moves on, and the selection with it when it stood there
@@ -95,7 +95,7 @@ export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "
         setSavedSource(next)
     }
     const isAllAnime = source === "all"
-    const personalQuery = useGetAnimeCollectionSchedule({ enabled: !isAllAnime })
+    const personalQuery = useAnimeSchedule({ enabled: !isAllAnime })
     const globalQuery = useGlobalScheduleDay(selectedDate, isAllAnime)
     const query = isAllAnime ? globalQuery : personalQuery
     const [params, setParams] = useAtom(calendarParamsAtom)
@@ -124,8 +124,8 @@ type PhoneScheduleProps = {
     isAllAnime: boolean
     source: "list" | "all"
     onSource: (source: "list" | "all") => void
-    statuses: AL_MediaListStatus[]
-    onStatuses: (statuses: AL_MediaListStatus[]) => void
+    statuses: ListStatus[]
+    onStatuses: (statuses: ListStatus[]) => void
     indicateWatched: boolean
     onIndicateWatched: (value: boolean) => void
     weekStartsOn: number
@@ -487,7 +487,7 @@ function FilterSheet(props: PhoneScheduleProps & { open: boolean, onOpenChange: 
     const t = useTr()
     const listLabel = useListLabel()
     const { statuses, isAllAnime } = props
-    const toggle = (value: AL_MediaListStatus) => props.onStatuses(statuses.includes(value) ? statuses.filter(s => s !== value) : [...statuses, value])
+    const toggle = (value: ListStatus) => props.onStatuses(statuses.includes(value) ? statuses.filter(s => s !== value) : [...statuses, value])
     return (
         <Sheet title={t("Schedule filter", "Sendeplan-Filter")} open={props.open} onOpenChange={props.onOpenChange}
             footer={<Button wrapperClassName="flex-1" onPress={() => props.onOpenChange(false)}>{t("Done", "Fertig")}</Button>}>
@@ -521,11 +521,11 @@ function FilterSheet(props: PhoneScheduleProps & { open: boolean, onOpenChange: 
  * Home's "Schedule calendar" with All anime (web home-screen GlobalAnimeScheduleCalendar): AniList's episodes from two weeks
  * back to two weeks ahead as the month grid and the chosen day's list, in the calendar's look (decision in the map, §9).
  */
-export function ScheduleMonthCalendar({ items, loading, error, onRetry }: { items: Anime_ScheduleItem[] | undefined, loading: boolean, error: boolean, onRetry: () => void }) {
+export function ScheduleMonthCalendar({ items, loading, error, onRetry }: { items: ScheduleItem[] | undefined, loading: boolean, error: boolean, onRetry: () => void }) {
     const t = useTr()
     const { date } = useDateLocale()
     const { isTablet } = useTabletLayout()
-    const anilistListData = useAtomValue(__anilist_userAnimeListDataAtom)
+    const anilistListData = useAtomValue(anilistUserAnimeListDataAtom)
     const weekStartsOn = useAtomValue(weekStartsOnAtom)
     const params = useAtomValue(calendarParamsAtom)
     const [currentDate, setCurrentDate] = React.useState(() => new Date())

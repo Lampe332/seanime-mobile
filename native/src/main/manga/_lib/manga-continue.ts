@@ -1,4 +1,4 @@
-import { Manga_CollectionEntry, Manga_MangaLatestChapterNumberItem } from "@/api/types"
+import { MangaShelfEntry, LatestChapterNumber } from "@/api/types"
 import { atom } from "jotai"
 import { MANGA_READER_RESUME_MAX_AGE_MS, MangaReaderResumeLocation } from "./manga-chapter-reader.atoms"
 import { MangaEntryFilters } from "./manga-preferences"
@@ -22,7 +22,7 @@ export function getMangaResumeChapter<T extends { id: string, provider: string }
 }
 
 export type MangaContinueItem = {
-    entry: Manga_CollectionEntry
+    entry: MangaShelfEntry
     progress: number
     /** The larger of AniList's chapter count and the newest chapter of the saved source */
     total: number | null
@@ -33,7 +33,7 @@ export type MangaContinueItem = {
 
 type MangaContinueOptions = {
     resumeLocations: Record<string, MangaReaderResumeLocation>
-    latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]>
+    latestChapterNumbers: Record<number, LatestChapterNumber[]>
     storedProviders: Record<string, string>
     storedFilters: Record<string, MangaEntryFilters>
     now: number
@@ -45,7 +45,7 @@ type MangaContinueOptions = {
  * (AniList's last list update or the last page the reader saved). Manga whose saved source has no newer
  * chapter, or that are read to AniList's last chapter, have nothing to continue and stay in the grid only.
  */
-export function getMangaContinueReading(entries: Manga_CollectionEntry[] | undefined, options: MangaContinueOptions): MangaContinueItem[] {
+export function getMangaContinueReading(entries: MangaShelfEntry[] | undefined, options: MangaContinueOptions): MangaContinueItem[] {
     const items: MangaContinueItem[] = []
     for (const entry of entries ?? []) {
         const status = entry.listData?.status
@@ -82,7 +82,7 @@ type MangaContinueIntent = { mediaId: number, at: number }
 export const MANGA_CONTINUE_INTENT_MAX_AGE_MS = 30_000
 
 /** Set by "Continue reading" on the phone library; the manga page opens its reading chapter once, then clears it. */
-export const __manga_continueIntentAtom = atom<MangaContinueIntent | null>(null)
+export const mangaContinueIntentAtom = atom<MangaContinueIntent | null>(null)
 
 export function isMangaContinueIntentFor(intent: MangaContinueIntent | null, mediaId: string | number | null | undefined, now: number) {
     if (!intent || mediaId === null || mediaId === undefined || intent.mediaId !== Number(mediaId)) return false

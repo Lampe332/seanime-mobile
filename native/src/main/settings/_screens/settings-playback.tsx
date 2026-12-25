@@ -5,10 +5,10 @@ import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalP
 import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } from "@/main/_features/player/player-logic"
 import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/main/_features/player/player-anime4k"
 import { AMBIENT_LIGHT_DEFAULT, ambientLightOf } from "@/main/_features/player/player-ambient"
-import { player_ambientLightAtom, player_anime4kAtom, player_decodingAtom, player_seekBackAtom, player_seekForwardAtom, player_videoOutputAtom } from "@/main/_features/player/player.atoms"
+import { playerAmbientLightAtom, playerAnime4kAtom, playerDecodingAtom, playerSeekBackAtom, playerSeekForwardAtom, playerVideoOutputAtom } from "@/main/_features/player/player.atoms"
 import { VIDEO_DECODING_DEFAULT, VIDEO_OUTPUT_DEFAULT, videoDecodingOf, videoOutputOf } from "@/main/_features/player/player-decoding"
-import { vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
-import { vc_autoNextAtom, vc_settings } from "@/main/_features/video-core/video-core.atoms"
+import { playerIntroDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
+import { playerAutoNextAtom, playerSettingsAtom } from "@/main/_features/video-core/video-core.atoms"
 import { deviceScreen } from "@/main/_features/player/device-screen"
 import {
     CAPTION_BACKGROUND_OPACITIES, CAPTION_FONT_SIZES, CAPTION_LOOK_DEFAULTS, CAPTION_SHADOWS, captionDefaultFontSize, captionLook,
@@ -29,8 +29,8 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
     const preset = androidPlayerPresetOf(externalPlayerLink)
     // The app's player reads this per-device switch (Auto next in its menu); library.autoPlayNextEpisode is only read by
     // desktop players (settings audit 11c43d3: the two disagreed and episodes went on although the row said off)
-    const [autoNext, setAutoNext] = useAtom(vc_autoNextAtom)
-    const [introDb, setIntroDb] = useAtom(vc_introDbSkipAtom)
+    const [autoNext, setAutoNext] = useAtom(playerAutoNextAtom)
+    const [introDb, setIntroDb] = useAtom(playerIntroDbSkipAtom)
     // "custom" only marks a link typed below; picking it changes nothing
     const playerApp = preset?.packageName ?? (externalPlayerLink ? "custom" : "none")
 
@@ -111,12 +111,12 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
 /** The seek steps of the app's player: centre buttons and double taps (player-logic SEEK_STEP_OPTIONS), only on this device. */
 /** Anime4K upscaling of the built-in player (player-anime4k.ts), only on this device; applies when an episode opens */
 function Anime4kGroup({ t }: { t: Translate }) {
-    const [stored, setMode] = useAtom(player_anime4kAtom)
+    const [stored, setMode] = useAtom(playerAnime4kAtom)
     const mode = anime4kModeOf(stored)
-    const [storedDecoding, setDecoding] = useAtom(player_decodingAtom)
+    const [storedDecoding, setDecoding] = useAtom(playerDecodingAtom)
     const decoding = videoDecodingOf(storedDecoding)
-    const [storedOutput, setOutput] = useAtom(player_videoOutputAtom)
-    const [storedLight, setLight] = useAtom(player_ambientLightAtom)
+    const [storedOutput, setOutput] = useAtom(playerVideoOutputAtom)
+    const [storedLight, setLight] = useAtom(playerAmbientLightAtom)
     const notes: Record<Anime4kMode, string> = {
         off: t("Plays the video as it is.", "Spielt das Video unverändert."),
         fast: t("Light shaders. Sharper lines, a little more battery.", "Leichte Shader. Schärfere Linien, braucht etwas mehr Akku."),
@@ -160,8 +160,8 @@ function Anime4kGroup({ t }: { t: Translate }) {
 }
 
 function SeekGroup({ t }: { t: Translate }) {
-    const [back, setBack] = useAtom(player_seekBackAtom)
-    const [forward, setForward] = useAtom(player_seekForwardAtom)
+    const [back, setBack] = useAtom(playerSeekBackAtom)
+    const [forward, setForward] = useAtom(playerSeekForwardAtom)
     const options = SEEK_STEP_OPTIONS.map(seconds => ({ value: String(seconds), label: `${seconds} s` }))
     return <SettingsGroup title={t("Seeking", "Spulen")}
         note={t("For the buttons next to Play and for double taps in the player.",
@@ -219,7 +219,7 @@ function SubtitlePreview({ t, fontSize, color, bold, background, shadow, shadowC
  * one is chosen (captionDefaultFontSize).
  */
 function CaptionStyleGroup({ t }: { t: Translate }) {
-    const [settings, setSettings] = useAtom(vc_settings)
+    const [settings, setSettings] = useAtom(playerSettingsAtom)
     const cap = captionLook(settings)
     const set = (patch: Parameters<typeof withCaptionLook>[1]) => setSettings(withCaptionLook(settings, patch))
     const d = CAPTION_LOOK_DEFAULTS
@@ -251,7 +251,7 @@ function CaptionStyleGroup({ t }: { t: Translate }) {
 
 /** The player menu's "Subtitle styles" for ASS/SSA tracks (player-menu-logic subtitleLook), the same stored values */
 function SubtitleStyleGroup({ t }: { t: Translate }) {
-    const [settings, setSettings] = useAtom(vc_settings)
+    const [settings, setSettings] = useAtom(playerSettingsAtom)
     const sub = subtitleLook(settings)
     const set = (patch: Parameters<typeof withSubtitleLook>[1]) => setSettings(withSubtitleLook(settings, patch))
     const d = SUBTITLE_LOOK_DEFAULTS

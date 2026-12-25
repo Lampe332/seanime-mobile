@@ -1,10 +1,10 @@
-import type { AL_BaseAnime, Anime_Episode } from "@/api/types"
+import type { AnilistAnime, AnimeEpisode } from "@/api/types"
 import { buildPalette, glowGround } from "@/lib/theme/palette"
 import { describe, expect, it } from "vitest"
 import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroHeadFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeGround, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
-const anime = (id: number, status: AL_BaseAnime["status"] = "RELEASING") => ({ id, status } as AL_BaseAnime)
-const episode = (id: number, episodeNumber: number) => ({ baseAnime: anime(id), episodeNumber } as Anime_Episode)
+const anime = (id: number, status: AnilistAnime["status"] = "RELEASING") => ({ id, status } as AnilistAnime)
+const episode = (id: number, episodeNumber: number) => ({ baseAnime: anime(id), episodeNumber } as AnimeEpisode)
 
 describe("home-header switch point", () => {
     it("Classic keeps the page head and shows no hero, whatever the head buttons are", () => {

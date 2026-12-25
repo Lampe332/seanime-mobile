@@ -2,7 +2,7 @@
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_BaseAnime } from "@/api/types"
+import type { AnilistAnime } from "@/api/types"
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query"
 
 /** The app's own switches (core/settings/incognito.ts) */
@@ -41,7 +41,7 @@ const HISTORY = API_ENDPOINTS.CONTINUITY
 
 /** The titles of the history by AniList number (anime and manga), as the core keeps them */
 export function useHistoryMedia(ids: number[]) {
-    return useServerQuery<Record<string, AL_BaseAnime>, { ids: number[] }>({
+    return useServerQuery<Record<string, AnilistAnime>, { ids: number[] }>({
         endpoint: HISTORY.GetHistoryMedia.endpoint,
         method: HISTORY.GetHistoryMedia.methods[0],
         queryKey: [HISTORY.GetHistoryMedia.key, ids.join(",")],
@@ -61,7 +61,7 @@ function useRefreshHistory() {
 }
 
 /** Takes one anime out of the watch history (never AniList) */
-export function useRemoveWatchHistoryItem() {
+export function useForgetWatchPosition() {
     const refresh = useRefreshHistory()
     return useServerMutation<boolean, { mediaId: number }>({
         endpoint: HISTORY.DeleteContinuityWatchHistoryItem.endpoint,
@@ -72,7 +72,7 @@ export function useRemoveWatchHistoryItem() {
 }
 
 /** "Clear history" of the anime (never AniList) */
-export function useClearWatchHistory() {
+export function useClearWatchPositions() {
     const refresh = useRefreshHistory()
     return useServerMutation<boolean>({
         endpoint: HISTORY.ClearContinuityWatchHistory.endpoint,

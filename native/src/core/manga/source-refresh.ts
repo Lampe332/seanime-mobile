@@ -1,4 +1,4 @@
-// geschrieben nach: den generierten Typen Manga_MangaSourceRefreshJob/-Result/-Issue/-Mode (src/api/types), App-Code src/api/hooks/manga.hooks.ts, src/main/manga/_components/manga-source-refresh-sheet.tsx, chapter-list.tsx und _lib/manga-preferences-sync.tsx (Ereignis "manga-source-refresh-job-updated") und docs/EIGENER-KERN.md §4r (Phase 7f); eigene Regel, kein Server-Quelltext
+// geschrieben nach: den generierten Typen MangaSourceRefresh/-Result/-Issue/-Mode (src/api/types), App-Code src/api/hooks/manga.hooks.ts, src/main/manga/_components/manga-source-refresh-sheet.tsx, chapter-list.tsx und _lib/manga-preferences-sync.tsx (Ereignis "manga-source-refresh-job-updated") und docs/EIGENER-KERN.md §4r (Phase 7f); eigene Regel, kein Server-Quelltext
 import { mangaPreferences } from "../database/schema"
 import { CoreError } from "../errors"
 import { emitCoreEvent } from "../events"

@@ -1,12 +1,12 @@
-import { useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useGetOnlineStreamEpisodeList } from "@/api/hooks/onlinestream.hooks"
+import { useStreamSources } from "@/api/hooks/extensions.hooks"
+import { useStreamEpisodes } from "@/api/hooks/onlinestream.hooks"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { providerForMedia } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
 import {
-    __onlinestream_providerByMediaAtom,
-    __onlinestream_selectedProviderAtom,
-    __onlinestream_subDubCountsAtom,
+    onlinestreamProviderByMediaAtom,
+    onlinestreamSelectedProviderAtom,
+    onlinestreamSubDubCountsAtom,
 } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
@@ -27,18 +27,18 @@ function CountChip({ kind, count, color }: { kind: string, count: number, color:
  */
 export function SubDubCounts({ mediaId }: { mediaId: number }) {
     const t = useTr()
-    const { data: providers } = useListOnlinestreamProviderExtensions()
-    const byMedia = useAtomValue(__onlinestream_providerByMediaAtom)
-    const preferred = useAtomValue(__onlinestream_selectedProviderAtom)
+    const { data: providers } = useStreamSources()
+    const byMedia = useAtomValue(onlinestreamProviderByMediaAtom)
+    const preferred = useAtomValue(onlinestreamSelectedProviderAtom)
     const installed = React.useMemo(() => (providers ?? []).map(p => p.id), [providers])
     const provider = providers?.length ? providerForMedia(byMedia, mediaId, preferred, installed) : null
     const info = providers?.find(p => p.id === provider)
-    const { data: sub } = useGetOnlineStreamEpisodeList(provider ? mediaId : null, provider, false)
-    const { data: dub } = useGetOnlineStreamEpisodeList(provider && info?.supportsDub ? mediaId : null, provider, true)
+    const { data: sub } = useStreamEpisodes(provider ? mediaId : null, provider, false)
+    const { data: dub } = useStreamEpisodes(provider && info?.supportsDub ? mediaId : null, provider, true)
     const subCount = sub?.episodes?.length ?? 0
     const dubCount = info?.supportsDub ? dub?.episodes?.length ?? null : null
 
-    const setCounts = useSetAtom(__onlinestream_subDubCountsAtom)
+    const setCounts = useSetAtom(onlinestreamSubDubCountsAtom)
     React.useEffect(() => {
         if (!provider || !subCount) return
         setCounts(old => {

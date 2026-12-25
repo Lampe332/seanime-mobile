@@ -327,7 +327,7 @@ export const metadataParents = sqliteTable("metadata_parents", {
 
 /**
  * The user's playlists (playback/playlists.ts, phase 5a-4), one row each: `episodes` are the playlist's episodes as the
- * screens send and get them (`Anime_PlaylistEpisode`), in their order
+ * screens send and get them (`PlaylistEpisode`), in their order
  */
 export const playlists = sqliteTable("playlists", {
     dbId: integer("db_id").primaryKey(),

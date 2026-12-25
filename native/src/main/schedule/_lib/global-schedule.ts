@@ -1,4 +1,4 @@
-import type { AL_ListRecentAnime, Anime_ScheduleItem } from "@/api/types"
+import type { AiringPage, ScheduleItem } from "@/api/types"
 import { tr } from "@/lib/app-language"
 import { addDays } from "date-fns/addDays"
 import { isValid } from "date-fns/isValid"
@@ -8,15 +8,15 @@ import { startOfDay } from "date-fns/startOfDay"
 type PageRequest = { page: number, perPage: number, airingAt_greater: number, airingAt_lesser: number, notYetAired: boolean, sort: ["TIME"] }
 
 /** AniList uses strict timestamp bounds. Request a whole local day, including midnight. */
-export async function fetchGlobalScheduleDay(date: string, fetchPage: (variables: PageRequest) => Promise<AL_ListRecentAnime | undefined>, signal?: AbortSignal, hideAdult = true, now = Date.now()): Promise<Anime_ScheduleItem[]> {
+export async function fetchGlobalScheduleDay(date: string, fetchPage: (variables: PageRequest) => Promise<AiringPage | undefined>, signal?: AbortSignal, hideAdult = true, now = Date.now()): Promise<ScheduleItem[]> {
     const start = startOfDay(parseISO(date))
     if (!isValid(start)) throw new Error(tr("Invalid date", "Ungültiges Datum"))
     return fetchGlobalScheduleRange(start, addDays(start, 1), fetchPage, signal, hideAdult, now)
 }
 
 /** Every airing between two local midnights (end exclusive), e.g. a month grid for its day counts. */
-export async function fetchGlobalScheduleRange(start: Date, end: Date, fetchPage: (variables: PageRequest) => Promise<AL_ListRecentAnime | undefined>, signal?: AbortSignal, hideAdult = true, now = Date.now()): Promise<Anime_ScheduleItem[]> {
-    const rows = new Map<number, Anime_ScheduleItem>()
+export async function fetchGlobalScheduleRange(start: Date, end: Date, fetchPage: (variables: PageRequest) => Promise<AiringPage | undefined>, signal?: AbortSignal, hideAdult = true, now = Date.now()): Promise<ScheduleItem[]> {
+    const rows = new Map<number, ScheduleItem>()
     const seen = new Set<number>()
     // AniList's notYetAired filter splits a day at "now": past days need false, future days true, today both.
     const phases = end.getTime() <= now ? [false] : start.getTime() >= now ? [true] : [false, true]

@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { Nullish } from "@/api/types"
-import { refreshWatched, useHandleCurrentMediaContinuity } from "@/api/hooks/continuity.hooks"
+import { refreshWatched, useResumePosition } from "@/api/hooks/continuity.hooks"
 import { useQueryClient } from "@tanstack/react-query"
 import React from "react"
 
@@ -32,12 +32,12 @@ export function continuityStartReady(s: ContinuityStartState): boolean {
 }
 
 /**
- * useHandleCurrentMediaContinuity for the native player: `waitForWatchHistory` holds until the watch history asked for
+ * useResumePosition for the native player: `waitForWatchHistory` holds until the watch history asked for
  * this `playbackId` is in, once per playback.
  */
 export function usePlayerContinuity(playbackId: Nullish<string>, mediaId: Nullish<number>) {
     const qc = useQueryClient()
-    const continuity = useHandleCurrentMediaContinuity(mediaId)
+    const continuity = useResumePosition(mediaId)
     const [refreshedFor, setRefreshedFor] = React.useState<string | null>(null)
     React.useEffect(() => {
         if (!playbackId) return

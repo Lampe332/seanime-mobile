@@ -1,12 +1,12 @@
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { colors } from "@/lib/theme/tokens"
-import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
-import { __torrentStream_autoSelectFileAtom, useTorrentSearchSelectedStreamEpisode } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
+import { torrentSearchSelectionAtom, torrentSearchSelectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { torrentStreamAutoSelectFileAtom, useTorrentSearchSelectedStreamEpisode } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { ActivityIndicator, View } from "react-native"
-import { player_torrentStateAtom } from "./player.atoms"
+import { playerTorrentStateAtom } from "./player.atoms"
 import { streamStateLines } from "./torrent-stream-state"
 
 /** White text on the picture: a soft dark shadow keeps it readable on a bright scene (PL2) */
@@ -29,7 +29,7 @@ export function LoadingDisc() {
  */
 export function PlayerLoading({ loadingState, torrent, midStream, below }: { loadingState: string | null, torrent: boolean, midStream: boolean, below: number }) {
     const t = useTr()
-    const heard = useAtomValue(player_torrentStateAtom)
+    const heard = useAtomValue(playerTorrentStateAtom)
     const [now, setNow] = React.useState(() => Date.now())
     React.useEffect(() => {
         if (!torrent) return
@@ -64,9 +64,9 @@ export function PlayerLoading({ loadingState, torrent, midStream, below }: { loa
  */
 export function usePickAnotherTorrent(): ((close: () => void) => void) | null {
     const { torrentSearchStreamEpisode: episode } = useTorrentSearchSelectedStreamEpisode()
-    const autoFile = useAtomValue(__torrentStream_autoSelectFileAtom)
-    const setSelection = useSetAtom(__torrentSearch_selectionAtom)
-    const setSelectionEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
+    const autoFile = useAtomValue(torrentStreamAutoSelectFileAtom)
+    const setSelection = useSetAtom(torrentSearchSelectionAtom)
+    const setSelectionEpisode = useSetAtom(torrentSearchSelectionEpisodeAtom)
     if (!episode) return null
     return close => {
         close()

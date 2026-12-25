@@ -1,44 +1,44 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
 import type { SeaError } from "@/api/client/requests"
-import type { NakamaCreateWatchParty_Variables, NakamaJoinWatchParty_Variables, NakamaPlayVideo_Variables } from "@/api/types/variables"
+import type { CreateWatchPartyInput, JoinWatchPartyInput, PlaySharedVideoInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Nakama_MessageResponse } from "@/api/types"
+import type { NakamaAnswer } from "@/api/types"
 import { onlyWithServer } from "@/lib/server/without-server"
 
 const { NAKAMA } = API_ENDPOINTS
 
-export function useNakamaReconnectToHost() {
-    return useCoreMutation<Nakama_MessageResponse, {}>(NAKAMA.NakamaReconnectToHost)
+export function useReconnectToHost() {
+    return useCoreMutation<NakamaAnswer, {}>(NAKAMA.NakamaReconnectToHost)
 }
 
-export function useNakamaRemoveStaleConnections() {
-    return useCoreMutation<Nakama_MessageResponse, {}>(NAKAMA.NakamaRemoveStaleConnections)
+export function useDropStaleConnections() {
+    return useCoreMutation<NakamaAnswer, {}>(NAKAMA.NakamaRemoveStaleConnections)
 }
 
-export function useNakamaPlayVideo(onError?: (error: SeaError) => void) {
-    return useCoreMutation<boolean, NakamaPlayVideo_Variables>(NAKAMA.NakamaPlayVideo, { onError })
+export function usePlaySharedVideo(onError?: (error: SeaError) => void) {
+    return useCoreMutation<boolean, PlaySharedVideoInput>(NAKAMA.NakamaPlayVideo, { onError })
 }
 
-export function useNakamaCreateWatchParty() {
-    return useCoreMutation<any, NakamaCreateWatchParty_Variables>(NAKAMA.NakamaCreateWatchParty)
+export function useCreateWatchParty() {
+    return useCoreMutation<any, CreateWatchPartyInput>(NAKAMA.NakamaCreateWatchParty)
 }
 
-export function useNakamaJoinWatchParty() {
-    return useCoreMutation<Nakama_MessageResponse, NakamaJoinWatchParty_Variables>(NAKAMA.NakamaJoinWatchParty)
+export function useJoinWatchParty() {
+    return useCoreMutation<NakamaAnswer, JoinWatchPartyInput>(NAKAMA.NakamaJoinWatchParty)
 }
 
-export function useNakamaLeaveWatchParty() {
-    return useCoreMutation<Nakama_MessageResponse>(NAKAMA.NakamaLeaveWatchParty)
+export function useLeaveWatchParty() {
+    return useCoreMutation<NakamaAnswer>(NAKAMA.NakamaLeaveWatchParty)
 }
 
-export function useNakamaCreateAndJoinRoom() {
+export function useCreateNakamaRoom() {
     return useCoreMutation<boolean>(NAKAMA.NakamaCreateAndJoinRoom)
 }
 
-export function useNakamaDisconnectFromRoom() {
+export function useLeaveNakamaRoom() {
     return useCoreMutation<boolean>(NAKAMA.NakamaDisconnectFromRoom)
 }
 
-export function useNakamaRoomsAvailable() {
+export function useRoomsAvailable() {
     return useCoreQuery<boolean>(NAKAMA.NakamaRoomsAvailable, { enabled: onlyWithServer() })
 }

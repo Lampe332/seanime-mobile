@@ -1,7 +1,7 @@
 import { buildSeaQuery } from "@/api/client/requests"
-import type { MobileStorageAccess_Variables } from "@/api/types/variables"
+import type { MobileStorageAccessInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { MobileStorage_Access } from "@/api/types"
+import type { StorageAccess } from "@/api/types"
 import { accessProblem, androidUserId, type FolderPickProblem, treeUriToPath } from "@/lib/folder-path"
 import * as Application from "expo-application"
 import { Directory, Paths } from "expo-file-system"
@@ -19,7 +19,7 @@ type FolderPickResult = { path: string } | { problem: FolderPickProblem }
 const needsAllFiles = () => Platform.OS === "android" && Number(Platform.Version) >= 30
 
 async function serverAccess(path: string, password: string | undefined) {
-    return await buildSeaQuery<MobileStorage_Access, MobileStorageAccess_Variables>({
+    return await buildSeaQuery<StorageAccess, MobileStorageAccessInput>({
         endpoint: API_ENDPOINTS.MOBILE_STORAGE.MobileStorageAccess.endpoint,
         method: API_ENDPOINTS.MOBILE_STORAGE.MobileStorageAccess.methods[0],
         data: { path },

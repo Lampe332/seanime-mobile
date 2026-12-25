@@ -1,7 +1,7 @@
 import { useSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/types"
-import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
+import { MangaSourceInfo, MangaEntryPreference, MangaPreferences } from "@/api/types"
+import { useMangaSources } from "@/api/hooks/extensions.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { atomWithStorage } from "@/lib/storage"
@@ -12,17 +12,17 @@ import { atom, useAtom, useAtomValue, useStore } from "jotai"
 import React from "react"
 import { activeMangaProvider, activeMangaProviders, defaultMangaProvider, getActiveMangaFilters, MangaEntryFilters } from "./manga-preferences"
 
-type Sources = ExtensionRepo_MangaProviderExtensionItem[] | undefined
+type Sources = MangaSourceInfo[] | undefined
 type MangaId = Nullish<string | number>
 
 /** media id → source id */
-export const __manga_entryProviderAtom = atomWithStorage<Record<string, string>>("sea-manga-entry-provider", {})
+export const mangaEntryProviderAtom = atomWithStorage<Record<string, string>>("sea-manga-entry-provider", {})
 
 /** "mediaId$source" → filters */
-export const __manga_entryFiltersAtom = atomWithStorage<Record<string, MangaEntryFilters>>("sea-manga-entry-filters", {})
+export const mangaEntryFiltersAtom = atomWithStorage<Record<string, MangaEntryFilters>>("sea-manga-entry-filters", {})
 
 /** True once both maps above hold the server's state (manga-preferences-sync.tsx) */
-export const __manga_preferencesHydratedAtom = atom(false)
+export const mangaPreferencesHydratedAtom = atom(false)
 
 const NO_FILTERS: MangaEntryFilters = { scanlators: [], language: "" }
 
@@ -37,9 +37,9 @@ function useSavePreference() {
         const { endpoint, methods } = API_ENDPOINTS.MANGA.PatchMangaPreference
         const queryKey = [API_ENDPOINTS.MANGA.GetMangaPreferences.key]
         try {
-            const saved = await seaFetch<Manga_MangaEntryPreference>(endpoint.replace("{mediaId}", mediaId), methods[0], change)
+            const saved = await seaFetch<MangaEntryPreference>(endpoint.replace("{mediaId}", mediaId), methods[0], change)
             if (!saved) return
-            queryClient.setQueryData<Manga_MangaPreferences>(queryKey, current => ({
+            queryClient.setQueryData<MangaPreferences>(queryKey, current => ({
                 ...current,
                 entries: { ...current?.entries, [Number(mediaId)]: saved },
             }))
@@ -63,7 +63,7 @@ function useSources(extensions: Sources) {
 
 /** The sources of all manga at once */
 export function useStoredMangaProviders(extensions: Sources) {
-    const [storedProviders, setStoredProviders] = useAtom(__manga_entryProviderAtom)
+    const [storedProviders, setStoredProviders] = useAtom(mangaEntryProviderAtom)
     const { sources, savedDefault } = useSources(extensions)
     const save = useSavePreference()
 
@@ -89,15 +89,15 @@ export function useStoredMangaProviders(extensions: Sources) {
 /** The source of one manga; a manga opened for the first time gets the default one. */
 export function useSelectedMangaProvider(mId: MangaId) {
     const store = useStore()
-    const { data: extensions } = useListMangaProviderExtensions()
+    const { data: extensions } = useMangaSources()
     const { sources, savedDefault } = useSources(extensions)
-    const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
-    const stored = useAtomValue(__manga_entryProviderAtom)[String(mId)]
+    const hydrated = useAtomValue(mangaPreferencesHydratedAtom)
+    const stored = useAtomValue(mangaEntryProviderAtom)[String(mId)]
     const save = useSavePreference()
 
     function setSelectedProvider({ mId, provider }: { mId: MangaId, provider: string }) {
         if (!mId) return
-        store.set(__manga_entryProviderAtom, current => ({ ...current, [String(mId)]: provider }))
+        store.set(mangaEntryProviderAtom, current => ({ ...current, [String(mId)]: provider }))
         void save(String(mId), { provider })
     }
 
@@ -105,7 +105,7 @@ export function useSelectedMangaProvider(mId: MangaId) {
     React.useLayoutEffect(() => {
         const provider = hydrated ? defaultMangaProvider(savedDefault, sources) : null
         // read from the store: several components of a manga page use this hook, only the first one saves
-        if (!mId || !provider || store.get(__manga_entryProviderAtom)[String(mId)]) return
+        if (!mId || !provider || store.get(mangaEntryProviderAtom)[String(mId)]) return
         setSelectedProvider({ mId, provider })
     }, [mId, stored, hydrated, sources, savedDefault])
 
@@ -120,13 +120,13 @@ export function useSelectedMangaProvider(mId: MangaId) {
 /** Translator and language of one manga at its source */
 export function useSelectedMangaFilters(
     mId: MangaId,
-    selectedExtension: Nullish<ExtensionRepo_MangaProviderExtensionItem>,
+    selectedExtension: Nullish<MangaSourceInfo>,
     selectedProvider: Nullish<string>,
     isLoaded: boolean,
 ) {
     const store = useStore()
-    const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
-    const storedFilters = useAtomValue(__manga_entryFiltersAtom)
+    const hydrated = useAtomValue(mangaPreferencesHydratedAtom)
+    const storedFilters = useAtomValue(mangaEntryFiltersAtom)
     const save = useSavePreference()
 
     const key = mId && selectedProvider ? `${mId}$${selectedProvider}` : null
@@ -135,14 +135,14 @@ export function useSelectedMangaFilters(
 
     React.useLayoutEffect(() => {
         if (!isLoaded || !hydrated || !key || stored || !filterable) return
-        store.set(__manga_entryFiltersAtom, current => ({ [key]: NO_FILTERS, ...current }))
+        store.set(mangaEntryFiltersAtom, current => ({ [key]: NO_FILTERS, ...current }))
     }, [isLoaded, hydrated, key, stored, filterable, store])
 
     function change(mediaId: MangaId, field: Partial<MangaEntryFilters>) {
         if (!mediaId || !selectedProvider) return
         const changedKey = `${mediaId}$${selectedProvider}`
-        const filters = { ...NO_FILTERS, ...store.get(__manga_entryFiltersAtom)[changedKey], ...field }
-        store.set(__manga_entryFiltersAtom, current => ({ ...current, [changedKey]: filters }))
+        const filters = { ...NO_FILTERS, ...store.get(mangaEntryFiltersAtom)[changedKey], ...field }
+        store.set(mangaEntryFiltersAtom, current => ({ ...current, [changedKey]: filters }))
         void save(String(mediaId), { filter: { provider: selectedProvider, ...filters } })
     }
 
@@ -155,7 +155,7 @@ export function useSelectedMangaFilters(
 
 /** The filters of all manga at their sources, by media id */
 export function useStoredMangaFilters(extensions: Sources, selectedProviders: Record<string, string>) {
-    const filters = useAtomValue(__manga_entryFiltersAtom)
+    const filters = useAtomValue(mangaEntryFiltersAtom)
     const storedFilters = React.useMemo(() => getActiveMangaFilters(filters, selectedProviders, extensions), [filters, selectedProviders, extensions])
     return { storedFilters }
 }

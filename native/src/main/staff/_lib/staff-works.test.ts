@@ -1,10 +1,10 @@
-import type { AL_BaseAnime } from "@/api/types"
+import type { AnilistAnime } from "@/api/types"
 import { joinDetailPages } from "@/api/hooks/detail-pages"
-import type { AL_StaffDetails } from "@/api/hooks/anilist.hooks"
+import type { AnilistStaff } from "@/api/hooks/anilist.hooks"
 import { describe, expect, it } from "vitest"
 import { staffWorks } from "./staff-works"
 
-const media = (id: number, type: "ANIME" | "MANGA", isAdult = false) => ({ id, type, isAdult, title: { userPreferred: `Work ${id}` } }) as AL_BaseAnime
+const media = (id: number, type: "ANIME" | "MANGA", isAdult = false) => ({ id, type, isAdult, title: { userPreferred: `Work ${id}` } }) as AnilistAnime
 
 describe("staffWorks", () => {
     it("joins the roles of one title, keeps AniList's order and splits anime from manga", () => {
@@ -26,8 +26,8 @@ describe("staffWorks", () => {
     })
 
     it("joins the roles of a title whose edges sit on two pages, and the counts grow with each page", () => {
-        const page = (edges: { staffRole: string, node: AL_BaseAnime }[], hasNextPage: boolean): AL_StaffDetails =>
-            ({ Staff: { id: 9, name: { full: "Person" }, staffMedia: { pageInfo: { hasNextPage }, edges } } }) as AL_StaffDetails
+        const page = (edges: { staffRole: string, node: AnilistAnime }[], hasNextPage: boolean): AnilistStaff =>
+            ({ Staff: { id: 9, name: { full: "Person" }, staffMedia: { pageInfo: { hasNextPage }, edges } } }) as AnilistStaff
         const first = page([{ staffRole: "Director", node: media(1, "ANIME") }, { staffRole: "Story", node: media(2, "MANGA") }], true)
         const second = page([{ staffRole: "Storyboard", node: media(1, "ANIME") }, { staffRole: "Script", node: media(3, "ANIME") }], false)
         const once = staffWorks(joinDetailPages([first], "Staff", "staffMedia", "edges")?.Staff?.staffMedia?.edges, false)

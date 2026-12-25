@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData, Nullish } from "@/api/types"
-import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
-import { useGetMangaEntry } from "@/api/hooks/manga.hooks"
+import type { AnilistAnime, AnilistManga, AnimeListState, MangaListState, Nullish } from "@/api/types"
+import { useAnimeEntryData } from "@/api/hooks/anime_entries.hooks"
+import { useMangaEntryData } from "@/api/hooks/manga.hooks"
 import { FORMAT_LABELS } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -36,18 +36,18 @@ const LIST_STATUS: Record<string, { anime: [string, string], manga: [string, str
 }
 
 type PreviewInfo = { mediaId: number, type: "anime" | "manga" }
-const __mediaPreview_mediaIdAtom = atom<PreviewInfo | undefined>(undefined)
+const mediaPreviewMediaIdAtom = atom<PreviewInfo | undefined>(undefined)
 
 export function useMediaPreviewModal() {
-    const setInfo = useSetAtom(__mediaPreview_mediaIdAtom)
+    const setInfo = useSetAtom(mediaPreviewMediaIdAtom)
     return { setPreviewModalMediaId: (mediaId: number, type: "anime" | "manga") => setInfo({ mediaId, type }) }
 }
 
 function Preview({ t, type, media, listData, loading, onOpenPage }: {
     t: Translate
     type: "anime" | "manga"
-    media: Nullish<AL_BaseAnime | AL_BaseManga>
-    listData?: Anime_EntryListData | Manga_EntryListData
+    media: Nullish<AnilistAnime | AnilistManga>
+    listData?: AnimeListState | MangaListState
     loading: boolean
     onOpenPage?: () => void
 }) {
@@ -56,8 +56,8 @@ function Preview({ t, type, media, listData, loading, onOpenPage }: {
     const coverWidth = Math.round(104 * useCardSizeFactor())
     if (loading && !media) return <Muted accessibilityRole="progressbar">{t("Loading…", "Wird geladen …")}</Muted>
     if (!media) return <Muted>{t("This title could not be loaded.", "Dieser Titel konnte nicht geladen werden.")}</Muted>
-    const anime = type === "anime" ? media as AL_BaseAnime : undefined
-    const manga = type === "manga" ? media as AL_BaseManga : undefined
+    const anime = type === "anime" ? media as AnilistAnime : undefined
+    const manga = type === "manga" ? media as AnilistManga : undefined
     const total = anime?.episodes ?? manga?.chapters
     const facts = [
         media.format ? t(...(FORMAT_LABELS[media.format] ?? [media.format, media.format])) : "",
@@ -98,9 +98,9 @@ function Preview({ t, type, media, listData, loading, onOpenPage }: {
 export function MediaPreviewModal() {
     const t = useTr()
     const router = useRouter()
-    const [info, setInfo] = useAtom(__mediaPreview_mediaIdAtom)
-    const anime = useGetAnimeEntry(info?.type === "anime" ? info.mediaId : null)
-    const manga = useGetMangaEntry(info?.type === "manga" ? info.mediaId : null)
+    const [info, setInfo] = useAtom(mediaPreviewMediaIdAtom)
+    const anime = useAnimeEntryData(info?.type === "anime" ? info.mediaId : null)
+    const manga = useMangaEntryData(info?.type === "manga" ? info.mediaId : null)
     const entry = info?.type === "manga" ? manga : anime
     const media = entry.data?.media
     const title = media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || t("Preview", "Vorschau")

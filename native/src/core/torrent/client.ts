@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/api/hooks/torrent_client.hooks.ts, src/main/android-downloads/_screens/torrent-downloads.tsx (Liste, Pause, Fortsetzen, Entfernen, Restzeit "<n> hours left"), src/main/entry/_containers/torrent-search/torrent-search-phone.tsx (Download-Blatt), App-Typen TorrentClient_Torrent, TorrentClient_TorrentStatus, TorrentClientAction_Variables und TorrentClientDownload_Variables (src/api/generated), Form der Aufzeichnungen TORRENT_CLIENT.* vom 13.11.2026 und docs/EIGENER-KERN.md §4q (Phase 6f); kein Server-Quelltext
+// geschrieben nach: App-Code src/api/hooks/torrent_client.hooks.ts, src/main/android-downloads/_screens/torrent-downloads.tsx (Liste, Pause, Fortsetzen, Entfernen, Restzeit "<n> hours left"), src/main/entry/_containers/torrent-search/torrent-search-phone.tsx (Download-Blatt), App-Typen ClientTorrent, ClientTorrentStatus, TorrentActionInput und DownloadTorrentsInput (src/api/generated), Form der Aufzeichnungen TORRENT_CLIENT.* vom 13.11.2026 und docs/EIGENER-KERN.md §4q (Phase 6f); kein Server-Quelltext
 
 import { like } from "drizzle-orm"
 import { inOrder } from "../database/database"
@@ -274,7 +274,7 @@ export function etaOf(status: TorrentDeviceStatus): string {
     return `${Math.floor(seconds / 3600)} hours left`
 }
 
-/** The module's word for a torrent as the screen's status (TorrentClient_TorrentStatus) */
+/** The module's word for a torrent as the screen's status (ClientTorrentStatus) */
 export function clientStatusOf(status: TorrentDeviceStatus): string {
     if (status.error) return "error"
     if (status.state === "paused") return "paused"
@@ -285,7 +285,7 @@ export function clientStatusOf(status: TorrentDeviceStatus): string {
     return "other"
 }
 
-/** One torrent in the form of TorrentClient_Torrent */
+/** One torrent in the form of ClientTorrent */
 function clientTorrentOf(row: ClientRow, status: TorrentDeviceStatus | null): Json {
     const name = status?.name || row.name || row.hash
     return {

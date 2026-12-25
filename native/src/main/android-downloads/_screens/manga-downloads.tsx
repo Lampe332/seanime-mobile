@@ -1,8 +1,8 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_BaseManga, Manga_ChapterContainer, Manga_DownloadListItem, Models_ChapterDownloadQueueItem } from "@/api/types"
+import type { AnilistManga, MangaChapters, DownloadedManga, QueuedChapter } from "@/api/types"
 import { useServerQuery } from "@/api/client/requests"
-import { useClearAllChapterDownloadQueue, useDeleteMangaDownloadedChapters, useResetErroredChapterDownloadQueue, useStartMangaDownloadQueue, useStopMangaDownloadQueue } from "@/api/hooks/manga_download.hooks"
-import { useGetMangaEntry } from "@/api/hooks/manga.hooks"
+import { useClearChapterQueue, useDeleteDownloadedChapters, useRetryFailedChapters, useStartChapterQueue, useStopChapterQueue } from "@/api/hooks/manga_download.hooks"
+import { useMangaEntryData } from "@/api/hooks/manga.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneEmpty, PhoneSection, useGridColumns } from "@/components/shared/phone-cards"
 import type { DownloadsLook } from "@/main/android-downloads/_lib/downloads-look"
@@ -20,7 +20,7 @@ import { posterImageOf } from "@/lib/helpers/media-images"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __manga_selectedChapterAtom, useMangaReaderSource } from "@/main/manga/_lib/handle-chapter-reader"
+import { mangaSelectedChapterAtom, useMangaReaderSource } from "@/main/manga/_lib/handle-chapter-reader"
 import { useHandleMangaDownloadData } from "@/main/manga/_lib/handle-manga-downloads"
 import { groupMangaDownloads, type MangaDownloadGroup, mangaDownloadRows, mangaNextDelay, mangaQueueCounts, type MangaQueueItem, mangaTitle, readyChapters } from "@/main/manga/_lib/manga-downloads"
 import { FlashList } from "@shopify/flash-list"
@@ -54,7 +54,7 @@ const LIST_KEY = API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.key
 
 /** For the Downloads header: true once the download list is in and holds no manga (same query as below). */
 export function useNoMangaDownloads(enabled: boolean) {
-    const listQuery = useServerQuery<Manga_DownloadListItem[]>({
+    const listQuery = useServerQuery<DownloadedManga[]>({
         endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.endpoint,
         method: "GET",
         queryKey: [LIST_KEY],
@@ -68,7 +68,7 @@ export function MangaDownloads({ selectedId, look }: { selectedId: number, look:
     const t = useTr()
     const router = useRouter()
     const hadQueue = React.useRef(false)
-    const queueQuery = useServerQuery<Models_ChapterDownloadQueueItem[], { summary: boolean }>({
+    const queueQuery = useServerQuery<QueuedChapter[], { summary: boolean }>({
         endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.endpoint,
         method: "GET",
         params: { summary: true },
@@ -80,7 +80,7 @@ export function MangaDownloads({ selectedId, look }: { selectedId: number, look:
             return delay ?? false
         },
     })
-    const listQuery = useServerQuery<Manga_DownloadListItem[]>({
+    const listQuery = useServerQuery<DownloadedManga[]>({
         endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.endpoint,
         method: "GET",
         queryKey: [LIST_KEY],
@@ -129,12 +129,12 @@ function GroupQueueText({ queued, t, size }: { queued: MangaQueueItem[], t: Tran
     </>
 }
 
-function QueueBlock({ queue, t }: { queue: Models_ChapterDownloadQueueItem[], t: Translate }) {
+function QueueBlock({ queue, t }: { queue: QueuedChapter[], t: Translate }) {
     const colors = useThemeColors()
-    const { mutate: start, isPending: starting } = useStartMangaDownloadQueue()
-    const { mutate: stop, isPending: stopping } = useStopMangaDownloadQueue()
-    const { mutate: resetErrored, isPending: resetting } = useResetErroredChapterDownloadQueue()
-    const { mutate: clearQueue, isPending: clearing } = useClearAllChapterDownloadQueue()
+    const { mutate: start, isPending: starting } = useStartChapterQueue()
+    const { mutate: stop, isPending: stopping } = useStopChapterQueue()
+    const { mutate: resetErrored, isPending: resetting } = useRetryFailedChapters()
+    const { mutate: clearQueue, isPending: clearing } = useClearChapterQueue()
     const [confirmClear, setConfirmClear] = React.useState(false)
     const busy = starting || stopping || resetting || clearing
     const { total, loading, failed } = mangaQueueCounts(queue)
@@ -175,12 +175,12 @@ function MangaGrid({ groups, t, onOpen }: { groups: MangaDownloadGroup[], t: Tra
 }
 
 /** The manga of a group: from the download list, or its entry when the list has none (a manga only in the queue). */
-function useGroupMedia(group: MangaDownloadGroup): AL_BaseManga | undefined {
-    const { data } = useGetMangaEntry(group.media ? null : group.mediaId)
+function useGroupMedia(group: MangaDownloadGroup): AnilistManga | undefined {
+    const { data } = useMangaEntryData(group.media ? null : group.mediaId)
     return group.media ?? data?.media
 }
 
-function Cover({ media, width, title }: { media?: AL_BaseManga, width: number, title: string }) {
+function Cover({ media, width, title }: { media?: AnilistManga, width: number, title: string }) {
     const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
@@ -207,21 +207,21 @@ function MangaCard({ group, width, t, onOpen }: { group: MangaDownloadGroup, wid
 /** So many chapters at once, as in the chapter list of the manga page */
 const CHAPTERS_STEP = 30
 
-function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup, queue: Models_ChapterDownloadQueueItem[], t: Translate, onChanged: () => void }) {
+function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup, queue: QueuedChapter[], t: Translate, onChanged: () => void }) {
     // the entry with the list's data: the reader holds the chapter against the saved progress, as from the manga's page (4.3.1)
     const colors = useThemeColors()
-    const { data: mangaEntry } = useGetMangaEntry(group.mediaId)
+    const { data: mangaEntry } = useMangaEntryData(group.mediaId)
     const media = group.media ?? mangaEntry?.media
     const listData = mangaEntry?.listData
     const title = mangaTitle(media) || `Manga ${group.mediaId}`
-    const setChapter = useSetAtom(__manga_selectedChapterAtom)
+    const setChapter = useSetAtom(mangaSelectedChapterAtom)
     const [aboutOpen, setAboutOpen] = React.useState(false)
     const [deleting, setDeleting] = React.useState<{ provider: string, chapterId: string, chapterNumber: string, status: string } | null>(null)
-    const { mutate: deleteChapters } = useDeleteMangaDownloadedChapters(group.mediaId, null)
+    const { mutate: deleteChapters } = useDeleteDownloadedChapters(group.mediaId, null)
     // the reader steps through this manga's downloaded chapters
     useHandleMangaDownloadData(group.mediaId)
     const queueSignature = queue.filter(q => q.mediaId === group.mediaId).map(q => `${q.provider}:${q.chapterId}:${q.status}`).join("|")
-    const { data: containers } = useServerQuery<Manga_ChapterContainer[]>({
+    const { data: containers } = useServerQuery<MangaChapters[]>({
         endpoint: API_ENDPOINTS.MANGA.GetMangaEntryDownloadedChapters.endpoint.replace("{id}", String(group.mediaId)),
         method: "GET",
         // read again when the saved chapters or the queue change
@@ -230,7 +230,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
     // chapters still in the queue are not readable yet
     const pending = React.useMemo(() => new Set(queue.filter(q => q.mediaId === group.mediaId).map(q => `${q.provider}:${q.chapterId}`)), [queue, group.mediaId])
     const readable = React.useMemo(() => (containers ?? []).map(c => ({ ...c, chapters: c.chapters?.filter(ch => !pending.has(`${c.provider}:${ch.id}`)) })), [containers, pending])
-    const [readerContainer, setReaderContainer] = React.useState<Manga_ChapterContainer | null>(null)
+    const [readerContainer, setReaderContainer] = React.useState<MangaChapters | null>(null)
     const readerSource = React.useMemo(() => readerContainer ? { entry: { mediaId: group.mediaId, media, listData }, chapterContainer: readerContainer } : null,
         [readerContainer, group.mediaId, media, listData])
     useMangaReaderSource(readerSource)

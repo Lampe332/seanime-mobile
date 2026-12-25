@@ -22,7 +22,7 @@ export const APP_UPDATE_QUERY_KEY = "RELEASES-get-latest-update"
  * The newest app release (GitHub). [enabled]: the caller's choice; "Look for new versions" (Settings → About,
  * `library.disableUpdateCheck`) off means the app neither checks by itself nor shows the notice — see useAutoUpdateCheck.
  */
-export function useGetLatestUpdate(enabled: boolean) {
+export function useLatestUpdate(enabled: boolean) {
     return useQuery<AppUpdate | undefined>({
         queryKey: [APP_UPDATE_QUERY_KEY], queryFn: checkAppUpdate,
         initialData: knownAppUpdate, initialDataUpdatedAt: 0,

@@ -1,4 +1,4 @@
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { ReleaseNameParts, TorrentResult } from "@/api/types"
 import { parse } from "@/core/extensions/helpers/prelude/habari"
 import { emptyProfile } from "@/core/torrent/autoselect"
 import { describe, expect, it } from "vitest"
@@ -27,15 +27,15 @@ import { NAMES_PER_TURN, readingOf, readNamesInTurns } from "./use-torrent-reads
 const en = (a: string) => a
 const de = (_: string, b: string) => b
 const NOW = Date.parse("2026-11-19T12:00:00Z")
-const read = (name: string) => parse(name) as unknown as Habari_Metadata
+const read = (name: string) => parse(name) as unknown as ReleaseNameParts
 
 /** A result as the core's search hands it on (search.ts torrentOut): providers often leave resolution and group out */
-function torrent(name: string, over: Partial<HibikeTorrent_AnimeTorrent> = {}): HibikeTorrent_AnimeTorrent {
+function torrent(name: string, over: Partial<TorrentResult> = {}): TorrentResult {
     return {
         provider: "nyaa", name, date: "2026-11-16T12:00:00Z", size: 1_503_238_554, formattedSize: "1.4 GiB", seeders: 332, leechers: 18,
         downloadCount: 0, link: `https://nyaa.si/view/${name.length}`, downloadUrl: "", magnetLink: "", infoHash: "", episodeNumber: -1,
         isBestRelease: false, confirmed: false, ...over,
-    } as HibikeTorrent_AnimeTorrent
+    } as TorrentResult
 }
 
 const SUBSPLEASE = "[SubsPlease] Sousou no Frieren S2 - 05 (1080p) [4277EF46].mkv"
@@ -248,7 +248,7 @@ describe("Best match", () => {
         const best = bestMatchKey(shown, emptyProfile(), 1, "", 1999, "TV")
         const other = new Set(otherShowKeys(shown, 1, 1999, "TV"))
         expect(other).toEqual(new Set([hash(1), hash(4)]))
-        const place = (item: HibikeTorrent_AnimeTorrent) => torrentKey(item) === best ? 0 : other.has(torrentKey(item)) ? 2 : 1
+        const place = (item: TorrentResult) => torrentKey(item) === best ? 0 : other.has(torrentKey(item)) ? 2 : 1
         const order = sortTorrents(shown, "best", place).map(torrentKey)
         expect(order[0]).toBe(best)
         expect(order.slice(2).sort()).toEqual([hash(1), hash(4)])

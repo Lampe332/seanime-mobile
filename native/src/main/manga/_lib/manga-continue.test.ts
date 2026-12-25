@@ -1,11 +1,11 @@
-import { Manga_CollectionEntry } from "@/api/types"
+import { MangaShelfEntry } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { MANGA_READER_RESUME_MAX_AGE_MS } from "./manga-chapter-reader.atoms"
 import { getMangaContinueReading, getMangaResumeChapter, isMangaContinueIntentFor, MANGA_CONTINUE_INTENT_MAX_AGE_MS } from "./manga-continue"
 
 const NOW = 1_800_000_000_000
 
-function entry(mediaId: number, listData: Manga_CollectionEntry["listData"], chapters?: number): Manga_CollectionEntry {
+function entry(mediaId: number, listData: MangaShelfEntry["listData"], chapters?: number): MangaShelfEntry {
     return { mediaId, media: { id: mediaId, chapters, title: { userPreferred: `Manga ${mediaId}` } } as any, listData }
 }
 

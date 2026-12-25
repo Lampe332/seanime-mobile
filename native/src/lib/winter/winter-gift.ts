@@ -1,6 +1,6 @@
 // geschrieben nach: eigener Entwurf (Winter-Special "Das Geschenk")
 import { atomWithStorage } from "@/lib/storage"
-import type { AL_BaseAnime, AL_BaseManga, AL_MediaListStatus } from "@/api/types"
+import type { AnilistAnime, AnilistManga, ListStatus } from "@/api/types"
 import { winterSeason } from "./winter-season"
 
 /*
@@ -27,15 +27,15 @@ import { winterSeason } from "./winter-season"
 const GIFT_READY: boolean = true
 
 export type GiftKind = "ANIME" | "MANGA"
-export type GiftMedia = AL_BaseAnime | AL_BaseManga
+export type GiftMedia = AnilistAnime | AnilistManga
 type GiftDate = { year?: number }
 /** A list of the anime or the manga collection, as far as the gift reads it */
 export type GiftList = {
-    status?: AL_MediaListStatus
+    status?: ListStatus
     isCustomList?: boolean
     entries?: {
         id: number
-        status?: AL_MediaListStatus
+        status?: ListStatus
         progress?: number
         repeat?: number
         /** 0 to 100 in every score format, 0 is no score (core/anilist/queries.ts) */
@@ -119,7 +119,7 @@ function presentable(media: GiftMedia): boolean {
 
 const isOut = (media: GiftMedia) => media.status === "FINISHED" || media.status === "RELEASING"
 
-type Row = { entry: GiftEntry, media: GiftMedia, status?: AL_MediaListStatus, private: boolean }
+type Row = { entry: GiftEntry, media: GiftMedia, status?: ListStatus, private: boolean }
 
 /** Every title of the lists once (custom lists repeat them); private in one list is private. */
 function rowsOf(lists: readonly GiftList[]): Map<number, Row> {

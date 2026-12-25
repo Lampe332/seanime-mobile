@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnungen MANGA.GetMangaPreferences/PatchMangaPreference/ImportMangaPreferences/GetMangaSourceRefresh (Form, Zustand davor/danach), den generierten Typen Manga_MangaPreferences/Manga_MangaSourceRefreshJob, App-Code src/main/manga/_lib (manga-preferences-sync.tsx, handle-manga-selected-provider.ts) und docs/EIGENER-KERN.md §4n; kein Server-Quelltext
+// geschrieben nach: Aufzeichnungen MANGA.GetMangaPreferences/PatchMangaPreference/ImportMangaPreferences/GetMangaSourceRefresh (Form, Zustand davor/danach), den generierten Typen MangaPreferences/MangaSourceRefresh, App-Code src/main/manga/_lib (manga-preferences-sync.tsx, handle-manga-selected-provider.ts) und docs/EIGENER-KERN.md §4n; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"

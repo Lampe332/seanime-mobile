@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/types"
+import type { AnilistAnime, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, resumeAction, savedQuality, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
 
@@ -10,7 +10,7 @@ const item = (id: string, values: Partial<OfflineItem> = {}): OfflineItem => ({
     progress: 100, bytes: 300 * 1024 ** 2, position: 0, files: { video: "video.mp4" }, order: Number(id) || 0, title: "Frieren", metadataSaved: true, ...values,
 })
 
-const snapshot = (items: OfflineItem[], waiting = ""): MobileOffline_Snapshot => ({ items, wifiOnly: true, network: { known: true, connected: true, metered: false }, waiting })
+const snapshot = (items: OfflineItem[], waiting = ""): SavedMediaOverview => ({ items, wifiOnly: true, network: { known: true, connected: true, metered: false }, waiting })
 
 describe("offline library", () => {
     it("groups by anime, sorts anime by title and episodes by number", () => {
@@ -142,10 +142,10 @@ describe("episode picker", () => {
     })
 
     it("names an episode by its number while its title is a spoiler", () => {
-        const episode: Onlinestream_Episode = { number: 3, title: "The Hero Dies" }
+        const episode: OnlineEpisode = { number: 3, title: "The Hero Dies" }
         expect(pickerEpisodeTitle(episode, false, de)).toBe("The Hero Dies")
         expect(pickerEpisodeTitle(episode, true, de)).toBe("Folge 3")
-        expect(pickerEpisodeTitle({ number: 3, metadata: { episodeTitle: "Meta" } as Onlinestream_Episode["metadata"] }, false, en)).toBe("Meta")
+        expect(pickerEpisodeTitle({ number: 3, metadata: { episodeTitle: "Meta" } as OnlineEpisode["metadata"] }, false, en)).toBe("Meta")
         expect(pickerEpisodeTitle({ number: 3 }, false, en)).toBe("Episode 3")
     })
 
@@ -165,10 +165,10 @@ describe("episode picker", () => {
     })
 
     it("builds the batch request with Auto quality and short descriptions", () => {
-        const media = { id: 7, title: { romaji: "Sousou no Frieren" }, coverImage: { large: "cover" }, bannerImage: "banner" } as AL_BaseAnime
-        const episodes: Onlinestream_Episode[] = [
+        const media = { id: 7, title: { romaji: "Sousou no Frieren" }, coverImage: { large: "cover" }, bannerImage: "banner" } as AnilistAnime
+        const episodes: OnlineEpisode[] = [
             { number: 2, title: "Two", description: "x".repeat(500) },
-            { number: 1, metadata: { episodeTitle: "One", episodeMetadata: { image: "img" } } as Onlinestream_Episode["metadata"] },
+            { number: 1, metadata: { episodeTitle: "One", episodeMetadata: { image: "img" } } as OnlineEpisode["metadata"] },
             { number: 3 },
         ]
         const request = batchRequest(media, episodes, new Set([1, 2]), { provider: "anime", server: null, quality: null, dubbed: false })

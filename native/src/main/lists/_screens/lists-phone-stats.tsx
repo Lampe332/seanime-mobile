@@ -1,5 +1,5 @@
-import { useGetAniListStats, useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
+import { useAnilistStats, useFullAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { Facts, FORMAT_LABELS, LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/phone-cards"
@@ -34,13 +34,13 @@ const BARS_SHOWN = 5
 export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: ListType, typeSwitch: React.ReactNode, actions: React.ReactNode, onRefresh: () => Promise<unknown> }) {
     const t = useTr()
     const offlineAware = useOfflineAware()
-    const query = useGetAniListStats(true)
+    const query = useAnilistStats(true)
     const stats = type === "anime" ? query.data?.animeStats : query.data?.mangaStats
     const thisYear = new Date().getFullYear()
     // The planned titles come from the list itself, counted like its header (the stats query has no statuses)
     const showAdult = !!useServerStatus()?.settings?.anilist?.enableAdultContent
-    const animeQuery = useGetRawAnimeCollection()
-    const mangaQuery = useGetRawAnilistMangaCollection()
+    const animeQuery = useFullAnimeLists()
+    const mangaQuery = useAnilistMangaLists()
     const rawLists = (type === "anime" ? animeQuery : mangaQuery).data?.MediaListCollection?.lists
     const [openedAt] = React.useState(() => Date.now()) // the planned count does not depend on the time
     const lists = React.useMemo(() => rawLists ? getPhoneLists(rawLists, showAdult) : undefined, [rawLists, showAdult])

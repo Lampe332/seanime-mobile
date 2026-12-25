@@ -1,5 +1,5 @@
-import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
-import { vc_initialSettings, vc_settings } from "@/main/_features/video-core/video-core.atoms"
+import { playerTrackMemoryAtom } from "@/main/_features/player/player.atoms"
+import { playerDefaults, playerSettingsAtom } from "@/main/_features/video-core/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"
@@ -11,7 +11,7 @@ const pick = (wishes: string[], more: { quality?: string, pinned?: { server: str
     const choice = audioSource(sources, { server: "One", quality: undefined, wishes, ...more })
     return choice && [choice.source.quality, choice.language]
 }
-const factory = vc_initialSettings.preferredAudioLanguage
+const factory = playerDefaults.preferredAudioLanguage
 
 describe("the languages of an episode's sources", () => {
     it("lists each language once, whatever code names it", () => {
@@ -65,10 +65,10 @@ describe("the languages of an episode's sources", () => {
     it("keeps a picked language for the next episode and the other anime", () => {
         const store = createStore()
         store.set(rememberAudioLanguageAtom, { mediaId: 7, language: "es", everywhere: false })
-        expect(store.get(player_trackMemoryAtom)["7"]?.audio).toBe("es")
+        expect(store.get(playerTrackMemoryAtom)["7"]?.audio).toBe("es")
         expect(store.get(ownAudioLanguagesAtom)).toBe("")
         store.set(rememberAudioLanguageAtom, { mediaId: 7, language: "ja", everywhere: true })
-        expect(store.get(vc_settings).preferredAudioChosen).toBe(true)
+        expect(store.get(playerSettingsAtom).preferredAudioChosen).toBe(true)
         const own = store.get(ownAudioLanguagesAtom).split(",")
         expect(pick(ownAudioWishes(undefined, own.join(","), true))![1]).toBe(own[0])
         expect(sameLanguage(own[0]!, "ja")).toBe(true)

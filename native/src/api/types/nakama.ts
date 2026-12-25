@@ -2,25 +2,25 @@ import type { Flags, Numbers, Texts } from "./base"
 
 type Connection = { connectionMode: "direct" | "rooms" }
 
-export type Nakama_MessageResponse = { success: boolean; message: string }
-export type Nakama_HostConnectionStatus = Connection
+export type NakamaAnswer = { success: boolean; message: string }
+export type HostConnection = Connection
     & Flags<"connected" | "authenticated">
     & Texts<"url" | "peerId" | "username">
     & { lastPing?: string }
 
-export type Nakama_WatchPartySessionParticipant = Texts<"id" | "username">
+export type WatchPartyMember = Texts<"id" | "username">
     & Numbers<"latency" | "bufferHealth">
     & Flags<"isHost" | "canControl" | "isReady" | "isBuffering" | "isRelayOrigin" | "useDenshiPlayer">
 
-export type Nakama_WatchPartySession = { id: string } & Flags<"isRelayMode" | "isRoom"> & {
-    participants?: Record<string, Nakama_WatchPartySessionParticipant>
+export type WatchParty = { id: string } & Flags<"isRelayMode" | "isRoom"> & {
+    participants?: Record<string, WatchPartyMember>
     settings?: Numbers<"syncThreshold" | "maxBufferWaitTime">
     createdAt?: string
 }
 
-export type Nakama_NakamaStatus = Connection & Flags<"isHost" | "isConnectedToHost"> & {
+export type NakamaStatus = Connection & Flags<"isHost" | "isConnectedToHost"> & {
     connectedPeers?: string[]
-    hostConnectionStatus?: Nakama_HostConnectionStatus
-    currentWatchPartySession?: Nakama_WatchPartySession
+    hostConnectionStatus?: HostConnection
+    currentWatchPartySession?: WatchParty
     currentRoom?: { roomId: string; createdAt?: string; expiresAt?: string }
 }

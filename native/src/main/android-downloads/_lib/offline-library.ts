@@ -1,5 +1,5 @@
-import type { MobileOfflineBatch_Variables } from "@/api/types/variables"
-import type { AL_BaseAnime, MobileOffline_Item, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/types"
+import type { OfflineBatchInput } from "@/api/types/variables"
+import type { AnilistAnime, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { heightOf, qualityName } from "@/core/offline/quality"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
@@ -9,7 +9,7 @@ import { formatNumber, numberRun } from "@/lib/i18n/format"
  * server's items (backend/internal/mobileoffline). Pure functions, tested in offline-library.test.ts.
  */
 
-export type OfflineItem = MobileOffline_Item & {
+export type OfflineItem = SavedMediaItem & {
     /** when the episode was watched to the end (or the player's 80 %) */
     watchedAt?: number
     /** when `position` was saved last; missing on rows saved before it was kept */
@@ -196,8 +196,8 @@ export function activePreset(selected: Set<number>, presets: { id: string, numbe
  * episode's title, picture and a short description (400 characters, as before). The server resolves each source only
  * once a download slot is free.
  */
-export function batchRequest(media: AL_BaseAnime, episodes: Onlinestream_Episode[], picked: Set<number>,
-    source: { provider: string, server: string | null, quality: string | null, dubbed: boolean }): MobileOfflineBatch_Variables {
+export function batchRequest(media: AnilistAnime, episodes: OnlineEpisode[], picked: Set<number>,
+    source: { provider: string, server: string | null, quality: string | null, dubbed: boolean }): OfflineBatchInput {
     return {
         mediaId: media.id,
         provider: source.provider,
@@ -255,7 +255,7 @@ export type OfflineNotice =
  * an episode that became ready, one that failed (once per failure), and the start and end of "waiting for Wi-Fi".
  * The first snapshot after the app starts only sets the baseline, so old results are not announced again.
  */
-export function offlineNotices(previous: MobileOffline_Snapshot | undefined, next: MobileOffline_Snapshot): OfflineNotice[] {
+export function offlineNotices(previous: SavedMediaOverview | undefined, next: SavedMediaOverview): OfflineNotice[] {
     if (!previous) return []
     const before = new Map((previous.items ?? []).map(item => [item.id, item]))
     const notices: OfflineNotice[] = []
@@ -279,6 +279,6 @@ export function noticeName(item: OfflineItem, t: Translate): string {
 }
 
 /** An episode in the download sheet: its title, or only its number while the title is hidden as a spoiler (as in the episode list) */
-export function pickerEpisodeTitle(episode: Onlinestream_Episode, hidden: boolean, t: Translate): string {
+export function pickerEpisodeTitle(episode: OnlineEpisode, hidden: boolean, t: Translate): string {
     return (!hidden && (episode.title || episode.metadata?.episodeTitle)) || t(`Episode ${episode.number}`, `Folge ${episode.number}`)
 }

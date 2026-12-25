@@ -1,9 +1,9 @@
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
-import { nativePlayer_initialState, type NativePlayerState } from "@/main/_features/native-player/native-player.atoms"
+import type { PlaybackInfo } from "@/api/types"
+import { emptyPlayerSession, type NativePlayerState } from "@/main/_features/native-player/native-player.atoms"
 import { errorReason, startsFresh, stateAfter } from "@/main/_features/player/native-player-events"
 import { describe, expect, it } from "vitest"
 
-const info = { id: "1", streamType: "torrent" } as NativePlayer_PlaybackInfo
+const info = { id: "1", streamType: "torrent" } as PlaybackInfo
 const playing: NativePlayerState = { active: true, playbackInfo: info, playbackError: null, loadingState: null }
 
 describe("stateAfter", () => {
@@ -18,10 +18,10 @@ describe("stateAfter", () => {
     it("shows why a stream did not come, but only in an open player", () => {
         expect(stateAfter(playing, { type: "abort-open", payload: "no peers" }))
             .toEqual({ active: true, playbackInfo: null, playbackError: "no peers", loadingState: null })
-        expect(stateAfter(nativePlayer_initialState, { type: "abort-open", payload: "no peers" })).toBe(nativePlayer_initialState)
+        expect(stateAfter(emptyPlayerSession, { type: "abort-open", payload: "no peers" })).toBe(emptyPlayerSession)
     })
     it("plays what the core sends", () => {
-        expect(stateAfter({ ...nativePlayer_initialState, loadingState: "Loading" }, { type: "watch", payload: info })).toEqual(playing)
+        expect(stateAfter({ ...emptyPlayerSession, loadingState: "Loading" }, { type: "watch", payload: info })).toEqual(playing)
     })
     it("keeps the picture under an error", () => {
         expect(stateAfter(playing, { type: "error", payload: { error: "broken" } })).toEqual({ ...playing, playbackError: "broken" })
@@ -30,7 +30,7 @@ describe("stateAfter", () => {
 
 describe("startsFresh", () => {
     it("is fresh when closed or failed, else goes on", () => {
-        expect(startsFresh(nativePlayer_initialState)).toBe(true)
+        expect(startsFresh(emptyPlayerSession)).toBe(true)
         expect(startsFresh({ ...playing, playbackError: "broken" })).toBe(true)
         expect(startsFresh(playing)).toBe(false)
     })

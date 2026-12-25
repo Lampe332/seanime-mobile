@@ -1,6 +1,6 @@
-import type { AL_BaseAnime, Anime_Episode, Continuity_WatchHistory } from "@/api/types"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
-import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import type { AnilistAnime, AnimeEpisode, WatchPositions } from "@/api/types"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
+import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
 import { cn } from "@/components/ui/core/styling"
@@ -55,7 +55,7 @@ export function HomeHead({ pageHead, floatingHead, ...hero }: { pageHead: React.
 }
 
 type HeroProps = {
-    list?: Anime_Episode[]
+    list?: AnimeEpisode[]
     top: boolean
     tinted: boolean
     /** Continue watching is still on its way: the hero waits for it, so its first page does not change once shown */
@@ -73,9 +73,9 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
     const palette = usePalette()
     const coverColor = usePart("cover-color") === "new"
     const groundAt = useHomeGround(tinted)
-    const { data, isError, refetch } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
-    const { data: watchHistory } = useGetContinuityWatchHistory()
-    const pages = React.useMemo(() => waiting ? [] : heroPages(list, data?.Page?.media as AL_BaseAnime[] | undefined), [waiting, list, data])
+    const { data, isError, refetch } = useAnimeSearch({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
+    const { data: watchHistory } = useWatchPositions()
+    const pages = React.useMemo(() => waiting ? [] : heroPages(list, data?.Page?.media as AnilistAnime[] | undefined), [waiting, list, data])
     const [index, setIndex] = React.useState(0)
     const [width, setWidth] = React.useState(window.width)
     // where the hero starts in Home's content (below the Classic head it is not 0)
@@ -153,7 +153,7 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
     )
 }
 
-const NO_EPISODE = {} as Anime_Episode
+const NO_EPISODE = {} as AnimeEpisode
 
 /** One line of the hero's words; under the floating head it fades before it passes behind the round buttons */
 function HeroLine({ scrolled, headEnd, children }: { scrolled: SharedValue<number> | null, headEnd: number, children: React.ReactNode }) {
@@ -165,7 +165,7 @@ function HeroLine({ scrolled, headEnd, children }: { scrolled: SharedValue<numbe
 
 function HeroSlide({ page, width, height, topPad, fade, near, position, watchHistory, scrolled }: {
     page: HeroPage, width: number, height: number, topPad: number, fade: string, near: boolean, position: string
-    watchHistory: Continuity_WatchHistory | undefined, scrolled: SharedValue<number> | null
+    watchHistory: WatchPositions | undefined, scrolled: SharedValue<number> | null
 }) {
     const t = useTr()
     const router = useRouter()

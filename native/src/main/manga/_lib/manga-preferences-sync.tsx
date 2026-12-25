@@ -1,12 +1,12 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { Manga_MangaPreferences, Manga_MangaSourceRefreshJob } from "@/api/types"
-import { useGetMangaPreferences, useGetMangaSourceRefresh, useImportMangaPreferences } from "@/api/hooks/manga.hooks"
+import { MangaPreferences, MangaSourceRefresh } from "@/api/types"
+import { useStoredMangaPreferences, useMangaSourceRefresh, useImportMangaPreferences } from "@/api/hooks/manga.hooks"
 import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 import { useStore } from "jotai"
 import React from "react"
-import { __manga_entryFiltersAtom, __manga_entryProviderAtom, __manga_preferencesHydratedAtom } from "./handle-manga-selected-provider"
+import { mangaEntryFiltersAtom, mangaEntryProviderAtom, mangaPreferencesHydratedAtom } from "./handle-manga-selected-provider"
 import { fromMangaPreferences, toMangaPreferences } from "./manga-preferences"
 
 const PREFERENCES_KEY = [API_ENDPOINTS.MANGA.GetMangaPreferences.key]
@@ -19,17 +19,17 @@ const PREFERENCES_KEY = [API_ENDPOINTS.MANGA.GetMangaPreferences.key]
 export function MangaPreferencesSync() {
     const store = useStore()
     const queryClient = useQueryClient()
-    const { data } = useGetMangaPreferences()
+    const { data } = useStoredMangaPreferences()
     const { mutate: importPreferences, isPending: isImporting } = useImportMangaPreferences()
-    const [ownPreferences] = React.useState(() => toMangaPreferences(store.get(__manga_entryProviderAtom), store.get(__manga_entryFiltersAtom)))
+    const [ownPreferences] = React.useState(() => toMangaPreferences(store.get(mangaEntryProviderAtom), store.get(mangaEntryFiltersAtom)))
     const importStarted = React.useRef(false)
 
     React.useEffect(() => {
-        function apply(preferences: Manga_MangaPreferences) {
+        function apply(preferences: MangaPreferences) {
             const { providers, filters } = fromMangaPreferences(preferences)
-            store.set(__manga_entryProviderAtom, providers)
-            store.set(__manga_entryFiltersAtom, filters)
-            store.set(__manga_preferencesHydratedAtom, true)
+            store.set(mangaEntryProviderAtom, providers)
+            store.set(mangaEntryFiltersAtom, filters)
+            store.set(mangaPreferencesHydratedAtom, true)
         }
 
         if (!data) return
@@ -44,7 +44,7 @@ export function MangaPreferencesSync() {
                 apply(merged ?? data)
             },
             // the end of the import runs this effect again, which applies the server's state
-            onError: () => store.set(__manga_preferencesHydratedAtom, false),
+            onError: () => store.set(mangaPreferencesHydratedAtom, false),
         })
     }, [data, isImporting])
 
@@ -59,10 +59,10 @@ export function MangaPreferencesSync() {
 /** Reloads what a finished source refresh changed. */
 export function MangaSourceRefreshSync() {
     const queryClient = useQueryClient()
-    const { data: job } = useGetMangaSourceRefresh()
+    const { data: job } = useMangaSourceRefresh()
     const handledJobId = React.useRef<string | null>(null)
 
-    useWebsocketMessageListener<Manga_MangaSourceRefreshJob>({
+    useWebsocketMessageListener<MangaSourceRefresh>({
         type: WSEvents.MANGA_SOURCE_REFRESH_UPDATED,
         onMessage: update => void queryClient.setQueryData([API_ENDPOINTS.MANGA.GetMangaSourceRefresh.key], update),
     })

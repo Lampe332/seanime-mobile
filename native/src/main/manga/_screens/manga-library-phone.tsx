@@ -1,8 +1,8 @@
 import { usePageBottomPad, usePageTop, usePhonePageTint, usePullRefresh } from "@/components/shared/phone-screen"
 import { cn } from "@/components/ui/core/styling"
-import type { Manga_CollectionEntry, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/types"
-import { useUpdateTheme } from "@/api/hooks/theme.hooks"
-import { useGetMangaSourceRefresh } from "@/api/hooks/manga.hooks"
+import type { MangaShelfEntry, MangaShelfList, LatestChapterNumber } from "@/api/types"
+import { useSaveThemeSettings } from "@/api/hooks/theme.hooks"
+import { useMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { usePageHead } from "@/components/shared/floating-head"
@@ -26,9 +26,9 @@ import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useIsSimulatedUser, useServerStatus } from "@/main/_hooks/use-server-status"
 import { ListsAction, ListsHeader } from "@/main/lists/_screens/lists-phone-header"
 import { MangaSourceRefreshSheet } from "@/main/manga/_components/manga-source-refresh-sheet"
-import { __mangaLibrary_paramsAtom } from "@/main/manga/_lib/handle-manga-collection"
-import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
-import { __manga_continueIntentAtom, getMangaContinueReading, type MangaContinueItem } from "@/main/manga/_lib/manga-continue"
+import { mangaLibraryParamsAtom } from "@/main/manga/_lib/handle-manga-collection"
+import { mangaResumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
+import { mangaContinueIntentAtom, getMangaContinueReading, type MangaContinueItem } from "@/main/manga/_lib/manga-continue"
 import { getMangaGenreCounts, getMangaStatusTabs, MANGA_PHONE_SORTING_OPTIONS, type MangaPhoneStatus, pickMangaStatus } from "@/main/manga/_lib/manga-library-phone"
 import type { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaChapterTotal, getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
@@ -61,14 +61,14 @@ const statusAtom = atomWithStorage<string>("sea-mobile-manga-library-status", "C
 
 type Props = {
     /** every status, filtered and sorted */
-    lists: Manga_CollectionList[] | undefined
+    lists: MangaShelfList[] | undefined
     /** every status as loaded, for the tabs and genre chips */
-    rawLists: Manga_CollectionList[] | undefined
+    rawLists: MangaShelfList[] | undefined
     loading: boolean
     error: boolean
     onRetry: () => void
     onRefresh: () => Promise<unknown>
-    latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]> | undefined
+    latestChapterNumbers: Record<number, LatestChapterNumber[]> | undefined
     storedProviders: Record<string, string>
     storedFilters: Record<string, MangaEntryFilters>
 }
@@ -93,20 +93,20 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
     const blurAdult = !!serverStatus?.settings?.anilist?.blurAdultContent
     const showUnread = !!ts.showMangaUnreadCount
 
-    const [params, setParams] = useAtom(__mangaLibrary_paramsAtom)
-    const resumeLocations = useAtomValue(__manga_resumeLocationsAtom)
-    const setContinueIntent = useSetAtom(__manga_continueIntentAtom)
+    const [params, setParams] = useAtom(mangaLibraryParamsAtom)
+    const resumeLocations = useAtomValue(mangaResumeLocationsAtom)
+    const setContinueIntent = useSetAtom(mangaContinueIntentAtom)
     const [storedStatus, setStoredStatus] = useAtom(statusAtom)
     const [filtersOpen, setFiltersOpen] = React.useState(false)
     const [refreshOpen, setRefreshOpen] = React.useState(false)
-    const { data: refreshJob } = useGetMangaSourceRefresh()
+    const { data: refreshJob } = useMangaSourceRefresh()
     const refreshRunning = refreshJob?.status === "running" || refreshJob?.status === "stopping"
 
     const tabs = React.useMemo(() => getMangaStatusTabs(rawLists, lists), [rawLists, lists])
     const status = pickMangaStatus(storedStatus, tabs)
     const entries = React.useMemo(() => lists?.find(list => list.type === status)?.entries ?? [], [lists, status])
     const rawReading = React.useMemo(() => rawLists?.find(list => list.type === "CURRENT")?.entries, [rawLists])
-    const unreadOf = React.useCallback((entry: Manga_CollectionEntry) => getMangaEntryUnreadState(entry.mediaId, entry.listData?.progress || 0,
+    const unreadOf = React.useCallback((entry: MangaShelfEntry) => getMangaEntryUnreadState(entry.mediaId, entry.listData?.progress || 0,
         latestChapterNumbers ?? {}, storedProviders, storedFilters), [latestChapterNumbers, storedProviders, storedFilters])
     // the clock of "Continue reading": resume points older than 90 days drop out, so the time the tab opened is enough
     const [now] = React.useState(() => Date.now())
@@ -254,7 +254,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
     )
 }
 
-const EMPTY: Manga_CollectionEntry[] = []
+const EMPTY: MangaShelfEntry[] = []
 
 /** `.mml-continue-card`: the cover, chapter progress, new chapters and one reading action; full width when alone. */
 function ContinueCard({ item, blurAdult, only, t, onContinue }: {
@@ -297,7 +297,7 @@ function ContinueCard({ item, blurAdult, only, t, onContinue }: {
 
 /** `.mml-card`: the grid's cover card with progress, new chapters and "Ch. 12 / 120" (the total of getMangaChapterTotal). */
 const MangaCard = React.memo(function MangaCard({ entry, width, blurAdult, latest, fresh, t }: {
-    entry: Manga_CollectionEntry, width: number, blurAdult: boolean, latest: number | null, fresh: number, t: Translate,
+    entry: MangaShelfEntry, width: number, blurAdult: boolean, latest: number | null, fresh: number, t: Translate,
 }) {
     const media = entry.media
     if (!media) return null
@@ -314,14 +314,14 @@ function FilterSheet({ open, onOpenChange, t, rawLists, status, resultCount, onR
     open: boolean
     onOpenChange: (open: boolean) => void
     t: Translate
-    rawLists: Manga_CollectionList[] | undefined
+    rawLists: MangaShelfList[] | undefined
     status: MangaPhoneStatus | null
     resultCount: number
     onReset: () => void
 }) {
     const ts = useThemeSettings()
-    const [params, setParams] = useAtom(__mangaLibrary_paramsAtom)
-    const { mutate: updateTheme, isPending: savingTheme } = useUpdateTheme()
+    const [params, setParams] = useAtom(mangaLibraryParamsAtom)
+    const { mutate: updateTheme, isPending: savingTheme } = useSaveThemeSettings()
     const [pendingSort, setPendingSort] = React.useState<string>()
     const sorting = (savingTheme && pendingSort) || ts.mangaLibraryCollectionDefaultSorting || "TITLE"
     const genres = React.useMemo(() => open ? getMangaGenreCounts(rawLists, status) : [], [open, rawLists, status])

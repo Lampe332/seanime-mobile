@@ -1,5 +1,5 @@
 import { failureText } from "@/api/client/core-error-text"
-import { nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
+import { playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
 import { Translate } from "@/lib/app-language"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { createStore } from "jotai"
@@ -48,7 +48,7 @@ export function streamFailureText(reason: string, t: Translate) {
  */
 export function toastStreamStartError(error: { response?: { data?: { error?: unknown } }, message?: string }, t: Translate,
     store: ReturnType<typeof createStore>) {
-    if (!store.get(nativePlayer_stateAtom).active) return
+    if (!store.get(playerSessionAtom).active) return
     toast.error(streamFailureText(String(error.response?.data?.error ?? error.message ?? ""), t), { id: STREAM_START_TOAST })
 }
 

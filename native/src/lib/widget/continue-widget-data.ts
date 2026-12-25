@@ -1,6 +1,6 @@
 // geschrieben nach: Home "Continue watching" (main/_features/anime-library/_containers/continue-watching.tsx) und
 // widget-cache.ts (gleiche Speicherart) – eigener Entwurf, kein Vorbild in der alten App.
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import type { KeyValue } from "./widget-cache"
 
@@ -12,7 +12,7 @@ import type { KeyValue } from "./widget-cache"
 export type ContinueEntry = { mediaId: number, title: string, episode: number, coverUrl: string }
 
 /** One row per anime, in Home's order; episodes without an anime or marked invalid are left out. */
-export function continueEntries(episodes: readonly Anime_Episode[], limit = MAX_ROWS): ContinueEntry[] {
+export function continueEntries(episodes: readonly AnimeEpisode[], limit = MAX_ROWS): ContinueEntry[] {
     const seen = new Set<number>()
     const result: ContinueEntry[] = []
     for (const episode of episodes) {

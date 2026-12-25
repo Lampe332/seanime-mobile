@@ -1,6 +1,6 @@
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 
-export function resumeHomeEpisode(episode: Anime_Episode, setPlayNext: (id: number, ready: () => void) => void, push: (url: string) => void, linkTemplate?: string,
+export function resumeHomeEpisode(episode: AnimeEpisode, setPlayNext: (id: number, ready: () => void) => void, push: (url: string) => void, linkTemplate?: string,
     playSaved?: (mediaId: number, episode: number) => boolean) {
     const id = episode.baseAnime?.id
     if (!id || episode.isInvalid) return

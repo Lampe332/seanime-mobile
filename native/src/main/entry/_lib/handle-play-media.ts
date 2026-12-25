@@ -1,8 +1,8 @@
 import type { SeaError } from "@/api/client/requests"
-import type { Anime_Episode } from "@/api/types"
-import { useDirectstreamPlayLocalFile } from "@/api/hooks/directstream.hooks"
+import type { AnimeEpisode } from "@/api/types"
+import { usePlayLocalFile } from "@/api/hooks/directstream.hooks"
 import { useMediaServerPlay } from "@/api/hooks/mediaserver.hooks"
-import { useNakamaPlayVideo } from "@/api/hooks/nakama.hooks"
+import { usePlaySharedVideo } from "@/api/hooks/nakama.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { ExternalPlayerLink } from "@/lib/external-player-link/external-player-link"
@@ -14,7 +14,7 @@ import { useRouter } from "@/lib/navigation"
 import { useCurrentDevicePlaybackSettings, useExternalPlayerLink, usesAndroidBuiltInPlayer } from "@/main/_atoms/playback.atoms"
 import { useSetTorrentstreamAutoplayInfo } from "@/main/_features/autoplay/autoplay.atoms"
 import { streamFailureText } from "@/main/_features/native-player/stream-start-error"
-import { __mpt_currentExternalPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
+import { currentPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
 import { mediaServerPlayError, playRouteOf } from "@/main/entry/_lib/media-server-play"
 import { useMediastreamCurrentFile } from "@/main/mediastream/_lib/mediastream.atoms"
 import { clientIdAtom } from "@/main/websocket-provider"
@@ -81,7 +81,7 @@ function opensInOtherApp(forced: ForcePlaybackMethod | undefined, downloadedMedi
 
 const reasonOf = (error: SeaError) => String(error.response?.data?.error ?? error.message ?? "")
 
-type LibraryFile = { path: string, mediaId: number, episode: Anime_Episode }
+type LibraryFile = { path: string, mediaId: number, episode: AnimeEpisode }
 
 export function useHandlePlayMedia() {
     const router = useRouter()
@@ -90,16 +90,16 @@ export function useHandlePlayMedia() {
     const { externalPlayerLink } = useExternalPlayerLink()
     const { getForcePlaybackMethod, resetForcePlaybackMethod } = useForcePlaybackMethod()
     const setAutoplayInfo = useSetTorrentstreamAutoplayInfo()
-    const setOpenedLink = useSetAtom(__mpt_currentExternalPlayerLinkAtom)
+    const setOpenedLink = useSetAtom(currentPlayerLinkAtom)
     const { setFilePath } = useMediastreamCurrentFile()
 
     const { mutate: playFromMediaServer } = useMediaServerPlay(error => {
         toast.error(mediaServerPlayError(reasonOf(error), tr))
     })
-    const { mutate: playFromHost } = useNakamaPlayVideo(error => {
+    const { mutate: playFromHost } = usePlaySharedVideo(error => {
         toast.error(streamFailureText(reasonOf(error), tr))
     })
-    const { mutate: playFromDevice } = useDirectstreamPlayLocalFile()
+    const { mutate: playFromDevice } = usePlayLocalFile()
 
     const openHostFileInOtherApp = ({ path, mediaId, episode }: LibraryFile) => {
         const link = new ExternalPlayerLink(externalPlayerLink)

@@ -1,14 +1,14 @@
 import { buildSeaQuery, useServerMutation, useServerQuery } from "@/api/client/requests"
 import {
-    MobileOfflineAction_Variables,
-    MobileOfflineBatch_Variables,
-    MobileOfflineDownload_Variables,
-    MobileOfflineNetwork_Variables,
-    MobileOfflinePosition_Variables,
-    MobileOfflineSettings_Variables,
+    OfflineActionInput,
+    OfflineBatchInput,
+    OfflineDownloadInput,
+    MobileOfflineNetworkInput,
+    SaveOfflinePositionInput,
+    SaveOfflineSettingsInput,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
+import { SavedMediaItem, SavedMediaOverview } from "@/api/types"
 import { MOBILE_OFFLINE_EVENT, networkReport } from "@/api/hooks/mobile_offline.helpers"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
@@ -23,8 +23,8 @@ import { useEffect } from "react"
 
 const snapshotKey = [API_ENDPOINTS.MOBILE_OFFLINE.GetMobileOfflineSnapshot.key]
 
-export function useGetMobileOfflineSnapshot() {
-    return useServerQuery<MobileOffline_Snapshot>({
+export function useOfflineSnapshot() {
+    return useServerQuery<SavedMediaOverview>({
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.GetMobileOfflineSnapshot.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.GetMobileOfflineSnapshot.methods[0],
         queryKey: snapshotKey,
@@ -33,9 +33,9 @@ export function useGetMobileOfflineSnapshot() {
 }
 
 /** Keeps the snapshot query current from the server's "mobile-offline-updated" events. */
-export function useMobileOfflineLiveSnapshot() {
+export function useLiveOfflineSnapshot() {
     const queryClient = useQueryClient()
-    useWebsocketMessageListener<MobileOffline_Snapshot>({
+    useWebsocketMessageListener<SavedMediaOverview>({
         type: MOBILE_OFFLINE_EVENT,
         onMessage: snapshot => queryClient.setQueryData(snapshotKey, snapshot),
     })
@@ -47,9 +47,9 @@ function useInvalidateSnapshot() {
 }
 
 /** Queues episodes (one, a season, the missing ones); returns how many were added. */
-export function useMobileOfflineBatch() {
+export function useOfflineBatch() {
     const invalidate = useInvalidateSnapshot()
-    return useServerMutation<number, MobileOfflineBatch_Variables>({
+    return useServerMutation<number, OfflineBatchInput>({
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineBatch.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineBatch.methods[0],
         mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineBatch.key],
@@ -58,9 +58,9 @@ export function useMobileOfflineBatch() {
 }
 
 /** Saves the episode the player has open (its provider URL, never one with the app's token). */
-export function useMobileOfflineDownload() {
+export function useOfflineDownload() {
     const invalidate = useInvalidateSnapshot()
-    return useServerMutation<MobileOffline_Item, MobileOfflineDownload_Variables>({
+    return useServerMutation<SavedMediaItem, OfflineDownloadInput>({
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineDownload.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineDownload.methods[0],
         mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineDownload.key],
@@ -69,9 +69,9 @@ export function useMobileOfflineDownload() {
 }
 
 /** action: pause, resume, retry, remove. */
-export function useMobileOfflineAction() {
+export function useOfflineAction() {
     const invalidate = useInvalidateSnapshot()
-    return useServerMutation<boolean, MobileOfflineAction_Variables>({
+    return useServerMutation<boolean, OfflineActionInput>({
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineAction.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineAction.methods[0],
         mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineAction.key],
@@ -79,9 +79,9 @@ export function useMobileOfflineAction() {
     })
 }
 
-export function useMobileOfflineSettings() {
+export function useSaveOfflineSettings() {
     const invalidate = useInvalidateSnapshot()
-    return useServerMutation<boolean, MobileOfflineSettings_Variables>({
+    return useServerMutation<boolean, SaveOfflineSettingsInput>({
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineSettings.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineSettings.methods[0],
         mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineSettings.key],
@@ -89,8 +89,8 @@ export function useMobileOfflineSettings() {
     })
 }
 
-export function useMobileOfflinePosition() {
-    return useServerMutation<boolean, MobileOfflinePosition_Variables>({
+export function useSaveOfflinePosition() {
+    return useServerMutation<boolean, SaveOfflinePositionInput>({
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePosition.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePosition.methods[0],
         mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePosition.key],
@@ -109,7 +109,7 @@ export function useReportNetworkToServer() {
     useEffect(() => {
         if (!connected) return
         return NetInfo.addEventListener(state => {
-            void buildSeaQuery<boolean, MobileOfflineNetwork_Variables>({
+            void buildSeaQuery<boolean, MobileOfflineNetworkInput>({
                 endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineNetwork.endpoint,
                 method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineNetwork.methods[0],
                 data: networkReport(state),

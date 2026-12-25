@@ -1,6 +1,6 @@
-import type { AL_BaseAnime, AL_BaseManga } from "./anilist"
+import type { AnilistAnime, AnilistManga } from "./anilist"
 import type { Flags, Numbers, Texts } from "./base"
-import type { HibikeTorrent_AnimeProviderSmartSearchFilter } from "./torrents"
+import type { TorrentSearchFilter } from "./torrents"
 
 type UserConfig = {
     version: number
@@ -23,7 +23,7 @@ type PluginPermissions = {
     }
 }
 
-export type Extension_Extension =
+export type ExtensionInfo =
     & Texts<"id" | "name" | "version" | "manifestURI" | "description" | "author" | "icon" | "website" | "readme" | "lang" | "payload">
     & Partial<Texts<"semverConstraint" | "notes" | "payloadURI">>
     & {
@@ -35,30 +35,30 @@ export type Extension_Extension =
         isDevelopment?: boolean
     }
 
-export type Extension_InvalidExtension = Texts<"id" | "path" | "reason"> & {
-    extension: Extension_Extension
+export type BrokenExtension = Texts<"id" | "path" | "reason"> & {
+    extension: ExtensionInfo
     code:
         | "invalid_manifest" | "invalid_payload" | "user_config_error" | "invalid_authorization"
         | "plugin_permissions_not_granted" | "invalid_semver_constraint"
     pluginPermissionDescription?: string
 }
 
-export type ExtensionRepo_UpdateData = Texts<"extensionID" | "manifestURI" | "version" | "payload">
-export type ExtensionRepo_AllExtensions = {
-    extensions?: Extension_Extension[]
-    disabledExtensions?: Extension_Extension[]
-    invalidExtensions?: Extension_InvalidExtension[]
-    invalidUserConfigExtensions?: Extension_InvalidExtension[]
-    hasUpdate?: ExtensionRepo_UpdateData[]
+export type ExtensionUpdate = Texts<"extensionID" | "manifestURI" | "version" | "payload">
+export type ExtensionOverview = {
+    extensions?: ExtensionInfo[]
+    disabledExtensions?: ExtensionInfo[]
+    invalidExtensions?: BrokenExtension[]
+    invalidUserConfigExtensions?: BrokenExtension[]
+    hasUpdate?: ExtensionUpdate[]
     unsafeExtensions?: Record<string, boolean>
 }
-export type ExtensionRepo_ExtensionInstallResponse = { message: string }
-export type ExtensionRepo_RepositoryInstallResponse = { message: string; extensions?: Extension_Extension[] }
-export type ExtensionRepo_ExtensionUserConfig = {
+export type ExtensionInstallResult = { message: string }
+export type RepositoryInstallResult = { message: string; extensions?: ExtensionInfo[] }
+export type ExtensionConfig = {
     userConfig?: UserConfig
     savedUserConfig?: { version: number; values?: Record<string, string> }
 }
-export type ExtensionRepo_StoredPluginSettingsData = {
+export type PluginSettings = {
     pinnedTrayPluginIds?: string[]
     pluginGrantedPermissions?: Record<string, string>
 }
@@ -67,21 +67,21 @@ export type ExtensionRepo_StoredPluginSettingsData = {
 
 type Provider<Settings> = Texts<"id" | "name" | "lang"> & { settings?: Settings }
 
-export type ExtensionRepo_AnimeTorrentProviderExtensionItem = Provider<Flags<"canSmartSearch" | "supportsAdult"> & {
+export type TorrentSourceInfo = Provider<Flags<"canSmartSearch" | "supportsAdult"> & {
     type: "main" | "special"
-    smartSearchFilters?: HibikeTorrent_AnimeProviderSmartSearchFilter[]
+    smartSearchFilters?: TorrentSearchFilter[]
 }>
-export type ExtensionRepo_MangaProviderExtensionItem = Provider<Flags<"supportsMultiScanlator" | "supportsMultiLanguage">>
-export type ExtensionRepo_CustomSourceExtensionItem = Provider<Flags<"supportsAnime" | "supportsManga">> & {
+export type MangaSourceInfo = Provider<Flags<"supportsMultiScanlator" | "supportsMultiLanguage">>
+export type CustomSourceInfo = Provider<Flags<"supportsAnime" | "supportsManga">> & {
     extensionIdentifier: number
 }
-export type ExtensionRepo_OnlinestreamProviderExtensionItem = Texts<"id" | "name" | "lang"> & {
+export type StreamSourceInfo = Texts<"id" | "name" | "lang"> & {
     episodeServers?: string[]
     supportsDub: boolean
 }
-export type ExtensionRepo_PluginEpisodeTabExtensionItem = Texts<"id" | "name" | "tabName"> & { icon?: string }
+export type EpisodeTabPlugin = Texts<"id" | "name" | "tabName"> & { icon?: string }
 
 type SourcePage<M> = Numbers<"page" | "totalPages" | "total"> & { media?: M[] }
 
-export type HibikeCustomSource_ListAnimeResponse = SourcePage<AL_BaseAnime>
-export type HibikeCustomSource_ListMangaResponse = SourcePage<AL_BaseManga>
+export type CustomSourceAnimePage = SourcePage<AnilistAnime>
+export type CustomSourceMangaPage = SourcePage<AnilistManga>

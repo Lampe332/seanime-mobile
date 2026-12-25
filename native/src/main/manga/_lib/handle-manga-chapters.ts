@@ -1,5 +1,5 @@
-import { ExtensionRepo_MangaProviderExtensionItem, HibikeManga_ChapterDetails } from "@/api/types"
-import { useGetMangaEntryChapters } from "@/api/hooks/manga.hooks"
+import { MangaSourceInfo, SourceChapter } from "@/api/types"
+import { useMangaChapterList } from "@/api/hooks/manga.hooks"
 import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import { isNoEntryFound } from "@/main/onlinestream/_lib/onlinestream-source"
 import React from "react"
@@ -13,8 +13,8 @@ const distinct = (values: (string | undefined)[]) => [...new Set(values.filter((
 
 /** The chapters the filters leave, and what each filter can still be set to given the other one */
 function chapterChoices(
-    chapters: HibikeManga_ChapterDetails[] | undefined,
-    source: ExtensionRepo_MangaProviderExtensionItem | undefined,
+    chapters: SourceChapter[] | undefined,
+    source: MangaSourceInfo | undefined,
     filters: MangaEntryFilters,
 ) {
     const all = chapters ?? []
@@ -44,7 +44,7 @@ function chapterChoices(
 export function useHandleMangaChapters(mediaId: string | null) {
     const { providerOptions, providerExtensionsLoading } = useHandleMangaProviderExtensions()
     const { selectedExtension, selectedProvider, setSelectedProvider } = useSelectedMangaProvider(mediaId)
-    const { data, isLoading, isError, error, refetch } = useGetMangaEntryChapters({
+    const { data, isLoading, isError, error, refetch } = useMangaChapterList({
         mediaId: Number(mediaId),
         provider: selectedProvider || undefined,
     })

@@ -130,7 +130,7 @@ export async function continuityItem(request: CoreRequest, environment: Environm
     return row && live(row, environment.now()) ? { item: itemOf(row), found: true } : { item: null, found: false }
 }
 
-/** PATCH /api/v1/continuity/item: `{ options }` as Continuity_UpdateWatchHistoryItemOptions; answers true (recorded) */
+/** PATCH /api/v1/continuity/item: `{ options }` as WatchPositionUpdate; answers true (recorded) */
 export async function updateContinuityItem(request: CoreRequest, environment: Environment): Promise<boolean> {
     const options = record(record(request.body).options)
     const { mediaId, episodeNumber, currentTime, duration, kind } = options

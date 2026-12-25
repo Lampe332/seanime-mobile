@@ -6,7 +6,7 @@ import { LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components
  * app update check. They take their state as props; the screens wire them to E4's hooks (Karte §9, E2 2.12):
  *   AiringRows      ← useAiringNotificationsSetting(), useTestAiringNotification() (lib/airing/airing-hooks.ts);
  *                     settings-app.tsx AppServiceRows, App › Episodes after the default source
- *   WifiOnlyRow     ← useMobileOfflineSettings() + the snapshot's wifiOnly (api/hooks/mobile_offline.hooks.ts); same place
+ *   WifiOnlyRow     ← useSaveOfflineSettings() + the snapshot's wifiOnly (api/hooks/mobile_offline.hooks.ts); same place
  *   FeedbackGroup   ← hapticsEnabledAtom, soundsEnabledAtom, hasVibrator(), playSound("success") (lib/feedback.ts);
  *                     settings-app.tsx AppFeedbackGroup, after Language
  *   UpdateCheckRow  ← useCheckForUpdates(), APP_UPDATE_QUERY_KEY (api/hooks/releases.hooks.ts), updateNoticeOpens

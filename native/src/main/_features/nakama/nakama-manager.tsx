@@ -1,16 +1,16 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { coreErrorText } from "@/api/client/core-error-text"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Nakama_NakamaStatus, Nakama_WatchPartySession } from "@/api/types"
+import type { NakamaStatus, WatchParty } from "@/api/types"
 import {
-    useNakamaCreateAndJoinRoom,
-    useNakamaCreateWatchParty,
-    useNakamaDisconnectFromRoom,
-    useNakamaJoinWatchParty,
-    useNakamaLeaveWatchParty,
-    useNakamaReconnectToHost,
-    useNakamaRemoveStaleConnections,
-    useNakamaRoomsAvailable,
+    useCreateNakamaRoom,
+    useCreateWatchParty,
+    useLeaveNakamaRoom,
+    useJoinWatchParty,
+    useLeaveWatchParty,
+    useReconnectToHost,
+    useDropStaleConnections,
+    useRoomsAvailable,
 } from "@/api/hooks/nakama.hooks"
 import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { ActionRow, LoadingRows, RowGroup } from "@/components/shared/phone-kit"
@@ -58,7 +58,7 @@ import { formatDate } from "@/lib/i18n/format"
  */
 
 export const nakamaModalOpenAtom = atom(false)
-const nakamaStatusAtom = atom<Nakama_NakamaStatus | null | undefined>(undefined)
+const nakamaStatusAtom = atom<NakamaStatus | null | undefined>(undefined)
 
 export function useNakamaStatus() {
     return useAtomValue(nakamaStatusAtom)
@@ -74,14 +74,14 @@ export function NakamaManager() {
     const websocketConnected = useAtomValue(websocketConnectedAtom)
     const serverStatus = useServerStatus()
 
-    const { mutate: reconnectToHost, isPending: reconnecting } = useNakamaReconnectToHost()
-    const { mutate: removeStaleConnections, isPending: cleaningUp } = useNakamaRemoveStaleConnections()
-    const { mutate: createWatchParty, isPending: creatingParty } = useNakamaCreateWatchParty()
-    const { mutate: joinWatchParty, isPending: joiningParty } = useNakamaJoinWatchParty()
-    const { mutate: leaveWatchParty, isPending: leavingParty } = useNakamaLeaveWatchParty()
-    const { mutate: createAndJoinRoom, isPending: creatingRoom } = useNakamaCreateAndJoinRoom()
-    const { mutate: disconnectFromRoom, isPending: disconnectingRoom } = useNakamaDisconnectFromRoom()
-    const { data: roomsAvailable } = useNakamaRoomsAvailable()
+    const { mutate: reconnectToHost, isPending: reconnecting } = useReconnectToHost()
+    const { mutate: removeStaleConnections, isPending: cleaningUp } = useDropStaleConnections()
+    const { mutate: createWatchParty, isPending: creatingParty } = useCreateWatchParty()
+    const { mutate: joinWatchParty, isPending: joiningParty } = useJoinWatchParty()
+    const { mutate: leaveWatchParty, isPending: leavingParty } = useLeaveWatchParty()
+    const { mutate: createAndJoinRoom, isPending: creatingRoom } = useCreateNakamaRoom()
+    const { mutate: disconnectFromRoom, isPending: disconnectingRoom } = useLeaveNakamaRoom()
+    const { data: roomsAvailable } = useRoomsAvailable()
     const [confirmRoom, setConfirmRoom] = React.useState(false)
 
     const refetchStatus = React.useCallback(() => {
@@ -93,7 +93,7 @@ export function NakamaManager() {
         refetchStatus()
     }, [open, websocketConnected, refetchStatus])
 
-    useWebsocketMessageListener<Nakama_NakamaStatus | null>({ type: WSEvents.NAKAMA_STATUS, onMessage: data => setStatus(data ?? null) })
+    useWebsocketMessageListener<NakamaStatus | null>({ type: WSEvents.NAKAMA_STATUS, onMessage: data => setStatus(data ?? null) })
 
     // The host's library joins or leaves: the collection and an open anime page reload without leaving it (cbddc39)
     const refetchLibrary = () => {
@@ -202,7 +202,7 @@ function CopyMark() {
 /** The sheet's content (nakama-phone.tsx): host or host connection, the cloud room, connected devices, the watch party, settings. */
 function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword, actions: a, close }: {
     t: Translate
-    status: Nakama_NakamaStatus | null | undefined
+    status: NakamaStatus | null | undefined
     hostSetUp: boolean
     roomsAvailable: boolean
     hostPassword: string
@@ -315,7 +315,7 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
 /** The people in the running watch party, the host's relay choice and leaving or ending it. */
 function WatchPartyRows({ t, session, isHost, isRoom, me, leave, leaving }: {
     t: Translate
-    session: Nakama_WatchPartySession
+    session: WatchParty
     isHost: boolean
     isRoom: boolean
     me: string | null

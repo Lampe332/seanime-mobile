@@ -1,20 +1,20 @@
-import type { Anime_Entry, Anime_Episode, HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode, TorrentResult, BatchEpisodeFiles } from "@/api/types"
 import { atomWithStorage } from "@/lib/storage"
 import { useAtom, useSetAtom } from "jotai"
 
 type StreamAutoplay = {
-    allEpisodes: Anime_Episode[]
-    entry: Anime_Entry
+    allEpisodes: AnimeEpisode[]
+    entry: AnimeEntry
     episodeNumber: number
     aniDBEpisode: string
     type: "torrentstream" | "debridstream"
 }
 
 type PickedTorrent = {
-    entry: Anime_Entry
-    torrent: HibikeTorrent_AnimeTorrent
+    entry: AnimeEntry
+    torrent: TorrentResult
     /** set when the user picked a file out of a batch */
-    batchFiles?: HibikeTorrent_BatchEpisodeFiles
+    batchFiles?: BatchEpisodeFiles
 }
 
 const streamAutoplayAtom = atomWithStorage<StreamAutoplay | null>("sea-autoplay-info", null)
@@ -29,7 +29,7 @@ export function useAutoPlaySelectedTorrent() {
     const [autoPlayTorrent, store] = useAtom(pickedTorrentAtom)
     return {
         autoPlayTorrent,
-        setAutoPlayTorrent: (torrent: HibikeTorrent_AnimeTorrent, entry: Anime_Entry, batchFiles?: HibikeTorrent_BatchEpisodeFiles) =>
+        setAutoPlayTorrent: (torrent: TorrentResult, entry: AnimeEntry, batchFiles?: BatchEpisodeFiles) =>
             store({ entry, torrent, batchFiles }),
     }
 }

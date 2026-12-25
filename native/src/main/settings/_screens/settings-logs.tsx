@@ -1,5 +1,5 @@
 import { useServerMutation } from "@/api/client/requests"
-import type { RemoveFileCacheBucket_Variables } from "@/api/types/variables"
+import type { RemoveFileCacheBucketInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate } from "@/lib/app-language"
@@ -72,7 +72,7 @@ function CacheGroup({ t }: { t: Translate }) {
         setClear(bucket)
         setConfirm(true)
     }
-    const { mutate: clearBucket, isPending: clearing } = useServerMutation<boolean, RemoveFileCacheBucket_Variables>({
+    const { mutate: clearBucket, isPending: clearing } = useServerMutation<boolean, RemoveFileCacheBucketInput>({
         endpoint: API_ENDPOINTS.FILECACHE.RemoveFileCacheBucket.endpoint,
         method: API_ENDPOINTS.FILECACHE.RemoveFileCacheBucket.methods[0],
         mutationKey: [API_ENDPOINTS.FILECACHE.RemoveFileCacheBucket.key],

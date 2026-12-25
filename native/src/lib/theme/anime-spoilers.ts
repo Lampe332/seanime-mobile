@@ -1,4 +1,4 @@
-import type { AL_BaseAnime } from "@/api/types"
+import type { AnilistAnime } from "@/api/types"
 import { atomWithStorage } from "@/lib/storage"
 import type { ThemeSettingsHook } from "@/lib/theme/theme-hooks"
 import { useAtomValue } from "jotai/react"
@@ -61,7 +61,7 @@ export function useMissingEpisodeSpoilers(settings: SpoilerSettings): boolean {
 
 /** A picture of the anime itself in place of the episode's: the wide fanart, then AniList's banner and cover */
 export function getSpoilerFreeAnimeImage(
-    anime?: Pick<AL_BaseAnime, "bannerImage" | "coverImage"> | null,
+    anime?: Pick<AnilistAnime, "bannerImage" | "coverImage"> | null,
     fanart?: string | null,
 ): string | undefined {
     const cover = anime?.coverImage

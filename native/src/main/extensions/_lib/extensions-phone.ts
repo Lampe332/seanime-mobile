@@ -1,4 +1,4 @@
-import { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/types"
+import { ExtensionInfo, BrokenExtension, ExtensionOverview } from "@/api/types"
 import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import type { Translate } from "@/lib/app-language"
 import orderBy from "lodash/orderBy"
@@ -25,14 +25,14 @@ export const PHONE_EXTENSION_TYPES: {
 
 const phoneTypes = new Set<string>(PHONE_EXTENSION_TYPES.map(item => item.type))
 
-function isPhoneExtension(extension: Extension_Extension | undefined) {
+function isPhoneExtension(extension: ExtensionInfo | undefined) {
     return !!extension && phoneTypes.has(extension.type)
 }
 
 /** What a marketplace may offer: 4.0 runs no plugins, so they are left out (installed ones stay listed to be removed). */
 export const MARKETPLACE_EXTENSION_TYPES = PHONE_EXTENSION_TYPES.filter(item => item.type !== "plugin")
 
-export function isMarketplaceExtension(extension: Extension_Extension | undefined) {
+export function isMarketplaceExtension(extension: ExtensionInfo | undefined) {
     return !!extension && extension.type !== "plugin" && phoneTypes.has(extension.type)
 }
 
@@ -48,7 +48,7 @@ export function extensionLanguageLabel(lang: string | undefined, t: Translate) {
 }
 
 /** One line under the name: version, author and content language, or "Built-in". A plugin for no one language leaves it out. */
-export function extensionMeta(extension: Extension_Extension | undefined, t: Translate) {
+export function extensionMeta(extension: ExtensionInfo | undefined, t: Translate) {
     if (!extension) return ""
     if (extension.manifestURI === "builtin") return t("Built-in", "Eingebaut")
     const several = !extension.lang || extension.lang.toLowerCase() === "multi"
@@ -96,30 +96,30 @@ export function hasPlainHost(url: string) {
     return /^https?:\/\/(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?(?:[/?#]|$)/i.test(url.trim())
 }
 
-function matchesExtensionSearch(extension: Extension_Extension | undefined, term: string) {
+function matchesExtensionSearch(extension: ExtensionInfo | undefined, term: string) {
     const needle = term.trim().toLowerCase()
     if (!needle) return true
     return [extension?.name, extension?.description, extension?.id].some(value => value?.toLowerCase().includes(needle))
 }
 
-export function sortExtensions<T extends Extension_Extension>(extensions: T[]) {
+export function sortExtensions<T extends ExtensionInfo>(extensions: T[]) {
     return orderBy(extensions, [extension => extension.name?.toLowerCase(), "id"])
 }
 
-type InstalledGroup = { key: PhoneExtensionType | "disabled", en: string, de: string, items: Extension_Extension[] }
+type InstalledGroup = { key: PhoneExtensionType | "disabled", en: string, de: string, items: ExtensionInfo[] }
 
 type InstalledOverview = {
     /** Plugins waiting for the user to grant their permissions */
-    permissions: Extension_InvalidExtension[]
+    permissions: BrokenExtension[]
     /** Extensions that failed to load */
-    broken: Extension_InvalidExtension[]
+    broken: BrokenExtension[]
     groups: InstalledGroup[]
     /** Every installed extension the phone can use, before the search */
     total: number
     /** Installed extensions with an update, before the search */
     updates: number
     /** Updates "Update all" may install (the others use unsafe flags) */
-    safeUpdates: NonNullable<ExtensionRepo_AllExtensions["hasUpdate"]>
+    safeUpdates: NonNullable<ExtensionOverview["hasUpdate"]>
     /** Extensions that failed to load, wait for permissions or need their preferences filled in, before the search */
     attention: number
 }
@@ -133,14 +133,14 @@ const CORE_EXTENSION_TYPES: string[] = ["onlinestream-provider", "manga-provider
  * type of each one) covers it; those count in `total` too. `coveredTypes` are types an APK source covered earlier on this
  * visit: their empty group stays away, so removing that source does not push the list down (tablet run 4.5.0 R1).
  */
-export function getInstalledOverview(all: ExtensionRepo_AllExtensions | undefined, term: string, hostTypes: readonly string[] = [],
+export function getInstalledOverview(all: ExtensionOverview | undefined, term: string, hostTypes: readonly string[] = [],
     coveredTypes: readonly string[] = []): InstalledOverview {
     const enabled = (all?.extensions ?? []).filter(isPhoneExtension)
     const disabled = (all?.disabledExtensions ?? []).filter(isPhoneExtension)
     const invalid = (all?.invalidExtensions ?? []).filter(item => !item.extension?.type || isPhoneExtension(item.extension))
     const ids = new Set([...enabled, ...disabled].map(extension => extension.id))
     const updates = (all?.hasUpdate ?? []).filter(update => ids.has(update.extensionID))
-    const byId = (a: Extension_InvalidExtension, b: Extension_InvalidExtension) => a.id.localeCompare(b.id)
+    const byId = (a: BrokenExtension, b: BrokenExtension) => a.id.localeCompare(b.id)
     const found = invalid.filter(item => matchesExtensionSearch(item.extension, term))
 
     return {
@@ -164,7 +164,7 @@ type MarketplaceFilters = { type: string, language: string, search: string }
  * Marketplace entries the phone can use, narrowed by type, content language and search. Extensions in the app's
  * language come first, then those with several languages, then the rest; each by name.
  */
-export function filterMarketplace(extensions: Extension_Extension[] | undefined, filters: MarketplaceFilters, appLanguage = "en", adultLast = false) {
+export function filterMarketplace(extensions: ExtensionInfo[] | undefined, filters: MarketplaceFilters, appLanguage = "en", adultLast = false) {
     return orderBy((extensions ?? []).filter(isPhoneExtension)
             .filter(extension => filters.type === "all" || extension.type === filters.type)
             .filter(extension => filters.language === "all" || languageKey(extension.lang) === languageKey(filters.language))
@@ -191,7 +191,7 @@ export function languageRank(extensionLang: string | null | undefined, appLangua
 }
 
 /** Entries marked as adult in their name ("(18+)"), the marketplace data has no field for it */
-export function isAdultExtension(extension: Pick<Extension_Extension, "name">) {
+export function isAdultExtension(extension: Pick<ExtensionInfo, "name">) {
     return /18\s?\+|\bnsfw\b|\badults? only\b/i.test(extension.name ?? "")
 }
 

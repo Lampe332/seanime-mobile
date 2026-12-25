@@ -1,7 +1,7 @@
 import { usePageHead } from "@/components/shared/floating-head"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime } from "@/api/types"
-import { useGetAnilistStudioDetails } from "@/api/hooks/anilist.hooks"
+import type { AnilistAnime } from "@/api/types"
+import { useStudioDetails } from "@/api/hooks/anilist.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
 import { GridBones, PhoneEmpty, useGridColumns } from "@/components/shared/phone-cards"
@@ -31,7 +31,7 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
     const { rail } = useTabletLayout()
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
     const valid = Number.isFinite(id) && id > 0
-    const { data, isPending, isError, refetch, refresh, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useGetAnilistStudioDetails(id)
+    const { data, isPending, isError, refetch, refresh, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useStudioDetails(id)
     const refreshControl = usePullRefresh(refresh, top)
     const windowWidth = useWindowDimensions().width
     const colors = useThemeColors()
@@ -41,16 +41,16 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
     // then every cell again; the rail's width is only known after layout
     const [contentWidth, setContentWidth] = React.useState(() => rail ? 0 : Math.min(windowWidth, 1152) - gutter * 2)
     const grid = useGridColumns(contentWidth)
-    const items = React.useMemo(() => (data?.Studio?.media?.nodes ?? []).filter((m): m is AL_BaseAnime => !!m?.id), [data])
+    const items = React.useMemo(() => (data?.Studio?.media?.nodes ?? []).filter((m): m is AnilistAnime => !!m?.id), [data])
     const title = data?.Studio?.name || name || t("Studio", "Studio")
 
     // the tabs keep this screen mounted: another studio starts at the top
-    const list = React.useRef<FlashListRef<AL_BaseAnime>>(null)
+    const list = React.useRef<FlashListRef<AnilistAnime>>(null)
     React.useEffect(() => {
         list.current?.scrollToOffset({ offset: 0, animated: false })
     }, [id])
 
-    const renderItem = React.useCallback(({ item }: { item: AL_BaseAnime }) => (
+    const renderItem = React.useCallback(({ item }: { item: AnilistAnime }) => (
         <View style={{ paddingHorizontal: grid.gap / 2, paddingBottom: grid.rowGap }}>
             <ResultCell media={item} type="anime" width={grid.width} />
         </View>

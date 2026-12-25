@@ -11,9 +11,9 @@ import { LiquidGlassHost } from "../../../../modules/liquid-glass"
 import { NativePlayer } from "./native-player"
 import { RealInsets } from "./page-insets"
 import { holdPageWindow, useRealWindow } from "./page-window"
-import { player_boxLiveAtom } from "./player-box"
+import { playerBoxLiveAtom } from "./player-box"
 import { pagesHiddenUnderPlayer, turnsIntoFull } from "./player-chrome"
-import { player_fullscreenAtom, player_leavingAtom } from "./player.atoms"
+import { playerFullscreenAtom, playerLeavingAtom } from "./player.atoms"
 
 /** The pages' room. Holding them changes these values and removes none: a width taken away again stayed on this native view,
  * so after fullscreen a turned tablet cut the pages off (PC1) */
@@ -42,11 +42,11 @@ export function PagesUnderPlayer({ ground, blurSource, rail, liquid, bar, barLay
     // the fullscreen player covers the pages: they keep their last size (held, clipped) until the phone is upright again,
     // so nothing of theirs lays out, mounts or loads anew for the turn; a hold that outlives fullscreen (the window stays
     // landscape) lets go after a moment
-    const playerHolds = useAtomValue(player_fullscreenAtom)
+    const playerHolds = useAtomValue(playerFullscreenAtom)
     // on its way out the player's cover stays while the pages come back beneath it
-    const playerLeaving = useAtomValue(player_leavingAtom)
+    const playerLeaving = useAtomValue(playerLeavingAtom)
     // a phone turned with the box shown is fullscreen from its first sideways render on (player-chrome turnsIntoFull)
-    const boxShown = useAtomValue(player_boxLiveAtom)
+    const boxShown = useAtomValue(playerBoxLiveAtom)
     const isTablet = useIsTabletScreen()
     const sideways = windowWidth > windowHeight
     const [wasSideways, setWasSideways] = React.useState(sideways)

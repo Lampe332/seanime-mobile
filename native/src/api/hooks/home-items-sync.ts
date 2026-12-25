@@ -1,6 +1,6 @@
-import type { UpdateHomeItems_Variables } from "@/api/types/variables"
+import type { SaveHomeItemsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_HomeItem } from "@/api/types"
+import type { HomeItem } from "@/api/types"
 import type { QueryClient } from "@tanstack/react-query"
 
 /*
@@ -15,19 +15,19 @@ import type { QueryClient } from "@tanstack/react-query"
 export const HOME_ITEMS_QUERY_KEY = [API_ENDPOINTS.STATUS.GetHomeItems.key]
 const HOME_ITEMS_MUTATION_KEY = [API_ENDPOINTS.STATUS.UpdateHomeItems.key]
 
-type Snapshot = { previous: Models_HomeItem[] | null | undefined }
+type Snapshot = { previous: HomeItem[] | null | undefined }
 
 export function homeItemsSaveOptions(qc: QueryClient, onFailed: () => void) {
     return {
         mutationKey: HOME_ITEMS_MUTATION_KEY,
         scope: { id: "home-items" },
-        onMutate: async ({ items }: UpdateHomeItems_Variables): Promise<Snapshot> => {
+        onMutate: async ({ items }: SaveHomeItemsInput): Promise<Snapshot> => {
             await qc.cancelQueries({ queryKey: HOME_ITEMS_QUERY_KEY })
-            const previous = qc.getQueryData<Models_HomeItem[] | null>(HOME_ITEMS_QUERY_KEY)
+            const previous = qc.getQueryData<HomeItem[] | null>(HOME_ITEMS_QUERY_KEY)
             qc.setQueryData(HOME_ITEMS_QUERY_KEY, items)
             return { previous }
         },
-        onError: (_error: unknown, _variables: UpdateHomeItems_Variables, snapshot: unknown) => {
+        onError: (_error: unknown, _variables: SaveHomeItemsInput, snapshot: unknown) => {
             const previous = (snapshot as Snapshot | undefined)?.previous
             if (previous !== undefined) qc.setQueryData(HOME_ITEMS_QUERY_KEY, previous)
             onFailed()

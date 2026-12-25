@@ -1,7 +1,7 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
-import type { UpdateHomeItems_Variables } from "@/api/types/variables"
+import type { SaveHomeItemsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_HomeItem, Status } from "@/api/types"
+import type { HomeItem, Status } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { useQueryClient } from "@tanstack/react-query"
@@ -9,13 +9,13 @@ import { homeItemsSaveOptions } from "./home-items-sync"
 
 const { STATUS } = API_ENDPOINTS
 
-export function useGetStatus() {
+export function useStatusData() {
     // the core may still be starting
     return useCoreQuery<Status>(STATUS.GetStatus, { retry: 6, retryDelay: 1000 })
 }
 
-export function useGetHomeItems() {
-    return useCoreQuery<Models_HomeItem[]>(STATUS.GetHomeItems)
+export function useHomeItems() {
+    return useCoreQuery<HomeItem[]>(STATUS.GetHomeItems)
 }
 
 function sayHomeNotSaved() {
@@ -26,7 +26,7 @@ function sayHomeNotSaved() {
 }
 
 /** The change shows at once (home-items-sync.ts), so a success is not announced */
-export function useUpdateHomeItems() {
+export function useSaveHomeItems() {
     const queryClient = useQueryClient()
-    return useCoreMutation<null, UpdateHomeItems_Variables>(STATUS.UpdateHomeItems, homeItemsSaveOptions(queryClient, sayHomeNotSaved))
+    return useCoreMutation<null, SaveHomeItemsInput>(STATUS.UpdateHomeItems, homeItemsSaveOptions(queryClient, sayHomeNotSaved))
 }

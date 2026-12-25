@@ -8,7 +8,7 @@ import { MANGA_PAGE_ZOOM_DEFAULT, MANGA_PAGE_ZOOM_MAX, MANGA_PAGE_ZOOM_MIN, Mang
  */
 
 /** The chapter the reader shows */
-export type MangaReader_SelectedChapter = {
+export type SelectedChapter = {
     chapterNumber: string
     provider: string
     chapterId: string
@@ -27,11 +27,11 @@ type ChapterContainer = { mediaId: number, chapters?: ContainerChapter[] | null 
  */
 export function getAdjacentChapter(
     dir: "previous" | "next",
-    current: MangaReader_SelectedChapter | undefined,
+    current: SelectedChapter | undefined,
     downloaded: DownloadedChapter[],
     container: ChapterContainer | undefined,
     mediaId: number | null | undefined,
-): MangaReader_SelectedChapter | undefined {
+): SelectedChapter | undefined {
     if (!mediaId || !current) return undefined
     const next = dir === "next"
     const sorted = (list: DownloadedChapter[]) => list.slice().sort((a, b) => next
@@ -55,10 +55,10 @@ export function getAdjacentChapter(
         .find(ch => beyond(ch.chapterNumber))
     const closestCh = closest ? { ...closest, mediaId: container.mediaId } : undefined
 
-    const options = [downloadedCh, neighbourCh, closestCh].filter(Boolean) as MangaReader_SelectedChapter[]
+    const options = [downloadedCh, neighbourCh, closestCh].filter(Boolean) as SelectedChapter[]
     if (options.length === 0) return undefined
     if (options.length === 1) return options[0]
-    const distance = (ch: MangaReader_SelectedChapter) => Math.abs(getDecimalFromChapter(ch.chapterNumber) - getDecimalFromChapter(current.chapterNumber))
+    const distance = (ch: SelectedChapter) => Math.abs(getDecimalFromChapter(ch.chapterNumber) - getDecimalFromChapter(current.chapterNumber))
     const best = options.reduce((prev, curr) => distance(prev) < distance(curr) ? prev : curr, options[0])
     // always the downloaded chapter when it is the same number
     if (downloadedCh && getDecimalFromChapter(downloadedCh.chapterNumber) === getDecimalFromChapter(best.chapterNumber)) return downloadedCh

@@ -1,5 +1,5 @@
-import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
+import { useFullAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
@@ -19,8 +19,8 @@ export function WrappedEntry() {
     const serverStatus = useServerStatus()
     const enableManga = !!serverStatus?.settings?.library?.enableManga
     const showAdult = !!serverStatus?.settings?.anilist?.enableAdultContent
-    const animeLists = useGetRawAnimeCollection().data?.MediaListCollection?.lists
-    const mangaLists = useGetRawAnilistMangaCollection().data?.MediaListCollection?.lists
+    const animeLists = useFullAnimeLists().data?.MediaListCollection?.lists
+    const mangaLists = useAnilistMangaLists().data?.MediaListCollection?.lists
     const year = React.useMemo(() => wrappedYears(animeLists, enableManga ? mangaLists : undefined, { showAdult })[0],
         [animeLists, mangaLists, enableManga, showAdult])
     if (!serverStatus?.user || year === undefined) return null

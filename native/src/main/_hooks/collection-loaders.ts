@@ -1,5 +1,5 @@
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
-import { useGetMangaCollection } from "@/api/hooks/manga.hooks"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
+import { useMangaLibrary } from "@/api/hooks/manga.hooks"
 import { animeLibraryCollectionAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { mangaCollectionAtom } from "@/main/_atoms/manga-collection.atoms"
 import { type PrimitiveAtom, useSetAtom } from "jotai"
@@ -14,9 +14,9 @@ function useMirror<T>({ status, data }: { status: string, data: T | undefined },
 }
 
 export function useAnimeLibraryCollectionLoader() {
-    useMirror(useGetLibraryCollection(), animeLibraryCollectionAtom)
+    useMirror(useAnimeLibrary(), animeLibraryCollectionAtom)
 }
 
 export function useMangaCollectionLoader() {
-    useMirror(useGetMangaCollection(), mangaCollectionAtom)
+    useMirror(useMangaLibrary(), mangaCollectionAtom)
 }

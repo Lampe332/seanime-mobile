@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, AL_BaseAnime, AL_BaseManga, Anime_Entry, Nullish } from "@/api/types"
+import type { AnilistAnimeDetails, AnilistAnime, AnilistManga, AnimeEntry, Nullish } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
@@ -40,12 +40,12 @@ export function relationLabel(t: Translate, type: string | null | undefined) {
     return known ? t(known[0], known[1]) : capitalize(type || "").replace(/_/g, " ")
 }
 
-export type RelatedCardData = { key: string, media: AL_BaseAnime | AL_BaseManga, type: "anime" | "manga", label?: string }
+export type RelatedCardData = { key: string, media: AnilistAnime | AnilistManga, type: "anime" | "manga", label?: string }
 type Card = RelatedCardData
 
 export function RelationsRecommendationsSection({ entry, details, loading }: {
-    entry: Nullish<Anime_Entry>
-    details: Nullish<AL_AnimeDetailsById_Media>
+    entry: Nullish<AnimeEntry>
+    details: Nullish<AnilistAnimeDetails>
     loading?: boolean
 }) {
     const t = useTr()
@@ -62,10 +62,10 @@ export function RelationsRecommendationsSection({ entry, details, loading }: {
             .sort((a, b) => Number(isNextPart(b.relationType)) - Number(isNextPart(a.relationType)))
             .slice(0, 4)
         return [
-            ...(sourceManga ? [{ key: `manga-${sourceManga.id}`, media: sourceManga as AL_BaseManga, type: "manga", label: t("Manga", "Manga") } satisfies Card] : []),
+            ...(sourceManga ? [{ key: `manga-${sourceManga.id}`, media: sourceManga as AnilistManga, type: "manga", label: t("Manga", "Manga") } satisfies Card] : []),
             ...anime.filter(edge => !!edge.node).map(edge => ({
                 key: `anime-${edge.node!.id}`,
-                media: edge.node as AL_BaseAnime,
+                media: edge.node as AnilistAnime,
                 type: "anime",
                 label: relationLabel(t, edge.relationType),
             } satisfies Card)),
@@ -74,7 +74,7 @@ export function RelationsRecommendationsSection({ entry, details, loading }: {
 
     const recommendations = React.useMemo(() => (details?.recommendations?.edges?.map(edge => edge?.node?.mediaRecommendation)?.filter(Boolean) || [])
         .slice(0, 8)
-        .map(media => ({ key: `rec-${media.id}`, media: media as AL_BaseAnime, type: "anime" } satisfies Card)), [details?.recommendations?.edges])
+        .map(media => ({ key: `rec-${media.id}`, media: media as AnilistAnime, type: "anime" } satisfies Card)), [details?.recommendations?.edges])
 
     if (loading && !details) return <View className="gap-4"><View className="h-8 w-40 rounded-full bg-sm-surface-raised" /><MediaCardRowSkeleton /></View>
     if (!entry || !details) return null

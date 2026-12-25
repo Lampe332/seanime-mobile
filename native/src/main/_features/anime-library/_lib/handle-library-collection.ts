@@ -1,6 +1,6 @@
-import type { Anime_Episode } from "@/api/types"
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import type { AnimeEpisode } from "@/api/types"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
+import { useWatchPositions } from "@/api/hooks/continuity.hooks"
 import {
     type CollectionParams,
     DEFAULT_ANIME_COLLECTION_PARAMS,
@@ -17,7 +17,7 @@ import { useEffect, useMemo } from "react"
 
 type Params = CollectionParams<"anime">
 
-export const __mainLibrary_paramsAtom = atomWithImmer<Params>({
+export const mainLibraryParamsAtom = atomWithImmer<Params>({
     ...DEFAULT_ANIME_COLLECTION_PARAMS,
     sorting: "TITLE",
     continueWatchingOnly: false,
@@ -27,19 +27,19 @@ export type HandleLibraryCollectionProps = ReturnType<typeof useHandleLibraryCol
 
 /** Everything Home shows of the library, with what is only streamed merged in */
 export function useHandleLibraryCollection() {
-    const { data: answer, isLoading } = useGetLibraryCollection()
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const { data: answer, isLoading } = useAnimeLibrary()
+    const { data: watchHistory } = useWatchPositions()
     const anilist = useServerStatus()?.settings?.anilist
     const showAdult = anilist?.enableAdultContent
     const hideAdultEpisodes = !showAdult || !!anilist?.blurAdultContent
     const theme = useThemeSettings()
     const sorting = theme.animeLibraryCollectionDefaultSorting as Params["sorting"]
     const episodeSorting = theme.continueWatchingDefaultSorting as Parameters<typeof sortContinueWatchingEntries>[1]
-    const params = useAtomValue(__mainLibrary_paramsAtom)
+    const params = useAtomValue(mainLibraryParamsAtom)
     const { continueWatchingOnly } = params
 
     const data = useMemo(() => withStreamedAnime(answer), [answer])
-    const episodes = useMemo<Anime_Episode[]>(
+    const episodes = useMemo<AnimeEpisode[]>(
         () => [...data?.continueWatchingList ?? [], ...data?.stream?.continueWatchingList ?? []],
         [data],
     )

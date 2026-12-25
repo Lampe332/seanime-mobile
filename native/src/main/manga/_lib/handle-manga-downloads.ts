@@ -1,9 +1,9 @@
-import type { HibikeManga_ChapterDetails, Manga_MediaDownloadData, Nullish } from "@/api/types"
+import type { SourceChapter, MangaDownloadStatus, Nullish } from "@/api/types"
 import {
-    useDownloadMangaChapters,
-    useGetMangaDownloadData,
-    useResetErroredChapterDownloadQueue,
-    useStartMangaDownloadQueue,
+    useDownloadChapters,
+    useMangaDownloadData,
+    useRetryFailedChapters,
+    useStartChapterQueue,
 } from "@/api/hooks/manga_download.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { plural, tr } from "@/lib/app-language"
@@ -15,7 +15,7 @@ import { useSelectedMangaProvider } from "./handle-manga-selected-provider"
 import { mangaDownloadChapterItems } from "./manga-downloads"
 
 /** Of the manga that is open; the reader looks for saved neighbours in it */
-const openMangaDownloadsAtom = atom<Manga_MediaDownloadData | undefined>(undefined)
+const openMangaDownloadsAtom = atom<MangaDownloadStatus | undefined>(undefined)
 const openMangaChaptersAtom = atom(get => mangaDownloadChapterItems(get(openMangaDownloadsAtom)))
 
 export function useMangaEntryDownloadedChapters() {
@@ -23,7 +23,7 @@ export function useMangaEntryDownloadedChapters() {
 }
 
 export function useHandleMangaDownloadData(mediaId: Nullish<string | number>) {
-    const { data, isLoading } = useGetMangaDownloadData({ mediaId: mediaId ? Number(mediaId) : undefined })
+    const { data, isLoading } = useMangaDownloadData({ mediaId: mediaId ? Number(mediaId) : undefined })
     const setOpenDownloads = useSetAtom(openMangaDownloadsAtom)
     // the downloads page and the manga page stay mounted side by side: the one in front counts
     useFocusEffect(useCallback(() => setOpenDownloads(data), [data, setOpenDownloads]))
@@ -31,8 +31,8 @@ export function useHandleMangaDownloadData(mediaId: Nullish<string | number>) {
 }
 
 export function useRetryFailedMangaDownloads() {
-    const reset = useResetErroredChapterDownloadQueue()
-    const start = useStartMangaDownloadQueue()
+    const reset = useRetryFailedChapters()
+    const start = useStartChapterQueue()
     return {
         retryFailed: () => reset.mutate(undefined, { onSuccess: () => start.mutate() }),
         isRetrying: reset.isPending || start.isPending,
@@ -48,9 +48,9 @@ function skippedText(missing: number) {
 export function useHandleDownloadMangaChapter(mediaId: Nullish<string | number>) {
     const router = useRouter()
     const { selectedProvider: provider } = useSelectedMangaProvider(mediaId)
-    const { mutate, isPending } = useDownloadMangaChapters(mediaId, provider)
+    const { mutate, isPending } = useDownloadChapters(mediaId, provider)
 
-    function downloadChapters(chapters: HibikeManga_ChapterDetails[]) {
+    function downloadChapters(chapters: SourceChapter[]) {
         if (!provider || !chapters.length) return
         mutate({ mediaId: Number(mediaId), provider, chapterIds: chapters.map(chapter => chapter.id), startNow: true }, {
             onSuccess: answer => {

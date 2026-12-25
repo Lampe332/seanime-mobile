@@ -33,9 +33,9 @@ export type StremioAddon = { id: string, name: string, version: string, host: st
 /** A torrent an addon found for an episode (core/stremio/streams.ts `StremioTorrent`) */
 export type StremioTorrent = { infoHash: string, fileIndex: number | null, name: string, title: string, trackers: string[] }
 
-type AddStremioAddon_Variables = { url: string }
-type UpdateStremioAddon_Variables = { id: string, enabled?: boolean, index?: number }
-type RemoveStremioAddon_Variables = { id: string }
+type AddStremioAddonInput = { url: string }
+type UpdateStremioAddonInput = { id: string, enabled?: boolean, index?: number }
+type RemoveStremioAddonInput = { id: string }
 
 /** Before the addon's own error text (core/stremio/provider.ts ADDON_SAYS) */
 const ADDON_SAYS = "The addon says: "
@@ -118,7 +118,7 @@ function useKeepAddons() {
 
 export function useAddStremioAddon() {
     const keep = useKeepAddons()
-    return useServerMutation<StremioAddon[], AddStremioAddon_Variables>({
+    return useServerMutation<StremioAddon[], AddStremioAddonInput>({
         endpoint: STREMIO_ENDPOINTS.AddStremioAddon.endpoint,
         method: STREMIO_ENDPOINTS.AddStremioAddon.methods[0],
         mutationKey: [STREMIO_ENDPOINTS.AddStremioAddon.key],
@@ -130,7 +130,7 @@ export function useAddStremioAddon() {
 
 export function useUpdateStremioAddon() {
     const keep = useKeepAddons()
-    return useServerMutation<StremioAddon[], UpdateStremioAddon_Variables>({
+    return useServerMutation<StremioAddon[], UpdateStremioAddonInput>({
         endpoint: STREMIO_ENDPOINTS.UpdateStremioAddon.endpoint,
         method: STREMIO_ENDPOINTS.UpdateStremioAddon.methods[0],
         mutationKey: [STREMIO_ENDPOINTS.UpdateStremioAddon.key],
@@ -141,7 +141,7 @@ export function useUpdateStremioAddon() {
 
 export function useRemoveStremioAddon() {
     const keep = useKeepAddons()
-    return useServerMutation<StremioAddon[], RemoveStremioAddon_Variables>({
+    return useServerMutation<StremioAddon[], RemoveStremioAddonInput>({
         endpoint: STREMIO_ENDPOINTS.RemoveStremioAddon.endpoint,
         method: STREMIO_ENDPOINTS.RemoveStremioAddon.methods[0],
         mutationKey: [STREMIO_ENDPOINTS.RemoveStremioAddon.key],

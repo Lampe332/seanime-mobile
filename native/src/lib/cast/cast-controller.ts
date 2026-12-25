@@ -1,6 +1,6 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { DlnaCast_Current } from "@/api/types"
+import type { CurrentCast } from "@/api/types"
 import type { DlnaCastDevice, DlnaCastEvent } from "@/api/hooks/dlna_cast.helpers"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { isAxiosError } from "axios"
@@ -486,7 +486,7 @@ class CastController {
     /** The casting device, or null when nothing casts (the panel asks after the app restarted). */
     async current(): Promise<{ device: string, kind: CastKind } | null> {
         if (this.google) return { device: this.google.name, kind: "googlecast" }
-        const current = await buildSeaQuery<DlnaCast_Current | null>({
+        const current = await buildSeaQuery<CurrentCast | null>({
             endpoint: API_ENDPOINTS.DLNA_CAST.DlnaCastCurrent.endpoint, method: "GET", password: password(),
         }).catch(() => null)
         this.dlnaActive = current ? { device: current.device, kind: current.kind as CastKind } : null

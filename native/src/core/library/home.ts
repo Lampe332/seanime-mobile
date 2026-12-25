@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANIME_COLLECTION.GetLibraryCollection, ANIME_ENTRIES.GetUpcomingEpisodes, ANIME_COLLECTION.GetAnimeCollectionSchedule: Felder und Arten der Antworten), den App-Typen Anime_LibraryCollection/Anime_StreamCollection/Anime_UpcomingEpisodes/Anime_ScheduleItem (src/api/types), der öffentlichen AniList-Doku (Media.airingSchedule, MediaSeason) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANIME_COLLECTION.GetLibraryCollection, ANIME_ENTRIES.GetUpcomingEpisodes, ANIME_COLLECTION.GetAnimeCollectionSchedule: Felder und Arten der Antworten), den App-Typen AnimeLibrary/StreamableEpisodes/UpcomingEpisodes/ScheduleItem (src/api/types), der öffentlichen AniList-Doku (Media.airingSchedule, MediaSeason) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { animeCollection, readThrough } from "../anilist/anilist"
 import { askAnilist, clientFor } from "../anilist/client"

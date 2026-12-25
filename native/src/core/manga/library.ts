@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnungen MANGA.GetMangaCollection/GetMangaLatestChapterNumbersMap/GetRawAnilistMangaCollection (Form; Reihenfolge verglichen), den generierten Typen Manga_Collection/Manga_MangaLatestChapterNumberItem, App-Code src/main/manga/_lib (handle-manga-collection.ts sortiert selbst, handle-manga-utils.ts Kapitelnummer) und docs/EIGENER-KERN.md §4n; kein Server-Quelltext
+// geschrieben nach: Aufzeichnungen MANGA.GetMangaCollection/GetMangaLatestChapterNumbersMap/GetRawAnilistMangaCollection (Form; Reihenfolge verglichen), den generierten Typen MangaShelf/LatestChapterNumber, App-Code src/main/manga/_lib (handle-manga-collection.ts sortiert selbst, handle-manga-utils.ts Kapitelnummer) und docs/EIGENER-KERN.md §4n; kein Server-Quelltext
 
 import { inOrder } from "../database/database"
 import { mangaChapterNumbers } from "../database/schema"

@@ -1,6 +1,6 @@
 // geschrieben nach: Seanime_Jellyfin_Plan.md §2 ("Direktwiedergabe", "Token nie in der Adresse") und dem Nakama-Zweig in handle-play-media.ts
 
-import type { Anime_Episode, Anime_Entry } from "@/api/types"
+import type { AnimeEpisode, AnimeEntry } from "@/api/types"
 
 /*
  * Episodes and entries of the media server (core/jellyfin/source.ts `withServerFiles`). Their markers are not in the
@@ -10,11 +10,11 @@ import type { Anime_Episode, Anime_Entry } from "@/api/types"
 
 type ServerMarked = { _isMediaServerEpisode?: unknown, _isMediaServerEntry?: unknown }
 
-export function isMediaServerEpisode(episode: Anime_Episode | null | undefined): boolean {
+export function isMediaServerEpisode(episode: AnimeEpisode | null | undefined): boolean {
     return (episode as ServerMarked | null | undefined)?._isMediaServerEpisode === true
 }
 
-export function isMediaServerEntry(entry: Anime_Entry | null | undefined): boolean {
+export function isMediaServerEntry(entry: AnimeEntry | null | undefined): boolean {
     return (entry as ServerMarked | null | undefined)?._isMediaServerEntry === true
 }
 
@@ -22,12 +22,12 @@ export function isMediaServerEntry(entry: Anime_Entry | null | undefined): boole
  * The library tab lists the entry's own episodes: it has files and is on the user's list, a Nakama host's or a media
  * server's title. A server title need not be on the AniList list (S22 26.11.: Cowboy Bebop read "Not in your library").
  */
-export function showsLibraryEpisodes(entry: Anime_Entry): boolean {
+export function showsLibraryEpisodes(entry: AnimeEntry): boolean {
     return !!entry.libraryData && (!!entry.listData || !!entry._isNakamaEntry || isMediaServerEntry(entry))
 }
 
 /** Which way a library episode starts: from the media server, from a Nakama host, or from this device */
-export function playRouteOf(episode: Anime_Episode): "mediaserver" | "nakama" | "local" {
+export function playRouteOf(episode: AnimeEpisode): "mediaserver" | "nakama" | "local" {
     if (isMediaServerEpisode(episode)) return "mediaserver"
     if (episode._isNakamaEpisode) return "nakama"
     return "local"

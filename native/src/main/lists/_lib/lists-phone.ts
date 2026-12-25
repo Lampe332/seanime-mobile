@@ -1,13 +1,13 @@
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays"
 import {
-    AL_AnimeCollection_MediaListCollection_Lists,
-    AL_AnimeCollection_MediaListCollection_Lists_Entries,
-    AL_AnimeStats,
-    AL_BaseAnime,
-    AL_BaseManga,
-    AL_MangaCollection_MediaListCollection_Lists,
-    AL_MangaCollection_MediaListCollection_Lists_Entries,
-    AL_MangaStats,
+    AnilistAnimeList,
+    AnilistAnimeListEntry,
+    AnilistAnimeStats,
+    AnilistAnime,
+    AnilistManga,
+    AnilistMangaList,
+    AnilistMangaListEntry,
+    AnilistMangaStats,
 } from "@/api/types"
 import { MEDIA_TAGS } from "@/main/search/_lib/anilist-names"
 import type { Translate } from "@/lib/app-language"
@@ -17,9 +17,9 @@ import { COLLECTION_SORTING_OPTIONS, CollectionParams, filterEntriesByTitle, fil
 /** Pure helpers of the phone "My lists" tab: lists in display order, filters, card facts, new-episode math, stats. */
 
 export type ListType = "anime" | "manga"
-export type ListEntry = AL_AnimeCollection_MediaListCollection_Lists_Entries | AL_MangaCollection_MediaListCollection_Lists_Entries
-type RawList = AL_AnimeCollection_MediaListCollection_Lists | AL_MangaCollection_MediaListCollection_Lists
-type Media = AL_BaseAnime | AL_BaseManga
+export type ListEntry = AnilistAnimeListEntry | AnilistMangaListEntry
+type RawList = AnilistAnimeList | AnilistMangaList
+type Media = AnilistAnime | AnilistManga
 
 /** A status list or a custom list as the phone shows it; `key` is the status or "custom:<name>". */
 export type PhoneList = { key: string, status: string | null, name: string, custom: boolean, entries: ListEntry[] }
@@ -94,7 +94,7 @@ export function filterPhoneLists(type: ListType, lists: PhoneList[], filters: Li
         continueWatchingOnly: false,
     } as CollectionParams<"anime">
     const run = (entries: ListEntry[], sort: string) =>
-        filterListEntries(type, entries as AL_AnimeCollection_MediaListCollection_Lists_Entries[], { ...params, sorting: sort } as CollectionParams<typeof type>,
+        filterListEntries(type, entries as AnilistAnimeListEntry[], { ...params, sorting: sort } as CollectionParams<typeof type>,
             showAdult, tagMap) as ListEntry[]
     return lists.map(list => {
         let entries = run(list.entries, sorting)
@@ -131,7 +131,7 @@ export function pickStatus(selected: string | null | undefined, tabs: StatusTab[
 }
 
 /** Episodes out so far: the one before the next airing, or all of them once finished; null when AniList does not say. */
-export function airedEpisodes(media: AL_BaseAnime | null | undefined, now: number): number | null {
+export function airedEpisodes(media: AnilistAnime | null | undefined, now: number): number | null {
     const next = media?.nextAiringEpisode
     if (next?.episode) return next.airingAt && next.airingAt * 1000 <= now ? next.episode : next.episode - 1
     if (media?.status === "FINISHED") return media.episodes ?? null
@@ -139,17 +139,17 @@ export function airedEpisodes(media: AL_BaseAnime | null | undefined, now: numbe
 }
 
 /** Aired episodes not watched yet: the desktop card's unwatched count (without local files). */
-function unwatchedEpisodes(media: AL_BaseAnime | null | undefined, progress: number | null | undefined, now: number) {
+function unwatchedEpisodes(media: AnilistAnime | null | undefined, progress: number | null | undefined, now: number) {
     const aired = airedEpisodes(media, now)
     return aired == null ? 0 : Math.max(0, aired - (progress ?? 0))
 }
 
 /** New episodes: aired and not watched yet while the show still airs; a finished show has episodes left, not new ones. */
-export function newEpisodes(media: AL_BaseAnime | null | undefined, progress: number | null | undefined, now: number) {
+export function newEpisodes(media: AnilistAnime | null | undefined, progress: number | null | undefined, now: number) {
     return media?.status === "RELEASING" ? unwatchedEpisodes(media, progress, now) : 0
 }
 
-function nextAiring(media: AL_BaseAnime | null | undefined, now: number): { episode: number, inMs: number } | null {
+function nextAiring(media: AnilistAnime | null | undefined, now: number): { episode: number, inMs: number } | null {
     const next = media?.nextAiringEpisode
     if (!next?.episode || !next.airingAt) return null
     const inMs = next.airingAt * 1000 - now
@@ -177,7 +177,7 @@ export function getListFacts(type: ListType, lists: PhoneList[], now: number, un
         else if (entry.status === "PLANNING") planned++
     }
     const watching = lists.find(list => list.key === "CURRENT")?.entries ?? []
-    const fresh = new Set(watching.filter(entry => type === "anime" ? newEpisodes(entry.media as AL_BaseAnime, entry.progress, now) > 0
+    const fresh = new Set(watching.filter(entry => type === "anime" ? newEpisodes(entry.media as AnilistAnime, entry.progress, now) > 0
         : (unread?.(entry) ?? 0) > 0).map(entry => entry.media!.id)).size
     return { total: all.size, current: watching.length, fresh, planned, customSource }
 }
@@ -217,9 +217,9 @@ export function getCardInfo(type: ListType, entry: ListEntry, now: number): Card
     const progress = entry.progress ?? 0
     const watching = status === "CURRENT" || status === "REPEATING"
     const info: CardInfo = { fresh: 0, unwatched: 0, score: 0, meta: { kind: "season" }, canContinue: false }
-    const known = type === "anime" ? (media as AL_BaseAnime).episodes ?? 0 : (media as AL_BaseManga).chapters ?? 0
+    const known = type === "anime" ? (media as AnilistAnime).episodes ?? 0 : (media as AnilistManga).chapters ?? 0
     if (type === "anime") {
-        const anime = media as AL_BaseAnime
+        const anime = media as AnilistAnime
         if (watching) {
             const aired = airedEpisodes(anime, now)
             const total = known || aired || 0
@@ -368,7 +368,7 @@ export function getListYears(type: ListType, lists: PhoneList[]): string[] {
     for (const list of lists) {
         for (const entry of list.entries) {
             const media = entry.media!
-            if (type === "anime" && (media as AL_BaseAnime).seasonYear) years.add((media as AL_BaseAnime).seasonYear!)
+            if (type === "anime" && (media as AnilistAnime).seasonYear) years.add((media as AnilistAnime).seasonYear!)
             if (media.startDate?.year) years.add(media.startDate.year)
         }
     }
@@ -434,7 +434,7 @@ export function validSorting(value: string | null | undefined) {
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Stats: the math of the desktop stats tab (anilist-stats.tsx), as ranked rows for bars.
 
-type UserStats = AL_AnimeStats | AL_MangaStats
+type UserStats = AnilistAnimeStats | AnilistMangaStats
 
 /** `label` only where the key is not the text (studios); `score` is a score row's value on the 10-point scale. */
 export type StatRow = { key: string, label?: string, count: number, ratio: number, minutes?: number, chapters?: number, meanScore?: number, score?: number }
@@ -464,7 +464,7 @@ const byCount = <T extends { count: number }>(a: T, b: T) => b.count - a.count
  */
 export function getStatsView(type: ListType, stats: UserStats, thisYear: number, listPlanned?: number, finished?: { thisYear: number, lastYear: number },
     lists?: PhoneList[]) {
-    const anime = type === "anime" ? stats as AL_AnimeStats : null
+    const anime = type === "anime" ? stats as AnilistAnimeStats : null
     const scores = (stats.scores ?? []).filter(item => (item.score ?? 0) > 0 && item.count > 0)
     const scale = scoreScale(scores)
     const statuses = (lists
@@ -487,7 +487,7 @@ export function getStatsView(type: ListType, stats: UserStats, thisYear: number,
         planned: lists ? planning : listPlanned ?? planning,
         minutes: anime?.minutesWatched ?? 0,
         episodes: anime?.episodesWatched ?? 0,
-        chapters: (stats as AL_MangaStats).chaptersRead ?? 0,
+        chapters: (stats as AnilistMangaStats).chaptersRead ?? 0,
         meanScore: stats.meanScore ?? 0,
         /** Finished this / last year, counted from the list like "Your year" (`finishedCount`); null until the list is there */
         finishedThisYear: finished?.thisYear ?? null,

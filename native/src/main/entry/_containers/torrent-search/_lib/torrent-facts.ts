@@ -1,4 +1,4 @@
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { ReleaseNameParts, TorrentResult } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { formatNumber, localSize, numberRun } from "@/lib/i18n/format"
 import { type AutoSelectProfile, type FoundTorrent, chooseTorrent, decodeEntities, isMovieRelease, isOtherShow, readTorrent, yearsIn } from "@/core/torrent/autoselect"
@@ -108,7 +108,7 @@ function trailingGroup(name: string): string {
 }
 
 /** The episodes a name numbers: one, a range ("(01-12)", " - 01-28 [") or none */
-function episodesOf(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "episodeNumber">, parsed: Habari_Metadata | undefined): number[] {
+function episodesOf(torrent: Pick<TorrentResult, "name" | "episodeNumber">, parsed: ReleaseNameParts | undefined): number[] {
     if (typeof torrent.episodeNumber === "number" && torrent.episodeNumber > 0) return [torrent.episodeNumber]
     const read = list(parsed?.episode_number).flatMap(text => {
         const range = /^(\d+)\s*[-~]\s*(\d+)$/.exec(text)
@@ -149,7 +149,7 @@ export const whole = (fact: string) => fact.replace(/ /g, " ")
  * Every fact of one torrent for its card. `parsed` is the name as $habari reads it (the search's `torrentMetadata`, or
  * read on the phone); without it only the provider's fields and the name's batch marks count.
  */
-export function torrentFacts(torrent: HibikeTorrent_AnimeTorrent, parsed: Habari_Metadata | undefined, t: Translate, language: string,
+export function torrentFacts(torrent: TorrentResult, parsed: ReleaseNameParts | undefined, t: Translate, language: string,
     options: { provider?: string, now?: number, otherShow?: boolean } = {}): TorrentFacts {
     const name = decodeEntities(torrent.name ?? "")
     const lowerName = lower(name)
@@ -246,7 +246,7 @@ export function factsSentence(name: string, facts: TorrentFacts, marks: string[]
 }
 
 /** The key a result is known by in the lists of the sheet */
-export function torrentKey(torrent: Pick<HibikeTorrent_AnimeTorrent, "infoHash" | "link" | "name">): string {
+export function torrentKey(torrent: Pick<TorrentResult, "infoHash" | "link" | "name">): string {
     return torrent.infoHash || torrent.link || torrent.name
 }
 
@@ -257,32 +257,32 @@ export function torrentKey(torrent: Pick<HibikeTorrent_AnimeTorrent, "infoHash" 
  * film is no match for a series; "": unknown. `season`: the anime's (seasonOfAnime), so a pack of another season is no
  * match; 0: unknown.
  */
-export function bestMatchKey(torrents: HibikeTorrent_AnimeTorrent[], profile: AutoSelectProfile, episodeNumber: number, preferredResolution: string,
+export function bestMatchKey(torrents: TorrentResult[], profile: AutoSelectProfile, episodeNumber: number, preferredResolution: string,
     startYear = 0, format = "", season = 0): string {
     if (!torrents.length) return ""
     const chosen = chooseTorrent(torrents.map(foundOf), profile, { episodeNumber, preferredResolution, startYear, format, season })
-    return chosen ? torrentKey(chosen.torrent as unknown as HibikeTorrent_AnimeTorrent) : ""
+    return chosen ? torrentKey(chosen.torrent as unknown as TorrentResult) : ""
 }
 
-const foundOf = (torrent: HibikeTorrent_AnimeTorrent) => ({ ...torrent, provider: torrent.provider ?? "" }) as unknown as FoundTorrent
+const foundOf = (torrent: TorrentResult) => ({ ...torrent, provider: torrent.provider ?? "" }) as unknown as FoundTorrent
 
 /**
  * The keys of the torrents of another show than the anime (autoselect.ts `isOtherShow`: a name dated for another show,
  * a film for a series, a pack of another season), which auto-select never takes; "Recommended" puts them last and their cards claim no episode.
  * Without the anime's start year and format nothing is read.
  */
-export function otherShowKeys(torrents: HibikeTorrent_AnimeTorrent[], episodeNumber: number, startYear = 0, format = "", season = 0): string[] {
+export function otherShowKeys(torrents: TorrentResult[], episodeNumber: number, startYear = 0, format = "", season = 0): string[] {
     if (!(startYear > 0) && !format && !(season > 0)) return []
     return torrents.filter(torrent => isOtherShow(readTorrent(foundOf(torrent)), { episodeNumber, startYear, format, season })).map(torrentKey)
 }
 
 /** The magnet link a card copies: the provider's, else one made of the info hash; "" when it has neither */
-export function magnetLinkOf(torrent: Pick<HibikeTorrent_AnimeTorrent, "magnetLink" | "infoHash">): string {
+export function magnetLinkOf(torrent: Pick<TorrentResult, "magnetLink" | "infoHash">): string {
     return magnetOf(torrent as Record<string, unknown>)
 }
 
 /** Copies the magnet link with `write` (expo-clipboard's setStringAsync); false when the torrent has none */
-export async function copyMagnet(torrent: Pick<HibikeTorrent_AnimeTorrent, "magnetLink" | "infoHash">, write: (text: string) => Promise<unknown>): Promise<boolean> {
+export async function copyMagnet(torrent: Pick<TorrentResult, "magnetLink" | "infoHash">, write: (text: string) => Promise<unknown>): Promise<boolean> {
     const magnet = magnetLinkOf(torrent)
     if (!magnet) return false
     await write(magnet)

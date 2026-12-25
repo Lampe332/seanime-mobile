@@ -1,5 +1,5 @@
 import type { Translate } from "@/lib/app-language"
-import { nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
+import { playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
 import { toastStreamStartError } from "@/main/_features/native-player/stream-start-error"
 import type { createStore } from "jotai"
 
@@ -13,7 +13,7 @@ type FailedStart = Parameters<typeof toastStreamStartError>[0]
  */
 export function reportFailedStreamStart(error: FailedStart, t: Translate, store: ReturnType<typeof createStore>) {
     setTimeout(() => {
-        const { active, playbackError } = store.get(nativePlayer_stateAtom)
+        const { active, playbackError } = store.get(playerSessionAtom)
         if (active && playbackError === String(error.response?.data?.error ?? error.message ?? "")) return
         toastStreamStartError(error, t, store)
     }, 0)

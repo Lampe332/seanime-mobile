@@ -50,12 +50,12 @@ const KINDS = {
 } as const
 type PluginActionKind = keyof typeof KINDS
 
-const __plugin_actionsAtom = atom<Partial<Record<PluginActionKind, PluginAction[]>>>({})
+const pluginActionsAtom = atom<Partial<Record<PluginActionKind, PluginAction[]>>>({})
 const store = getDefaultStore()
 
 function update(kind: PluginActionKind, extensionId: string, payload: Record<string, unknown> | undefined) {
     const list = payload?.[KINDS[kind][1]] as Record<string, unknown>[] | undefined
-    store.set(__plugin_actionsAtom, prev => ({ ...prev, [kind]: replaceExtensionItems(prev[kind] ?? [], extensionId, list) }))
+    store.set(pluginActionsAtom, prev => ({ ...prev, [kind]: replaceExtensionItems(prev[kind] ?? [], extensionId, list) }))
 }
 
 /** Keeps every plugin's items; mounted once in the main layout */
@@ -96,7 +96,7 @@ export function usePluginActions(kind: PluginActionKind, keep?: (item: PluginAct
         lastAsked[kind] = now
         send(KINDS[kind][0], {}, "")
     }, [send, kind])
-    const all = useAtomValue(__plugin_actionsAtom)[kind]
+    const all = useAtomValue(pluginActionsAtom)[kind]
     return React.useMemo(() => (all ?? []).filter(item => !keep || keep(item)), [all, keep])
 }
 

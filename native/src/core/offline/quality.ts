@@ -1,4 +1,4 @@
-// geschrieben nach: den App-Typen Onlinestream_VideoSource und MobileOffline_Item (native/src/api/types); kein Server-Quelltext
+// geschrieben nach: den App-Typen StreamVideo und SavedMediaItem (native/src/api/types); kein Server-Quelltext
 
 /*
  * Which of a provider's sources a download takes for the wanted quality, and what can be said about its height. The

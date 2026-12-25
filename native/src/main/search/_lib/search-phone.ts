@@ -1,20 +1,20 @@
-import { AnilistListAnime_Variables, AnilistListManga_Variables } from "@/api/types/variables"
+import { AnimeSearchInput, MangaSearchInput } from "@/api/types/variables"
 import {
-    AL_BaseAnime,
-    AL_BaseManga,
-    AL_MediaFormat,
-    AL_MediaListStatus,
-    AL_MediaSeason,
-    AL_MediaSort,
-    AL_MediaStatus,
-    Manga_MangaLatestChapterNumberItem,
+    AnilistAnime,
+    AnilistManga,
+    AnilistFormat,
+    ListStatus,
+    AnilistSeason,
+    AnilistSort,
+    AnilistStatus,
+    LatestChapterNumber,
 } from "@/api/types"
 import type { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
 import { MEDIA_TAGS } from "@/main/search/_lib/anilist-names"
 import type { Translate } from "@/lib/app-language"
 import { formatLabel, seasonWithYear } from "@/main/_features/media/_lib/media-labels"
-import { anilist_getCurrentEpisodes } from "@/lib/helpers/media"
+import { airedEpisodesOf } from "@/lib/helpers/media"
 import { cardProgressLabel } from "@/main/_features/media/_lib/media-card"
 
 /**
@@ -41,11 +41,11 @@ export type SearchPhoneState = {
     titleSort: TitleSort
     genres: string[]
     tags: string[]
-    format: AL_MediaFormat | null
+    format: AnilistFormat | null
     /** Anime only */
-    season: AL_MediaSeason | null
+    season: AnilistSeason | null
     year: number | null
-    status: AL_MediaStatus | null
+    status: AnilistStatus | null
     /** 1-9 on the 10 point scale */
     minScore: number | null
     /** Manga only */
@@ -123,12 +123,12 @@ export const SEARCH_GENRES: SearchOption[] = [
     { value: "Supernatural", en: "[genre] Supernatural", de: "Übernatürlich" }, { value: "Thriller", en: "[genre] Thriller", de: "Thriller" },
 ]
 
-export const SEARCH_ANIME_FORMATS: SearchOption<AL_MediaFormat>[] = [
+export const SEARCH_ANIME_FORMATS: SearchOption<AnilistFormat>[] = [
     { value: "TV", en: "TV", de: "TV" }, { value: "MOVIE", en: "Movie", de: "Film" }, { value: "ONA", en: "ONA", de: "ONA" },
     { value: "OVA", en: "OVA", de: "OVA" }, { value: "TV_SHORT", en: "TV short", de: "TV-Kurzserie" }, { value: "SPECIAL", en: "Special", de: "Special" },
 ]
 
-export const SEARCH_MANGA_FORMATS: SearchOption<AL_MediaFormat>[] = [
+export const SEARCH_MANGA_FORMATS: SearchOption<AnilistFormat>[] = [
     { value: "MANGA", en: "Manga", de: "Manga" }, { value: "ONE_SHOT", en: "One shot", de: "One-Shot" },
 ]
 
@@ -137,7 +137,7 @@ export const SEARCH_COUNTRIES: SearchOption[] = [
     { value: "CN", en: "China", de: "China" }, { value: "TW", en: "Taiwan", de: "Taiwan" },
 ]
 
-export const SEARCH_SEASONS: SearchOption<AL_MediaSeason>[] = [
+export const SEARCH_SEASONS: SearchOption<AnilistSeason>[] = [
     { value: "WINTER", en: "Winter", de: "Winter" }, { value: "SPRING", en: "Spring", de: "Frühling" },
     { value: "SUMMER", en: "Summer", de: "Sommer" }, { value: "FALL", en: "Fall", de: "Herbst" },
 ]
@@ -147,7 +147,7 @@ export const SEARCH_SEASONS: SearchOption<AL_MediaSeason>[] = [
  * My lists and the anime page (media-labels.ts). Hiatus and cancelled avoid "Pausiert" / "Abgebrochen": on the covers those
  * words mean the user's own list status.
  */
-export const SEARCH_STATUSES: SearchOption<AL_MediaStatus>[] = [
+export const SEARCH_STATUSES: SearchOption<AnilistStatus>[] = [
     { value: "FINISHED", en: "Finished", de: "Beendet" }, { value: "RELEASING", en: "Releasing", de: "Läuft" },
     { value: "NOT_YET_RELEASED", en: "Upcoming", de: "Demnächst" }, { value: "HIATUS", en: "Hiatus", de: "Unterbrochen" },
     { value: "CANCELLED", en: "Cancelled", de: "Eingestellt" },
@@ -179,7 +179,7 @@ function label(t: Translate, options: SearchOption[], value: string) {
 const genreLabel = (t: Translate, genre: string) => label(t, SEARCH_GENRES, genre)
 
 /** A list status as a short cover badge, in the words the Manga, My lists and Discover tabs use. */
-export function listStatusLabel(t: Translate, type: SearchType, status: AL_MediaListStatus | null | undefined) {
+export function listStatusLabel(t: Translate, type: SearchType, status: ListStatus | null | undefined) {
     switch (status) {
         case "CURRENT":
             return type === "anime" ? t("Watching", "Schaue ich") : t("Reading", "Lese ich")
@@ -322,12 +322,12 @@ function sentTags(state: SearchPhoneState, adultAllowed: boolean) {
  * - "Newest" without a status leaves out upcoming titles (desktop rule); a chosen status is always sent as chosen.
  * - AniList's averageScore is 0-100. The server multiplies the score for manga only, so anime get it ×10 here.
  */
-export function searchVariables(state: SearchPhoneState, adultAllowed: boolean): AnilistListAnime_Variables | AnilistListManga_Variables {
+export function searchVariables(state: SearchPhoneState, adultAllowed: boolean): AnimeSearchInput | MangaSearchInput {
     const title = state.title.trim()
     const sort = activeSearchSort(state)
     const tags = sentTags(state, adultAllowed)
-    const variables: AnilistListAnime_Variables & AnilistListManga_Variables = {
-        sort: [sort] as AL_MediaSort[],
+    const variables: AnimeSearchInput & MangaSearchInput = {
+        sort: [sort] as AnilistSort[],
         isAdult: adultOn(state, adultAllowed),
     }
     if (title) variables.search = title
@@ -485,10 +485,10 @@ export function removeSearchFilter(state: SearchPhoneState, id: string): SearchP
 
 /* ------------------------------------------------ Result cards ------------------------------------------------ */
 
-type CardListData = { status?: AL_MediaListStatus, progress?: number, score?: number }
+type CardListData = { status?: ListStatus, progress?: number, score?: number }
 
 type MangaChapterData = {
-    latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]>
+    latestChapterNumbers: Record<number, LatestChapterNumber[]>
     storedProviders: Record<string, string>
     storedFilters: Record<string, MangaEntryFilters>
 }
@@ -515,9 +515,9 @@ const count = (n: number, one: string, many: string) => n === 1 ? one : many
  * What a result card shows. Series by season ("Fall 2024"), any other form by name and year ("Movie · 2022", "One shot · 2017"),
  * manga by start year; `unseen` counts new episodes or chapters, `local` marks local files.
  */
-export function resultCardFacts(t: Translate, type: SearchType, media: AL_BaseAnime | AL_BaseManga, list: CardListData | undefined,
+export function resultCardFacts(t: Translate, type: SearchType, media: AnilistAnime | AnilistManga, list: CardListData | undefined,
     { unseen = 0, local = false }: { unseen?: number, local?: boolean } = {}): ResultCardFacts {
-    const anime = media as AL_BaseAnime
+    const anime = media as AnilistAnime
     const year = (type === "anime" ? anime.seasonYear : undefined) || media.startDate?.year || undefined
     const season = type === "anime" ? find(SEARCH_SEASONS, anime.season) : undefined
     const seasonYear = season && year ? seasonWithYear(t, season.value, year) : [season && t(season.en, season.de), year].filter(Boolean).join(" ")
@@ -527,7 +527,7 @@ export function resultCardFacts(t: Translate, type: SearchType, media: AL_BaseAn
 
     const status = listStatusLabel(t, type, list?.status)
     const progress = list?.progress ?? 0
-    const total = (type === "anime" ? anime.episodes : (media as AL_BaseManga).chapters) ?? 0
+    const total = (type === "anime" ? anime.episodes : (media as AnilistManga).chapters) ?? 0
     const release = media.status === "RELEASING" || media.status === "NOT_YET_RELEASED" ? label(t, SEARCH_STATUSES, media.status) : ""
     const score = Math.round(list?.score ?? 0) / 10
     const scoreText = t(String(score), String(score).replace(".", ","))
@@ -559,7 +559,7 @@ export function resultCardFacts(t: Translate, type: SearchType, media: AL_BaseAn
  * watched (from the local files when there are any, else the aired ones), chapters of a manga on a list whose latest
  * chapter is known.
  */
-export function unseenCount(type: SearchType, media: AL_BaseAnime | AL_BaseManga, list: CardListData | undefined, options: {
+export function unseenCount(type: SearchType, media: AnilistAnime | AnilistManga, list: CardListData | undefined, options: {
     anime: boolean
     manga: boolean
     library?: { mainFileCount?: number, unwatchedCount?: number }
@@ -568,7 +568,7 @@ export function unseenCount(type: SearchType, media: AL_BaseAnime | AL_BaseManga
     const progress = list?.progress ?? 0
     if (type === "anime") {
         if (!options.anime || (list?.status !== "CURRENT" && list?.status !== "REPEATING")) return 0
-        return Math.max(0, options.library?.mainFileCount ? options.library.unwatchedCount ?? 0 : anilist_getCurrentEpisodes(media as AL_BaseAnime) - progress)
+        return Math.max(0, options.library?.mainFileCount ? options.library.unwatchedCount ?? 0 : airedEpisodesOf(media as AnilistAnime) - progress)
     }
     if (!options.manga || !list?.status || !options.chapters) return 0
     const { latestChapterNumbers, storedProviders, storedFilters } = options.chapters

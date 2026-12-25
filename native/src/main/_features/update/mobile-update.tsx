@@ -1,4 +1,4 @@
-import { acknowledgeInstalledUpdate, openDownloadedApk, useAppDownloadState, useAutoUpdateCheck, useDownloadAppUpdate, useGetLatestUpdate } from "@/api/hooks/releases.hooks"
+import { acknowledgeInstalledUpdate, openDownloadedApk, useAppDownloadState, useAutoUpdateCheck, useDownloadAppUpdate, useLatestUpdate } from "@/api/hooks/releases.hooks"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Dialog } from "@/components/ui/sheet/sheet"
@@ -37,7 +37,7 @@ function useUpdateState() {
     const t = useTr()
     const server = useServerStatus()
     const autoCheck = useAutoUpdateCheck()
-    const { data, isLoading, isFetching, error, refetch } = useGetLatestUpdate(autoCheck)
+    const { data, isLoading, isFetching, error, refetch } = useLatestUpdate(autoCheck)
     const nativeDownload = useAppDownloadState()
     const { mutate: download, isPending: starting } = useDownloadAppUpdate()
     const setOpen = useSetAtom(updateModalOpenAtom)

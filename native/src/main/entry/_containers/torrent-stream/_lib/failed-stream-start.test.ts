@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast/toast-store"
-import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
+import { emptyPlayerSession, playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
 import { createStore } from "jotai"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { reportFailedStreamStart } from "./failed-stream-start"
@@ -15,13 +15,13 @@ describe("a stream that could not start", () => {
     beforeEach(() => {
         vi.useFakeTimers()
         vi.mocked(toast.error).mockClear()
-        store.set(nativePlayer_stateAtom, { ...nativePlayer_initialState, active: true })
+        store.set(playerSessionAtom, { ...emptyPlayerSession, active: true })
     })
     afterEach(() => { vi.useRealTimers() })
 
     it("is told by the player alone, also when its event comes after the request's error", () => {
         // the core sends its event first, in a timer (emitCoreEvent); the request's error is there before it arrives
-        setTimeout(() => store.set(nativePlayer_stateAtom, { ...nativePlayer_initialState, active: true, playbackError: reason }), 0)
+        setTimeout(() => store.set(playerSessionAtom, { ...emptyPlayerSession, active: true, playbackError: reason }), 0)
         reportFailedStreamStart(failure, en, store)
         vi.runAllTimers()
         expect(toast.error).not.toHaveBeenCalled()
@@ -31,14 +31,14 @@ describe("a stream that could not start", () => {
         reportFailedStreamStart(failure, en, store)
         vi.runAllTimers()
         expect(toast.error).toHaveBeenCalledTimes(1)
-        store.set(nativePlayer_stateAtom, { ...nativePlayer_initialState, active: true, playbackError: "an older one" })
+        store.set(playerSessionAtom, { ...emptyPlayerSession, active: true, playbackError: "an older one" })
         reportFailedStreamStart(failure, en, store)
         vi.runAllTimers()
         expect(toast.error).toHaveBeenCalledTimes(2)
     })
 
     it("stays silent after the user closed the player", () => {
-        store.set(nativePlayer_stateAtom, nativePlayer_initialState)
+        store.set(playerSessionAtom, emptyPlayerSession)
         reportFailedStreamStart(failure, en, store)
         vi.runAllTimers()
         expect(toast.error).not.toHaveBeenCalled()

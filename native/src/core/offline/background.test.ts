@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { MobileOffline_Item } from "@/api/types"
+import type { SavedMediaItem } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
@@ -284,7 +284,7 @@ describe("what is saved with an episode", () => {
         })
         expect(await offlineBatch(environment(), batch([1], { coverUrl: COVER, bannerUrl: BANNER, episodes: [{ number: 1, title: "First", image: STILL, description: "It begins." }] }))).toBe(1)
         await reaches("105333-1-sub", "downloading")
-        const queued: MobileOffline_Item = (await itemOf("105333-1-sub"))!
+        const queued: SavedMediaItem = (await itemOf("105333-1-sub"))!
         expect(queued).toMatchObject({
             title: "Some anime", description: "Stone and science.", genres: ["Adventure", "Sci-Fi"], year: 2019, format: "TV", totalEpisodes: 24, duration: 24, score: 81,
             coverUrl: COVER, bannerUrl: BANNER, episodeTitle: "First", episodeImageUrl: STILL, episodeDescription: "It begins.", metadataSaved: false,
@@ -304,7 +304,7 @@ describe("what is saved with an episode", () => {
         t.files.add(`${ROOT}/artwork/105333-1-sub-cover.png`).add(`${ROOT}/artwork/105333-1-sub-episode.webp`)
         t.send(done("105333-1-sub", 5000))
         await reaches("105333-1-sub", "ready")
-        const ready: MobileOffline_Item = (await itemOf("105333-1-sub"))!
+        const ready: SavedMediaItem = (await itemOf("105333-1-sub"))!
         expect(ready).toMatchObject({ coverAsset: "105333-1-sub-cover.png", episodeImageAsset: "105333-1-sub-episode.webp", metadataSaved: false, bytes: 5000 })
         expect(ready.bannerAsset).toBeUndefined()
 

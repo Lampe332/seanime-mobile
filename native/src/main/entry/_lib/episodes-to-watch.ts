@@ -1,6 +1,6 @@
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 
-type Numbered = Pick<Anime_Episode, "episodeNumber" | "progressNumber">
+type Numbered = Pick<AnimeEpisode, "episodeNumber" | "progressNumber">
 const numberOf = (episode: Numbered) => episode.progressNumber || episode.episodeNumber
 
 /** The episodes after the progress, by their number: a list with a gap would be off by one by its places. All of them backwards once the anime is done. */

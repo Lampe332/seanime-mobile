@@ -1,5 +1,5 @@
 import { useCoreMutation, useReload } from "@/api/client/core-hooks"
-import type { GettingStarted_Variables, PatchSetting_Variables, SaveSettings_Variables } from "@/api/types/variables"
+import type { FinishSetupInput, PatchSettingInput, SaveSettingsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { Status } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -14,11 +14,11 @@ const { ANIME_COLLECTION, ANIME_ENTRIES, SETTINGS, STATUS } = API_ENDPOINTS
 /** What the settings change on screen */
 const AFFECTED = [STATUS.GetStatus, ANIME_COLLECTION.GetLibraryCollection, ANIME_ENTRIES.GetMissingEpisodes]
 
-export function useGettingStarted() {
+export function useFinishSetup() {
     const reload = useReload()
     const setAnilistPromptPending = useSetAtom(anilistPromptPendingAtom)
 
-    return useCoreMutation<Status, GettingStarted_Variables>(SETTINGS.GettingStarted, {
+    return useCoreMutation<Status, FinishSetupInput>(SETTINGS.GettingStarted, {
         onSuccess: async () => {
             await reload(STATUS.GetStatus)
             setAnilistPromptPending(true)
@@ -27,7 +27,7 @@ export function useGettingStarted() {
 }
 
 export function useSaveSettings() {
-    return useCoreMutation<Status, SaveSettings_Variables>(SETTINGS.SaveSettings, {
+    return useCoreMutation<Status, SaveSettingsInput>(SETTINGS.SaveSettings, {
         reload: AFFECTED,
         message: () => tr("Settings saved", "Einstellungen gespeichert"),
     })
@@ -38,7 +38,7 @@ export function usePatchSetting() {
     const reload = useReload()
     const setServerStatus = useSetServerStatus()
 
-    return useCoreMutation<Status, PatchSetting_Variables>(SETTINGS.PatchSetting, {
+    return useCoreMutation<Status, PatchSettingInput>(SETTINGS.PatchSetting, {
         onSuccess: async status => {
             if (status) {
                 setServerStatus(status)

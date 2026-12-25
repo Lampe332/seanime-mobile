@@ -1,15 +1,15 @@
-import { AL_AnimeCollection_MediaListCollection_Lists, AL_MediaListStatus } from "@/api/types"
-import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
+import { AnilistAnimeList, ListStatus } from "@/api/types"
+import { useFullAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { DEFAULT_COLLECTION_PARAMS, filterEntriesByTitle, filterListEntries } from "@/lib/helpers/filtering"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useAtom } from "jotai"
 import { atomWithImmer } from "jotai-immer"
 import React from "react"
 
-type UserList = AL_AnimeCollection_MediaListCollection_Lists
+type UserList = AnilistAnimeList
 
-const __myLists_selectedTypeAtom = atomWithImmer<"anime" | "manga" | "stats">("anime")
+const myListsSelectedTypeAtom = atomWithImmer<"anime" | "manga" | "stats">("anime")
 
 /** The user's AniList lists, best score first, split by status */
 export function useHandleUserAnilistLists(debouncedSearchInput: string, type?: "anime" | "manga") {
@@ -17,13 +17,13 @@ export function useHandleUserAnilistLists(debouncedSearchInput: string, type?: "
     const showAdult = serverStatus?.settings?.anilist?.enableAdultContent
     const mangaEnabled = serverStatus?.settings?.library?.enableManga
 
-    const [selectedType, setSelectedType] = useAtom(__myLists_selectedTypeAtom)
+    const [selectedType, setSelectedType] = useAtom(myListsSelectedTypeAtom)
     React.useEffect(() => {
         if (selectedType === "manga" && !mangaEnabled) setSelectedType("anime")
     }, [mangaEnabled])
 
-    const { data: anime } = useGetRawAnimeCollection()
-    const { data: manga } = useGetRawAnilistMangaCollection()
+    const { data: anime } = useFullAnimeLists()
+    const { data: manga } = useAnilistMangaLists()
     const isManga = (type ?? selectedType) === "manga"
     const lists = (isManga ? manga : anime)?.MediaListCollection?.lists as UserList[] | undefined
 
@@ -33,7 +33,7 @@ export function useHandleUserAnilistLists(debouncedSearchInput: string, type?: "
 
     return React.useMemo(() => {
         const found = sorted?.map(list => ({ ...list, entries: filterEntriesByTitle(list.entries, debouncedSearchInput) }))
-        const withStatus = (status: AL_MediaListStatus) => found?.find(list => list.status === status)
+        const withStatus = (status: ListStatus) => found?.find(list => list.status === status)
         return {
             currentList: withStatus("CURRENT"),
             repeatingList: withStatus("REPEATING"),

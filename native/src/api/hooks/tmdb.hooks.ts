@@ -17,7 +17,7 @@ export const TMDB_ENDPOINTS = {
 type TmdbStatus = { enabled: boolean }
 
 /** `null` removes the token */
-type SaveTmdbToken_Variables = { token: string | null }
+type SaveTmdbTokenInput = { token: string | null }
 
 /** The core's text for a token TMDB refused (core/tmdb/client.ts TMDB_TOKEN_INVALID) */
 export const TMDB_TOKEN_INVALID = "The TMDB token is not valid"
@@ -35,7 +35,7 @@ export function useTmdbStatus() {
 
 export function useSaveTmdbToken(onError: (message: string) => void) {
     const queryClient = useQueryClient()
-    return useServerMutation<TmdbStatus, SaveTmdbToken_Variables>({
+    return useServerMutation<TmdbStatus, SaveTmdbTokenInput>({
         endpoint: E.SaveTmdbToken.endpoint,
         method: E.SaveTmdbToken.methods[0],
         mutationKey: [E.SaveTmdbToken.key],

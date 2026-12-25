@@ -1,5 +1,5 @@
-import type { AnilistListAnime_Variables } from "@/api/types/variables"
-import type { AL_BaseAnime, AL_BaseManga, AL_ListAnime, AL_ListManga, AL_ListRecentAnime } from "@/api/types"
+import type { AnimeSearchInput } from "@/api/types/variables"
+import type { AnilistAnime, AnilistManga, AnimeSearchPage, MangaSearchPage, AiringPage } from "@/api/types"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCardListItems } from "@/main/_features/media/_containers/use-card-list-items"
 import { useAfterPageEnter, useCoverFlightSource } from "@/components/shared/cover-flight"
@@ -28,7 +28,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
-import { anilist_getCurrentEpisodes } from "@/lib/helpers/media"
+import { airedEpisodesOf } from "@/lib/helpers/media"
 import { DISTANCE, swapTiming } from "@/lib/motion"
 import { useClock } from "@/lib/use-clock"
 import { useRouter } from "@/lib/navigation"
@@ -67,7 +67,7 @@ import {
     usePhoneMissedSequels,
     usePhoneRecentAiring,
 } from "@/main/discover/_lib/discover-phone-hooks"
-import { __discord_pageTypeAtom } from "@/main/discover/_lib/discover.atoms"
+import { discordPageTypeAtom } from "@/main/discover/_lib/discover.atoms"
 import { DiscoverTodayLine } from "@/main/discover/_screens/discover-phone-today"
 import { tabPaneProps } from "@/main/extensions/_screens/extensions-phone-marketplace"
 import { GENRES } from "@/main/search/_lib/anilist-names"
@@ -87,7 +87,7 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
 
-type Media = AL_BaseAnime | AL_BaseManga
+type Media = AnilistAnime | AnilistManga
 type MediaType = "anime" | "manga"
 
 /** Phone-owned genre filters, one for the anime rows and one for the manga rows; Home's Discover atoms stay untouched. */
@@ -117,7 +117,7 @@ export function DiscoverPhone() {
     const serverStatus = useServerStatus()
     const mangaEnabled = !!serverStatus?.settings?.library?.enableManga
     const { isTablet, rail } = useTabletLayout()
-    const [pageType, setPageType] = useAtom(__discord_pageTypeAtom)
+    const [pageType, setPageType] = useAtom(discordPageTypeAtom)
     const { type: urlType, at: urlAt } = useLocalSearchParams<{ type?: string, at?: string }>()
     // A link with ?type= (My lists, Manga: "/discover?type=manga") picks the tab when it arrives, in its first frame, so the
     // other tab is neither shown nor loaded; tapping a tab changes it afterwards. `at` tells a second link to the same tab apart.
@@ -345,14 +345,14 @@ const AnimeTab = React.memo(function AnimeTab() {
 /** The anime rows under the first screen, staged in AnimeTab */
 const BELOW_ROWS = 7
 
-const UPCOMING: AnilistListAnime_Variables = { page: 1, perPage: 20, sort: ["TRENDING_DESC"], status: ["NOT_YET_RELEASED"] }
-const MOVIES: AnilistListAnime_Variables = { page: 1, perPage: 20, format: "MOVIE", sort: ["TRENDING_DESC"], status: ["RELEASING", "FINISHED"] }
+const UPCOMING: AnimeSearchInput = { page: 1, perPage: 20, sort: ["TRENDING_DESC"], status: ["NOT_YET_RELEASED"] }
+const MOVIES: AnimeSearchInput = { page: 1, perPage: 20, format: "MOVIE", sort: ["TRENDING_DESC"], status: ["RELEASING", "FINISHED"] }
 
 // A plugin can turn the server's answer into null: a broken answer shows the row's error with Reload, not "nothing here".
-const mediaOf = (data: AL_ListAnime | AL_ListManga | null) => (mediaPage(data) ?? null) as Media[] | null
-const recentOf = (data: AL_ListRecentAnime | null) => latestAiredPerShow(data?.Page?.airingSchedules)
-const missedOf = (data: AL_BaseAnime[] | null) => (data ?? []).filter(Boolean) as Media[]
-const sortedByScore = (data: AL_ListAnime | null) => {
+const mediaOf = (data: AnimeSearchPage | MangaSearchPage | null) => (mediaPage(data) ?? null) as Media[] | null
+const recentOf = (data: AiringPage | null) => latestAiredPerShow(data?.Page?.airingSchedules)
+const missedOf = (data: AnilistAnime[] | null) => (data ?? []).filter(Boolean) as Media[]
+const sortedByScore = (data: AnimeSearchPage | null) => {
     const media = mediaOf(data)
     return media && byMeanScore(media)
 }
@@ -372,7 +372,7 @@ function SeasonBlock({ season, genre, onClearGenre, title }: { season: SeasonYea
 function AnimeBlock({ title, seeAll, variables, empty, releaseMark = true }: {
     title: string
     seeAll: string
-    variables: AnilistListAnime_Variables
+    variables: AnimeSearchInput
     empty: string
     releaseMark?: boolean
 }) {
@@ -783,11 +783,11 @@ const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, ta
     const title = media.title?.userPreferred || media.title?.romaji || media.title?.english || ""
     // the score stands on the cover as 0–10 (CoverBadges, 4.5.1), so the line names the season, not "88%"
     const fallback = type === "manga" ? String(media.startDate?.year ?? "") : seasonYearLabel(t, media)
-    const total = type === "anime" ? (media as AL_BaseAnime).episodes : (media as AL_BaseManga).chapters
+    const total = type === "anime" ? (media as AnilistAnime).episodes : (media as AnilistManga).chapters
     const watching = listData?.status === "CURRENT" || listData?.status === "REPEATING"
     // As MediaEntryCard's unwatched badge: the library's count when the files are there, else the aired episodes not seen.
     const fresh = type === "anime" && watching && showAnimeUnwatchedCount ? (libraryData?.mainFileCount ? libraryData.unwatchedCount
-        : Math.max(0, anilist_getCurrentEpisodes(media as AL_BaseAnime) - (listData?.progress ?? 0))) : 0
+        : Math.max(0, airedEpisodesOf(media as AnilistAnime) - (listData?.progress ?? 0))) : 0
     // named as My lists names the same count; the library has its mark in the score's tab, as everywhere
     const badge = fresh > 0 ? t(`${fresh} left`, `${fresh} offen`) : undefined
     const release = releaseMark && (media.status === "RELEASING" || media.status === "NOT_YET_RELEASED") ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined

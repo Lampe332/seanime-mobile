@@ -1,11 +1,11 @@
-import { Anime_LibraryCollection, Anime_LibraryCollectionEntry } from "@/api/types"
+import { AnimeLibrary, AnimeLibraryEntry } from "@/api/types"
 import { atom } from "jotai"
 import { atomFamily } from "jotai-family"
 
-export const animeLibraryCollectionAtom = atom<Anime_LibraryCollection | undefined>(undefined)
+export const animeLibraryCollectionAtom = atom<AnimeLibrary | undefined>(undefined)
 
-const animeLibraryEntryIndexAtom = atom<Record<number, Anime_LibraryCollectionEntry>>((get) => {
-    const index: Record<number, Anime_LibraryCollectionEntry> = {}
+const animeLibraryEntryIndexAtom = atom<Record<number, AnimeLibraryEntry>>((get) => {
+    const index: Record<number, AnimeLibraryEntry> = {}
 
     get(animeLibraryCollectionAtom)?.lists?.forEach(list => {
         list.entries?.forEach(entry => {

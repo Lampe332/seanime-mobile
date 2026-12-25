@@ -1,20 +1,20 @@
 import { addressOf, type CoreRoute, useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
 import { buildSeaQuery, type SeaError } from "@/api/client/requests"
 import type {
-    AnilistListAnime_Variables,
-    AnilistListRecentAiringAnime_Variables,
-    DeleteAnilistListEntry_Variables,
-    EditAnilistListEntry_Variables,
+    AnimeSearchInput,
+    AiringAnimeInput,
+    RemoveFromListInput,
+    EditListEntryInput,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
-    AL_AnimeCollection,
-    AL_AnimeDetailsById_Media,
-    AL_BaseAnime,
-    AL_ListAnime,
-    AL_ListRecentAnime,
-    AL_Stats,
-    AL_StudioDetails,
+    AnilistAnimeLists,
+    AnilistAnimeDetails,
+    AnilistAnime,
+    AnimeSearchPage,
+    AiringPage,
+    AnilistStats,
+    AnilistStudio,
 } from "@/api/types"
 import { joinDetailPages, nextDetailPage } from "@/api/hooks/detail-pages"
 import { ANIME_LIST_KEYS, MANGA_LIST_KEYS, reloadAll, reloadTitleThenLists } from "@/api/hooks/list-reload"
@@ -35,15 +35,15 @@ const { ANILIST, ANIME_COLLECTION, ANIME_ENTRIES, MANGA } = API_ENDPOINTS
 // many screens read the same collection: a new one does not fetch it again for 2 minutes, every change invalidates it anyway
 const COLLECTION_STALE_TIME = 120_000
 
-export function useGetAnimeCollection() {
-    return useCoreQuery<AL_AnimeCollection>(ANILIST.GetAnimeCollection, { staleTime: COLLECTION_STALE_TIME })
+export function useAnilistAnimeLists() {
+    return useCoreQuery<AnilistAnimeLists>(ANILIST.GetAnimeCollection, { staleTime: COLLECTION_STALE_TIME })
 }
 
-export function useGetRawAnimeCollection() {
-    return useCoreQuery<AL_AnimeCollection>(ANILIST.GetRawAnimeCollection, { staleTime: COLLECTION_STALE_TIME })
+export function useFullAnimeLists() {
+    return useCoreQuery<AnilistAnimeLists>(ANILIST.GetRawAnimeCollection, { staleTime: COLLECTION_STALE_TIME })
 }
 
-export function useGetRawAnimeCollectionTags() {
+export function useAnimeListTags() {
     return useCoreQuery<Record<number, string[]>>(ANILIST.GetRawAnimeCollectionTags, { staleTime: COLLECTION_STALE_TIME })
 }
 
@@ -60,12 +60,12 @@ const AFTER_REFRESH: QueryKey[] = [
     [ANIME_ENTRIES.GetUpcomingEpisodes.key],
 ]
 
-export function useRefreshAnimeCollection() {
+export function useReloadAnilistLists() {
     const queryClient = useQueryClient()
     const user = useAtomValue(serverStatusAtom)?.user
     const onMal = useMalStatus().data?.listService === "mal"
 
-    return useCoreMutation<AL_AnimeCollection>(REFRESH_COLLECTION, {
+    return useCoreMutation<AnilistAnimeLists>(REFRESH_COLLECTION, {
         onMutate: () => readListsAnew(),
         onSuccess: async () => {
             // a guest's lists belong to the phone: no service to name
@@ -92,12 +92,12 @@ const PLACES: Record<ListKind, { page: CoreRoute, lists: QueryKey[], answers: Co
     },
 }
 
-export function useEditAnilistListEntry(id: Nullish<string | number>, type: ListKind) {
+export function useEditListEntry(id: Nullish<string | number>, type: ListKind) {
     const queryClient = useQueryClient()
     const { page, lists, answers } = PLACES[type]
     const pageKey = [page.key, String(id)]
 
-    return useCoreMutation<boolean, EditAnilistListEntry_Variables>(ANILIST.EditAnilistListEntry, {
+    return useCoreMutation<boolean, EditListEntryInput>(ANILIST.EditAnilistListEntry, {
         key: [String(id)],
         // asked before the change: afterwards the title is on the lists either way
         onMutate: ({ status }) => addsToPlanning(
@@ -113,11 +113,11 @@ export function useEditAnilistListEntry(id: Nullish<string | number>, type: List
     })
 }
 
-export function useDeleteAnilistListEntry(id: Nullish<string | number>, type: ListKind, onSuccess: () => void) {
+export function useRemoveFromList(id: Nullish<string | number>, type: ListKind, onSuccess: () => void) {
     const queryClient = useQueryClient()
     const { page, lists } = PLACES[type]
 
-    return useCoreMutation<boolean, DeleteAnilistListEntry_Variables>(ANILIST.DeleteAnilistListEntry, {
+    return useCoreMutation<boolean, RemoveFromListInput>(ANILIST.DeleteAnilistListEntry, {
         onSuccess: async () => {
             toast.success(tr("Entry deleted", "Eintrag gelöscht"))
             await reloadTitleThenLists(queryClient, [page.key, String(id)], lists)
@@ -126,32 +126,32 @@ export function useDeleteAnilistListEntry(id: Nullish<string | number>, type: Li
     })
 }
 
-export function useGetAnilistAnimeDetails(id: Nullish<number | string>) {
-    return useCoreQuery<AL_AnimeDetailsById_Media>(ANILIST.GetAnilistAnimeDetails, {
+export function useAnimeDetails(id: Nullish<number | string>) {
+    return useCoreQuery<AnilistAnimeDetails>(ANILIST.GetAnilistAnimeDetails, {
         id,
         enabled: !!id,
         staleTime: getEntryPreloadStaleTime("anime", id),
     })
 }
 
-export function useAnilistListAnime(variables: AnilistListAnime_Variables, enabled: boolean) {
-    return useCoreQuery<AL_ListAnime>(ANILIST.AnilistListAnime, { key: [variables], data: variables, enabled: enabled ?? true })
+export function useAnimeSearch(variables: AnimeSearchInput, enabled: boolean) {
+    return useCoreQuery<AnimeSearchPage>(ANILIST.AnilistListAnime, { key: [variables], data: variables, enabled: enabled ?? true })
 }
 
-export function useAnilistListRecentAiringAnime(variables: AnilistListRecentAiringAnime_Variables, enabled = true) {
-    return useCoreQuery<AL_ListRecentAnime>(ANILIST.AnilistListRecentAiringAnime, { key: [JSON.stringify(variables)], data: variables, enabled })
+export function useAiringAnime(variables: AiringAnimeInput, enabled = true) {
+    return useCoreQuery<AiringPage>(ANILIST.AnilistListRecentAiringAnime, { key: [JSON.stringify(variables)], data: variables, enabled })
 }
 
-export function useGetAniListStats(enabled = true) {
-    return useCoreQuery<AL_Stats>(ANILIST.GetAniListStats, { enabled })
+export function useAnilistStats(enabled = true) {
+    return useCoreQuery<AnilistStats>(ANILIST.GetAniListStats, { enabled })
 }
 
-export function useAnilistListMissedSequels(enabled: boolean) {
-    return useCoreQuery<AL_BaseAnime[]>(ANILIST.AnilistListMissedSequels, { enabled })
+export function useMissedSequels(enabled: boolean) {
+    return useCoreQuery<AnilistAnime[]>(ANILIST.AnilistListMissedSequels, { enabled })
 }
 
 /** GET /api/v1/anilist/staff-details/{id}?page=n, not among the generated types */
-export type AL_StaffDetails = {
+export type AnilistStaff = {
     Staff?: {
         id: number
         name?: { full?: string, native?: string }
@@ -160,7 +160,7 @@ export type AL_StaffDetails = {
         siteUrl?: string
         staffMedia?: {
             pageInfo?: { hasNextPage?: boolean }
-            edges?: ({ staffRole?: string, node?: AL_BaseAnime & { chapters?: number } } | null)[]
+            edges?: ({ staffRole?: string, node?: AnilistAnime & { chapters?: number } } | null)[]
         }
     }
 }
@@ -207,10 +207,10 @@ function useDetailPages<T>(route: CoreRoute, id: number, field: string, connecti
     }
 }
 
-export function useGetAnilistStudioDetails(id: number) {
-    return useDetailPages<AL_StudioDetails>(ANILIST.GetAnilistStudioDetails, id, "Studio", "media", "nodes")
+export function useStudioDetails(id: number) {
+    return useDetailPages<AnilistStudio>(ANILIST.GetAnilistStudioDetails, id, "Studio", "media", "nodes")
 }
 
-export function useGetAnilistStaffDetails(id: number) {
-    return useDetailPages<AL_StaffDetails>(ANILIST.GetAnilistStaffDetails, id, "Staff", "staffMedia", "edges")
+export function useStaffDetails(id: number) {
+    return useDetailPages<AnilistStaff>(ANILIST.GetAnilistStaffDetails, id, "Staff", "staffMedia", "edges")
 }

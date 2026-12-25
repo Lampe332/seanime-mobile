@@ -1,17 +1,17 @@
-import type { Manga_PageContainer } from "@/api/types"
+import type { MangaPages } from "@/api/types"
 import { DEFAULT_PAGE_RATIO, isNearStripEnd, stripFitsScreen, stripPageSize, stripPageTops, stripScrollPage } from "@/main/manga/_lib/chapter-reader"
 import { useHandleChapterPageStatus, useHydrateMangaPaginationMap } from "@/main/manga/_lib/handle-chapter-reader"
 import {
-    __manga_autoHideControlsAtom,
-    __manga_currentPageIndexAtom,
-    __manga_hiddenBarAtom,
-    __manga_isLastPageAtom,
-    __manga_pageFitAtom,
-    __manga_pageGapAtom,
-    __manga_pageOverflowContainerWidthAtom,
-    __manga_pageStretchAtom,
-    __manga_pageZoomAtom,
-    __manga_tapToggleControlsAtom,
+    mangaAutoHideControlsAtom,
+    mangaCurrentPageIndexAtom,
+    mangaHiddenBarAtom,
+    mangaIsLastPageAtom,
+    mangaPageFitAtom,
+    mangaPageGapAtom,
+    mangaPageOverflowContainerWidthAtom,
+    mangaPageStretchAtom,
+    mangaPageZoomAtom,
+    mangaTapToggleControlsAtom,
 } from "@/main/manga/_lib/manga-chapter-reader.atoms"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
@@ -20,8 +20,8 @@ import React from "react"
 import { Pressable, ScrollView, View } from "react-native"
 import { ChapterPage } from "./chapter-page"
 
-/** Bumped by the page slider: the strip scrolls to the current page (the web's ___manga_scrollSignalAtom). */
-export const __manga_scrollSignalAtom = atom(0)
+/** Bumped by the page slider: the strip scrolls to the current page. */
+export const mangaScrollSignalAtom = atom(0)
 
 const GAP = 16
 
@@ -61,7 +61,7 @@ const StripCell = React.memo(function StripCell({ index, url, headers, width, he
  * own layout, the one the scroll offset belongs to.
  */
 export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRetry, initialPageIndex, width, height }: {
-    pageContainer: Manga_PageContainer | undefined
+    pageContainer: MangaPages | undefined
     pageUrl: (index: number) => string | undefined
     pageHeaders?: (index: number) => Record<string, string> | undefined
     /** a failed page is loaded again */
@@ -71,17 +71,17 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
     height: number
 }) {
     const list = React.useRef<FlashListRef<number>>(null)
-    const setIsLastPage = useSetAtom(__manga_isLastPageAtom)
-    const pageFit = useAtomValue(__manga_pageFitAtom)
-    const pageStretch = useAtomValue(__manga_pageStretchAtom)
-    const pageGap = useAtomValue(__manga_pageGapAtom)
-    const overflowWidth = useAtomValue(__manga_pageOverflowContainerWidthAtom)
-    const pageZoom = useAtomValue(__manga_pageZoomAtom)
-    const [currentPageIndex, setCurrentPageIndex] = useAtom(__manga_currentPageIndexAtom)
-    const setHideBar = useSetAtom(__manga_hiddenBarAtom)
-    const tapToggleControls = useAtomValue(__manga_tapToggleControlsAtom)
-    const autoHideControls = useAtomValue(__manga_autoHideControlsAtom)
-    const scrollSignal = useAtomValue(__manga_scrollSignalAtom)
+    const setIsLastPage = useSetAtom(mangaIsLastPageAtom)
+    const pageFit = useAtomValue(mangaPageFitAtom)
+    const pageStretch = useAtomValue(mangaPageStretchAtom)
+    const pageGap = useAtomValue(mangaPageGapAtom)
+    const overflowWidth = useAtomValue(mangaPageOverflowContainerWidthAtom)
+    const pageZoom = useAtomValue(mangaPageZoomAtom)
+    const [currentPageIndex, setCurrentPageIndex] = useAtom(mangaCurrentPageIndexAtom)
+    const setHideBar = useSetAtom(mangaHiddenBarAtom)
+    const tapToggleControls = useAtomValue(mangaTapToggleControlsAtom)
+    const autoHideControls = useAtomValue(mangaAutoHideControlsAtom)
+    const scrollSignal = useAtomValue(mangaScrollSignalAtom)
     const [sizes, setSizes] = React.useState<Record<number, { width: number, height: number }>>({})
     const pending = React.useRef<number | null>(initialPageIndex)
     const lastOffset = React.useRef(0)

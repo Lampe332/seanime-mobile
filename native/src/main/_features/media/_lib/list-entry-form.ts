@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga, AL_FuzzyDateInput, AL_MediaListStatus, Anime_EntryListData, Manga_EntryListData } from "@/api/types"
+import type { AnilistAnime, AnilistManga, PartialDate, ListStatus, AnimeListState, MangaListState } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { normalizeDate } from "@/lib/helpers/date"
 import { formatDate } from "@/lib/i18n/format"
@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/i18n/format"
  */
 
 export type ListEntryForm = {
-    status: AL_MediaListStatus | undefined
+    status: ListStatus | undefined
     /** 0–10 (AniList stores 0–100) */
     score: number | null
     progress: number | null
@@ -19,7 +19,7 @@ export type ListEntryForm = {
     filled?: { progress?: { from: number | null, to: number }, completedAt?: Date }
 }
 
-type ListData = Anime_EntryListData | Manga_EntryListData
+type ListData = AnimeListState | MangaListState
 
 export function listEntryDefaults(listData: ListData | undefined): ListEntryForm {
     return {
@@ -52,9 +52,9 @@ export function listEntryDirty(form: ListEntryForm, repeat: number | null, listD
 const PROGRESS_CEILING = { anime: 9999, manga: 99999 } as const
 
 /** Highest progress: the last aired episode of a running anime, else its episode count; a manga's chapters; else the ceiling */
-export function progressMaxFor(media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga", now: number = Date.now()): number {
-    if (type === "manga") return (media as AL_BaseManga | undefined)?.chapters || PROGRESS_CEILING.manga
-    const anime = media as AL_BaseAnime | undefined
+export function progressMaxFor(media: AnilistAnime | AnilistManga | undefined, type: "anime" | "manga", now: number = Date.now()): number {
+    if (type === "manga") return (media as AnilistManga | undefined)?.chapters || PROGRESS_CEILING.manga
+    const anime = media as AnilistAnime | undefined
     const next = anime?.nextAiringEpisode
     // kept data can be older than the air time: that episode is out by now (like lists-phone.ts)
     if (next?.episode) return next.airingAt && next.airingAt * 1000 <= now ? next.episode : next.episode - 1
@@ -62,7 +62,7 @@ export function progressMaxFor(media: AL_BaseAnime | AL_BaseManga | undefined, t
 }
 
 export function listStatusOptions(t: Translate, type: "anime" | "manga", released: boolean) {
-    const options: { value: AL_MediaListStatus, label: string }[] = [
+    const options: { value: ListStatus, label: string }[] = [
         { value: "CURRENT", label: type === "anime" ? t("Watching", "Schaue ich") : t("Reading", "Lese ich") },
         { value: "COMPLETED", label: t("Completed", "Abgeschlossen") },
         { value: "PLANNING", label: t("Planning", "Geplant") },
@@ -82,8 +82,8 @@ export function listStatusOptions(t: Translate, type: "anime" | "manga", release
  * What Completed filled in goes back once another status is chosen, unless the user changed it since: a slip of the
  * finger must not save the whole season as watched.
  */
-export function chooseListStatus(form: ListEntryForm, status: AL_MediaListStatus, media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga", today?: Date): ListEntryForm {
-    const total = type === "anime" ? (media as AL_BaseAnime | undefined)?.episodes : (media as AL_BaseManga | undefined)?.chapters
+export function chooseListStatus(form: ListEntryForm, status: ListStatus, media: AnilistAnime | AnilistManga | undefined, type: "anime" | "manga", today?: Date): ListEntryForm {
+    const total = type === "anime" ? (media as AnilistAnime | undefined)?.episodes : (media as AnilistManga | undefined)?.chapters
     const { filled, ...rest } = form
     const next: ListEntryForm = { ...rest, status }
     if (status === "COMPLETED") {
@@ -157,7 +157,7 @@ export function stepShownText(draft: string | null, value: number | null, limits
  * An emptied date goes as {} (sent, unlike undefined): the core reads it as no date and asks AniList to take it away
  * (FuzzyDateInput with year, month and day null, core/anilist/changes.ts sendRow).
  */
-function fuzzy(date: Date | null): AL_FuzzyDateInput {
+function fuzzy(date: Date | null): PartialDate {
     return date ? { day: date.getDate(), month: date.getMonth() + 1, year: date.getFullYear() } : {}
 }
 

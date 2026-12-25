@@ -49,7 +49,7 @@ export type VideoCoreSettings = {
 /** contain = whole picture, cover = zoomed and cropped, fill = stretched */
 export type VideoCoreFit = "contain" | "cover" | "fill"
 
-export const vc_initialSettings: VideoCoreSettings = {
+export const playerDefaults: VideoCoreSettings = {
     preferredSubtitleLanguage: "en,eng,english",
     preferredSubtitleBlacklist: "",
     preferredAudioLanguage: "jpn,jp,jap,japanese",
@@ -61,29 +61,29 @@ export const vc_initialSettings: VideoCoreSettings = {
     captionCustomization: {},
 }
 
-const storedSettingsAtom = atomWithStorage<Partial<VideoCoreSettings>>("sea-video-core-settings", vc_initialSettings)
+const storedSettingsAtom = atomWithStorage<Partial<VideoCoreSettings>>("sea-video-core-settings", playerDefaults)
 
 /** Settings saved by an older version lack the newer fields, so the defaults lie beneath them at both levels. */
-export const vc_settings = atom(
+export const playerSettingsAtom = atom(
     (get): VideoCoreSettings => {
         const stored = get(storedSettingsAtom)
         return {
-            ...vc_initialSettings,
+            ...playerDefaults,
             ...stored,
-            videoEnhancement: { ...vc_initialSettings.videoEnhancement, ...stored.videoEnhancement },
-            subtitleCustomization: { ...vc_initialSettings.subtitleCustomization, ...stored.subtitleCustomization },
-            captionCustomization: { ...vc_initialSettings.captionCustomization, ...stored.captionCustomization },
+            videoEnhancement: { ...playerDefaults.videoEnhancement, ...stored.videoEnhancement },
+            subtitleCustomization: { ...playerDefaults.subtitleCustomization, ...stored.subtitleCustomization },
+            captionCustomization: { ...playerDefaults.captionCustomization, ...stored.captionCustomization },
         }
     },
     (_get, set, settings: VideoCoreSettings) => set(storedSettingsAtom, settings),
 )
 
-export const vc_highlightOPEDChaptersAtom = atomWithStorage<boolean>("sea-video-core-highlight-op-ed-chapters", true)
-export const vc_beautifyImageAtom = atomWithStorage<boolean>("sea-video-core-increase-saturation", false)
-export const vc_videoFitAtom = atomWithStorage<VideoCoreFit>("sea-video-core-video-fit", "contain")
+export const highlightOpeningsAtom = atomWithStorage<boolean>("sea-video-core-highlight-op-ed-chapters", true)
+export const playerBeautifyImageAtom = atomWithStorage<boolean>("sea-video-core-increase-saturation", false)
+export const playerVideoFitAtom = atomWithStorage<VideoCoreFit>("sea-video-core-video-fit", "contain")
 
 /** When playback stops: a time in ms, the end of the episode, or never */
-export const vc_sleepTimerAtom = atom<number | "episode" | null>(null)
+export const playerSleepTimerAtom = atom<number | "episode" | null>(null)
 
 /** One field of the shared player preferences as an atom of its own */
 function preferenceAtom<K extends keyof MediaCorePreferences>(field: K) {
@@ -97,10 +97,10 @@ function preferenceAtom<K extends keyof MediaCorePreferences>(field: K) {
     )
 }
 
-export const vc_autoNextAtom = preferenceAtom("autoNext")
-export const vc_autoPlayVideoAtom = preferenceAtom("autoPlay")
-export const vc_autoSkipOPEDAtom = preferenceAtom("autoSkip")
-export const vc_storedVolumeAtom = preferenceAtom("volume")
-export const vc_storedVolumeBoostAtom = preferenceAtom("volumeBoost")
-export const vc_storedMutedAtom = preferenceAtom("muted")
-export const vc_storedPlaybackRateAtom = preferenceAtom("playbackRate")
+export const playerAutoNextAtom = preferenceAtom("autoNext")
+export const playerAutoPlayVideoAtom = preferenceAtom("autoPlay")
+export const autoSkipOpeningsAtom = preferenceAtom("autoSkip")
+export const playerStoredVolumeAtom = preferenceAtom("volume")
+export const playerStoredVolumeBoostAtom = preferenceAtom("volumeBoost")
+export const playerStoredMutedAtom = preferenceAtom("muted")
+export const playerStoredPlaybackRateAtom = preferenceAtom("playbackRate")

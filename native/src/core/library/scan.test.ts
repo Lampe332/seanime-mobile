@@ -1,4 +1,4 @@
-// geschrieben nach: Form der Aufzeichnung api vom 13.11.2026 (library.recorded.json, home.recorded.json: nur Arten, keine Werte), App-Typen Anime_LocalFile/Summary_ScanSummaryItem/NativePlayer_PlaybackInfo, App-Code library-status.tsx (scan-progress/scan-status) und docs/EIGENER-KERN.md §4p (Phase 5b-1); Titel, Pfade und Nummern erfunden; kein Server-Quelltext
+// geschrieben nach: Form der Aufzeichnung api vom 13.11.2026 (library.recorded.json, home.recorded.json: nur Arten, keine Werte), App-Typen LocalFile/ScanSummaryItem/PlaybackInfo, App-Code library-status.tsx (scan-progress/scan-status) und docs/EIGENER-KERN.md §4p (Phase 5b-1); Titel, Pfade und Nummern erfunden; kein Server-Quelltext
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"

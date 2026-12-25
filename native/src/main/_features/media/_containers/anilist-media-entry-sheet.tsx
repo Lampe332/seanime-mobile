@@ -1,7 +1,7 @@
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData } from "@/api/types"
-import { useDeleteAnilistListEntry, useEditAnilistListEntry } from "@/api/hooks/anilist.hooks"
+import type { AnilistAnime, AnilistManga, AnimeListState, MangaListState } from "@/api/types"
+import { useRemoveFromList, useEditListEntry } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
-import { useUpdateAnimeEntryRepeat } from "@/api/hooks/anime_entries.hooks"
+import { useUpdateAnimeRepeat } from "@/api/hooks/anime_entries.hooks"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
@@ -49,10 +49,10 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native"
  * Without a list entry the button adds the anime to Planning at once, as on the web.
  */
 
-type ListData = Anime_EntryListData | Manga_EntryListData
+type ListData = AnimeListState | MangaListState
 
 export function AnilistMediaEntryButton({ media, listData, type = "anime", variant = "round", onEdit }: {
-    media?: AL_BaseAnime | AL_BaseManga
+    media?: AnilistAnime | AnilistManga
     listData?: ListData
     type?: "anime" | "manga"
     /** round: the 52dp button of the progress block (tablet: a pill with "Edit"); action: a secondary pill (the preview sheet) */
@@ -65,7 +65,7 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
     const user = useCurrentUser()
     const { rail } = useTabletLayout()
     const [open, setOpen] = React.useState(false)
-    const { mutate, isPending: isEditing, isSuccess, reset } = useEditAnilistListEntry(media?.id, type)
+    const { mutate, isPending: isEditing, isSuccess, reset } = useEditListEntry(media?.id, type)
     // the added entry arrived: forget the add, so the button comes back if the entry is removed elsewhere later (5a-K)
     React.useEffect(() => {
         if (addingDone(isSuccess, listData)) reset()
@@ -111,7 +111,7 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
 }
 
 export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChange }: {
-    media?: AL_BaseAnime | AL_BaseManga
+    media?: AnilistAnime | AnilistManga
     listData: ListData
     type: "anime" | "manga"
     open: boolean
@@ -140,12 +140,12 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
     const still = stage === 0
     const isGuest = useIsSimulatedUser()
     const { data: malStatus } = useMalStatus()
-    const { mutate, isPending: isEditing, isError: saveFailed } = useEditAnilistListEntry(media?.id, type)
-    const { mutate: mutateRepeat, isPending: isRepeating, isError: repeatFailed } = useUpdateAnimeEntryRepeat(media?.id)
-    const { mutate: deleteEntry, isPending: isDeleting } = useDeleteAnilistListEntry(media?.id, type, () => onOpenChange(false))
+    const { mutate, isPending: isEditing, isError: saveFailed } = useEditListEntry(media?.id, type)
+    const { mutate: mutateRepeat, isPending: isRepeating, isError: repeatFailed } = useUpdateAnimeRepeat(media?.id)
+    const { mutate: deleteEntry, isPending: isDeleting } = useRemoveFromList(media?.id, type, () => onOpenChange(false))
     const released = media?.status !== "NOT_YET_RELEASED"
     const max = progressMaxFor(media, type)
-    const total = type === "anime" ? (media as AL_BaseAnime | undefined)?.episodes : (media as AL_BaseManga | undefined)?.chapters
+    const total = type === "anime" ? (media as AnilistAnime | undefined)?.episodes : (media as AnilistManga | undefined)?.chapters
     // a start after the completion: marked at the start date, Save stays off until one of them changes
     const outOfOrder = datesOutOfOrder(form)
     const datesError = t("The start date is after the completion date.", "Das Startdatum liegt nach dem Enddatum.")

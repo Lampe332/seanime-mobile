@@ -1,5 +1,5 @@
-import type { AL_MangaDetailsById_Media, Manga_Entry } from "@/api/types"
-import { useGetMangaEntry, useGetMangaEntryDetails } from "@/api/hooks/manga.hooks"
+import type { AnilistMangaDetails, MangaEntry } from "@/api/types"
+import { useMangaEntryData, useMangaDetails } from "@/api/hooks/manga.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"
 import { PluginPageButtons, usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
@@ -60,7 +60,7 @@ import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
 import { AnimeEntryBanner, AnimeEntryBannerVeil, ClassicTopRow } from "@/main/entry/_containers/anime-entry-head"
 import { NewMangaHeader } from "@/main/manga/_containers/manga-entry-head"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { __manga_selectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
+import { mangaSelectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
 
 /*
  * The manga page (manga/entry/page.tsx, manga meta-section.tsx on the shared mobile-anime-header, mobile-anime.css +
@@ -89,8 +89,8 @@ export function MangaEntryPage() {
     // a manga opened from this page takes over the same page; Back goes back through them
     const { trail, trailBack } = usePageTrail(mediaId)
     const onBack = () => trail.length > 0 ? trailBack() : router.back()
-    const { data: entry, isLoading, isError, refetch, isFetching } = useGetMangaEntry(mediaId)
-    const { data: details, isLoading: detailsLoading } = useGetMangaEntryDetails(mediaId)
+    const { data: entry, isLoading, isError, refetch, isFetching } = useMangaEntryData(mediaId)
+    const { data: details, isLoading: detailsLoading } = useMangaDetails(mediaId)
     const { downloadData, downloadDataLoading } = useHandleMangaDownloadData(mediaId)
     const scrollRef = useAnimatedRef<Animated.ScrollView>()
     // R16 (Stresstest 2): New builds the page as the New anime page (glass Back, banner, NewMangaHeader); Classic stays
@@ -121,7 +121,7 @@ export function MangaEntryPage() {
         setEditOpen(false)
     }
     const reduceMotion = useReducedMotion()
-    const setSelectedChapter = useSetAtom(__manga_selectedChapterAtom)
+    const setSelectedChapter = useSetAtom(mangaSelectedChapterAtom)
 
     React.useEffect(() => {
         scrollRef.current?.scrollTo({ y: 0, animated: false })
@@ -209,8 +209,8 @@ export function MangaEntryPage() {
 
 /** mobile-anime-header.tsx for manga: identity, progress with Edit, the read action, About, More */
 function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onMore, aboutOpen, onAbout, onEdit }: {
-    entry: Manga_Entry
-    details?: AL_MangaDetailsById_Media
+    entry: MangaEntry
+    details?: AnilistMangaDetails
     detailsLoading: boolean
     wide: boolean
     tablet: boolean
@@ -312,7 +312,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onM
     </View>
 }
 
-function AboutManga({ entry, title, details, tablet, more }: { entry: Manga_Entry, title: string, details?: AL_MangaDetailsById_Media, tablet: boolean, more?: boolean }) {
+function AboutManga({ entry, title, details, tablet, more }: { entry: MangaEntry, title: string, details?: AnilistMangaDetails, tablet: boolean, more?: boolean }) {
     const t = useTr()
     const media = entry.media!
     const english = media.title?.english
@@ -338,7 +338,7 @@ function AboutManga({ entry, title, details, tablet, more }: { entry: Manga_Entr
 }
 
 /** The manga page's "More" (manga-entry-phone-menu.tsx): the manga elsewhere, the plugins' items (2.17) */
-function MangaEntryPhoneMenu({ entry, open, onOpenChange }: { entry: Manga_Entry, open: boolean, onOpenChange: (open: boolean) => void }) {
+function MangaEntryPhoneMenu({ entry, open, onOpenChange }: { entry: MangaEntry, open: boolean, onOpenChange: (open: boolean) => void }) {
     const t = useTr()
     const media = entry.media
     const custom = isCustomSource(entry.mediaId)
@@ -382,7 +382,7 @@ function CopyIdRow({ mediaId }: { mediaId: number }) {
 }
 
 /** manga-recommendations.tsx: the related manga (manga-meta.ts), up to three anime adaptations (TV first) with their relation, then up to six recommendations */
-function MangaRecommendations({ entry, details, loading }: { entry: Manga_Entry, details?: AL_MangaDetailsById_Media, loading: boolean }) {
+function MangaRecommendations({ entry, details, loading }: { entry: MangaEntry, details?: AnilistMangaDetails, loading: boolean }) {
     const t = useTr()
     const anime = React.useMemo(() => (details?.relations?.edges ?? []).filter(Boolean)
         .filter(edge => edge?.node?.type === "ANIME" && (edge?.node?.format === "TV" || edge?.node?.format === "MOVIE" || edge?.node?.format === "TV_SHORT"))

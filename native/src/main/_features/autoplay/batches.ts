@@ -1,9 +1,9 @@
-import type { HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
+import type { BatchEpisodeFiles } from "@/api/types"
 
 /** The file of a batch that holds `ep`, seen from the one played last; `fileIndex` is undefined when the batch lacks it. */
-export function getBatchSelectionParams(batchEpFiles: HibikeTorrent_BatchEpisodeFiles | undefined, ep: number, aniDBEpisode: string): {
+export function getBatchSelectionParams(batchEpFiles: BatchEpisodeFiles | undefined, ep: number, aniDBEpisode: string): {
     fileIndex: number | undefined
-    batchEpisodeFiles: HibikeTorrent_BatchEpisodeFiles | undefined
+    batchEpisodeFiles: BatchEpisodeFiles | undefined
 } {
     const file = batchEpFiles && fileForEpisode(batchEpFiles, ep, aniDBEpisode)
     if (!file) return { fileIndex: undefined, batchEpisodeFiles: batchEpFiles }
@@ -13,7 +13,7 @@ export function getBatchSelectionParams(batchEpFiles: HibikeTorrent_BatchEpisode
     }
 }
 
-function fileForEpisode({ files = [], current, currentEpisodeNumber, currentAniDBEpisode }: HibikeTorrent_BatchEpisodeFiles, ep: number, aniDBEpisode: string) {
+function fileForEpisode({ files = [], current, currentEpisodeNumber, currentAniDBEpisode }: BatchEpisodeFiles, ep: number, aniDBEpisode: string) {
     const playing = files.find(file => file.index === current)
     if (aniDBEpisode === currentAniDBEpisode) return playing
     if (!playing?.episodeNumber || playing.episodeNumber < 0) return undefined

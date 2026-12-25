@@ -1,4 +1,4 @@
-import type { Torrentstream_TorrentStatus } from "@/api/types"
+import type { TorrentStreamStatus } from "@/api/types"
 import { plural, type Translate } from "@/lib/app-language"
 
 /**
@@ -7,7 +7,7 @@ import { plural, type Translate } from "@/lib/app-language"
  */
 export type TorrentStreamState = {
     state: string
-    status: Torrentstream_TorrentStatus & { peers?: number, downloadRate?: number }
+    status: TorrentStreamStatus & { peers?: number, downloadRate?: number }
 }
 
 /** A state as the player keeps it: with the time it came */

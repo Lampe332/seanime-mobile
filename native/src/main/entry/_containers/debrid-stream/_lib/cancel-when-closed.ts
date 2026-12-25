@@ -1,11 +1,11 @@
-import { nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
+import { playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
 import type { createStore } from "jotai"
 
 /** Until `start` has ended, closing the player calls `cancel` once: nobody waits for the stream any more */
 export function cancelWhenClosed(store: ReturnType<typeof createStore>, start: Promise<unknown>, cancel: () => void) {
-    let open = store.get(nativePlayer_stateAtom).active
-    const stop = store.sub(nativePlayer_stateAtom, () => {
-        const { active } = store.get(nativePlayer_stateAtom)
+    let open = store.get(playerSessionAtom).active
+    const stop = store.sub(playerSessionAtom, () => {
+        const { active } = store.get(playerSessionAtom)
         if (open && !active) {
             stop()
             cancel()

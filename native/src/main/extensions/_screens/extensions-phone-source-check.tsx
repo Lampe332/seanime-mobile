@@ -1,4 +1,4 @@
-import type { Extension_Extension } from "@/api/types"
+import type { ExtensionInfo } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { plural, type Translate } from "@/lib/app-language"
@@ -67,7 +67,7 @@ function sourceCheckLine(view: CheckView, type: string | undefined, t: Translate
 }
 
 /** The source check of one extension, its result read out when it ends */
-export function useExtensionSourceCheck(extension: Pick<Extension_Extension, "type" | "manifestURI">, t: Translate): SourceCheck {
+export function useExtensionSourceCheck(extension: Pick<ExtensionInfo, "type" | "manifestURI">, t: Translate): SourceCheck {
     return useSourceCheck({ type: extension.type, manifestURI: extension.manifestURI }, view => sourceCheckLine(view, extension.type, t))
 }
 

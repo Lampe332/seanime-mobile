@@ -1,6 +1,6 @@
 // Finding D3-1 (4.6.1): the settings of an extension asked "Discard changes?" although they had just been saved.
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { ExtensionRepo_ExtensionUserConfig } from "@/api/types"
+import type { ExtensionConfig } from "@/api/types"
 import { userConfigChanged } from "@/main/extensions/_lib/extensions-screen"
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
@@ -18,12 +18,12 @@ describe("useSaveExtensionUserConfig", () => {
         mocks.client = client
         const key = (id: string) => [API_ENDPOINTS.EXTENSIONS.GetExtensionUserConfig.key, id]
         const fields = [{ name: "quality", type: "text", label: "Quality", default: "720" }]
-        const before = { userConfig: { version: 1, requiresConfig: false, fields }, savedUserConfig: { version: 1, values: { quality: "720" } } } as ExtensionRepo_ExtensionUserConfig
+        const before = { userConfig: { version: 1, requiresConfig: false, fields }, savedUserConfig: { version: 1, values: { quality: "720" } } } as ExtensionConfig
         client.setQueryData(key("one"), before)
         client.setQueryData(key("two"), before)
         const typed = { quality: "1080" }
         const changed = (id: string, values: Record<string, string>) => {
-            const data = client.getQueryData<ExtensionRepo_ExtensionUserConfig>(key(id))
+            const data = client.getQueryData<ExtensionConfig>(key(id))
             return userConfigChanged(data?.userConfig?.fields, data?.savedUserConfig?.values, values)
         }
         expect(changed("one", typed)).toBe(true)

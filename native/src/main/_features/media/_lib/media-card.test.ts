@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
+import type { AnilistAnime, AnilistManga } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { CARD_SIZE_FACTORS, gridLayout } from "@/components/shared/cover-layout"
 import { compactCardLine, COVER_CHIP, coverFit, coverMarkHeight, coverRowWidths, coverTagKind, markWidth, ownScoreLine, type CoverFitInput, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, progressLine, progressOffCover, userScoreColor } from "./media-card"
@@ -10,8 +10,8 @@ describe("card link", () => {
     })
 })
 
-const anime = (extra: Partial<AL_BaseAnime> = {}) => ({ id: 1, episodes: 12, ...extra }) as AL_BaseAnime
-const manga = (extra: Partial<AL_BaseManga> = {}) => ({ id: 2, chapters: 40, ...extra }) as AL_BaseManga
+const anime = (extra: Partial<AnilistAnime> = {}) => ({ id: 1, episodes: 12, ...extra }) as AnilistAnime
+const manga = (extra: Partial<AnilistManga> = {}) => ({ id: 2, chapters: 40, ...extra }) as AnilistManga
 
 describe("progress line", () => {
     it("shows for watched anime with a known episode count, in the accent while current", () => {
@@ -40,7 +40,7 @@ describe("progress pill", () => {
 
 describe("unwatched count", () => {
     it("counts aired episodes past the progress", () => {
-        expect(cardUnwatchedCount(anime({ nextAiringEpisode: { episode: 8 } as AL_BaseAnime["nextAiringEpisode"] }), 5)).toBe(2)
+        expect(cardUnwatchedCount(anime({ nextAiringEpisode: { episode: 8 } as AnilistAnime["nextAiringEpisode"] }), 5)).toBe(2)
         expect(cardUnwatchedCount(anime(), 12)).toBe(0)
     })
     it("takes the library's count when the series has local files", () => {

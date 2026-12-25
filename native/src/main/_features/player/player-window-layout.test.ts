@@ -1,5 +1,5 @@
 import { APP_LANGUAGES, type AppLanguage, translate } from "@/lib/app-language"
-import { vc_initialSettings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { playerDefaults, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { describe, expect, it } from "vitest"
 import { textRoom } from "./control-sizes"
 import type { PlayerTrack } from "./player-logic"
@@ -13,7 +13,7 @@ import {
 
 const none = { top: 0, right: 0, bottom: 0, left: 0 }
 const phone = { width: 412, height: 915 }
-const settings: VideoCoreSettings = { ...vc_initialSettings }
+const settings: VideoCoreSettings = { ...playerDefaults }
 const track = (id: number, type: "audio" | "sub", lang: string, title = ""): PlayerTrack => ({ id, type, lang, title, isDefault: false }) as PlayerTrack
 const codesOf = (name: string) => PHONE_LANGUAGES.find(language => language.en === name)?.codes ?? ""
 

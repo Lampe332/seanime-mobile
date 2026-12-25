@@ -1,6 +1,6 @@
-import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/types"
-import { useDeleteLocalFiles, useUpdateLocalFiles } from "@/api/hooks/localfiles.hooks"
-import { useDeleteMediaMetadataParent, useGetMediaMetadataParent, useSaveMediaMetadataParent } from "@/api/hooks/metadata.hooks"
+import type { AnilistAnimeDetails, AnimeEntry } from "@/api/types"
+import { useDeleteLocalFiles, useEditLocalFiles } from "@/api/hooks/localfiles.hooks"
+import { useDeleteMetadataParent, useMetadataParent, useSaveMetadataParent } from "@/api/hooks/metadata.hooks"
 import { ActionRow, PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
@@ -20,8 +20,8 @@ import { subjectOfMapping } from "@/main/entry/_lib/media-server-match"
 import { MediaServerMatchSheet } from "@/main/entry/_containers/entry-actions/media-server-match-sheet"
 import Link from "lucide-react-native/icons/link"
 import { shareEntry } from "@/main/entry/_lib/share-entry"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { __torrentSearch_selectionAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { useTorrentSources } from "@/api/hooks/extensions.hooks"
+import { torrentSearchSelectionAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { useSetAtom } from "jotai"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right"
@@ -49,7 +49,7 @@ import { TextInput, View } from "react-native"
 type MenuView = "menu" | "metadata" | "unmatch" | "delete" | "match" | null
 
 /** The title shown for the anime's current match */
-export const entryTitle = (entry: Anime_Entry) => entry.media?.title?.userPreferred || entry.media?.title?.romaji || entry.media?.title?.english || "Anime"
+export const entryTitle = (entry: AnimeEntry) => entry.media?.title?.userPreferred || entry.media?.title?.romaji || entry.media?.title?.english || "Anime"
 
 export function ExternalRow({ href, label, note }: { href: string, label: string, note: string }) {
     const colors = useThemeColors()
@@ -66,8 +66,8 @@ export function ShareRow({ title, link, note, onClose }: { title: string, link: 
 }
 
 export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibraryView }: {
-    entry: Anime_Entry
-    details?: AL_AnimeDetailsById_Media
+    entry: AnimeEntry
+    details?: AnilistAnimeDetails
     open: boolean
     onOpenChange: (open: boolean) => void
     isLibraryView: boolean
@@ -79,8 +79,8 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
     const hasFiles = isLibraryView && !!entry.libraryData && !entry._isNakamaEntry && !isMediaServerEntry(entry) && !!entry.localFiles?.length
     const files = entry.localFiles?.length ?? 0
     const settingsReady = MENU_ENTRIES.some(e => e.id === "settings" && e.ready)
-    const { data: torrentProviders } = useAnimeListTorrentProviderExtensions()
-    const openTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
+    const { data: torrentProviders } = useTorrentSources()
+    const openTorrentSearch = useSetAtom(torrentSearchSelectionAtom)
     const canDownloadTorrent = !!torrentProviders?.length && entry.media?.status !== "NOT_YET_RELEASED" && !entry._isNakamaEntry
     // filler marking needed the server and did not come back; the sheet only has the specials' series link, which an anime
     // with AniDB data does not need (it would open empty)
@@ -170,7 +170,7 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
     </>
 }
 
-type SheetProps = { t: Translate, entry: Anime_Entry, open: boolean, onOpenChange: (open: boolean) => void }
+type SheetProps = { t: Translate, entry: AnimeEntry, open: boolean, onOpenChange: (open: boolean) => void }
 
 function NumberField({ label, value, onChange, placeholder, note }: { label: string, value: string, onChange: (v: string) => void, placeholder: string, note?: string }) {
     const colors = useThemeColors()
@@ -184,10 +184,10 @@ function NumberField({ label, value, onChange, placeholder, note }: { label: str
 }
 
 /** For specials without AniDB data: the parent series their metadata comes from */
-function MetadataSheet({ t, entry, details, open, onOpenChange }: SheetProps & { details?: AL_AnimeDetailsById_Media }) {
-    const { data: stored, isLoading } = useGetMediaMetadataParent(entry.mediaId)
-    const { mutate: saveParent, isPending: saving } = useSaveMediaMetadataParent()
-    const { mutate: deleteParent, isPending: deleting } = useDeleteMediaMetadataParent()
+function MetadataSheet({ t, entry, details, open, onOpenChange }: SheetProps & { details?: AnilistAnimeDetails }) {
+    const { data: stored, isLoading } = useMetadataParent(entry.mediaId)
+    const { mutate: saveParent, isPending: saving } = useSaveMetadataParent()
+    const { mutate: deleteParent, isPending: deleting } = useDeleteMetadataParent()
     const [edited, setEdited] = React.useState<{ parentId?: string, offset?: string }>({})
     const parentId = edited.parentId ?? (stored?.id ? String(stored.parentId || "") : "")
     const offset = edited.offset ?? (stored?.id ? String(stored.specialOffset || "") : "")
@@ -223,7 +223,7 @@ function FilesSheet({ t, entry, mode, open, onOpenChange }: SheetProps & { mode:
         .sort((a, b) => (a.metadata?.episode ?? 0) - (b.metadata?.episode ?? 0) || a.path.localeCompare(b.path)), [entry.localFiles])
     const [picked, setPicked] = React.useState<string[]>([])
     const [confirming, setConfirming] = React.useState(false)
-    const { mutate: updateFiles, isPending: unmatching } = useUpdateLocalFiles()
+    const { mutate: updateFiles, isPending: unmatching } = useEditLocalFiles()
     const { mutate: deleteFiles, isPending: deleting } = useDeleteLocalFiles()
     const [wasOpen, setWasOpen] = React.useState(open)
     if (wasOpen !== open) {

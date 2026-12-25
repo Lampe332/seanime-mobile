@@ -1,5 +1,5 @@
 import { useDlnaCastEvents } from "@/api/hooks/dlna_cast.hooks"
-import { player_castingAtom } from "@/main/_features/player/player.atoms"
+import { playerCastingAtom } from "@/main/_features/player/player.atoms"
 import { useSetAtom } from "jotai"
 import React from "react"
 import { castController } from "./cast-controller"
@@ -11,7 +11,7 @@ import { CastState, initialCastState, reduceCast } from "./cast-state"
  */
 export function useCastEventsBridge() {
     useDlnaCastEvents(event => castController.onDlnaEvent(event))
-    const setCasting = useSetAtom(player_castingAtom)
+    const setCasting = useSetAtom(playerCastingAtom)
     React.useEffect(() => {
         setCasting(castController.casting)
         return castController.subscribe(() => setCasting(castController.casting))

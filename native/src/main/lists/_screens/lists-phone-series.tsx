@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
+import type { AnilistAnime, AnilistManga } from "@/api/types"
 import { FORMAT_LABELS } from "@/components/shared/phone-kit"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Switch } from "@/components/ui/switch/switch"
@@ -38,7 +38,7 @@ export function seriesProgressLabel(parts: readonly ListEntry[]) {
 }
 
 function partFacts(t: Translate, type: ListType, entry: ListEntry) {
-    const media = entry.media as AL_BaseAnime | AL_BaseManga
+    const media = entry.media as AnilistAnime | AnilistManga
     const format = media.format ? t(...(FORMAT_LABELS[media.format] ?? [media.format, media.format])) : ""
     return [format, media.startDate?.year ? String(media.startDate.year) : ""].filter(Boolean).join(" · ")
 }
@@ -97,10 +97,10 @@ function SeriesPart({ t, type, entry, counts, onOpen, onCounts }: {
     onOpen: (id: number) => void
     onCounts: (id: number, counts: boolean) => void
 }) {
-    const media = entry.media as AL_BaseAnime | AL_BaseManga
+    const media = entry.media as AnilistAnime | AnilistManga
     const title = titleOf(media)
     const score = (entry.score ?? 0) > 0 ? Math.round(entry.score!) / 10 : 0
-    const known = type === "anime" ? (media as AL_BaseAnime).episodes : (media as AL_BaseManga).chapters
+    const known = type === "anime" ? (media as AnilistAnime).episodes : (media as AnilistManga).chapters
     const progress = entry.progress ?? 0
     const status = entry.status ? t(...statusLabel(entry.status, type)) : ""
     const facts = partFacts(t, type, entry)

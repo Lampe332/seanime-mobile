@@ -1,7 +1,7 @@
-import type { AL_BaseAnime, Anime_Episode, Anime_UpcomingEpisode, Continuity_WatchHistory, Models_HomeItem } from "@/api/types"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
-import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
-import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import type { AnilistAnime, AnimeEpisode, UpcomingEpisode, WatchPositions, HomeItem } from "@/api/types"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
+import { useUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
+import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { cardLook } from "@/components/shared/card-look"
 import { GlassTile } from "@/components/shared/glass-tile"
 import { useRowCoverWidth } from "@/components/shared/phone-cards"
@@ -39,8 +39,8 @@ import { FreshChip, useFreshLabel, useResumeTileFit } from "./resume-tile-parts"
  */
 export function HomeRowNew({ kind, item, episodes, hasEntries, classic }: {
     kind: HomeRowKind
-    item: Models_HomeItem
-    episodes: Anime_Episode[]
+    item: HomeItem
+    episodes: AnimeEpisode[]
     hasEntries: boolean
     classic: React.ReactElement
 }) {
@@ -57,11 +57,11 @@ export function HomeRowNew({ kind, item, episodes, hasEntries, classic }: {
 const CHIP = cardLook("new")
 const STILL_RADIUS = 14
 
-function ResumeRow({ episodes }: { episodes: Anime_Episode[] }) {
+function ResumeRow({ episodes }: { episodes: AnimeEpisode[] }) {
     const t = useTr()
     const ts = useThemeSettings()
     const spoilerActive = useContinueWatchingSpoilers(ts)
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const { data: watchHistory } = useWatchPositions()
     const { width: tileWidth, snapInterval, gap, onLayout } = useResumeTileFit(episodes.length)
     return (
         <View onLayout={onLayout} accessibilityLabel={t("Continue watching", "Weiterschauen")} className="gap-3 pt-3">
@@ -84,10 +84,10 @@ function ResumeRow({ episodes }: { episodes: Anime_Episode[] }) {
 }
 
 const ResumeStill = React.memo(function ResumeStill({ episode, width, spoilerActive, watchHistory }: {
-    episode: Anime_Episode
+    episode: AnimeEpisode
     width: number
     spoilerActive: boolean
-    watchHistory: Continuity_WatchHistory | undefined
+    watchHistory: WatchPositions | undefined
 }) {
     const t = useTr()
     const fade = useImageFade()
@@ -167,7 +167,7 @@ function useMinuteClock() {
 
 function AiringTodayRow({ classic }: { classic: React.ReactElement }) {
     const t = useTr()
-    const { data } = useGetUpcomingEpisodes()
+    const { data } = useUpcomingEpisodes()
     const now = useMinuteClock()
     const { width } = useWindowDimensions()
     const today = React.useMemo(() => airingToday(data?.episodes ?? [], now), [data, now])
@@ -194,7 +194,7 @@ function AiringTodayRow({ classic }: { classic: React.ReactElement }) {
     )
 }
 
-function AiringTile({ item, width, now }: { item: Anime_UpcomingEpisode, width: number, now: number }) {
+function AiringTile({ item, width, now }: { item: UpcomingEpisode, width: number, now: number }) {
     const t = useTr()
     const colors = useThemeColors()
     const fade = useImageFade()
@@ -235,11 +235,11 @@ function AiringTile({ item, width, now }: { item: Anime_UpcomingEpisode, width: 
 /** The numeral's share of a Top 10 place beside its cover */
 const NUMERAL_SHARE = 0.42
 
-function TopTenRow({ item, classic }: { item: Models_HomeItem, classic: React.ReactElement }) {
+function TopTenRow({ item, classic }: { item: HomeItem, classic: React.ReactElement }) {
     const t = useTr()
     const cover = useRowCoverWidth()
-    const query = useAnilistListAnime(carouselVariables(item.options as Record<string, unknown> | undefined, "anime") as never, true)
-    const media = mediaPage<AL_BaseAnime>(query.data as never)
+    const query = useAnimeSearch(carouselVariables(item.options as Record<string, unknown> | undefined, "anime") as never, true)
+    const media = mediaPage<AnilistAnime>(query.data as never)
     const places = React.useMemo(() => (media ?? []).slice(0, TOP_TEN).map((m, i) => ({ media: m, rank: i + 1 })), [media])
     // loading, failed or empty: the carousel as it was says so
     if (listRowState(query, media) !== "items") return classic
@@ -253,7 +253,7 @@ function TopTenRow({ item, classic }: { item: Models_HomeItem, classic: React.Re
     )
 }
 
-function TopTenPlace({ media, rank, width }: { media: AL_BaseAnime, rank: number, width: number }) {
+function TopTenPlace({ media, rank, width }: { media: AnilistAnime, rank: number, width: number }) {
     const card = Math.round(width / (1 + NUMERAL_SHARE))
     const numeral = Math.round(card * 0.78)
     return (

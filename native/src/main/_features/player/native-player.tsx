@@ -1,13 +1,13 @@
-import type { Continuity_WatchHistoryItem, MobileOffline_Item } from "@/api/types"
+import type { WatchPosition, SavedMediaItem } from "@/api/types"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { useUpdateContinuityWatchHistoryItem } from "@/api/hooks/continuity.hooks"
-import { useGetMobileOfflineSnapshot, useMobileOfflinePosition } from "@/api/hooks/mobile_offline.hooks"
+import { useSaveWatchPosition } from "@/api/hooks/continuity.hooks"
+import { useOfflineSnapshot, useSaveOfflinePosition } from "@/api/hooks/mobile_offline.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { playbackInfoSummary, withoutTokens } from "@/lib/helpers/log-safe"
 import { WSEvents } from "@/lib/server/ws-events"
-import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
+import { emptyPlayerSession, playerSessionAtom } from "@/main/_features/native-player/native-player.atoms"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { followingEpisode } from "@/main/android-downloads/_lib/offline-library"
@@ -18,7 +18,7 @@ import {
     offlinePositionToSave,
     watchPositionToSave,
 } from "@/main/android-downloads/_lib/offline-playback"
-import { player_onlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { playerOnlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { usePlayedStream } from "@/main/onlinestream/_lib/use-pageless-stream"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtom, useSetAtom, useStore } from "jotai"
@@ -29,7 +29,7 @@ import { playerErrorText } from "./player-error"
 import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed, requestEnded } from "./player-open-gate"
 import { latestStreamStart, type StreamStart } from "./player-restart"
 import { type OfflinePosition, PlayerScreen } from "./player-screen"
-import { player_miniAtom, player_offlineItemAtom, player_torrentStateAtom } from "./player.atoms"
+import { playerMiniAtom, playerOfflineItemAtom, playerTorrentStateAtom } from "./player.atoms"
 import { heardStreamState } from "./torrent-stream-state"
 
 const log = logger("NATIVE PLAYER")
@@ -45,26 +45,26 @@ function useCoreStream() {
 
     /** One player: what plays now takes the online stream's place, and its page must not write it back */
     const endOnline = React.useCallback(() => {
-        const online = store.get(player_onlineAtom)
+        const online = store.get(playerOnlineAtom)
         if (!online) return
         online.events.current?.closed()
-        store.set(player_onlineAtom, null)
+        store.set(playerOnlineAtom, null)
     }, [store])
 
     const reset = () => {
-        store.set(nativePlayer_stateAtom, () => nativePlayer_initialState)
-        store.set(player_miniAtom, false)
-        store.set(player_torrentStateAtom, null)
+        store.set(playerSessionAtom, () => emptyPlayerSession)
+        store.set(playerMiniAtom, false)
+        store.set(playerTorrentStateAtom, null)
         dropPlayOnLoad()
     }
 
     const takeOver = () => {
-        store.set(player_offlineItemAtom, null)
+        store.set(playerOfflineItemAtom, null)
         endOnline()
     }
 
     const onStreamEvent = useLatestFunction((event: CoreStreamEvent) => {
-        const state = store.get(nativePlayer_stateAtom)
+        const state = store.get(playerSessionAtom)
         switch (event.type) {
             case "open-and-await":
                 log.info("Open and await")
@@ -72,8 +72,8 @@ function useCoreStream() {
                 setStart(latestStreamStart(queryClient.getMutationCache().getAll()))
                 if (startsFresh(state)) {
                     // "Try again" goes on in the size the user had
-                    if (!retrying.current) store.set(player_miniAtom, false)
-                    store.set(player_torrentStateAtom, null)
+                    if (!retrying.current) store.set(playerMiniAtom, false)
+                    store.set(playerTorrentStateAtom, null)
                 }
                 retrying.current = false
                 takeOver()
@@ -91,7 +91,7 @@ function useCoreStream() {
                 }
                 if (event.payload.streamUrl?.startsWith("file://")) log.info("Watch local file", event.payload.streamUrl)
                 takeOver()
-                if (event.payload.streamType !== "torrent") store.set(player_torrentStateAtom, null)
+                if (event.payload.streamType !== "torrent") store.set(playerTorrentStateAtom, null)
                 break
             case "error": {
                 const reason = errorReason(event.payload)
@@ -104,14 +104,14 @@ function useCoreStream() {
                 return
         }
         const next = stateAfter(state, event)
-        if (next) store.set(nativePlayer_stateAtom, () => next)
+        if (next) store.set(playerSessionAtom, () => next)
         else reset()
     })
     useWebsocketMessageListener<CoreStreamEvent>({ type: WSEvents.NATIVE_PLAYER, onMessage: onStreamEvent })
 
     const onTorrentState = useLatestFunction((payload: unknown) => {
         const heard = heardStreamState(payload, Date.now())
-        if (heard) store.set(player_torrentStateAtom, heard)
+        if (heard) store.set(playerTorrentStateAtom, heard)
     })
     useWebsocketMessageListener<unknown>({ type: WSEvents.TORRENTSTREAM_STATE, onMessage: onTorrentState })
 
@@ -132,10 +132,10 @@ function useCoreStream() {
 export function NativePlayer() {
     const t = useTr()
     const queryClient = useQueryClient()
-    const [state, setState] = useAtom(nativePlayer_stateAtom)
-    const [offlineItem, setOfflineItem] = useAtom(player_offlineItemAtom)
-    const [online, setOnline] = useAtom(player_onlineAtom)
-    const setMini = useSetAtom(player_miniAtom)
+    const [state, setState] = useAtom(playerSessionAtom)
+    const [offlineItem, setOfflineItem] = useAtom(playerOfflineItemAtom)
+    const [online, setOnline] = useAtom(playerOnlineAtom)
+    const setMini = useSetAtom(playerMiniAtom)
     const playedStream = usePlayedStream(online)
     const { start, endOnline, close, markRetry } = useCoreStream()
 
@@ -194,12 +194,12 @@ export function NativePlayer() {
 }
 
 /** An episode saved on the device; its position goes into the download and, when wanted, into the watch history */
-function SavedEpisodePlayer({ item, onClose }: { item: MobileOffline_Item, onClose: () => void }) {
-    const setOfflineItem = useSetAtom(player_offlineItemAtom)
-    const next = followingEpisode(useGetMobileOfflineSnapshot().data?.items ?? [], item)
+function SavedEpisodePlayer({ item, onClose }: { item: SavedMediaItem, onClose: () => void }) {
+    const setOfflineItem = useSetAtom(playerOfflineItemAtom)
+    const next = followingEpisode(useOfflineSnapshot().data?.items ?? [], item)
     const keepsHistory = !!useServerStatus()?.settings?.library?.enableWatchContinuity
-    const { mutate: savePosition } = useMobileOfflinePosition()
-    const { mutate: saveHistory } = useUpdateContinuityWatchHistoryItem()
+    const { mutate: savePosition } = useSaveOfflinePosition()
+    const { mutate: saveHistory } = useSaveWatchPosition()
 
     const info = React.useMemo(() => offlinePlaybackInfo(item), [item])
     const playback = React.useMemo(() => offlinePlayback(item), [item])
@@ -210,7 +210,7 @@ function SavedEpisodePlayer({ item, onClose }: { item: MobileOffline_Item, onClo
         playNext: () => {
             if (next) setOfflineItem(next)
         },
-        startSeconds: (history: Continuity_WatchHistoryItem | undefined) => newerStartSeconds(item, history),
+        startSeconds: (history: WatchPosition | undefined) => newerStartSeconds(item, history),
         savePosition: ({ seconds, duration, ended, watched, playing }: OfflinePosition) => {
             savePosition({
                 id: item.id,

@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { RoundButton } from "@/components/shared/floating-head"
-import type { AL_BaseAnime, Onlinestream_Episode } from "@/api/types"
-import { useGetMobileOfflineSnapshot, useMobileOfflineBatch } from "@/api/hooks/mobile_offline.hooks"
+import type { AnilistAnime, OnlineEpisode } from "@/api/types"
+import { useOfflineSnapshot, useOfflineBatch } from "@/api/hooks/mobile_offline.hooks"
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -19,7 +19,7 @@ import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, download
 import { ShowAllEpisodes } from "@/main/entry/_containers/episode-list/episode-section"
 import { useStagedCount } from "@/main/entry/_lib/staged-count"
 import { episodeWindow } from "@/main/onlinestream/_lib/episode-window"
-import { __onlinestream_downloadQualityAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import { onlinestreamDownloadQualityAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { Image } from "expo-image"
 import { useAtom } from "jotai"
 import Download from "lucide-react-native/icons/download"
@@ -35,8 +35,8 @@ import { Pressable, View } from "react-native"
  */
 
 export function EpisodeDownloadButton({ media, episodes, provider, providerName, server, quality, sureQuality, dubbed, progress, currentEpisode, compact }: {
-    media: AL_BaseAnime
-    episodes?: Onlinestream_Episode[]
+    media: AnilistAnime
+    episodes?: OnlineEpisode[]
     provider?: string | null
     /** the source's name as the page shows it */
     providerName?: string | null
@@ -57,11 +57,11 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const router = useRouter()
     const [open, setOpen] = React.useState(false)
     const [selected, setSelected] = React.useState<Set<number>>(new Set())
-    const [picked, setPicked] = useAtom(__onlinestream_downloadQualityAtom)
+    const [picked, setPicked] = useAtom(onlinestreamDownloadQualityAtom)
     const wish = downloadWish(picked, quality ?? null)
     const [existing, setExisting] = React.useState<Set<number>>(new Set())
-    const { data: snapshot } = useGetMobileOfflineSnapshot()
-    const { mutate: queue, isPending: busy } = useMobileOfflineBatch()
+    const { data: snapshot } = useOfflineSnapshot()
+    const { mutate: queue, isPending: busy } = useOfflineBatch()
     const all = React.useMemo(() => [...(episodes ?? [])].sort((a, b) => a.number - b.number), [episodes])
     const [showAll, setShowAll] = React.useState(false)
     const windowed = React.useMemo(() => episodeWindow(all, progress), [all, progress])
@@ -181,7 +181,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
 /** One episode to pick. Its title follows the spoiler setting, by the episode list's own rule. */
 function EpisodePickRow({ mediaId, episode, progress, saved, checked, onPress }: {
     mediaId: number
-    episode: Onlinestream_Episode
+    episode: OnlineEpisode
     progress: number
     saved: boolean
     checked: boolean

@@ -9,7 +9,7 @@ import { HiddenBrowserHost } from '@/lib/hidden-browser/hidden-browser';
 import { IntroStage, StartIntro } from '@/components/shared/start-intro';
 import { applySystemBars, systemBarsHidden } from '@/lib/system-bars';
 import { showNavigationBarAtom, showStatusBarAtom } from '@/lib/status-bar-setting';
-import { player_fullscreenAtom } from '@/main/_features/player/player.atoms';
+import { playerFullscreenAtom } from '@/main/_features/player/player.atoms';
 import { releaseLeftoverOrientation } from '@/main/_features/player/player-system';
 import { useAtomValue } from 'jotai';
 import { StatusBar } from 'expo-status-bar';
@@ -49,7 +49,7 @@ function useKeepSystemBarsHidden(statusBarHidden: boolean, navigationBarHidden: 
 export default function RootLayout() {
   const showStatusBar = useAtomValue(showStatusBarAtom);
   const showNavigationBar = useAtomValue(showNavigationBarAtom);
-  const playerFullscreen = useAtomValue(player_fullscreenAtom);
+  const playerFullscreen = useAtomValue(playerFullscreenAtom);
   const hidden = systemBarsHidden(showStatusBar, showNavigationBar, playerFullscreen);
   useKeepSystemBarsHidden(hidden.statusBar, hidden.navigationBar);
   React.useEffect(releaseLeftoverOrientation, []);

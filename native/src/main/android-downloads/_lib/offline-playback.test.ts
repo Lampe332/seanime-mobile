@@ -1,4 +1,4 @@
-import type { MobileOffline_Item } from "@/api/types"
+import type { SavedMediaItem } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import {
     canPlayOffline,
@@ -11,7 +11,7 @@ import {
     watchPositionToSave,
 } from "./offline-playback"
 
-const item = (values: Partial<MobileOffline_Item> = {}): MobileOffline_Item => ({
+const item = (values: Partial<SavedMediaItem> = {}): SavedMediaItem => ({
     id: "abc", key: "k", status: "ready", ready: true, mediaId: 9, provider: "p", episode: "4", dubbed: false, quality: "", server: "", audioLanguage: "ja",
     progress: 100, bytes: 1000, position: 0, files: { video: "video.mp4" }, order: 1, title: "Frieren", metadataSaved: true, ...values,
 })

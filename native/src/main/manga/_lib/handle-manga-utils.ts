@@ -1,4 +1,4 @@
-import { HibikeManga_ChapterDetails } from "@/api/types"
+import { SourceChapter } from "@/api/types"
 import { useServerHMACAuth, useServerStatus } from "@/main/_hooks/use-server-status"
 import React from "react"
 import { chapterDownloadState, MangaDownloadData } from "./manga-downloads"
@@ -57,7 +57,7 @@ export function useMangaReaderUtils() {
     }
 }
 
-type Chapter = HibikeManga_ChapterDetails | undefined
+type Chapter = SourceChapter | undefined
 
 export function useMangaDownloadDataUtils(data: MangaDownloadData | undefined, _loading: boolean) {
     return React.useMemo(() => {

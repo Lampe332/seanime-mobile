@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANIME_ENTRIES.GetAnimeEntry, ANIME.GetAnimeEpisodeCollection: Felder und Arten der Antworten), den App-Typen Anime_Entry/Anime_Episode/Anime_EpisodeCollection (src/api/types), dem App-Code der Anime-Seite (episode-section.tsx, anime-entry-page.tsx: welche Felder sie liest) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANIME_ENTRIES.GetAnimeEntry, ANIME.GetAnimeEpisodeCollection: Felder und Arten der Antworten), den App-Typen AnimeEntry/AnimeEpisode/AnimeEpisodeList (src/api/types), dem App-Code der Anime-Seite (episode-section.tsx, anime-entry-page.tsx: welche Felder sie liest) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { and, eq } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"
@@ -17,8 +17,8 @@ import { asLocalFile, episodeOfFile, filesOf, libraryDataOf } from "./local-file
 import { ownShowOf } from "../tvmaze/own-shows"
 
 /*
- * The library of the core (area `library`, docs/EIGENER-KERN.md §4p): an anime's page (`Anime_Entry`) and its list of
- * episodes (`Anime_EpisodeCollection`), built from the core's own data – the title as AniList gave it (`anilist_media`),
+ * The library of the core (area `library`, docs/EIGENER-KERN.md §4p): an anime's page (`AnimeEntry`) and its list of
+ * episodes (`AnimeEpisodeList`), built from the core's own data – the title as AniList gave it (`anilist_media`),
  * the user's list entry (`anilist_list_entries`, with changes still waiting), the episode metadata of a public service
  * (metadata.ts) and the episodes saved on the device (`offline_items`). Own rules:
  *

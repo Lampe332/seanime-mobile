@@ -1,6 +1,6 @@
 import { useHostPickerSources } from "@/aniyomi"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
+import { useInstallExtension } from "@/api/hooks/extensions.hooks"
 import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -210,7 +210,7 @@ export function LanguageChipButton({ t, chip, chosen, onPress, label }: { t: Tra
 /** One source with its install button, as a marketplace row; installed ones show a check instead */
 function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, extension: SourceEntry, installed: boolean, onInstalled: (id: string) => void }) {
     const colors = useThemeColors()
-    const { mutate: install, isPending } = useInstallExternalExtension()
+    const { mutate: install, isPending } = useInstallExtension()
     const name = extension.name
     const meta = extensionMeta(extension, t)
     const check = useExtensionSourceCheck(extension, t)

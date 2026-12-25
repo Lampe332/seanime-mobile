@@ -1,4 +1,4 @@
-import type { NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/types"
+import type { PlaybackInfo, OnlineEpisode } from "@/api/types"
 import type React from "react"
 import { audioSource, type LanguagePin, pickedLanguage, pickedQuality, type Source, streamLanguages } from "./onlinestream-languages"
 import type { OnlinePlayback } from "./onlinestream-player.atoms"
@@ -15,7 +15,7 @@ export type StreamSources = {
     list: Source[]
     /** the running source is always named */
     pin: LanguagePin
-    episode?: Onlinestream_Episode
+    episode?: OnlineEpisode
 }
 
 /** Where a stream is and whether it stands still */
@@ -77,7 +77,7 @@ export function loadPinned(online: OnlinePlayback, pin: LanguagePin): OnlinePlay
     const { source } = heard
     const stream = buildOnlineStream(source, "", "", true)
     const reload = online.reload + 1
-    const { audioTracks: _files, mpvOptions: _options, ...info } = online.info as NativePlayer_PlaybackInfo & Pick<OnlineStream, "audioTracks" | "mpvOptions">
+    const { audioTracks: _files, mpvOptions: _options, ...info } = online.info as PlaybackInfo & Pick<OnlineStream, "audioTracks" | "mpvOptions">
     return withPin({
         ...online,
         info: { ...info, ...streamInfo(stream, reload) },

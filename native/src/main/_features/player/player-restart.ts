@@ -1,10 +1,10 @@
-import type { DebridStartStream_Variables, TorrentstreamStartStream_Variables } from "@/api/types/variables"
+import type { StartDebridStreamInput, StartTorrentStreamInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 
 /** The request behind the stream the player waits for: "Try again" sends it once more when it failed before it played */
 export type StreamStart =
-    | { kind: "torrent", request: TorrentstreamStartStream_Variables }
-    | { kind: "debrid", request: DebridStartStream_Variables }
+    | { kind: "torrent", request: StartTorrentStreamInput }
+    | { kind: "debrid", request: StartDebridStreamInput }
 
 type SentRequest = { options: { mutationKey?: readonly unknown[] }, state: { submittedAt: number, variables?: unknown } }
 
@@ -16,10 +16,10 @@ export function latestStreamStart(requests: readonly SentRequest[]): StreamStart
         const at = state.submittedAt
         if (!state.variables || (latest && at < latest.at)) continue
         if (key === API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStartStream.key) {
-            const request = state.variables as TorrentstreamStartStream_Variables
+            const request = state.variables as StartTorrentStreamInput
             if (!request.preload) latest = { start: { kind: "torrent", request }, at }
         } else if (key === API_ENDPOINTS.DEBRID.DebridStartStream.key) {
-            latest = { start: { kind: "debrid", request: state.variables as DebridStartStream_Variables }, at }
+            latest = { start: { kind: "debrid", request: state.variables as StartDebridStreamInput }, at }
         }
     }
     return latest?.start ?? null

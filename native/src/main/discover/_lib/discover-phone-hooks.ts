@@ -1,17 +1,17 @@
 import { type CoreRoute, useCoreQuery } from "@/api/client/core-hooks"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
+import { useFullAnimeLists } from "@/api/hooks/anilist.hooks"
 import type {
-    AL_AnimeDetailsById_Media,
-    AL_BaseAnime,
-    AL_ListAnime,
-    AL_ListManga,
-    AL_ListRecentAnime,
-    Anime_EntryLibraryData,
-    Anime_EntryListData,
-    Manga_EntryListData,
+    AnilistAnimeDetails,
+    AnilistAnime,
+    AnimeSearchPage,
+    MangaSearchPage,
+    AiringPage,
+    AnimeFilesSummary,
+    AnimeListState,
+    MangaListState,
 } from "@/api/types"
-import type { AnilistListAnime_Variables, AnilistListManga_Variables, AnilistListRecentAiringAnime_Variables } from "@/api/types/variables"
+import type { AnimeSearchInput, MangaSearchInput, AiringAnimeInput } from "@/api/types/variables"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { getMangaCollectionEntryAtom } from "@/main/_atoms/manga-collection.atoms"
@@ -31,20 +31,20 @@ function useRowQuery<R>(route: CoreRoute, enabled: boolean, data?: object, key: 
     return useCoreQuery<R>(route, { key, data, enabled, muteError: true, staleTime: ROW_STALE_MS })
 }
 
-export function usePhoneListAnime(variables: AnilistListAnime_Variables, enabled: boolean) {
-    return useRowQuery<AL_ListAnime>(ANILIST.AnilistListAnime, enabled, variables, [variables])
+export function usePhoneListAnime(variables: AnimeSearchInput, enabled: boolean) {
+    return useRowQuery<AnimeSearchPage>(ANILIST.AnilistListAnime, enabled, variables, [variables])
 }
 
-export function usePhoneListManga(variables: AnilistListManga_Variables, enabled: boolean) {
-    return useRowQuery<AL_ListManga>(MANGA.AnilistListManga, enabled, variables, [variables])
+export function usePhoneListManga(variables: MangaSearchInput, enabled: boolean) {
+    return useRowQuery<MangaSearchPage>(MANGA.AnilistListManga, enabled, variables, [variables])
 }
 
-export function usePhoneRecentAiring(variables: AnilistListRecentAiringAnime_Variables, enabled: boolean) {
-    return useRowQuery<AL_ListRecentAnime>(ANILIST.AnilistListRecentAiringAnime, enabled, variables, [JSON.stringify(variables)])
+export function usePhoneRecentAiring(variables: AiringAnimeInput, enabled: boolean) {
+    return useRowQuery<AiringPage>(ANILIST.AnilistListRecentAiringAnime, enabled, variables, [JSON.stringify(variables)])
 }
 
 export function usePhoneMissedSequels(enabled: boolean) {
-    return useRowQuery<AL_BaseAnime[]>(ANILIST.AnilistListMissedSequels, enabled)
+    return useRowQuery<AnilistAnime[]>(ANILIST.AnilistListMissedSequels, enabled)
 }
 
 // --- "Because you watched"
@@ -52,9 +52,9 @@ export function usePhoneMissedSequels(enabled: boolean) {
 type Recommendations = BecauseSource["recommendations"]
 
 /** undefined while loading or not asked yet, null when there is nothing to come */
-function useRecommendations(source: AL_BaseAnime | undefined, allowed: boolean): Recommendations {
+function useRecommendations(source: AnilistAnime | undefined, allowed: boolean): Recommendations {
     const id = source?.id
-    const { data, isError, isFetching, isPaused } = useCoreQuery<AL_AnimeDetailsById_Media>(ANILIST.GetAnilistAnimeDetails, {
+    const { data, isError, isFetching, isPaused } = useCoreQuery<AnilistAnimeDetails>(ANILIST.GetAnilistAnimeDetails, {
         id,
         enabled: !!id && allowed,
         muteError: true,
@@ -68,7 +68,7 @@ function useRecommendations(source: AL_BaseAnime | undefined, allowed: boolean):
 }
 
 export function useBecauseYouWatched(): BecauseRow[] {
-    const lists = useGetRawAnimeCollection().data?.MediaListCollection?.lists
+    const lists = useFullAnimeLists().data?.MediaListCollection?.lists
     const allowAdult = !!useServerStatus()?.settings?.anilist?.enableAdultContent
     const sources = useMemo(() => pickSources(lists, allowAdult), [lists, allowAdult])
     const listed = useMemo(() => listedIds(lists), [lists])
@@ -91,7 +91,7 @@ export function useBecauseYouWatched(): BecauseRow[] {
 
 // --- list state of a card
 
-type EntryState = { listData?: Anime_EntryListData | Manga_EntryListData, libraryData?: Anime_EntryLibraryData }
+type EntryState = { listData?: AnimeListState | MangaListState, libraryData?: AnimeFilesSummary }
 
 export function useDiscoverEntry(type: "anime" | "manga", mediaId: number): EntryState {
     const isAnime = type === "anime"

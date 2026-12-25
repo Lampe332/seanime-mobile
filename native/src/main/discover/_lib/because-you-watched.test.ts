@@ -1,12 +1,12 @@
-import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime } from "@/api/types"
+import type { AnilistAnimeList, AnilistAnime } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { BECAUSE_MAX_SOURCES, becauseFetchCount, becauseRows, listedIds, pickSources, sourceTitle } from "./because-you-watched"
 
-const anime = (id: number, isAdult = false) => ({ id, isAdult, title: { userPreferred: `Title ${id}` } }) as AL_BaseAnime
+const anime = (id: number, isAdult = false) => ({ id, isAdult, title: { userPreferred: `Title ${id}` } }) as AnilistAnime
 
 type EntryInput = { id: number, status: string, score?: number, completed?: [number, number, number], updatedAt?: number, isAdult?: boolean }
 
-function lists(...entries: EntryInput[]): AL_AnimeCollection_MediaListCollection_Lists[] {
+function lists(...entries: EntryInput[]): AnilistAnimeList[] {
     return [{
         entries: entries.map(e => ({
             id: e.id * 10,
@@ -16,10 +16,10 @@ function lists(...entries: EntryInput[]): AL_AnimeCollection_MediaListCollection
             updatedAt: e.updatedAt,
             media: anime(e.id, e.isAdult),
         })),
-    }] as AL_AnimeCollection_MediaListCollection_Lists[]
+    }] as AnilistAnimeList[]
 }
 
-const ids = (media: AL_BaseAnime[] | undefined) => media?.map(m => m.id)
+const ids = (media: AnilistAnime[] | undefined) => media?.map(m => m.id)
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => anime(from + i))
 
 describe("pickSources", () => {
@@ -115,8 +115,8 @@ describe("becauseRows", () => {
 describe("candidate chain", () => {
     const thin = range(10, 12)
     const good = (from: number) => range(from, from + 5)
-    const fetchCount = (results: (AL_BaseAnime[] | null | undefined)[], listed = new Set<number>()) => becauseFetchCount(results, listed, false)
-    const sources = (results: (AL_BaseAnime[] | null | undefined)[]) =>
+    const fetchCount = (results: (AnilistAnime[] | null | undefined)[], listed = new Set<number>()) => becauseFetchCount(results, listed, false)
+    const sources = (results: (AnilistAnime[] | null | undefined)[]) =>
         results.slice(0, fetchCount(results)).map((recommendations, index) => ({ source: anime(index + 1), recommendations }))
 
     it("picks up to six candidates in the old order", () => {
@@ -168,6 +168,6 @@ describe("candidate chain", () => {
 describe("sourceTitle", () => {
     it("uses the preferred title, then romaji, then english", () => {
         expect(sourceTitle(anime(1))).toBe("Title 1")
-        expect(sourceTitle({ id: 2, title: { romaji: "Romaji", english: "English" } } as AL_BaseAnime)).toBe("Romaji")
+        expect(sourceTitle({ id: 2, title: { romaji: "Romaji", english: "English" } } as AnilistAnime)).toBe("Romaji")
     })
 })

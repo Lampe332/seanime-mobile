@@ -1,4 +1,4 @@
-// geschrieben nach: Antwort-Formen der öffentlichen API-Doku der Anbieter (TorBox https://api.torbox.app/openapi.json, Real-Debrid https://api.real-debrid.com/, AllDebrid https://docs.alldebrid.com/, Premiumize https://www.premiumize.me/api, Offcloud https://github.com/Offcloud/offcloud-api sowie für /cloud/history und explore format=detailed die Clients stremthru store/offcloud und node-offcloud; nur Feldnamen und Arten, alle Werte erfunden), Form der Aufzeichnung DEBRID.DebridGetTorrents vom 13.11.2026 (Fehler ohne Anbieter) und den App-Typen Models_DebridSettings, Debrid_TorrentItem, DebridClient_FilePreview; kein Netz, kein Konto
+// geschrieben nach: Antwort-Formen der öffentlichen API-Doku der Anbieter (TorBox https://api.torbox.app/openapi.json, Real-Debrid https://api.real-debrid.com/, AllDebrid https://docs.alldebrid.com/, Premiumize https://www.premiumize.me/api, Offcloud https://github.com/Offcloud/offcloud-api sowie für /cloud/history und explore format=detailed die Clients stremthru store/offcloud und node-offcloud; nur Feldnamen und Arten, alle Werte erfunden), Form der Aufzeichnung DEBRID.DebridGetTorrents vom 13.11.2026 (Fehler ohne Anbieter) und den App-Typen DebridSettings, Debrid_TorrentItem, DebridClient_FilePreview; kein Netz, kein Konto
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
@@ -20,7 +20,7 @@ const HASH = "ab".repeat(20)
 const MAGNET = `magnet:?xt=urn:btih:${HASH}`
 const FILE_01 = "Show/[Group] Show - 01 [1080p].mkv"
 const FILE_03 = "Show/[Group] Show - 03 [1080p].mkv"
-/** The recorded settings answer of the screens' type Models_DebridSettings: field names and kinds */
+/** The recorded settings answer of the screens' type DebridSettings: field names and kinds */
 const SETTINGS_KINDS: Record<string, string> = {
     id: "number", createdAt: "string", updatedAt: "string", enabled: "boolean", provider: "string", apiKey: "string",
     includeDebridStreamInLibrary: "boolean", streamAutoSelect: "boolean", streamPreferredResolution: "string",

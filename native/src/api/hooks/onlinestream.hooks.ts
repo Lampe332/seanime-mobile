@@ -1,19 +1,19 @@
 import { useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
 import { type TimeLimit, useSeaQuery, withTimeLimit } from "@/api/client/requests"
 import type {
-    GetOnlinestreamMapping_Variables,
-    GetOnlineStreamEpisodeSource_Variables,
-    OnlinestreamManualMapping_Variables,
-    OnlinestreamManualSearch_Variables,
-    OnlineStreamEmptyCache_Variables,
-    RemoveOnlinestreamMapping_Variables,
+    StreamMatchInput,
+    StreamEpisodeSourceInput,
+    SaveStreamMatchInput,
+    SearchStreamMatchInput,
+    ClearStreamCacheInput,
+    RemoveStreamMatchInput,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
-    HibikeOnlinestream_SearchResult,
-    Onlinestream_EpisodeListResponse,
-    Onlinestream_EpisodeSource,
-    Onlinestream_MappingResponse,
+    StreamMatch,
+    OnlineEpisodeList,
+    OnlineEpisodeSource,
+    StreamMatchAnswer,
 } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
@@ -41,8 +41,8 @@ function episodeList(id: Id, provider: Nullish<string>, dubbed: boolean) {
     return { key: [String(id), provider, dubbed], data: { mediaId: Number(id), provider, dubbed } }
 }
 
-export function useGetOnlineStreamEpisodeList(id: Id, provider: Nullish<string>, dubbed: boolean) {
-    return useCoreQuery<Onlinestream_EpisodeListResponse>(ONLINESTREAM.GetOnlineStreamEpisodeList, {
+export function useStreamEpisodes(id: Id, provider: Nullish<string>, dubbed: boolean) {
+    return useCoreQuery<OnlineEpisodeList>(ONLINESTREAM.GetOnlineStreamEpisodeList, {
         ...episodeList(id, provider, dubbed),
         enabled: !!id,
         muteError: true,
@@ -52,16 +52,16 @@ export function useGetOnlineStreamEpisodeList(id: Id, provider: Nullish<string>,
 }
 
 /** Switching sub/dub looks at the other track first; the page's query then takes this answer from the cache */
-export function useFetchOnlineStreamEpisodeList() {
+export function useFetchStreamEpisodes() {
     const queryClient = useQueryClient()
     const { seaFetch } = useSeaQuery()
 
     return useCallback((id: Id, provider: Nullish<string>, dubbed: boolean) => {
         const { key: route, endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeList
         const { key, data } = episodeList(id, provider, dubbed)
-        return queryClient.fetchQuery<Onlinestream_EpisodeListResponse | undefined>({
+        return queryClient.fetchQuery<OnlineEpisodeList | undefined>({
             queryKey: [route, ...key],
-            queryFn: () => withTimeLimit(seaFetch<Onlinestream_EpisodeListResponse>(endpoint, methods[0], data), sourceTimeLimit(EPISODE_LIST_LIMIT_MS)),
+            queryFn: () => withTimeLimit(seaFetch<OnlineEpisodeList>(endpoint, methods[0], data), sourceTimeLimit(EPISODE_LIST_LIMIT_MS)),
             gcTime: 10_000,
         })
     }, [queryClient, seaFetch])
@@ -69,8 +69,8 @@ export function useFetchOnlineStreamEpisodeList() {
 
 const sourceKey = (id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean) => [String(id), provider, episodeNumber, dubbed]
 
-export function useGetOnlineStreamEpisodeSource(id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean, enabled: boolean) {
-    return useCoreQuery<Onlinestream_EpisodeSource>(ONLINESTREAM.GetOnlineStreamEpisodeSource, {
+export function useStreamEpisodeSource(id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean, enabled: boolean) {
+    return useCoreQuery<OnlineEpisodeSource>(ONLINESTREAM.GetOnlineStreamEpisodeSource, {
         key: sourceKey(id, provider, episodeNumber, dubbed),
         data: { mediaId: Number(id), episodeNumber, dubbed, provider },
         enabled: enabled && !!provider,
@@ -81,11 +81,11 @@ export function useGetOnlineStreamEpisodeSource(id: Id, provider: Nullish<string
     })
 }
 
-export function useRefreshOnlineStreamEpisodeSource() {
+export function useReloadStreamEpisodeSource() {
     const queryClient = useQueryClient()
     const route = ONLINESTREAM.GetOnlineStreamEpisodeSource
 
-    return useCoreMutation<Onlinestream_EpisodeSource, GetOnlineStreamEpisodeSource_Variables>(route, {
+    return useCoreMutation<OnlineEpisodeSource, StreamEpisodeSourceInput>(route, {
         key: ["refresh"],
         onSuccess: (source, { mediaId, provider, episodeNumber, dubbed }) => {
             if (source) queryClient.setQueryData([route.key, ...sourceKey(mediaId, provider, episodeNumber, dubbed)], source)
@@ -96,9 +96,9 @@ export function useRefreshOnlineStreamEpisodeSource() {
 
 const MAPPED = [ONLINESTREAM.GetOnlinestreamMapping, ONLINESTREAM.GetOnlineStreamEpisodeList, ONLINESTREAM.GetOnlineStreamEpisodeSource]
 
-export function useOnlineStreamEmptyCache() {
+export function useClearStreamCache() {
     const reload = useReload()
-    return useCoreMutation<boolean, OnlineStreamEmptyCache_Variables>(ONLINESTREAM.OnlineStreamEmptyCache, {
+    return useCoreMutation<boolean, ClearStreamCacheInput>(ONLINESTREAM.OnlineStreamEmptyCache, {
         onSuccess: async () => {
             await reload(...MAPPED)
             toast.info(tr("Saved streams cleared", "Gespeicherte Streams geleert"))
@@ -106,15 +106,15 @@ export function useOnlineStreamEmptyCache() {
     })
 }
 
-export function useOnlinestreamManualSearch(_mId: number, _provider: Nullish<string>) {
-    return useCoreMutation<HibikeOnlinestream_SearchResult[], OnlinestreamManualSearch_Variables>(ONLINESTREAM.OnlinestreamManualSearch, {
+export function useSearchStreamMatch(_mId: number, _provider: Nullish<string>) {
+    return useCoreMutation<StreamMatch[], SearchStreamMatchInput>(ONLINESTREAM.OnlinestreamManualSearch, {
         timeLimit: sourceTimeLimit(MANUAL_SEARCH_LIMIT_MS),
     })
 }
 
-export function useOnlinestreamManualMapping() {
+export function useSaveStreamMatch() {
     const reload = useReload()
-    return useCoreMutation<boolean, OnlinestreamManualMapping_Variables>(ONLINESTREAM.OnlinestreamManualMapping, {
+    return useCoreMutation<boolean, SaveStreamMatchInput>(ONLINESTREAM.OnlinestreamManualMapping, {
         onSuccess: () => {
             toast.success(tr("Match saved", "Zuordnung gespeichert"))
             void reload(...MAPPED)
@@ -122,18 +122,18 @@ export function useOnlinestreamManualMapping() {
     })
 }
 
-export function useGetOnlinestreamMapping(variables: Partial<GetOnlinestreamMapping_Variables>) {
+export function useStreamMatch(variables: Partial<StreamMatchInput>) {
     const { mediaId, provider } = variables
-    return useCoreQuery<Onlinestream_MappingResponse>(ONLINESTREAM.GetOnlinestreamMapping, {
+    return useCoreQuery<StreamMatchAnswer>(ONLINESTREAM.GetOnlinestreamMapping, {
         key: [String(mediaId), provider],
         data: variables,
         enabled: !!mediaId && !!provider,
     })
 }
 
-export function useRemoveOnlinestreamMapping() {
+export function useRemoveStreamMatch() {
     const reload = useReload()
-    return useCoreMutation<boolean, RemoveOnlinestreamMapping_Variables>(ONLINESTREAM.RemoveOnlinestreamMapping, {
+    return useCoreMutation<boolean, RemoveStreamMatchInput>(ONLINESTREAM.RemoveOnlinestreamMapping, {
         onSuccess: async () => {
             toast.info(tr("Match removed", "Zuordnung entfernt"))
             await reload(...MAPPED)

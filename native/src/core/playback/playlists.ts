@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api (PLAYLIST.GetPlaylists, Anfrage-Formen von CreatePlaylist/UpdatePlaylist/DeletePlaylist/GetPlaylistEpisodes) und api-schreibend (PLAYLIST.CreatePlaylist/UpdatePlaylist/DeletePlaylist, Zustand vorher/nachher) vom 13.11.2026, DB-Kopien (Tabelle `playlists`: id, created_at, updated_at, name, value), App-Code global-playlist-manager.tsx (Nachrichten `playlist` hin und zurück), mobile-playlists.tsx (Folgen zum Auswählen), mobile-playlist-state.ts, player-screen.tsx (nächste Folge), src/api/types (Anime_Playlist, Anime_PlaylistEpisode) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api (PLAYLIST.GetPlaylists, Anfrage-Formen von CreatePlaylist/UpdatePlaylist/DeletePlaylist/GetPlaylistEpisodes) und api-schreibend (PLAYLIST.CreatePlaylist/UpdatePlaylist/DeletePlaylist, Zustand vorher/nachher) vom 13.11.2026, DB-Kopien (Tabelle `playlists`: id, created_at, updated_at, name, value), App-Code global-playlist-manager.tsx (Nachrichten `playlist` hin und zurück), mobile-playlists.tsx (Folgen zum Auswählen), mobile-playlist-state.ts, player-screen.tsx (nächste Folge), src/api/types (AnimePlaylist, PlaylistEpisode) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { asc, eq } from "drizzle-orm"
 import { storedEntry } from "../anilist/store"
@@ -182,7 +182,7 @@ export async function deletePlaylist(request: CoreRequest, environment: Environm
 
 /**
  * GET /api/v1/playlist/episodes/{id} (not recorded: the recording had no playlist): the anime's episodes to pick from,
- * as `Anime_PlaylistEpisode[]`. The episodes are the anime's episode collection (library.ts); `isCompleted` = up to
+ * as `PlaylistEpisode[]`. The episodes are the anime's episode collection (library.ts); `isCompleted` = up to
  * the progress (query `progress`, else the core's own list entry); `watchType` is left empty, the screen puts its
  * default in (mobile-playlists.tsx `n.watchType || defaultWatchType`); the core has no Nakama.
  */

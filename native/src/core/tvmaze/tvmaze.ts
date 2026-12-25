@@ -1,4 +1,4 @@
-// geschrieben nach: öffentliche TVmaze-Doku (www.tvmaze.com/api: Felder von show, episode, image, search), den App-Typen AL_BaseAnime und Metadata_AnimeMetadata (src/api/types) und docs/EIGENER-KERN.md §4t; kein Server-Quelltext
+// geschrieben nach: öffentliche TVmaze-Doku (www.tvmaze.com/api: Felder von show, episode, image, search), den App-Typen AnilistAnime und AnimeExtraInfo (src/api/types) und docs/EIGENER-KERN.md §4t; kein Server-Quelltext
 
 import { seasonOfDate } from "../anilist/season"
 import { keepAnswer, storedAnswer, storedAnswerWithTime } from "../anilist/store"
@@ -9,8 +9,8 @@ import { TvmazeFailure, askTvmaze, tvmazeClientFor } from "./client"
 /*
  * TVmaze as the second source of titles (docs/EIGENER-KERN.md §4t). A title of TVmaze has the app's number `-tvmazeId`
  * (Dreamland, TVmaze 95063, is -95063): AniList's numbers are always positive, so the database, downloads, torrents and
- * online streams take it without change. A show is turned into the form of an AniList anime (AL_BaseAnime) and its
- * episodes into the form of the episode metadata (Metadata_AnimeMetadata).
+ * online streams take it without change. A show is turned into the form of an AniList anime (AnilistAnime) and its
+ * episodes into the form of the episode metadata (AnimeExtraInfo).
  *
  * Every answer is kept under its question (anilist/store.ts keepAnswer); when TVmaze fails, the kept one is the answer.
  */

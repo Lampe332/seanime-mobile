@@ -1,7 +1,7 @@
-import type { Anime_LibraryCollectionEntry, Anime_Playlist, Anime_PlaylistEpisode, Anime_WatchType } from "@/api/types"
-import { useGetAnimeCollection } from "@/api/hooks/anilist.hooks"
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
-import { useCreatePlaylist, useDeletePlaylist, useGetPlaylistEpisodes, useGetPlaylists, useUpdatePlaylist } from "@/api/hooks/playlist.hooks"
+import type { AnimeLibraryEntry, AnimePlaylist, PlaylistEpisode, WatchKind } from "@/api/types"
+import { useAnilistAnimeLists } from "@/api/hooks/anilist.hooks"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
+import { useCreatePlaylist, useDeletePlaylist, usePlaylistEpisodes, usePlaylists, useSavePlaylist } from "@/api/hooks/playlist.hooks"
 import { Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -43,7 +43,7 @@ import { usePlaylistEditorManager } from "../lib/playlist-editor-manager"
 type Step = PlaylistStep
 type Draft = PlaylistDraft & { dbId?: number }
 
-function episodeLabel(ep: Anime_PlaylistEpisode, t: Translate) {
+function episodeLabel(ep: PlaylistEpisode, t: Translate) {
     return ep.episode?.baseAnime?.format === "MOVIE" ? t("Movie", "Film") : t(`Episode ${ep.episode?.episodeNumber ?? "?"}`, `Folge ${ep.episode?.episodeNumber ?? "?"}`)
 }
 
@@ -75,16 +75,16 @@ export function MobilePlaylists() {
     const colors = useThemeColors()
     const t = useTr()
     const manager = usePlaylistEditorManager()
-    const { data: library, isLoading: ownLoading, isError: ownError, refetch: refetchOwn } = useGetLibraryCollection()
+    const { data: library, isLoading: ownLoading, isError: ownError, refetch: refetchOwn } = useAnimeLibrary()
     // the planned and paused anime to stream (the app's layout reads these lists anyway)
-    const { data: userLists, isLoading: listsLoading, isError: listsError, refetch: refetchLists } = useGetAnimeCollection()
+    const { data: userLists, isLoading: listsLoading, isError: listsError, refetch: refetchLists } = useAnilistAnimeLists()
     const collection = React.useMemo(() => playlistLibraryCollection(library, userLists), [library, userLists])
     const libraryLoading = ownLoading || (!!library?.stream && listsLoading)
     const libraryError = (!library && ownError) || (!!library?.stream && !userLists && listsError)
     const refetchLibrary = () => Promise.all([refetchOwn(), refetchLists()])
-    const { data: playlists, isLoading, isError, refetch } = useGetPlaylists()
+    const { data: playlists, isLoading, isError, refetch } = usePlaylists()
     const create = useCreatePlaylist()
-    const update = useUpdatePlaylist()
+    const update = useSavePlaylist()
     const remove = useDeletePlaylist()
     const { startPlaylist } = usePlaylistManager()
     const [step, setStepState] = React.useState<Step>("list")
@@ -100,7 +100,7 @@ export function MobilePlaylists() {
     const [category, setCategory] = React.useState("CURRENT")
     const [search, setSearch] = React.useState("")
     const [shownAnime, setShownAnime] = React.useState(ANIME_PER_PAGE)
-    const [media, setMedia] = React.useState<Anime_LibraryCollectionEntry | null>(null)
+    const [media, setMedia] = React.useState<AnimeLibraryEntry | null>(null)
     const [error, setError] = React.useState("")
     const [busy, setBusy] = React.useState(false)
     const [gate] = React.useState(createPlaylistMutationGate)
@@ -147,7 +147,7 @@ export function MobilePlaylists() {
             manager.setEpisodeToAdd(null)
         }
     }
-    function openEditor(playlist?: Anime_Playlist) {
+    function openEditor(playlist?: AnimePlaylist) {
         const next = { dbId: playlist?.dbId, name: playlist?.name ?? "", episodes: (playlist?.episodes ?? []).map(n => ({ ...n, watchType: n.watchType || defaultWatchType })) }
         setDraft(next)
         setOpened(next)
@@ -218,15 +218,15 @@ export function MobilePlaylists() {
     const subtitle = step === "episodes" ? (media?.media?.title?.userPreferred || media?.media?.title?.romaji)
         : step !== "list" ? `${draft.episodes.length} / ${plural(t, MAX_PLAYLIST_EPISODES, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}` : undefined
 
-    function play(playlist: Anime_Playlist) {
+    function play(playlist: AnimePlaylist) {
         startPlaylist(playlist)
         close(false)
     }
 
     /** A tap on the row plays it; while adding an anime, or with nothing in it, it opens the editor */
-    const rowPlays = (playlist: Anime_Playlist) => !manager.selectedMedia && !!playlist.episodes?.length
-    const rowLabel = (playlist: Anime_Playlist) => manager.selectedMedia ? t("Add to", "Hinzufügen zu") : rowPlays(playlist) ? t("Play", "Abspielen") : t("Edit", "Bearbeiten")
-    const pressRow = (playlist: Anime_Playlist) => rowPlays(playlist) ? play(playlist) : openEditor(playlist)
+    const rowPlays = (playlist: AnimePlaylist) => !manager.selectedMedia && !!playlist.episodes?.length
+    const rowLabel = (playlist: AnimePlaylist) => manager.selectedMedia ? t("Add to", "Hinzufügen zu") : rowPlays(playlist) ? t("Play", "Abspielen") : t("Edit", "Bearbeiten")
+    const pressRow = (playlist: AnimePlaylist) => rowPlays(playlist) ? play(playlist) : openEditor(playlist)
 
     const footer = step === "list"
         ? <Button size="lg" wrapperClassName="flex-1" disabled={libraryLoading} onPress={() => openEditor()}>
@@ -310,7 +310,7 @@ export function MobilePlaylists() {
                                 <View className="min-w-[144px] flex-1">
                                     <Select value={ep.watchType || defaultWatchType || undefined} placeholder={t("Choose source", "Quelle wählen")} accessibilityLabel={t("Playback source", "Wiedergabequelle")}
                                         options={options} onValueChange={value => setDraft(prev => ({
-                                            ...prev, episodes: prev.episodes.map((n, index) => index === i ? { ...n, watchType: value as Anime_WatchType } : n),
+                                            ...prev, episodes: prev.episodes.map((n, index) => index === i ? { ...n, watchType: value as WatchKind } : n),
                                         }))} />
                                 </View>
                             )}
@@ -382,13 +382,13 @@ const limitReached = (t: Translate) => toast.error(t(`A playlist can contain up 
 
 function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
     t: Translate
-    entry: Anime_LibraryCollectionEntry
-    episodes: Anime_PlaylistEpisode[]
-    onChange: (episodes: Anime_PlaylistEpisode[]) => void
-    defaultWatchType: Anime_WatchType
+    entry: AnimeLibraryEntry
+    episodes: PlaylistEpisode[]
+    onChange: (episodes: PlaylistEpisode[]) => void
+    defaultWatchType: WatchKind
 }) {
     const colors = useThemeColors()
-    const { data, isLoading, isError, refetch } = useGetPlaylistEpisodes(entry.mediaId)
+    const { data, isLoading, isError, refetch } = usePlaylistEpisodes(entry.mediaId)
     const { episodeToAdd, selectedMedia, setEpisodeToAdd } = usePlaylistEditorManager()
     const available = React.useMemo(() => (data ?? []).filter(n => !!n.episode).slice()
         .sort((a, b) => a.episode!.progressNumber - b.episode!.progressNumber).map(n => ({ ...n, watchType: n.watchType || defaultWatchType })), [data, defaultWatchType])

@@ -1,4 +1,4 @@
-import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { TorrentResult } from "@/api/types"
 
 export type TorrentLanguage = "de" | "en" | "fr" | "es" | "it" | "pt" | "ru" | "ar" | "zh" | "multi"
 export type TorrentCodec = "hevc" | "avc" | "av1"
@@ -89,11 +89,11 @@ function matchesAny<K extends string>(name: string, wanted: K[] | undefined, pat
 const SMALLEST_BATCH = 500 * 1024 * 1024
 
 /** The provider's batch flag, unless the size is one of a single episode (an unknown size, 0, keeps the flag) */
-export function isProviderBatch(torrent: Pick<HibikeTorrent_AnimeTorrent, "isBatch" | "size">) {
+export function isProviderBatch(torrent: Pick<TorrentResult, "isBatch" | "size">) {
     return !!torrent.isBatch && !(torrent.size > 0 && torrent.size < SMALLEST_BATCH)
 }
 
-export function isBatchRelease(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "isBatch" | "size">) {
+export function isBatchRelease(torrent: Pick<TorrentResult, "name" | "isBatch" | "size">) {
     return isProviderBatch(torrent) || BATCH.test(torrent.name)
 }
 
@@ -101,14 +101,14 @@ export function isDualAudioRelease(name: string) {
     return DUAL_AUDIO.test(name)
 }
 
-export function matchesResolution(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "resolution">, resolution: string) {
+export function matchesResolution(torrent: Pick<TorrentResult, "name" | "resolution">, resolution: string) {
     if (!resolution) return true
     const wanted = resolution.replace(/p$/i, "")
     if (torrent.resolution) return torrent.resolution.replace(/p$/i, "").replace(/^4k$/i, "2160") === wanted
     return new RegExp(wanted === "2160" ? "\\b(?:2160p?|4k|uhd)\\b" : `\\b${wanted}p?\\b`, "i").test(torrent.name)
 }
 
-function matchesText(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "releaseGroup">, text = "") {
+function matchesText(torrent: Pick<TorrentResult, "name" | "releaseGroup">, text = "") {
     const haystack = `${torrent.name} ${torrent.releaseGroup ?? ""}`.toLowerCase()
     return text.toLowerCase().split(/\s+/).filter(Boolean).every(word => word.startsWith("-") && word.length > 1
         ? !haystack.includes(word.slice(1))
@@ -116,7 +116,7 @@ function matchesText(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "release
 }
 
 /** The results the chosen filters keep. `serverBatch`: the provider already searched batches only. */
-export function filterTorrents<T extends HibikeTorrent_AnimeTorrent>(torrents: T[], filters: TorrentFilters, serverBatch = false): T[] {
+export function filterTorrents<T extends TorrentResult>(torrents: T[], filters: TorrentFilters, serverBatch = false): T[] {
     return torrents.filter(torrent => (!filters.languages?.length || filters.languages.some(language => isLanguageRelease(torrent.name, language)))
         && (!filters.batch || serverBatch || isBatchRelease(torrent))
         && (!filters.dualAudio || isDualAudioRelease(torrent.name))
@@ -132,7 +132,7 @@ export function filterTorrents<T extends HibikeTorrent_AnimeTorrent>(torrents: T
 /** A package far bigger than the list's usual torrent (PL2 B8: an 86 GB pack above 1.4 GB episodes): over 20 GiB and 4x the median */
 const HEAVY_MIN_BYTES = 20 * 1024 ** 3
 
-export function heavyTorrentLimit(torrents: HibikeTorrent_AnimeTorrent[]): number {
+export function heavyTorrentLimit(torrents: TorrentResult[]): number {
     const sizes = torrents.map(torrent => torrent.size).filter(size => size > 0).sort((a, b) => a - b)
     if (sizes.length === 0) return Number.POSITIVE_INFINITY
     const middle = sizes.length >> 1
@@ -146,7 +146,7 @@ export function heavyTorrentLimit(torrents: HibikeTorrent_AnimeTorrent[]): numbe
  * huge ones (heavyTorrentLimit), then the most seeded (the order the providers rank by stays for equal ones). The other
  * sorts ignore `place`.
  */
-export function sortTorrents<T extends HibikeTorrent_AnimeTorrent>(torrents: T[], sort: TorrentSort, place: (torrent: T) => number = () => 1): T[] {
+export function sortTorrents<T extends TorrentResult>(torrents: T[], sort: TorrentSort, place: (torrent: T) => number = () => 1): T[] {
     const list = [...torrents]
     switch (sort) {
         case "seeders":

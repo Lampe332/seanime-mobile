@@ -46,7 +46,7 @@ export type TrackerDeviceStart = { userCode: string, verificationUrl: string, ex
 
 type TrackerDevicePoll = { state: "waiting" | "expired" | "denied" | "cancelled" } | { state: "connected", overview: TrackerOverview }
 
-type TrackerSettings_Variables = { sendAuto?: boolean, sendManual?: boolean }
+type TrackerSettingsInput = { sendAuto?: boolean, sendManual?: boolean }
 
 function keepOverview(queryClient: QueryClient, overview: TrackerOverview | undefined) {
     if (!overview) return
@@ -115,7 +115,7 @@ export function useDisconnectTracker(service: TrackerService) {
 
 export function useSaveTrackerSettings(service: TrackerService) {
     const queryClient = useQueryClient()
-    return useServerMutation<TrackerOverview, TrackerSettings_Variables>({
+    return useServerMutation<TrackerOverview, TrackerSettingsInput>({
         endpoint: endpointOf(E.SaveTrackerSettings.endpoint, service),
         method: E.SaveTrackerSettings.methods[0],
         mutationKey: [E.SaveTrackerSettings.key, service],

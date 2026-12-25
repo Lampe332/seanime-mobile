@@ -1,11 +1,11 @@
-import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_PlaylistEpisode } from "@/api/types"
+import type { AnilistAnimeLists, AnimeLibrary, PlaylistEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import {
     createPlaylistMutationGate, defaultPlaylistWatchType, MAX_PLAYLIST_EPISODES, movePlaylistEpisode, playlistAnimeChoices, playlistLibraryCollection, playlistNavigation, samePlaylistEpisode,
     selectPlaylistEpisodes, togglePlaylistEpisode, playlistBackStep, playlistCloseStep, playlistDraftChanged, playingEpisodeText,
 } from "./mobile-playlist-state"
 
-const ep = (media: number, n: number, anidb = String(n)) => ({ episode: { aniDBEpisode: anidb, episodeNumber: n, baseAnime: { id: media } } }) as unknown as Anime_PlaylistEpisode
+const ep = (media: number, n: number, anidb = String(n)) => ({ episode: { aniDBEpisode: anidb, episodeNumber: n, baseAnime: { id: media } } }) as unknown as PlaylistEpisode
 
 describe("hardware Back in the playlist editor", () => {
     it("goes one step up and asks before the editor's changes are dropped", () => {
@@ -80,7 +80,7 @@ describe("playlist library", () => {
             { type: "COMPLETED", status: "COMPLETED", entries: [{ mediaId: 3, media: { id: 3, title: {} } }] },
         ],
         stream: { anime: [{ id: 1 }, { id: 4, title: { romaji: "Streamed" } }], listData: { 4: { progress: 2 } } },
-    } as unknown as Anime_LibraryCollection
+    } as unknown as AnimeLibrary
     it("adds streamed anime to Current once", () => {
         const merged = playlistLibraryCollection(data)!
         expect(merged.lists![0].entries!.map(e => e.mediaId)).toEqual([1, 4])
@@ -98,9 +98,9 @@ describe("playlist library", () => {
         { status: "PLANNING", entries: [{ id: 1, status: "PLANNING", progress: 0, media: { id: 5, title: { romaji: "SPY×FAMILY" } } }, { id: 2, status: "PLANNING", media: { id: 2, title: {} } }] },
         { status: "PAUSED", entries: [{ id: 3, status: "PAUSED", progress: 3, media: { id: 6, title: { romaji: "Bocchi the Rock!" } } }] },
         { status: "COMPLETED", entries: [{ id: 4, status: "COMPLETED", media: { id: 7, title: {} } }] },
-    ] } } as unknown as AL_AnimeCollection
+    ] } } as unknown as AnilistAnimeLists
     it("offers planned and paused anime without files while streaming is in the lists", () => {
-        const streamed = playlistLibraryCollection({ lists: [{ type: "PLANNING", status: "PLANNING", entries: [] }], stream: data.stream } as unknown as Anime_LibraryCollection, lists)
+        const streamed = playlistLibraryCollection({ lists: [{ type: "PLANNING", status: "PLANNING", entries: [] }], stream: data.stream } as unknown as AnimeLibrary, lists)
         expect(playlistAnimeChoices(streamed, "PLANNING", "").map(e => e.mediaId)).toEqual([5, 2])
         expect(playlistAnimeChoices(streamed, "PAUSED", "").map(e => [e.mediaId, e.listData?.progress])).toEqual([[6, 3]])
         expect(playlistAnimeChoices(streamed, "-", "").map(e => e.mediaId)).toEqual([1, 4, 5, 2, 6])
@@ -109,7 +109,7 @@ describe("playlist library", () => {
         expect(playlistAnimeChoices(playlistLibraryCollection(data, lists), "PLANNING", "").map(e => e.mediaId)).toEqual([2, 1, 5])
     })
     it("keeps to the anime with files while streaming is off", () => {
-        expect(playlistAnimeChoices(playlistLibraryCollection({ lists: data.lists } as Anime_LibraryCollection, lists), "-", "").map(e => e.mediaId)).toEqual([1, 2])
+        expect(playlistAnimeChoices(playlistLibraryCollection({ lists: data.lists } as AnimeLibrary, lists), "-", "").map(e => e.mediaId)).toEqual([1, 2])
     })
 })
 

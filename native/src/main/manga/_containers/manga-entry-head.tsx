@@ -1,4 +1,4 @@
-import type { AL_MangaDetailsById_Media, Manga_Entry } from "@/api/types"
+import type { AnilistMangaDetails, MangaEntry } from "@/api/types"
 import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { RoundButton } from "@/components/shared/floating-head"
 import { ChipRow } from "@/components/shared/phone-cards"
@@ -35,8 +35,8 @@ import { Pressable, useWindowDimensions, View } from "react-native"
  * progress "x/y chapters" with a pencil, the synopsis with More, labelled buttons. Classic keeps MangaHeader.
  */
 export function NewMangaHeader({ entry, details, wide, tablet, about, aboutOpen, onAbout, onEdit }: {
-    entry: Manga_Entry
-    details?: AL_MangaDetailsById_Media
+    entry: MangaEntry
+    details?: AnilistMangaDetails
     wide: boolean
     tablet: boolean
     /** alternative titles, credits and links, shown with the full synopsis */

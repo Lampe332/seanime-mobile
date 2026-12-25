@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/api/hooks/debrid.hooks.ts, handle-debrid-stream.ts, settings-torrents.tsx (DebridGroup, Schlüssel-Prüfung über GET /debrid/torrents), torrent-search-phone.tsx und native-player.tsx (Ereignisse "open-and-await", "watch", "abort-open"), App-Typen Models_DebridSettings, DebridStartStream_Variables, DebridClient_CancelStreamOptions, DebridClient_FilePreview, DebridClient_StreamState, Debrid_TorrentItem und NativePlayer_PlaybackInfo (src/api/generated), Form der Aufzeichnung DEBRID.DebridGetTorrents vom 13.11.2026 (Fehler „debrid: Provider not set“, 500), der öffentlichen API-Doku der Anbieter (providers.ts) und docs/EIGENER-KERN.md §4q (Phase 6c-2); kein Server-Quelltext
+// geschrieben nach: App-Code src/api/hooks/debrid.hooks.ts, handle-debrid-stream.ts, settings-torrents.tsx (DebridGroup, Schlüssel-Prüfung über GET /debrid/torrents), torrent-search-phone.tsx und native-player.tsx (Ereignisse "open-and-await", "watch", "abort-open"), App-Typen DebridSettings, StartDebridStreamInput, DebridClient_CancelStreamOptions, DebridClient_FilePreview, DebridStreamState, Debrid_TorrentItem und PlaybackInfo (src/api/generated), Form der Aufzeichnung DEBRID.DebridGetTorrents vom 13.11.2026 (Fehler „debrid: Provider not set“, 500), der öffentlichen API-Doku der Anbieter (providers.ts) und docs/EIGENER-KERN.md §4q (Phase 6c-2); kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"
@@ -25,7 +25,7 @@ type Json = Record<string, unknown>
 export const DEBRID_KEY_SECRET = "seanime-core-debrid-api-key"
 const SETTINGS_KEY = "debrid-settings"
 
-/** The settings as the screens know them (`Models_DebridSettings`), before the user saved any */
+/** The settings as the screens know them (`DebridSettings`), before the user saved any */
 const DEBRID_SETTINGS: Json = {
     enabled: false, provider: "", apiKey: "", includeDebridStreamInLibrary: false, streamAutoSelect: false, streamPreferredResolution: "",
 }
@@ -225,7 +225,7 @@ export async function debridFilePreviews(request: CoreRequest, environment: Core
 /**
  * POST /api/v1/debrid/stream/start: adds the torrent to the service, chooses the episode's file, waits until the
  * service has it, and hands its direct address to the app's player ("watch", `streamType` "debrid") → true. Meanwhile
- * `debrid-stream-state` tells what happens (`DebridClient_StreamState`). "none"/"noneAndAwait" only prepare.
+ * `debrid-stream-state` tells what happens (`DebridStreamState`). "none"/"noneAndAwait" only prepare.
  */
 export async function startDebridStream(request: CoreRequest, environment: CoreEnvironment, finder?: TorrentFinder): Promise<true> {
     const body = bodyOf(request)

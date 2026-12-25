@@ -1,3 +1,3 @@
 import { atom } from "jotai"
 
-export const __discord_pageTypeAtom = atom<"anime" | "manga">("anime")
+export const discordPageTypeAtom = atom<"anime" | "manga">("anime")

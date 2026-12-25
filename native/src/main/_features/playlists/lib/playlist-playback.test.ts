@@ -1,15 +1,15 @@
-import type { Anime_Playlist, Anime_PlaylistEpisode } from "@/api/types"
+import type { AnimePlaylist, PlaylistEpisode } from "@/api/types"
 import { playlistFileMethod, playlistNeighbours, playlistSourceText, playlistStart } from "@/main/_features/playlists/lib/playlist-playback"
 import { describe, expect, it } from "vitest"
 
 const item = (episodeNumber: number, watchType = "torrent", more: object = {}) => ({
     watchType,
     episode: { episodeNumber, aniDBEpisode: String(episodeNumber), baseAnime: { id: 7 }, ...more },
-}) as unknown as Anime_PlaylistEpisode
+}) as unknown as PlaylistEpisode
 
 describe("playlistNeighbours", () => {
     const episodes = [item(1), item(2), item(3)]
-    const playlist = { dbId: 1, name: "List", episodes } as Anime_Playlist
+    const playlist = { dbId: 1, name: "List", episodes } as AnimePlaylist
 
     it("finds both sides of the running episode", () => {
         expect(playlistNeighbours(playlist, item(2))).toEqual({ next: episodes[2], previous: episodes[0] })
@@ -33,7 +33,7 @@ describe("playlistFileMethod", () => {
 describe("playlistStart", () => {
     const manual = { autoSelect: false, autoSelectFile: true }
     const picked = { entry: { mediaId: 7 }, torrent: { name: "Batch", isBatch: true } } as never
-    const start = (ep: Anime_PlaylistEpisode, over: object = {}) =>
+    const start = (ep: PlaylistEpisode, over: object = {}) =>
         playlistStart(ep, { torrent: manual, debrid: manual, picked: null, ...over })
     const params = { mediaId: 7, episodeNumber: 2, aniDBEpisode: "2" }
 

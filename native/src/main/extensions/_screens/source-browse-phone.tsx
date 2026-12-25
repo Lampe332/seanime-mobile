@@ -1,7 +1,7 @@
 import { hostBrowse, isHostUnsupported } from "@/aniyomi"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
-import { useAnilistListManga, useMangaManualMapping, useMangaManualSearch } from "@/api/hooks/manga.hooks"
-import { useOnlinestreamManualMapping, useOnlinestreamManualSearch } from "@/api/hooks/onlinestream.hooks"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
+import { useMangaSearch, useSaveMangaMatch, useSearchMangaMatch } from "@/api/hooks/manga.hooks"
+import { useSaveStreamMatch, useSearchStreamMatch } from "@/api/hooks/onlinestream.hooks"
 import { serverErrorOf } from "@/api/hooks/stremio.hooks"
 import { coreErrorText } from "@/api/client/core-error-text"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
@@ -36,8 +36,8 @@ import {
     tabForProvider,
     withMappedSource,
 } from "@/main/extensions/_lib/source-browse"
-import { __manga_entryProviderAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
-import { __onlinestream_providerByMediaAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import { mangaEntryProviderAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
+import { onlinestreamProviderByMediaAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
@@ -71,8 +71,8 @@ export function SourceBrowsePhone(props: Props) {
     const stateRef = React.useRef(state)
     stateRef.current = state
 
-    const animeSearch = useOnlinestreamManualSearch(0, provider)
-    const mangaSearch = useMangaManualSearch(0, provider)
+    const animeSearch = useSearchStreamMatch(0, provider)
+    const mangaSearch = useSearchMangaMatch(0, provider)
 
     const load = React.useCallback(async (list: BrowseTab, page: number, text: string) => {
         const token = ++request.current
@@ -289,12 +289,12 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
     const [query, setQuery] = React.useState(hit.title)
     const [search, setSearch] = React.useState(hit.title)
     const [failed, setFailed] = React.useState<string | null>(null)
-    const anime = useAnilistListAnime({ page: 1, perPage: 20, search }, kind === "anime" && !!search.trim())
-    const manga = useAnilistListManga({ page: 1, perPage: 20, search }, kind === "manga" && !!search.trim())
-    const mapAnime = useOnlinestreamManualMapping()
-    const mapManga = useMangaManualMapping()
-    const setAnimeChoice = useSetAtom(__onlinestream_providerByMediaAtom)
-    const setMangaChoice = useSetAtom(__manga_entryProviderAtom)
+    const anime = useAnimeSearch({ page: 1, perPage: 20, search }, kind === "anime" && !!search.trim())
+    const manga = useMangaSearch({ page: 1, perPage: 20, search }, kind === "manga" && !!search.trim())
+    const mapAnime = useSaveStreamMatch()
+    const mapManga = useSaveMangaMatch()
+    const setAnimeChoice = useSetAtom(onlinestreamProviderByMediaAtom)
+    const setMangaChoice = useSetAtom(mangaEntryProviderAtom)
     const list = kind === "anime" ? anime : manga
     const media = ((list.data?.Page?.media ?? []) as (Candidate | null | undefined)[]).filter((m): m is Candidate => !!m?.id)
     const busy = mapAnime.isPending || mapManga.isPending

@@ -1,4 +1,4 @@
-// geschrieben nach: App-Typen Anime_AutoSelectProfile, Anime_AutoSelectPreference und HibikeTorrent_AnimeTorrent (src/api/generated), Form der Aufzeichnungen TORRENT_SEARCH.GetAutoSelectProfile/SaveAutoSelectProfile/DeleteAutoSelectProfile vom 13.11.2026 (search.recorded.json), eigenem $habari (extensions/helpers/prelude/habari.js) und docs/EIGENER-KERN.md §4q (Phase 6c-1, eigene Auswahl-Regel); kein Server-Quelltext
+// geschrieben nach: App-Typen AutoSelectRules, AutoSelectPreference und TorrentResult (src/api/generated), Form der Aufzeichnungen TORRENT_SEARCH.GetAutoSelectProfile/SaveAutoSelectProfile/DeleteAutoSelectProfile vom 13.11.2026 (search.recorded.json), eigenem $habari (extensions/helpers/prelude/habari.js) und docs/EIGENER-KERN.md §4q (Phase 6c-1, eigene Auswahl-Regel); kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"
@@ -122,7 +122,7 @@ export async function deleteAutoSelectProfile(_request: CoreRequest, environment
 
 /* ---- The rule ---- */
 
-/** A torrent of a provider as the search hands it on (HibikeTorrent_AnimeTorrent plus `provider`) */
+/** A torrent of a provider as the search hands it on (TorrentResult plus `provider`) */
 export type FoundTorrent = Json & {
     provider: string
     name: string

@@ -35,15 +35,15 @@ export function useExternalPlayerLink() {
 }
 
 /** What the next anime page starts once it has loaded */
-export const __playback_playNext = atom<number | null>(null)
+export const playNextAtom = atom<number | null>(null)
 
 /** A page left before its list loaded takes its own request along, or the player would open over the next page. */
-export const __playback_dropPlayNextAtom = atom(null, (get, set, mediaId: string | null) => {
-    if (mediaId && get(__playback_playNext) === Number(mediaId)) set(__playback_playNext, null)
+export const dropPlayNextAtom = atom(null, (get, set, mediaId: string | null) => {
+    if (mediaId && get(playNextAtom) === Number(mediaId)) set(playNextAtom, null)
 })
 
 export function usePlayNext() {
-    const [playNext, store] = useAtom(__playback_playNext)
+    const [playNext, store] = useAtom(playNextAtom)
     const setPlayNext = useCallback((ep: Nullish<number>, callback: () => void) => {
         if (!ep) return
         store(ep)

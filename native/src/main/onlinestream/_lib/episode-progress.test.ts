@@ -1,8 +1,8 @@
-import type { Continuity_WatchHistory } from "@/api/types"
+import type { WatchPositions } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { startedPercent } from "./episode-progress"
 
-const history = { 9: { kind: "onlinestream", filepath: "", mediaId: 9, episodeNumber: 4, currentTime: 680, duration: 1360 } } as Continuity_WatchHistory
+const history = { 9: { kind: "onlinestream", filepath: "", mediaId: 9, episodeNumber: 4, currentTime: 680, duration: 1360 } } as WatchPositions
 
 describe("the bar of a started episode in the online list", () => {
     it("shows how far the started episode is", () => {

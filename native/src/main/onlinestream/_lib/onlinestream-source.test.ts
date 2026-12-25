@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Onlinestream_Episode, Onlinestream_EpisodeSource, Onlinestream_VideoSource } from "@/api/types"
+import type { AnilistAnime, OnlineEpisode, OnlineEpisodeSource, StreamVideo } from "@/api/types"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
@@ -84,12 +84,12 @@ describe("Retry source", () => {
     })
 })
 
-const src = (quality: string, extra: Partial<Onlinestream_VideoSource> = {}): Onlinestream_VideoSource =>
+const src = (quality: string, extra: Partial<StreamVideo> = {}): StreamVideo =>
     ({ server: "hd-1", url: `https://cdn.example/${quality}.m3u8`, quality, type: "m3u8", ...extra })
 
 describe("online stream sources", () => {
     it("keeps only playable, distinct sources of the server and lists every server", () => {
-        const source: Onlinestream_EpisodeSource = {
+        const source: OnlineEpisodeSource = {
             number: 1,
             servers: [{ server: "hd-2", status: "unavailable", error: "embed only" }],
             videoSources: [src("1080p"), src("1080p"), src("720p", { url: " " }), src("720p", { server: "hd-3" })],
@@ -177,8 +177,8 @@ describe("online stream sources", () => {
     })
 
     it("saves an episode from the provider URL, never the player's proxy URL with the token", () => {
-        const media = { id: 21, title: { userPreferred: "One Piece" }, coverImage: { large: "https://img/c.jpg" }, bannerImage: "https://img/b.jpg" } as AL_BaseAnime
-        const episode: Onlinestream_Episode = { number: 7, title: "Seven", image: "https://img/e7.jpg", description: "…" }
+        const media = { id: 21, title: { userPreferred: "One Piece" }, coverImage: { large: "https://img/c.jpg" }, bannerImage: "https://img/b.jpg" } as AnilistAnime
+        const episode: OnlineEpisode = { number: 7, title: "Seven", image: "https://img/e7.jpg", description: "…" }
         const source = src("1080p", { headers: { Referer: "https://site.example/" }, subtitles: [{ url: "https://cdn.example/en.vtt", language: "English", isDefault: true }] })
         const request = onlineDownloadRequest({ media, episode, source, dubbed: true })
         expect(request).toMatchObject({
@@ -259,7 +259,7 @@ describe("stream addon choices", () => {
     })
 
     it("leaves the sources of other providers as they were", () => {
-        const plain: Onlinestream_VideoSource[] = [
+        const plain: StreamVideo[] = [
             { server: "hd-1", url: "https://p.test/720.m3u8", quality: "720p", type: "m3u8" },
             { server: "hd-1", url: "https://p.test/1080.m3u8", quality: "1080p", type: "m3u8" },
         ]

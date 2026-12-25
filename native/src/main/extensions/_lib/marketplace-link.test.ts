@@ -1,11 +1,11 @@
-import type { Extension_Extension } from "@/api/types"
+import type { ExtensionInfo } from "@/api/types"
 import type { HttpFetch } from "@/core/anilist/client"
 import { CoreError } from "@/core/errors"
 import { DEFAULT_MARKETPLACE_URL, MARKETPLACE_TIMEOUT_MS, type ManageEnvironment, marketplaceExtensions } from "@/core/extensions/manage/manage"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { marketplaceFromAppLink, marketplaceLink, marketplaceLoadFailure, marketplacePreview, RECENT_MARKETPLACES, rememberMarketplace, sameMarketplace, storedMarketplace } from "./marketplace-link"
 
-const ext = (id: string, type: string) => ({ id, name: id, type, manifestURI: `https://x/${id}.json` } as unknown as Extension_Extension)
+const ext = (id: string, type: string) => ({ id, name: id, type, manifestURI: `https://x/${id}.json` } as unknown as ExtensionInfo)
 
 describe("marketplaceLink", () => {
     it("keeps a direct .json link", () => {

@@ -1,5 +1,5 @@
-import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/types"
-import type { TorrentClientDownload_Variables } from "@/api/types/variables"
+import type { TorrentResult, TorrentFilePreview } from "@/api/types"
+import type { DownloadTorrentsInput } from "@/api/types/variables"
 import { episodeFilesOf, episodeOfName, type Numbering } from "@/core/torrent/torrent"
 import { isBatchRelease } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
 
@@ -28,7 +28,7 @@ export type FileRow = {
 const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1)
 
 /** The file list for the screen: in episode order, extras after the episodes, then by name */
-export function fileRowsOf(previews: Torrentstream_FilePreview[] | null | undefined): FileRow[] {
+export function fileRowsOf(previews: TorrentFilePreview[] | null | undefined): FileRow[] {
     return (previews ?? []).map(preview => {
         const named = episodeOfName(preview.path)
         return {
@@ -78,7 +78,7 @@ export function spaceStateOf(bytes: number, free: number | null): SpaceState {
 }
 
 /** The request's file part: everything chosen → the whole torrent; else the files left out, by index */
-export function fileChoiceRequest(rows: FileRow[], chosen: Set<number>): Pick<TorrentClientDownload_Variables, "smartSelect" | "deselect"> {
+export function fileChoiceRequest(rows: FileRow[], chosen: Set<number>): Pick<DownloadTorrentsInput, "smartSelect" | "deselect"> {
     const left = rows.filter(row => !chosen.has(row.index)).map(row => row.index)
     return {
         smartSelect: { enabled: false, missingEpisodeNumbers: [] },
@@ -87,6 +87,6 @@ export function fileChoiceRequest(rows: FileRow[], chosen: Set<number>): Pick<To
 }
 
 /** A list to choose from: one torrent that holds a whole season or a range of episodes */
-export function wantsFileChoice(torrents: Pick<HibikeTorrent_AnimeTorrent, "name" | "isBatch" | "size">[], batchByName: boolean): boolean {
+export function wantsFileChoice(torrents: Pick<TorrentResult, "name" | "isBatch" | "size">[], batchByName: boolean): boolean {
     return torrents.length === 1 && (isBatchRelease(torrents[0]!) || batchByName)
 }

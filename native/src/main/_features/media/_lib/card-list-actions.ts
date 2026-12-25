@@ -1,4 +1,4 @@
-// geschrieben nach: Befund S-scan #2/#11 (15.11.2026), list-entry-form.ts `entryButton`, anilist-media-entry-sheet.tsx (Zur-Liste-Knopf) und den App-Typen AL_BaseAnime/AL_BaseManga
+// geschrieben nach: Befund S-scan #2/#11 (15.11.2026), list-entry-form.ts `entryButton`, anilist-media-entry-sheet.tsx (Zur-Liste-Knopf) und den App-Typen AnilistAnime/AnilistManga
 
 /*
  * The list items of a cover's long-press menu (phone-cards.tsx): what the card can do with the user's AniList list

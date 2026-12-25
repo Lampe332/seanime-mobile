@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
+import type { AnilistAnime, AnilistManga } from "@/api/types"
 import { CardMenu, type CardMenuAnchor, type CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
@@ -34,7 +34,7 @@ import Library from "lucide-react-native/icons/library"
 import Star from "lucide-react-native/icons/star"
 import { coverCorners, coverScore, useEnglishDub, type BadgeMedia } from "@/main/_features/media/_lib/cover-badges"
 import { useCoverBadge } from "@/main/_features/media/_lib/cover-season"
-import { __onlinestream_subDubCountsAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import { onlinestreamSubDubCountsAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import React from "react"
 import { PixelRatio, Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
@@ -54,7 +54,7 @@ import { isTvmazeId } from "@/core/tvmaze/tvmaze"
  *   bones           `.ps-loading`: the final layout as flat blocks (feature, cover row, grid)
  */
 
-type Media = AL_BaseAnime | AL_BaseManga
+type Media = AnilistAnime | AnilistManga
 
 /**
  * Android's font size zooms the text, not the lengths (`--ps-text-zoom`): covers grow with it, so large text gets fewer,
@@ -326,7 +326,7 @@ const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
 
 /** Whether the cover shows DUB: a dub streamed online or listed by MAL-Dubs */
 function useCoverDub(media: Pick<Media, "id" | "idMal">, anime: boolean) {
-    const counts = useAtomValue(__onlinestream_subDubCountsAtom)
+    const counts = useAtomValue(onlinestreamSubDubCountsAtom)
     const englishDub = useEnglishDub(anime ? media.idMal : null)
     return anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
 }

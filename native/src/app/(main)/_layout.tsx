@@ -1,6 +1,6 @@
 import { PAGE_BACK_BEHAVIOR } from "@/lib/nav/page-trail"
 import { useTidyHistory } from "@/lib/nav/use-tidy-history"
-import { useRefreshAnimeCollection } from "@/api/hooks/anilist.hooks"
+import { useReloadAnilistLists } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { type MoreMenuProps, NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
 import { MoreSheet } from "@/components/navigation/more-sheet"
@@ -20,7 +20,7 @@ import { AnilistSignInAgain } from "@/main/_features/anilist-sync/anilist-sync"
 import { AnilistAccountsSheet } from "@/main/_features/anilist-accounts/anilist-accounts-sheet"
 import { ExternalPlayerWatchedPrompt } from "@/main/_features/external-player/external-player-watched-prompt"
 import { MobileTutorialListener } from "@/main/_features/tour/mobile-tutorial"
-import { __plugin_sidebarItemsAtom, PluginManager } from "@/main/_features/plugin/plugin-manager"
+import { pluginSidebarItemsAtom, PluginManager } from "@/main/_features/plugin/plugin-manager"
 import { PageInsets } from "@/main/_features/player/page-insets"
 import { PagesUnderPlayer } from "@/main/_features/player/pages-under-player"
 import { MangaReader } from "@/main/manga/_containers/chapter-reader/manga-reader"
@@ -47,7 +47,7 @@ import { useGlobalSearchParams, usePathname } from "expo-router"
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead, menuPageAtom } from "@/lib/nav/more-panel"
 import { SETTINGS_OVERVIEW_TAB, settingsHref } from "@/main/settings/_lib/settings-phone"
-import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
+import { homeSettingsOpenAtom } from "@/main/_features/home/home-settings-sheet"
 import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
 import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
 import { liquidGlassSupported } from "../../../modules/liquid-glass"
@@ -112,7 +112,7 @@ function MainFrame() {
     // the pages' window (held under the fullscreen player): this frame renders every page with it, so nothing of the
     // player is read here, PagesUnderPlayer does that
     const { width: windowWidth } = useWindowDimensions()
-    const setCustomizeHome = useSetAtom(__home_settingsModalOpen)
+    const setCustomizeHome = useSetAtom(homeSettingsOpenAtom)
     if (!customizeInHomeHead({ rail, windowWidth })) {
         menuActions.unshift({ id: "customize-home", label: "Customize Home", icon: "grip", onPress: () => {
             if (pathname !== "/") router.push("/")
@@ -128,7 +128,7 @@ function MainFrame() {
         menuActions.push({ id: "nakama", label: nakamaPeers ? `Nakama · ${nakamaPeers}` : "Nakama", icon: "nakama", onPress: () => setNakamaOpen(true) })
     }
     // "Refresh AniList" always closes the sidebar list (main-sidebar.tsx); a second tap while it runs does nothing
-    const { mutate: refreshAnimeCollection, isPending: isRefreshingAnimeCollection } = useRefreshAnimeCollection()
+    const { mutate: refreshAnimeCollection, isPending: isRefreshingAnimeCollection } = useReloadAnilistLists()
     // with "Lists from: MyAnimeList" the same route reads the MAL list again (core/anilist rawCollection), so it says so
     const { data: malStatus } = useMalStatus()
     // a guest has no AniList to refresh (lists-phone.tsx hides its button the same way)
@@ -136,7 +136,7 @@ function MainFrame() {
         menuActions.push({ id: "refresh-anilist", label: malStatus?.listService === "mal" ? "Refresh MyAnimeList" : "Refresh AniList", icon: "refresh", onPress: () => { if (!isRefreshingAnimeCollection) refreshAnimeCollection() } })
     }
     // A plugin's own page has its Menu entry (main-sidebar.tsx usePluginSidebarItems)
-    const pluginPages = useAtomValue(__plugin_sidebarItemsAtom)
+    const pluginPages = useAtomValue(pluginSidebarItemsAtom)
     for (const item of pluginPages) {
         menuActions.push({ id: `plugin-${item.extensionId}`, label: item.label || item.extensionId, icon: "extensions", onPress: () => router.push(`/webview?id=${encodeURIComponent(item.extensionId)}`) })
     }

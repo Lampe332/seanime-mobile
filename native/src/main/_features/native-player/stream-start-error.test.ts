@@ -1,7 +1,7 @@
 import { createStore } from "jotai"
 import { toast } from "@/components/ui/toast/toast-store"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { nativePlayer_stateAtom } from "./native-player.atoms"
+import { playerSessionAtom } from "./native-player.atoms"
 import { streamFailureText, streamStartError, toastStreamStartError } from "./stream-start-error"
 
 vi.mock("@/components/ui/toast/toast-store", () => ({ toast: { error: vi.fn() } }))
@@ -41,7 +41,7 @@ describe("stream start errors on phones", () => {
 
     it("shows the reason while the player is open", () => {
         const store = createStore()
-        store.set(nativePlayer_stateAtom, draft => { draft.active = true })
+        store.set(playerSessionAtom, draft => { draft.active = true })
         toastStreamStartError(failure("timeout waiting for torrent info"), en, store)
         expect(toast.error).toHaveBeenCalledWith("Nobody is sharing this torrent right now. Choose one with more seeders.", { id: "stream-start-error" })
     })

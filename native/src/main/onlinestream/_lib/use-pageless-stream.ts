@@ -5,9 +5,9 @@ import { useSetAtom } from "jotai"
 import React from "react"
 import { rememberAudioLanguageAtom } from "./onlinestream-languages"
 import { pagelessFailed, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, streamPlace } from "./onlinestream-pageless"
-import { type OnlinePlayback, type OnlinePlayerEvents, player_onlineAtom } from "./onlinestream-player.atoms"
+import { type OnlinePlayback, type OnlinePlayerEvents, playerOnlineAtom } from "./onlinestream-player.atoms"
 import { PLAYBACK_TIMEOUT_MS } from "./onlinestream-provider-trial"
-import { __onlinestream_qualityAtom, __onlinestream_subtitlePreferenceByMediaAtom } from "./onlinestream.atoms"
+import { onlinestreamQualityAtom, onlinestreamSubtitlePreferenceByMediaAtom } from "./onlinestream.atoms"
 
 /**
  * The online stream as the player gets it: once its page is gone the player's own events take the page's place where the
@@ -15,10 +15,10 @@ import { __onlinestream_qualityAtom, __onlinestream_subtitlePreferenceByMediaAto
  */
 export function usePlayedStream(online: OnlinePlayback | null): OnlinePlayback | null {
     const t = useTr()
-    const setOnline = useSetAtom(player_onlineAtom)
+    const setOnline = useSetAtom(playerOnlineAtom)
     const rememberAudio = useSetAtom(rememberAudioLanguageAtom)
-    const setQuality = useSetAtom(__onlinestream_qualityAtom)
-    const setSubtitlePreferences = useSetAtom(__onlinestream_subtitlePreferenceByMediaAtom)
+    const setQuality = useSetAtom(onlinestreamQualityAtom)
+    const setSubtitlePreferences = useSetAtom(onlinestreamSubtitlePreferenceByMediaAtom)
     const events = React.useRef<OnlinePlayerEvents | null>(null)
     const isPageless = !!online?.pageGone && !!online.sources
 

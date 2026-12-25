@@ -1,10 +1,10 @@
-// geschrieben nach: extension-updates.ts, extensions.hooks.ts (useGetAllExtensions, useGetExtensionUpdateData) und collection-loaders.ts
+// geschrieben nach: extension-updates.ts, extensions.hooks.ts (useInstalledExtensions, useExtensionUpdates) und collection-loaders.ts
 
 import { useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { GetAllExtensions_Variables } from "@/api/types/variables"
-import type { ExtensionRepo_AllExtensions } from "@/api/types"
-import { useGetExtensionUpdateData } from "@/api/hooks/extensions.hooks"
+import type { InstalledExtensionsInput } from "@/api/types/variables"
+import type { ExtensionOverview } from "@/api/types"
+import { useExtensionUpdates } from "@/api/hooks/extensions.hooks"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { atomWithStorage } from "@/lib/storage"
 import { useQueryClient } from "@tanstack/react-query"
@@ -19,7 +19,7 @@ const lastUpdateCheckAtom = atomWithStorage<number>("sea-extensions-last-update-
 
 /** The core found these to have a newer version on the web (GET /extensions/updates) */
 export function useExtensionUpdateCount(): number {
-    const { data } = useGetExtensionUpdateData()
+    const { data } = useExtensionUpdates()
     return extensionUpdateCount(data)
 }
 
@@ -35,7 +35,7 @@ export function useDailyExtensionUpdateCheck() {
     // decided once per start, so the answer's new time does not end the query that brought it
     const [due] = React.useState(() => EXTENSIONS_READY && isUpdateCheckDue(lastCheckedAt, Date.now()))
     const refreshCount = useRefreshExtensionUpdateCount()
-    const { isSuccess, dataUpdatedAt } = useServerQuery<ExtensionRepo_AllExtensions, GetAllExtensions_Variables>({
+    const { isSuccess, dataUpdatedAt } = useServerQuery<ExtensionOverview, InstalledExtensionsInput>({
         endpoint: API_ENDPOINTS.EXTENSIONS.GetAllExtensions.endpoint,
         method: API_ENDPOINTS.EXTENSIONS.GetAllExtensions.methods[0],
         // the Extensions screen's key with updates: its list is this answer when it opens soon after

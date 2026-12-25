@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { storage } from "@/lib/storage"
 import { type MediaCorePreferences, mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
-import { vc_autoNextAtom } from "@/main/_features/video-core/video-core.atoms"
+import { playerAutoNextAtom } from "@/main/_features/video-core/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {
@@ -45,10 +45,10 @@ describe("Play the next episode automatically", () => {
     it("is the player's own Auto next (sea-media-core-preferences), not a server value", () => {
         const store = createStore()
         const stored = () => (JSON.parse(storage.getString("sea-media-core-preferences") ?? "{}") as Partial<MediaCorePreferences>).autoNext
-        store.set(vc_autoNextAtom, false)
+        store.set(playerAutoNextAtom, false)
         expect((store.get(mediaCorePreferencesAtom) as MediaCorePreferences).autoNext).toBe(false)
         expect(stored()).toBe(false)
-        store.set(vc_autoNextAtom, true)
+        store.set(playerAutoNextAtom, true)
         expect(stored()).toBe(true)
     })
 })

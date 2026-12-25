@@ -16,7 +16,7 @@ import { malFinishFailureText, malLinkWithoutSignIn } from "@/main/settings/_lib
 import { showIntroPreview } from "@/main/_features/getting-started/intro-preview"
 import { type AppLinkTarget, appLinkTarget, LAUNCHER_SHORTCUTS, sharedTextTarget, shortcutLink, TEST_LINK_PAGES } from "@/lib/app-links"
 import { marketplaceDraftFromAppLink } from "@/main/extensions/_lib/marketplace-link"
-import { __extensions_currentPageAtom, pendingMarketplaceLinkAtom } from "@/main/extensions/_lib/marketplace.atoms"
+import { extensionsCurrentPageAtom, pendingMarketplaceLinkAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import * as Notifications from "expo-notifications"
 import * as QuickActions from "expo-quick-actions"
 import { useQuickActionCallback } from "expo-quick-actions/hooks"
@@ -66,7 +66,7 @@ async function resolveTarget(target: AppLinkTarget): Promise<string | null> {
         // it only fills the "Add marketplace" sheet in: the marketplace is added by the user's tap on Add, never from here
         const store = getDefaultStore()
         store.set(pendingMarketplaceLinkAtom, { link })
-        store.set(__extensions_currentPageAtom, "marketplace")
+        store.set(extensionsCurrentPageAtom, "marketplace")
         return "/extensions?tab=marketplace"
     }
     if (target.kind === "core-move") {

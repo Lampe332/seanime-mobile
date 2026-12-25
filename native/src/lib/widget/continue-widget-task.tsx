@@ -1,5 +1,5 @@
 // geschrieben nach: widget-task.tsx (gleiche Bibliothek, gleicher Speicher) – eigener Entwurf für "Continue watching".
-import type { Anime_Episode } from "@/api/types"
+import type { AnimeEpisode } from "@/api/types"
 import { appLanguageAtom, tr } from "@/lib/app-language"
 import { storage } from "@/lib/storage"
 import { useAtomValue } from "jotai"
@@ -27,7 +27,7 @@ function redraw() {
 }
 
 /** Home: keeps the widget's list equal to its own "Continue watching" row; redraws only when the list changed. */
-export function useContinueWatchingWidget(episodes: readonly Anime_Episode[] | undefined, ready: boolean) {
+export function useContinueWatchingWidget(episodes: readonly AnimeEpisode[] | undefined, ready: boolean) {
     const entries = React.useMemo(() => continueEntries(episodes ?? []), [episodes])
     const language = useAtomValue(appLanguageAtom)
     React.useEffect(() => {

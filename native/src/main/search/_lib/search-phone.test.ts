@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { AL_BaseAnime, AL_BaseManga } from "@/api/types"
+import { AnilistAnime, AnilistManga } from "@/api/types"
 import { translate } from "@/lib/app-language"
 import { MEDIA_STATUS_LABELS } from "@/main/_features/media/_lib/media-labels"
 import { describe, expect, it } from "vitest"
@@ -220,8 +220,8 @@ describe("phone search: results", () => {
 })
 
 describe("phone search: result cards", () => {
-    const anime = (patch: Partial<AL_BaseAnime>) => ({ id: 1, title: { userPreferred: "Frieren" }, format: "TV", status: "FINISHED", season: "FALL", seasonYear: 2023, episodes: 28, ...patch }) as AL_BaseAnime
-    const manga = (patch: Partial<AL_BaseManga>) => ({ id: 5, title: { userPreferred: "Berserk" }, format: "MANGA", status: "RELEASING", startDate: { year: 1989 }, chapters: 380, ...patch }) as AL_BaseManga
+    const anime = (patch: Partial<AnilistAnime>) => ({ id: 1, title: { userPreferred: "Frieren" }, format: "TV", status: "FINISHED", season: "FALL", seasonYear: 2023, episodes: 28, ...patch }) as AnilistAnime
+    const manga = (patch: Partial<AnilistManga>) => ({ id: 5, title: { userPreferred: "Berserk" }, format: "MANGA", status: "RELEASING", startDate: { year: 1989 }, chapters: 380, ...patch }) as AnilistManga
 
     it("shows series by season, other forms by name and year, manga by start year", () => {
         expect(resultCardFacts(en, "anime", anime({}), undefined)).toMatchObject({ meta: "Fall 2023", onList: false, tag: undefined, badge: undefined })

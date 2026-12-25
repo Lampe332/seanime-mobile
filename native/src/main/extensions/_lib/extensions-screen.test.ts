@@ -1,16 +1,16 @@
-import type { Extension_Extension, ExtensionRepo_AllExtensions } from "@/api/types"
+import type { ExtensionInfo, ExtensionOverview } from "@/api/types"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, linkOffer, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigChanged, userConfigReloaded, userConfigValues } from "./extensions-screen"
 
-const ext = (id: string, type: string, extra: Partial<Extension_Extension> = {}) => ({
+const ext = (id: string, type: string, extra: Partial<ExtensionInfo> = {}) => ({
     id, name: id.toUpperCase(), type, version: "1.0.0", manifestURI: `https://x/${id}.json`, language: "javascript", lang: "en",
     author: "a", description: "", payload: "", ...extra,
-} as unknown as Extension_Extension)
+} as unknown as ExtensionInfo)
 
 describe("findSelection", () => {
-    const all: ExtensionRepo_AllExtensions = {
+    const all: ExtensionOverview = {
         extensions: [ext("on", "manga-provider")],
         disabledExtensions: [ext("off", "plugin")],
         invalidExtensions: [{ id: "broken", path: "/p", reason: "boom", code: "invalid_payload", extension: ext("", "plugin", { name: "" }) }],

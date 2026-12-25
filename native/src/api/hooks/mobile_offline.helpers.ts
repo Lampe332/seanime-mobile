@@ -1,4 +1,4 @@
-import type { MobileOffline_Failure, MobileOffline_Item } from "@/api/types"
+import type { SavedMediaFailure, SavedMediaItem } from "@/api/types"
 import { offlineArtworkAddress, offlineFileAddress } from "@/core"
 import type { Translate } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
@@ -47,11 +47,11 @@ export function offlineArtworkUrl(asset: string | undefined, fallback?: string):
 }
 
 /** Episodes still on their way (queued, resolving, downloading, paused, failed). */
-export function pendingItems(items: MobileOffline_Item[] | undefined): MobileOffline_Item[] {
+export function pendingItems(items: SavedMediaItem[] | undefined): SavedMediaItem[] {
     return (items ?? []).filter(item => item.status !== "ready")
 }
 
-export function offlineFailureText(failure: MobileOffline_Failure | undefined, tr: Translate): string {
+export function offlineFailureText(failure: SavedMediaFailure | undefined, tr: Translate): string {
     switch (failure) {
         case "SOURCE_REFUSED":
             return tr("The source link expired or was refused. Try again or download from another server.",

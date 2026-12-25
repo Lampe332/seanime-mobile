@@ -1,6 +1,6 @@
 import { holdHost, releaseHost } from "@/aniyomi"
 import { useIncognito } from "@/api/hooks/app-switches.hooks"
-import { useGetMangaEntryPages, useUpdateMangaProgress } from "@/api/hooks/manga.hooks"
+import { useMangaPages, useUpdateMangaProgress } from "@/api/hooks/manga.hooks"
 import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { Button } from "@/components/ui/button/button"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
@@ -15,25 +15,25 @@ import { releaseOrientation } from "@/main/_features/player/player-system"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { chapterStartState, mapIndexForPage, secondPageLabel, shouldAutoSaveProgress, showsStripEnd, shouldUpdateMangaProgress } from "@/main/manga/_lib/chapter-reader"
 import {
-    __manga_readerSourceAtom,
-    __manga_selectedChapterAtom,
+    mangaReaderSourceAtom,
+    mangaSelectedChapterAtom,
     type MangaReaderSource,
     useEffectiveReadingMode,
     useHandleChapterPagination,
 } from "@/main/manga/_lib/handle-chapter-reader"
 import { getChapterNumberFromChapter, useMangaReaderUtils } from "@/main/manga/_lib/handle-manga-utils"
 import {
-    __manga_currentPageIndexAtom,
-    __manga_currentPaginationMapIndexAtom,
-    __manga_hiddenBarAtom,
-    __manga_isLastPageAtom,
-    __manga_keepScreenOnAtom,
-    __manga_paginationMapAtom,
-    __manga_readerBackgroundAtom,
-    __manga_readerBrightnessAtom,
-    __manga_readingDirectionAtom,
-    __manga_readingModeAtom,
-    __manga_resumeLocationsAtom,
+    mangaCurrentPageIndexAtom,
+    mangaCurrentSpreadIndexAtom,
+    mangaHiddenBarAtom,
+    mangaIsLastPageAtom,
+    mangaKeepScreenOnAtom,
+    mangaSpreadsAtom,
+    mangaReaderBackgroundAtom,
+    mangaReaderBrightnessAtom,
+    mangaReadingDirectionAtom,
+    mangaReadingModeAtom,
+    mangaResumeLocationsAtom,
     cleanupMangaResumeLocations,
     MangaReadingDirection,
     MangaReadingMode,
@@ -53,13 +53,13 @@ import React from "react"
 import { ActivityIndicator, AppState, Pressable, useWindowDimensions, View } from "react-native"
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { ChapterReaderSettings, __manga_readerSettingsOpenAtom, useEntryReaderSettings } from "./chapter-reader-settings"
+import { ChapterReaderSettings, mangaReaderSettingsOpenAtom, useEntryReaderSettings } from "./chapter-reader-settings"
 import { MangaHorizontalReader } from "./chapter-horizontal-reader"
-import { __manga_scrollSignalAtom, MangaVerticalReader } from "./chapter-vertical-reader"
+import { mangaScrollSignalAtom, MangaVerticalReader } from "./chapter-vertical-reader"
 
 /*
  * The chapter reader (chapter-reader-drawer.tsx + manga-reader-bar.tsx), mounted once in the main layout over the page and
- * the bar; a manga page or the Downloads tab hands it its chapters (__manga_readerSourceAtom) and opens it by choosing a
+ * the bar; a manga page or the Downloads tab hands it its chapters (mangaReaderSourceAtom) and opens it by choosing a
  * chapter. It loads the chapter's pages, restores the saved page and saves the place while reading
  * ("sea-manga-resume-locations"), keeps the screen on, turns a phone sideways for an explicit double page, and offers
  * "Update progress" only once the chapter is really read: on its last page (paged) or near the end of the strip. With
@@ -81,8 +81,8 @@ const ON_BAR_MUTED = "rgba(255,255,255,0.7)"
 const BAR_EASE = { duration: 240 }
 
 export function MangaReader() {
-    const source = useAtomValue(__manga_readerSourceAtom)
-    const currentChapter = useAtomValue(__manga_selectedChapterAtom)
+    const source = useAtomValue(mangaReaderSourceAtom)
+    const currentChapter = useAtomValue(mangaSelectedChapterAtom)
     if (!source || !currentChapter) return null
     return <Reader source={source} />
 }
@@ -101,22 +101,22 @@ function Reader({ source }: { source: MangaReaderSource }) {
     const window = useWindowDimensions()
     const isTablet = useIsTabletScreen()
     const reduceMotion = useReducedMotion()
-    const [currentChapter, setCurrentChapter] = useAtom(__manga_selectedChapterAtom)
-    const [currentPageIndex, setCurrentPageIndex] = useAtom(__manga_currentPageIndexAtom)
-    const setCurrentMapIndex = useSetAtom(__manga_currentPaginationMapIndexAtom)
-    const [isLastPage, setIsLastPage] = useAtom(__manga_isLastPageAtom)
-    const readingMode = useAtomValue(__manga_readingModeAtom)
+    const [currentChapter, setCurrentChapter] = useAtom(mangaSelectedChapterAtom)
+    const [currentPageIndex, setCurrentPageIndex] = useAtom(mangaCurrentPageIndexAtom)
+    const setCurrentMapIndex = useSetAtom(mangaCurrentSpreadIndexAtom)
+    const [isLastPage, setIsLastPage] = useAtom(mangaIsLastPageAtom)
+    const readingMode = useAtomValue(mangaReadingModeAtom)
     const effectiveMode = useEffectiveReadingMode()
-    const readingDirection = useAtomValue(__manga_readingDirectionAtom)
-    const [paginationMap, setPaginationMap] = useAtom(__manga_paginationMapAtom)
-    const [hiddenBar, setHideBar] = useAtom(__manga_hiddenBarAtom)
-    const setSettingsOpen = useSetAtom(__manga_readerSettingsOpenAtom)
-    const keepScreenOn = useAtomValue(__manga_keepScreenOnAtom)
-    const readerBackground = useAtomValue(__manga_readerBackgroundAtom)
-    const readerBrightness = useAtomValue(__manga_readerBrightnessAtom)
-    const [resumeLocations, setResumeLocations] = useAtom(__manga_resumeLocationsAtom)
+    const readingDirection = useAtomValue(mangaReadingDirectionAtom)
+    const [paginationMap, setPaginationMap] = useAtom(mangaSpreadsAtom)
+    const [hiddenBar, setHideBar] = useAtom(mangaHiddenBarAtom)
+    const setSettingsOpen = useSetAtom(mangaReaderSettingsOpenAtom)
+    const keepScreenOn = useAtomValue(mangaKeepScreenOnAtom)
+    const readerBackground = useAtomValue(mangaReaderBackgroundAtom)
+    const readerBrightness = useAtomValue(mangaReaderBrightnessAtom)
+    const [resumeLocations, setResumeLocations] = useAtom(mangaResumeLocationsAtom)
     const incognito = useIncognito()
-    const setScrollSignal = useSetAtom(__manga_scrollSignalAtom)
+    const setScrollSignal = useSetAtom(mangaScrollSignalAtom)
     const { getChapterPageUrl, getChapterPageHeaders, isReady } = useMangaReaderUtils()
     useEntryReaderSettings(entry.mediaId)
 
@@ -153,7 +153,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         setResumeLocations(prev => cleanupMangaResumeLocations(prev))
     }, [setResumeLocations])
 
-    const { data: pageContainer, isLoading: pageContainerLoading, isError: pagesFailed, refetch: retryPages } = useGetMangaEntryPages({
+    const { data: pageContainer, isLoading: pageContainerLoading, isError: pagesFailed, refetch: retryPages } = useMangaPages({
         mediaId: entry.media?.id ?? entry.mediaId,
         chapterId: currentChapter?.chapterId,
         provider: currentChapter?.provider,

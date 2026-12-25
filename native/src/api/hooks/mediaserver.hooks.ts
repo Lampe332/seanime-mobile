@@ -49,11 +49,11 @@ export type MediaServerMapping = {
  * A series or season given by hand. `mediaId` 0: it belongs to no title. The title's episode is the server's number
  * minus `episodeOffset` (-12: server episodes 1..12 become 13..24).
  */
-type SaveMediaServerMapping_Variables = { itemId: string, mediaId: number, episodeOffset?: number }
-type RemoveMediaServerMapping_Variables = { itemId: string }
+type SaveMediaServerMappingInput = { itemId: string, mediaId: number, episodeOffset?: number }
+type RemoveMediaServerMappingInput = { itemId: string }
 
 /** One report of a playing server episode to its server (core/jellyfin/playback.ts `PlaybackReport`) */
-export type MediaServerPlayback_Variables = {
+export type MediaServerPlaybackInput = {
     kind: "start" | "progress" | "stop" | "watched"
     episodeId: string
     mediaSourceId: string
@@ -64,7 +64,7 @@ export type MediaServerPlayback_Variables = {
 }
 
 /** A server episode by its file path (`mediaserver://<server>/<episode>`) */
-type MediaServerPlay_Variables = { path: string, mediaId: number }
+type MediaServerPlayInput = { path: string, mediaId: number }
 
 /**
  * The kind of server: Silo is reached through its Jellyfin compatible API; Emby speaks its own dialect (headers, /emby base);
@@ -99,7 +99,7 @@ export type MediaServerStatus = {
     problem: string
 }
 
-type MediaServerLogin_Variables = { kind: MediaServerKind, url: string, username: string, password: string }
+type MediaServerLoginInput = { kind: MediaServerKind, url: string, username: string, password: string }
 
 const E = MEDIASERVER_ENDPOINTS
 
@@ -142,7 +142,7 @@ function useKeepStatus() {
 
 export function useMediaServerLogin() {
     const keep = useKeepStatus()
-    return useServerMutation<MediaServerStatus, MediaServerLogin_Variables>({
+    return useServerMutation<MediaServerStatus, MediaServerLoginInput>({
         endpoint: E.MediaServerLogin.endpoint,
         method: E.MediaServerLogin.methods[0],
         mutationKey: [E.MediaServerLogin.key],
@@ -204,7 +204,7 @@ export function useMediaServerMapping(mediaId: number | null | undefined, enable
 /** Gives a series or season to a title by hand (or to none); the answer is the new status, the library follows at once */
 export function useSaveMediaServerMapping(onError?: (error: SeaError) => void) {
     const queryClient = useQueryClient()
-    return useServerMutation<MediaServerStatus, SaveMediaServerMapping_Variables>({
+    return useServerMutation<MediaServerStatus, SaveMediaServerMappingInput>({
         endpoint: E.SaveMediaServerMapping.endpoint,
         method: E.SaveMediaServerMapping.methods[0],
         mutationKey: [E.SaveMediaServerMapping.key],
@@ -216,7 +216,7 @@ export function useSaveMediaServerMapping(onError?: (error: SeaError) => void) {
 /** Takes a match made by hand back: the automatic match counts again */
 export function useRemoveMediaServerMapping(onError?: (error: SeaError) => void) {
     const queryClient = useQueryClient()
-    return useServerMutation<MediaServerStatus, RemoveMediaServerMapping_Variables>({
+    return useServerMutation<MediaServerStatus, RemoveMediaServerMappingInput>({
         endpoint: E.RemoveMediaServerMapping.endpoint,
         method: E.RemoveMediaServerMapping.methods[0],
         mutationKey: [E.RemoveMediaServerMapping.key],
@@ -230,7 +230,7 @@ export function useRemoveMediaServerMapping(onError?: (error: SeaError) => void)
  * no retry (the next report carries the newer position).
  */
 export function useMediaServerPlayback() {
-    return useServerMutation<boolean, MediaServerPlayback_Variables>({
+    return useServerMutation<boolean, MediaServerPlaybackInput>({
         endpoint: E.MediaServerPlayback.endpoint,
         method: E.MediaServerPlayback.methods[0],
         mutationKey: [E.MediaServerPlayback.key],
@@ -240,7 +240,7 @@ export function useMediaServerPlayback() {
 
 /** Opens a server episode in the app's player (core/jellyfin/source.ts `playServerFile`); the core starts the player */
 export function useMediaServerPlay(onError?: (error: SeaError) => void) {
-    return useServerMutation<boolean, MediaServerPlay_Variables>({
+    return useServerMutation<boolean, MediaServerPlayInput>({
         endpoint: E.MediaServerPlay.endpoint,
         method: E.MediaServerPlay.methods[0],
         mutationKey: [E.MediaServerPlay.key],

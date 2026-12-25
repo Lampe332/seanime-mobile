@@ -1,11 +1,11 @@
 import { scanStatusText } from "@/main/_features/anime-library/_lib/scan-status-text"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime, Anime_LocalFile, Anime_UnknownGroup, Anime_UnmatchedGroup } from "@/api/types"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
-import { useAddUnknownMedia, useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
-import { useAnimeEntryBulkAction, useAnimeEntryManualMatch, useFetchAnimeEntrySuggestions, useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
-import { useLocalFileBulkAction, useRemoveEmptyDirectories, useUpdateLocalFiles } from "@/api/hooks/localfiles.hooks"
-import { useScanLocalFiles } from "@/api/hooks/scan.hooks"
+import type { AnilistAnime, LocalFile, UnknownFilesGroup, UnmatchedFilesGroup } from "@/api/types"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
+import { useAddUnknownMedia, useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
+import { useAnimeFilesAction, useMatchFilesByHand, useAnimeSuggestions, useAnimeEntryData } from "@/api/hooks/anime_entries.hooks"
+import { useLocalFilesAction, useRemoveEmptyDirectories, useEditLocalFiles } from "@/api/hooks/localfiles.hooks"
+import { useScanLibrary } from "@/api/hooks/scan.hooks"
 import { ActionRow, Facts, FloatStatus, FORMAT_LABELS, PickRow, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { EmptyState } from "@/components/ui/card/card"
@@ -18,16 +18,16 @@ import { plural, type Translate, useAppLanguage, useTr } from "@/lib/app-languag
 import { localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
 import { useRouter } from "@/lib/navigation"
-import { __anilist_userAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
+import { anilistUserAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
 import {
-    __ignoredFileManagerIsOpen,
-    __scanner_isScanningAtom,
-    __scanner_modalIsOpen,
-    __unknownMedia_drawerIsOpen,
-    __unmatchedFileManagerIsOpen,
+    ignoredFilesOpenAtom,
+    scanningAtom,
+    scannerOpenAtom,
+    unknownMediaOpenAtom,
+    unmatchedFilesOpenAtom,
 } from "@/main/_features/anime-library/library-phone.atoms"
 import { HomeHeaderAction } from "@/main/_features/home/home-mobile-header"
-import { libraryExplorer_drawerOpenAtom } from "@/main/_features/library-explorer/library-explorer.atoms"
+import { libraryExplorerDrawerOpenAtom } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { Image } from "expo-image"
@@ -57,11 +57,11 @@ import { Pressable, View } from "react-native"
  * "Scan summaries" (2.14) closes the sheet and opens /scan-summaries.
  */
 
-const fileName = (lf: Anime_LocalFile) => lf.parsedInfo?.original || upath.basename(lf.path)
-const byEpisode = (a: Anime_LocalFile, b: Anime_LocalFile) => Number(a.parsedInfo?.episode ?? 0) - Number(b.parsedInfo?.episode ?? 0)
-const animeTitle = (media?: AL_BaseAnime) => media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || ""
+const fileName = (lf: LocalFile) => lf.parsedInfo?.original || upath.basename(lf.path)
+const byEpisode = (a: LocalFile, b: LocalFile) => Number(a.parsedInfo?.episode ?? 0) - Number(b.parsedInfo?.episode ?? 0)
+const animeTitle = (media?: AnilistAnime) => media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || ""
 
-function animeNote(t: Translate, media: AL_BaseAnime) {
+function animeNote(t: Translate, media: AnilistAnime) {
     const format = media.format ? t(...(FORMAT_LABELS[media.format] ?? [media.format, media.format])) : ""
     return [format, media.startDate?.year, media.episodes ? plural(t, media.episodes, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : ""].filter(Boolean).join(" · ")
 }
@@ -90,7 +90,7 @@ function useLibraryFolders() {
 
 /** Counts the Home action and the sheet show: files without an anime, anime missing from AniList, ignored files. */
 function useLibraryQueues() {
-    const { data } = useGetLibraryCollection()
+    const { data } = useAnimeLibrary()
     return {
         unmatchedFiles: data?.unmatchedLocalFiles?.length ?? 0,
         unmatchedGroups: data?.unmatchedGroups ?? [],
@@ -104,7 +104,7 @@ function useLibraryQueues() {
 /** Home: the library as one header action, marked while a queue waits. */
 export function LibraryPhoneAction() {
     const t = useTr()
-    const setOpen = useSetAtom(__scanner_modalIsOpen)
+    const setOpen = useSetAtom(scannerOpenAtom)
     const { unmatchedFiles, unknownGroups } = useLibraryQueues()
     const waiting = unmatchedFiles + unknownGroups.length
     return (
@@ -121,8 +121,8 @@ export function LibraryPhoneAction() {
 /** Home: what waits in the library, one row per queue, right under the header. */
 export function LibraryPhoneAttention() {
     const t = useTr()
-    const setUnmatched = useSetAtom(__unmatchedFileManagerIsOpen)
-    const setUnknown = useSetAtom(__unknownMedia_drawerIsOpen)
+    const setUnmatched = useSetAtom(unmatchedFilesOpenAtom)
+    const setUnknown = useSetAtom(unknownMediaOpenAtom)
     const { unmatchedFiles, unknownGroups } = useLibraryQueues()
     if (!unmatchedFiles && !unknownGroups.length) return null
     return (
@@ -146,15 +146,15 @@ export function LibraryPhoneSheet() {
     const language = useAppLanguage()
     const router = useRouter()
     const serverStatus = useServerStatus()
-    const [open, setOpen] = useAtom(__scanner_modalIsOpen)
+    const [open, setOpen] = useAtom(scannerOpenAtom)
     const pluginItems = usePluginActions("animeLibraryItems")
     const runPlugin = useRunPluginAction()
-    const setScanning = useSetAtom(__scanner_isScanningAtom)
-    const setUnmatched = useSetAtom(__unmatchedFileManagerIsOpen)
-    const setUnknown = useSetAtom(__unknownMedia_drawerIsOpen)
-    const setIgnored = useSetAtom(__ignoredFileManagerIsOpen)
-    const setExplorer = useSetAtom(libraryExplorer_drawerOpenAtom)
-    const userMedia = useAtomValue(__anilist_userAnimeMediaAtom)
+    const setScanning = useSetAtom(scanningAtom)
+    const setUnmatched = useSetAtom(unmatchedFilesOpenAtom)
+    const setUnknown = useSetAtom(unknownMediaOpenAtom)
+    const setIgnored = useSetAtom(ignoredFilesOpenAtom)
+    const setExplorer = useSetAtom(libraryExplorerDrawerOpenAtom)
+    const userMedia = useAtomValue(anilistUserAnimeMediaAtom)
     const { unmatchedFiles, unknownGroups, ignoredFiles, stats, hasEntries } = useLibraryQueues()
     const folders = useLibraryFolders()
 
@@ -175,9 +175,9 @@ export function LibraryPhoneSheet() {
         if (!open) setConfirmRemove(false)
     }
 
-    const { mutate: scan, isPending: scanning } = useScanLocalFiles()
+    const { mutate: scan, isPending: scanning } = useScanLibrary()
     React.useEffect(() => setScanning(scanning), [scanning, setScanning])
-    const { mutate: bulk, isPending: bulkPending } = useLocalFileBulkAction()
+    const { mutate: bulk, isPending: bulkPending } = useLocalFilesAction()
     const { mutate: removeEmpty, isPending: removing } = useRemoveEmptyDirectories()
     const busy = scanning || bulkPending || removing
 
@@ -304,7 +304,7 @@ export function LibraryPhoneSheet() {
  * too), then Match or Ignore for the picked files.
  */
 export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenChange }: {
-    unmatchedGroups: Anime_UnmatchedGroup[]
+    unmatchedGroups: UnmatchedFilesGroup[]
     /** Controlled from outside (the library explorer's "Match to an anime"), so Home's queue sheet stays closed */
     open?: boolean
     onOpenChange?: (open: boolean) => void
@@ -312,7 +312,7 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
     const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
-    const [queueOpen, setQueueOpen] = useAtom(__unmatchedFileManagerIsOpen)
+    const [queueOpen, setQueueOpen] = useAtom(unmatchedFilesOpenAtom)
     const open = openProp ?? queueOpen
     const setOpen = onOpenChange ?? setQueueOpen
     const folders = useLibraryFolders()
@@ -320,18 +320,18 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
     const group = unmatchedGroups[Math.min(page, unmatchedGroups.length - 1)]
     const files = React.useMemo(() => [...(group?.localFiles ?? [])].sort(byEpisode), [group])
     const [picked, setPicked] = React.useState<string[]>([])
-    const [anime, setAnime] = React.useState<AL_BaseAnime | null>(null)
+    const [anime, setAnime] = React.useState<AnilistAnime | null>(null)
     const [query, setQuery] = React.useState("")
     const search = useDebounce(query.trim(), 400)
     const asId = /^\d+$/.test(search) ? Number(search) : 0
 
-    const { data: suggestions, mutate: fetchSuggestions, isPending: suggesting, isError: suggestFailed, reset: resetSuggestions } = useFetchAnimeEntrySuggestions()
-    const { data: results, isFetching: searching, isError: searchFailed, refetch: searchAgain } = useAnilistListAnime({
+    const { data: suggestions, mutate: fetchSuggestions, isPending: suggesting, isError: suggestFailed, reset: resetSuggestions } = useAnimeSuggestions()
+    const { data: results, isFetching: searching, isError: searchFailed, refetch: searchAgain } = useAnimeSearch({
         search, page: 1, perPage: 8, isAdult: serverStatus?.settings?.anilist?.enableAdultContent ? undefined : false,
     }, open && search.length > 1 && !asId)
-    const { data: byId, isFetching: loadingId, error: idError, refetch: loadIdAgain } = useGetAnimeEntry(open && asId ? asId : null)
-    const { mutate: match, isPending: matching } = useAnimeEntryManualMatch()
-    const { mutate: updateFiles, isPending: ignoring } = useUpdateLocalFiles()
+    const { data: byId, isFetching: loadingId, error: idError, refetch: loadIdAgain } = useAnimeEntryData(open && asId ? asId : null)
+    const { mutate: match, isPending: matching } = useMatchFilesByHand()
+    const { mutate: updateFiles, isPending: ignoring } = useEditLocalFiles()
 
     // A new folder starts with all of its files picked and its suggestions asked for. So does what is left of a folder:
     // files matched or ignored just now must not go along with the next ones
@@ -361,7 +361,7 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
         if (unmatchedGroups.length <= 1) setOpen(false)
         else setPage(p => Math.min(p, unmatchedGroups.length - 2))
     }
-    const choices: AL_BaseAnime[] = search
+    const choices: AnilistAnime[] = search
         ? (asId ? (byId?.media ? [byId.media] : []) : (results?.Page?.media?.filter(Boolean) ?? []))
         : (suggestions ?? [])
     const loading = search ? (asId ? loadingId : searching) : suggesting
@@ -434,9 +434,9 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
     )
 }
 
-function HiddenAnime({ t, group, busy, onAdd, onUnmatch }: { t: Translate, group: Anime_UnknownGroup, busy: boolean, onAdd: () => void, onUnmatch: () => void }) {
+function HiddenAnime({ t, group, busy, onAdd, onUnmatch }: { t: Translate, group: UnknownFilesGroup, busy: boolean, onAdd: () => void, onUnmatch: () => void }) {
     const colors = useThemeColors()
-    const { data: entry } = useGetAnimeEntry(group.mediaId)
+    const { data: entry } = useAnimeEntryData(group.mediaId)
     const [showFiles, setShowFiles] = React.useState(false)
     const files = [...(group.localFiles ?? [])].sort(byEpisode)
     const title = animeTitle(entry?.media) || t(`AniList ID ${group.mediaId}`, `AniList-ID ${group.mediaId}`)
@@ -467,11 +467,11 @@ function HiddenAnime({ t, group, busy, onAdd, onUnmatch }: { t: Translate, group
 }
 
 /** Hidden anime: files matched to anime that are not on the user's AniList; add them (each or all) or unmatch the files. */
-export function HiddenMediaPhoneSheet({ unknownGroups }: { unknownGroups: Anime_UnknownGroup[] }) {
+export function HiddenMediaPhoneSheet({ unknownGroups }: { unknownGroups: UnknownFilesGroup[] }) {
     const t = useTr()
-    const [open, setOpen] = useAtom(__unknownMedia_drawerIsOpen)
+    const [open, setOpen] = useAtom(unknownMediaOpenAtom)
     const { mutate: add, isPending: adding } = useAddUnknownMedia()
-    const { mutate: bulk, isPending: unmatching } = useAnimeEntryBulkAction()
+    const { mutate: bulk, isPending: unmatching } = useAnimeFilesAction()
     React.useEffect(() => { if (open && !unknownGroups.length) setOpen(false) }, [open, unknownGroups.length, setOpen])
     if (!unknownGroups.length) return null
     const busy = adding || unmatching
@@ -490,11 +490,11 @@ export function HiddenMediaPhoneSheet({ unknownGroups }: { unknownGroups: Anime_
 }
 
 /** Ignored files: pick the ones scans should look at again. */
-export function IgnoredFilesPhoneSheet({ files }: { files: Anime_LocalFile[] }) {
+export function IgnoredFilesPhoneSheet({ files }: { files: LocalFile[] }) {
     const t = useTr()
-    const [open, setOpen] = useAtom(__ignoredFileManagerIsOpen)
+    const [open, setOpen] = useAtom(ignoredFilesOpenAtom)
     const [picked, setPicked] = React.useState<string[]>([])
-    const { mutate: updateFiles, isPending } = useUpdateLocalFiles()
+    const { mutate: updateFiles, isPending } = useEditLocalFiles()
     const [seen, setSeen] = React.useState({ files, open })
     if (seen.files !== files || seen.open !== open) {
         setSeen({ files, open })
@@ -534,8 +534,8 @@ export function LibraryPhoneStatus({ progress, status, changed, autoScanning, on
     const t = useTr()
     const step = scanStatusText(status, t)
     const sheetOpen = [
-        useAtomValue(__scanner_modalIsOpen), useAtomValue(__unmatchedFileManagerIsOpen),
-        useAtomValue(__unknownMedia_drawerIsOpen), useAtomValue(__ignoredFileManagerIsOpen),
+        useAtomValue(scannerOpenAtom), useAtomValue(unmatchedFilesOpenAtom),
+        useAtomValue(unknownMediaOpenAtom), useAtomValue(ignoredFilesOpenAtom),
     ].some(Boolean)
     // An open sheet covers the page; the status waits under it instead of lying on its actions.
     if (sheetOpen) return null

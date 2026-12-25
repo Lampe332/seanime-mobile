@@ -1,4 +1,4 @@
-import type { Continuity_UpdateWatchHistoryItemOptions, Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/types"
+import type { WatchPositionUpdate, WatchPosition, PlaybackInfo } from "@/api/types"
 import { offlineArtworkUrl, offlineFileUrl } from "@/api/hooks/mobile_offline.helpers"
 import { COMPLETION_RATIO } from "@/main/_features/player/player-logic"
 import type { OfflineItem } from "./offline-library"
@@ -54,7 +54,7 @@ export function savedEpisodeToPlay(items: OfflineItem[], mediaId: number, episod
 const FINISHED_RATIO = 0.9
 
 /** Start position of a saved episode: the newer of its own and the one the watch continuity has for this episode. */
-export function newerStartSeconds(item: OfflineItem, history: Continuity_WatchHistoryItem | null | undefined): number {
+export function newerStartSeconds(item: OfflineItem, history: WatchPosition | null | undefined): number {
     const own = offlineStartSeconds(item)
     if (!history?.duration || history.mediaId !== item.mediaId || history.episodeNumber !== Number(item.episode)) return own
     if (item.positionAt && !(Date.parse(history.timeUpdated ?? "") > item.positionAt)) return own
@@ -65,7 +65,7 @@ export function newerStartSeconds(item: OfflineItem, history: Continuity_WatchHi
  * What the watch continuity gets when a saved episode's position is stored; null when the anime, its episode or the length
  * is not known. As "onlinestream": the download is that stream's episode, and "download next episodes" counts on from it.
  */
-export function watchPositionToSave(item: OfflineItem, seconds: number, ended: boolean, duration: number): Continuity_UpdateWatchHistoryItemOptions | null {
+export function watchPositionToSave(item: OfflineItem, seconds: number, ended: boolean, duration: number): WatchPositionUpdate | null {
     const episodeNumber = Number(item.episode)
     if (!item.mediaId || !Number.isInteger(episodeNumber) || episodeNumber <= 0 || !(duration > 0)) return null
     return { kind: "onlinestream", mediaId: item.mediaId, episodeNumber, currentTime: ended ? duration : Math.max(0, seconds), duration }
@@ -101,7 +101,7 @@ export function offlinePlayback(item: OfflineItem): OfflinePlayback {
  * The player's playback info for a saved episode: stream type "url" (a plain file over HTTP), the anime and episode as
  * far as the offline library knows them (title, cover, episode number for the bar and the lock screen).
  */
-export function offlinePlaybackInfo(item: OfflineItem): NativePlayer_PlaybackInfo {
+export function offlinePlaybackInfo(item: OfflineItem): PlaybackInfo {
     const number = Number(item.episode) || 0
     const cover = offlineArtworkUrl(item.coverAsset, item.coverUrl)
     return {

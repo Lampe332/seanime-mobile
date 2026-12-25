@@ -1,4 +1,4 @@
-import type { AL_ListRecentAnime_Page_AiringSchedules, AL_MediaListStatus } from "@/api/types"
+import type { AiringSlot, ListStatus } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { formatAverageScore } from "@/lib/helpers/score"
 
@@ -57,7 +57,7 @@ export function recentWindow(now: number) {
     return { airingAt_greater: lesser - 14 * 86_400, airingAt_lesser: lesser }
 }
 
-export type Airing = AL_ListRecentAnime_Page_AiringSchedules
+export type Airing = AiringSlot
 
 /** Discover's line to the schedule: "Today: 23 new episodes" / "Heute: 23 neue Folgen"; nothing while the count loads or failed. */
 export function todayEpisodesLabel(t: Translate, count: number | undefined) {
@@ -138,7 +138,7 @@ export function scoreLabel(t: Translate, score: number | null | undefined, hidde
     return t(`★ ${tenth}`, `★ ${tenth.replace(".", ",")}`)
 }
 
-const LIST_STATUS_LABELS: Record<AL_MediaListStatus, { anime: [string, string], manga: [string, string] }> = {
+const LIST_STATUS_LABELS: Record<ListStatus, { anime: [string, string], manga: [string, string] }> = {
     CURRENT: { anime: ["Watching", "Schaue ich"], manga: ["Reading", "Lese ich"] },
     PLANNING: { anime: ["Planning", "Geplant"], manga: ["Planning", "Geplant"] },
     COMPLETED: { anime: ["Completed", "Abgeschlossen"], manga: ["Completed", "Abgeschlossen"] },
@@ -148,7 +148,7 @@ const LIST_STATUS_LABELS: Record<AL_MediaListStatus, { anime: [string, string], 
 }
 
 /** The user's list status in the words of the list editor ("Watching" / "Schaue ich"); empty when not on a list. */
-export function listStatusLabel(t: Translate, type: "anime" | "manga", status: AL_MediaListStatus | null | undefined) {
+export function listStatusLabel(t: Translate, type: "anime" | "manga", status: ListStatus | null | undefined) {
     const labels = status ? LIST_STATUS_LABELS[status]?.[type] : undefined
     return labels ? t(...labels) : ""
 }

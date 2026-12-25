@@ -1,4 +1,4 @@
-import type { TorrentClient_Torrent } from "@/api/types"
+import type { ClientTorrent } from "@/api/types"
 
 /*
  * The sections of the Torrents tab (torrent-downloads.tsx), by the status of core/torrent/client.ts `clientStatusOf`.
@@ -8,12 +8,12 @@ import type { TorrentClient_Torrent } from "@/api/types"
 
 export type TorrentGroupKey = "downloading" | "waiting" | "stopped" | "done"
 
-type TorrentGroup = { key: TorrentGroupKey, rows: TorrentClient_Torrent[] }
+type TorrentGroup = { key: TorrentGroupKey, rows: ClientTorrent[] }
 
 /** Complete: every wanted byte is there (a paused torrent at 100 % is done, not stopped halfway) */
-const complete = (torrent: TorrentClient_Torrent) => torrent.progress >= 1
+const complete = (torrent: ClientTorrent) => torrent.progress >= 1
 
-function torrentGroupOf(torrent: TorrentClient_Torrent): TorrentGroupKey {
+function torrentGroupOf(torrent: ClientTorrent): TorrentGroupKey {
     // loading, or getting ready to load (file list, checking): the only ones that count as downloading
     if (torrent.status === "downloading" || torrent.status === "other") return "downloading"
     if (torrent.status === "seeding") return "done"
@@ -24,7 +24,7 @@ function torrentGroupOf(torrent: TorrentClient_Torrent): TorrentGroupKey {
 }
 
 /** The sections in their order on screen, without empty ones */
-export function torrentGroups(torrents: TorrentClient_Torrent[]): TorrentGroup[] {
+export function torrentGroups(torrents: ClientTorrent[]): TorrentGroup[] {
     const order: TorrentGroupKey[] = ["downloading", "waiting", "stopped", "done"]
     return order.map(key => ({ key, rows: torrents.filter(torrent => torrentGroupOf(torrent) === key) })).filter(group => group.rows.length > 0)
 }

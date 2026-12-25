@@ -1,4 +1,4 @@
-import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup } from "@/api/types"
+import type { ScanSummaryFile, ScanSummaryGroup } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { levelOf, logText, matchesQuery, newestScans, readFromName, visibleGroups } from "./scan-summaries"
 
@@ -6,7 +6,7 @@ const t = (en: string) => en
 const file = (path: string, levels: string[] = [], parsed: Record<string, string> = {}, folders: Record<string, string>[] = []) => ({
     id: path, localFile: { path, name: path.split("/").pop(), parsedInfo: parsed, parsedFolderInfo: folders },
     logs: levels.map((level, i) => ({ id: `${path}${i}`, filePath: path, level, message: level })),
-}) as unknown as Summary_ScanSummaryFile
+}) as unknown as ScanSummaryFile
 
 describe("scan summaries", () => {
     it("takes the worst note of a file", () => {
@@ -29,7 +29,7 @@ describe("scan summaries", () => {
             { id: "1", mediaId: 1, mediaTitle: "Show Season 10", mediaImage: "", mediaIsInCollection: true, files: [file("/s10/e1")] },
             { id: "2", mediaId: 2, mediaTitle: "Show Season 2", mediaImage: "", mediaIsInCollection: true, files: [file("/s2/e1")] },
             { id: "3", mediaId: 3, mediaTitle: "Other", mediaImage: "", mediaIsInCollection: false, files: [file("/o/e1")] },
-        ] as Summary_ScanSummaryGroup[]
+        ] as ScanSummaryGroup[]
         expect(visibleGroups(groups, "").map(g => g.mediaId)).toEqual([3, 2, 1])
         expect(visibleGroups(groups, "/s2").map(g => g.mediaId)).toEqual([2])
     })

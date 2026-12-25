@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { HostExtensionsSection, useCheckHostUpdates, useHostPickerSources } from "@/aniyomi"
-import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/types"
-import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
+import type { ExtensionOverview, ExtensionInfo } from "@/api/types"
+import { useInstalledExtensions, useInstallExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -29,9 +29,9 @@ import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
 import { extensionMeta, getInstalledOverview, installedCount, invalidReasonLabel } from "../_lib/extensions-phone"
 import { type ExtensionSelection, findSelection, installedExtensionIds } from "../_lib/extensions-screen"
-import { __extensions_currentPageAtom } from "../_lib/marketplace.atoms"
+import { extensionsCurrentPageAtom } from "../_lib/marketplace.atoms"
 import { useRefreshExtensionUpdateCount } from "../_lib/use-extension-updates"
-import { __extensions_marketTypeAtom, MarketplacePhone, tabPaneProps } from "./extensions-phone-marketplace"
+import { extensionsMarketTypeAtom, MarketplacePhone, tabPaneProps } from "./extensions-phone-marketplace"
 import {
     AddExtensionSheet, ExtensionCodeSheet, ExtensionIcon, ExtensionPreferencesSheet, ExtensionSheet, type ExtensionSubSheet,
 } from "./extensions-phone-sheets"
@@ -53,8 +53,8 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     // the setup tour points only at the tab on screen
     const focused = useIsFocused()
     const startTutorial = useStartMobileTutorial()
-    const [page, setPage] = useAtom(__extensions_currentPageAtom)
-    const setMarketType = useSetAtom(__extensions_marketTypeAtom)
+    const [page, setPage] = useAtom(extensionsCurrentPageAtom)
+    const setMarketType = useSetAtom(extensionsMarketTypeAtom)
 
     // A link (Torrent sheet, Online tab: "Find more providers") chooses the tab and the marketplace's type. The screen is a
     // tab that stays mounted: the same link a second time changes no parameter, so the link is applied each time the
@@ -70,9 +70,9 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     }, [focused, initialPage, marketType, setMarketType, setPage])
 
     const [withUpdates, setWithUpdates] = React.useState(false)
-    const query = useGetAllExtensions(withUpdates)
+    const query = useInstalledExtensions(withUpdates)
     // Checking for updates is a new request; the list stays on screen meanwhile instead of turning into a spinner.
-    const all: ExtensionRepo_AllExtensions | undefined = useLastData(query.data)
+    const all: ExtensionOverview | undefined = useLastData(query.data)
     const loading = !all && query.isPending
     const failed = !all && query.isError
     // Opening the screen checks for updates once the list is there (extension-updates.ts); the Menu's count follows the answer
@@ -134,7 +134,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
         else toast.info(t("All extensions are up to date", "Alle Erweiterungen sind aktuell"))
     }, [withUpdates, query.isFetching, query.data, query.isError, hostCheck, addons, t])
 
-    const { mutateAsync: install } = useInstallExternalExtension()
+    const { mutateAsync: install } = useInstallExtension()
     const [updatingAll, setUpdatingAll] = React.useState(false)
     // what is installed by now: "Update all" would bring back one that was uninstalled while it waited for its turn
     const installedNow = React.useRef(installedIds)
@@ -351,7 +351,7 @@ function SelectionSheets({ t, selection, open, onOpenChange, subSheet, onSubShee
 const InstalledRow = React.memo(function InstalledRow({ t, id, extension, flag, tone, dim, onOpen }: {
     t: Translate
     id: string
-    extension: Extension_Extension | undefined
+    extension: ExtensionInfo | undefined
     flag?: string
     tone?: "accent" | "warning" | "danger"
     dim?: boolean

@@ -1,4 +1,4 @@
-import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/types"
+import type { TorrentResult, TorrentFilePreview } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { chosenBytes, defaultFileChoice, fileChoiceRequest, fileRowsOf, spaceStateOf, toggledFile, wantsFileChoice } from "./file-choice"
 
@@ -6,7 +6,7 @@ import { chosenBytes, defaultFileChoice, fileChoiceRequest, fileRowsOf, spaceSta
 // four episodes, an opening and a file without an episode number)
 const MiB = 1024 ** 2
 const FOLDER = "[ASW] Sousou no Frieren - 01-28 [1080p HEVC x265 10Bit][AAC]"
-function preview(index: number, file: string, episode: number, size: number): Torrentstream_FilePreview {
+function preview(index: number, file: string, episode: number, size: number): TorrentFilePreview {
     return {
         path: `${FOLDER}/${file}`, displayPath: FOLDER, displayTitle: episode ? `Episode ${episode}` : file,
         episodeNumber: episode, relativeEpisodeNumber: episode, isLikely: false, index, size,
@@ -70,8 +70,8 @@ describe("the download sheet's file choice", () => {
     })
 
     it("is offered for one batch torrent only", () => {
-        const batch = { name: "[Judas] Sousou no Frieren (Season 2) [1080p][HEVC x265 10bit][Multi-Subs] (Batch)", isBatch: false, size: 9e9 } as HibikeTorrent_AnimeTorrent
-        const episode = { name: "[SubsPlease] Sousou no Frieren S2 - 05 (1080p) [4277EF46].mkv", isBatch: false, size: 1.4e9 } as HibikeTorrent_AnimeTorrent
+        const batch = { name: "[Judas] Sousou no Frieren (Season 2) [1080p][HEVC x265 10bit][Multi-Subs] (Batch)", isBatch: false, size: 9e9 } as TorrentResult
+        const episode = { name: "[SubsPlease] Sousou no Frieren S2 - 05 (1080p) [4277EF46].mkv", isBatch: false, size: 1.4e9 } as TorrentResult
         expect(wantsFileChoice([batch], false)).toBe(true)
         expect(wantsFileChoice([episode], false)).toBe(false)
         // a range in the name the facts read ("01-28")

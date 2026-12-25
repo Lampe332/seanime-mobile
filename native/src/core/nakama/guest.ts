@@ -1,4 +1,4 @@
-// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Nakama aufgezeichnet – WS-Kopfzeilen, auth/auth_reply, ping/pong, Gastgeber-Endpunkte library/files/shared/stream), den App-Typen Nakama_NakamaStatus/Nakama_HostConnectionStatus/Nakama_MessageResponse/Anime_NakamaEntryLibraryData (src/api/types) und dem App-Code (nakama-manager.tsx, settings-more.tsx, handle-play-media.ts, episode-section.tsx, anime-entry-page.tsx); kein Server-Quelltext
+// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Nakama aufgezeichnet – WS-Kopfzeilen, auth/auth_reply, ping/pong, Gastgeber-Endpunkte library/files/shared/stream), den App-Typen NakamaStatus/HostConnection/NakamaAnswer/SharedFilesSummary (src/api/types) und dem App-Code (nakama-manager.tsx, settings-more.tsx, handle-play-media.ts, episode-section.tsx, anime-entry-page.tsx); kein Server-Quelltext
 import { eq } from "drizzle-orm"
 import { listDataOf } from "../anilist/changes"
 import { storedEntry } from "../anilist/store"
@@ -379,7 +379,7 @@ export async function removeStaleConnections(): Promise<Json> {
     return { success: true, message: "Stale connections cleaned up" }
 }
 
-/** The status as the Nakama manager reads it (`Nakama_NakamaStatus`) */
+/** The status as the Nakama manager reads it (`NakamaStatus`) */
 export function nakamaStatus(): Json {
     const state = guest
     return {
@@ -442,7 +442,7 @@ async function hostGet(environment: Environment, state: Guest, path: string): Pr
     }
 }
 
-/** A file of the host (`Anime_LocalFile`) as the core's own rows are, so the library's rules apply to it */
+/** A file of the host (`LocalFile`) as the core's own rows are, so the library's rules apply to it */
 function hostFileRow(file: unknown): LocalFileRow | null {
     if (!isRecord(file) || typeof file.path !== "string" || !file.path) return null
     const metadata = isRecord(file.metadata) ? file.metadata : {}

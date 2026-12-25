@@ -1,6 +1,6 @@
 import { usePageHead } from "@/components/shared/floating-head"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useGetAnilistStaffDetails } from "@/api/hooks/anilist.hooks"
+import { useStaffDetails } from "@/api/hooks/anilist.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
 import { GridBones, PhoneEmpty, useGridColumns } from "@/components/shared/phone-cards"
@@ -38,7 +38,7 @@ export function StaffPhone({ id, name, kind }: { id: number, name?: string, kind
     const { rail } = useTabletLayout()
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
     const valid = Number.isFinite(id) && id > 0
-    const { data, isPending, isError, refetch, refresh, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useGetAnilistStaffDetails(id)
+    const { data, isPending, isError, refetch, refresh, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useStaffDetails(id)
     const refreshControl = usePullRefresh(refresh, top)
     const windowWidth = useWindowDimensions().width
     // the titles are split into anime and manga, so every page is read (one after another) for the counts to be whole;

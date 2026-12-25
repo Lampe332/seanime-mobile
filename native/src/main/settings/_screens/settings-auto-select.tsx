@@ -1,6 +1,6 @@
-import type { Anime_AutoSelectPreference } from "@/api/types"
-import { useDeleteAutoSelectProfile, useGetAutoSelectProfile, useSaveAutoSelectProfile } from "@/api/hooks/auto_select.hooks"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
+import type { AutoSelectPreference } from "@/api/types"
+import { useDeleteAutoSelectProfile, useAutoSelectProfile, useSaveAutoSelectProfile } from "@/api/hooks/auto_select.hooks"
+import { useTorrentSources } from "@/api/hooks/extensions.hooks"
 import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
@@ -71,7 +71,7 @@ const SOURCES: [string, string, string][] = [
 ]
 
 function preferenceOptions(t: Translate): SelectOption[] {
-    const labels: Record<Anime_AutoSelectPreference, [string, string]> = {
+    const labels: Record<AutoSelectPreference, [string, string]> = {
         neutral: [t("Don't care", "Egal"), t("Plays no part in the choice.", "Spielt für die Wahl keine Rolle.")],
         prefer: [t("Prefer", "Bevorzugen"), t("Ranked higher. Other torrents stay possible.", "Wird höher bewertet. Andere Torrents bleiben möglich.")],
         avoid: [t("Avoid", "Vermeiden"), t("Ranked lower, but still possible.", "Wird niedriger bewertet, bleibt aber möglich.")],
@@ -82,7 +82,7 @@ function preferenceOptions(t: Translate): SelectOption[] {
 }
 
 export function AutoSelectGroup({ t }: { t: Translate }) {
-    const { data: profile, isLoading, isError } = useGetAutoSelectProfile()
+    const { data: profile, isLoading, isError } = useAutoSelectProfile()
     const remove = useDeleteAutoSelectProfile()
     const [open, setOpen] = React.useState(false)
     const [confirm, setConfirm] = React.useState(false)
@@ -126,7 +126,7 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
     stored: AutoSelectForm
 }) {
     const save = useSaveAutoSelectProfile()
-    const { data: extensions } = useAnimeListTorrentProviderExtensions()
+    const { data: extensions } = useTorrentSources()
     const [draft, setDraft] = React.useState<AutoSelectForm>(stored)
     const [typed, setTyped] = React.useState<TypedTokens>({ releaseGroups: "", excludeTerms: "" })
     const wanted = withTyped(draft, typed)
@@ -157,7 +157,7 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
     }
 
     const preferenceRow = (key: PreferenceKey, label: string, note: string) =>
-        <SelectRow label={label} note={note} value={draft[key]} options={preferenceOptions(t)} defaultValue="neutral" onChange={value => set(key, value as Anime_AutoSelectPreference)} />
+        <SelectRow label={label} note={note} value={draft[key]} options={preferenceOptions(t)} defaultValue="neutral" onChange={value => set(key, value as AutoSelectPreference)} />
 
     return <><Sheet title={t("Auto-select profile", "Auto-Auswahl-Profil")} open onOpenChange={open => !open && guard.requestClose()}
         description={t("Tap the chips in the order you want. The number on a chip is its priority, 1 counts most.",

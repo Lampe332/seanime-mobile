@@ -1,4 +1,4 @@
-import type { Anime_AutoSelectProfile } from "@/api/types"
+import type { AutoSelectRules } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { addToken, EMPTY_FORM, formEquals, formErrors, formToProfile, isValidSize, profileToForm, removeToken, toggleToken, withStored, withTyped } from "./auto-select-profile"
 
@@ -16,12 +16,12 @@ describe("auto-select profile", () => {
             multipleAudioPreference: "avoid", multipleSubsPreference: "prefer", batchPreference: "never", bestReleasePreference: "only",
             requireLanguage: true, requireCodec: false, requireSource: true, minSeeders: 5, minSize: "200MB", maxSize: "1.5GB",
             preferLargerFiles: true,
-        } as Anime_AutoSelectProfile
+        } as AutoSelectRules
         expect(formToProfile(profileToForm(profile), 4)).toEqual(profile)
     })
 
     it("keeps prefer larger files off for a profile saved before 4.2.0", () => {
-        expect(profileToForm({ dbId: 1, minSeeders: 3 } as Anime_AutoSelectProfile).preferLargerFiles).toBe(false)
+        expect(profileToForm({ dbId: 1, minSeeders: 3 } as AutoSelectRules).preferLargerFiles).toBe(false)
         expect(formToProfile({ ...EMPTY_FORM, preferLargerFiles: true }).preferLargerFiles).toBe(true)
     })
 

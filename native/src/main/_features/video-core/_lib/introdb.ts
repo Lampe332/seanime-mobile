@@ -16,7 +16,7 @@ type IntroDbPart = { start: number, end: number }
 type IntroDbSkip = { intro: IntroDbPart | null, recap: IntroDbPart | null, outro: IntroDbPart | null }
 
 /** "Skip times from IntroDB" (settings, Playback): on by default, only on this device */
-export const vc_introDbSkipAtom = atomWithStorage<boolean>("sea-video-core-introdb-skip", true)
+export const playerIntroDbSkipAtom = atomWithStorage<boolean>("sea-video-core-introdb-skip", true)
 
 /** The skip times of introdb.app for the episode; null or undefined when there are none. Never shows an error. */
 export function useIntroDbSkip(mediaId: number | null | undefined, episode: number | null | undefined, enabled: boolean) {

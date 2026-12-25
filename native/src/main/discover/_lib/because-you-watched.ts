@@ -1,4 +1,4 @@
-import type { AL_AnimeCollection_MediaListCollection_Lists, AL_AnimeCollection_MediaListCollection_Lists_Entries, AL_BaseAnime } from "@/api/types"
+import type { AnilistAnimeList, AnilistAnimeListEntry, AnilistAnime } from "@/api/types"
 
 /*
  * "Because you watched {title}" rows on Discover: AniList's recommendations to anime the user finished lately, without
@@ -17,8 +17,8 @@ const BECAUSE_MAX_ITEMS = 20
 /** A row with fewer titles is not shown */
 const BECAUSE_MIN_ITEMS = 4
 
-type Lists = (AL_AnimeCollection_MediaListCollection_Lists | null | undefined)[] | null | undefined
-type Entry = AL_AnimeCollection_MediaListCollection_Lists_Entries
+type Lists = (AnilistAnimeList | null | undefined)[] | null | undefined
+type Entry = AnilistAnimeListEntry
 
 /** Scores of at least this (0..100) or none make a title a preferred source */
 const LIKED_SCORE = 70
@@ -55,7 +55,7 @@ function finishedDay(entry: Entry): number {
  * The titles the rows start from: completed anime, newest first; liked or unscored ones before those scored 50 to 69,
  * never one scored below 50; adult titles only when the user turned them on.
  */
-export function pickSources(lists: Lists, allowAdult: boolean): AL_BaseAnime[] {
+export function pickSources(lists: Lists, allowAdult: boolean): AnilistAnime[] {
     const seen = new Set<number>()
     const completed = entriesOf(lists).filter(entry => {
         if (entry.status !== "COMPLETED" || seen.has(entry.media!.id)) return false
@@ -73,20 +73,20 @@ export function pickSources(lists: Lists, allowAdult: boolean): AL_BaseAnime[] {
 }
 
 export type BecauseSource = {
-    source: AL_BaseAnime
+    source: AnilistAnime
     /** AniList's recommendations in its order; undefined while they load, null when they failed */
-    recommendations: (AL_BaseAnime | null | undefined)[] | null | undefined
+    recommendations: (AnilistAnime | null | undefined)[] | null | undefined
 }
 
 export type BecauseRow = {
-    source: AL_BaseAnime
+    source: AnilistAnime
     /** The covers; undefined while this row (or one before it) still loads */
-    items: AL_BaseAnime[] | undefined
+    items: AnilistAnime[] | undefined
 }
 
 /** One row's titles: not on any list, not in an earlier row (`shown`), no adult ones unless allowed, at most 20 */
-function rowItems(recommendations: (AL_BaseAnime | null | undefined)[], listed: Set<number>, shown: Set<number>, allowAdult: boolean) {
-    const items: AL_BaseAnime[] = []
+function rowItems(recommendations: (AnilistAnime | null | undefined)[], listed: Set<number>, shown: Set<number>, allowAdult: boolean) {
+    const items: AnilistAnime[] = []
     const inRow = new Set<number>()
     for (const media of recommendations) {
         if (!media?.id || listed.has(media.id) || shown.has(media.id) || inRow.has(media.id)) continue
@@ -149,6 +149,6 @@ export function becauseRows(sources: BecauseSource[], listed: Set<number>, allow
 }
 
 /** The title as the cards show it: the user's preferred language first */
-export function sourceTitle(media: AL_BaseAnime): string {
+export function sourceTitle(media: AnilistAnime): string {
     return media.title?.userPreferred || media.title?.romaji || media.title?.english || ""
 }

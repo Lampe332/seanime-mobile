@@ -1,4 +1,4 @@
-// geschrieben nach: App-Typen ScanLocalFiles_Variables, Summary_ScanSummary*, AddUnknownMedia_Variables, DirectstreamPlayLocalFile_Variables, NativePlayer_PlaybackInfo (src/api/types, endpoint.types.ts), App-Code scan.hooks.ts, library-status.tsx (scan-progress als Zahl 0–100, scan-status als Text), library-phone.tsx (Ordner aus settings.library.libraryPath/libraryPaths), native-player.tsx (Nachricht native-player „watch“), handle-play-media.ts, öffentliche AniList-Doku (Page.media search) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: App-Typen ScanLibraryInput, ScanSummary*, AddUnknownMediaInput, PlayLocalFileInput, PlaybackInfo (src/api/types, endpoint.types.ts), App-Code scan.hooks.ts, library-status.tsx (scan-progress als Zahl 0–100, scan-status als Text), library-phone.tsx (Ordner aus settings.library.libraryPath/libraryPaths), native-player.tsx (Nachricht native-player „watch“), handle-play-media.ts, öffentliche AniList-Doku (Page.media search) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { desc, inArray } from "drizzle-orm"
 import { animeCollection } from "../anilist/anilist"
@@ -132,7 +132,7 @@ let scanning = false
 /** Whether a scan runs now (the automatic scan does not start one beside it, folders.ts) */
 export const scanRunning = () => scanning
 
-/** POST /api/v1/library/scan → every file the library has now (`Anime_LocalFile[]`) */
+/** POST /api/v1/library/scan → every file the library has now (`LocalFile[]`) */
 export async function scanLocalFiles(request: CoreRequest, environment: CoreEnvironment): Promise<Json[]> {
     if (scanning) throw new CoreError("a scan is already running", 409)
     scanning = true

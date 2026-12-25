@@ -1,6 +1,6 @@
 import { failureText } from "@/api/client/core-error-text"
 import { type CoreRoute, useCoreMutation, useReload } from "@/api/client/core-hooks"
-import type { Login_Variables } from "@/api/types/variables"
+import type { LoginInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { Status } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -50,7 +50,7 @@ export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = 
     const openHomeAnew = useOpenHomeAnew()
     const setServerStatus = useSetServerStatus()
 
-    return useCoreMutation<Status, Login_Variables>(AUTH.Login, {
+    return useCoreMutation<Status, LoginInput>(AUTH.Login, {
         onSuccess: async data => {
             if (!data) return
             toast.success(tr("Signed in", "Angemeldet"))

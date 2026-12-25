@@ -1,13 +1,13 @@
-import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant } from "@/api/types"
+import type { NakamaStatus, WatchPartyMember } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { hasNakamaHost, nakamaBadge, participantTags, watchPartyMembership } from "./nakama-status"
 
-const person = (id: string, extra: Partial<Nakama_WatchPartySessionParticipant> = {}) => ({
+const person = (id: string, extra: Partial<WatchPartyMember> = {}) => ({
     id, username: id, isHost: false, canControl: false, isReady: true, latency: 0, useDenshiPlayer: false, isBuffering: false, bufferHealth: 1,
     isRelayOrigin: false, ...extra,
-}) as Nakama_WatchPartySessionParticipant
+}) as WatchPartyMember
 
-const status = (extra: Partial<Nakama_NakamaStatus>) => ({ isHost: false, isConnectedToHost: true, connectionMode: "direct", ...extra }) as Nakama_NakamaStatus
+const status = (extra: Partial<NakamaStatus>) => ({ isHost: false, isConnectedToHost: true, connectionMode: "direct", ...extra }) as NakamaStatus
 
 describe("watchPartyMembership", () => {
     const session = { id: "s", isRelayMode: false, isRoom: false, participants: { host: person("host", { isHost: true }), p1: person("p1"), p2: person("p2", { isRelayOrigin: true }) } }

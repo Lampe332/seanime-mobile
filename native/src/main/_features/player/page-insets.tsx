@@ -3,8 +3,8 @@ import { useAtomValue } from "jotai"
 import React from "react"
 import { type EdgeInsets, type Rect, SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useRealWindow } from "./page-window"
-import { player_boxLiveAtom } from "./player-box"
-import { player_fullscreenAtom, player_leavingAtom } from "./player.atoms"
+import { playerBoxLiveAtom } from "./player-box"
+import { playerFullscreenAtom, playerLeavingAtom } from "./player.atoms"
 
 /** The bars and the window come back a moment after the player is gone */
 const INSETS_SETTLE_MS = 500
@@ -29,9 +29,9 @@ export function PageInsets({ children }: { children: React.ReactNode }) {
     const frame = useSafeAreaFrame()
     const window = useRealWindow()
     const isTablet = useIsTabletScreen()
-    const fullscreen = useAtomValue(player_fullscreenAtom)
-    const leaving = useAtomValue(player_leavingAtom)
-    const boxShown = useAtomValue(player_boxLiveAtom)
+    const fullscreen = useAtomValue(playerFullscreenAtom)
+    const leaving = useAtomValue(playerLeavingAtom)
+    const boxShown = useAtomValue(playerBoxLiveAtom)
     // a phone turned by hand reports its insets before the player is fullscreen
     const turning = boxShown && frame.width > frame.height && window.width <= window.height
     const covered = !isTablet && (fullscreen || leaving || turning)

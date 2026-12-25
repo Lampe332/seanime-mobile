@@ -1,4 +1,4 @@
-// geschrieben nach: App-Typen Anime_LocalFile/Anime_LocalFileMetadata/Anime_LocalFileParsedData/Anime_EntryLibraryData/Anime_LibraryCollection/Anime_UnknownGroup/Anime_UnmatchedGroup (src/api/types), Endpunkt-Beschreibungen in endpoint.types.ts (UpdateLocalFiles, UpdateLocalFileData, DeleteLocalFiles, LocalFileBulkAction, AnimeEntryBulkAction, AnimeEntryManualMatch), App-Code library-phone.tsx, anime-entry-phone-menu.tsx, anime-entry-page.tsx, library-explorer-phone.tsx (Aktionen lock/unlock/ignore/unignore/unmatch/toggle-lock), Form der Aufzeichnung library.recorded.json/home.recorded.json (libraryData, localFiles), eigenem $habari (extensions/helpers/prelude/habari.js, §4j) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: App-Typen LocalFile/LocalFileRole/LocalFileNameParts/AnimeFilesSummary/AnimeLibrary/UnknownFilesGroup/UnmatchedFilesGroup (src/api/types), Endpunkt-Beschreibungen in endpoint.types.ts (UpdateLocalFiles, UpdateLocalFileData, DeleteLocalFiles, LocalFileBulkAction, AnimeEntryBulkAction, AnimeEntryManualMatch), App-Code library-phone.tsx, anime-entry-phone-menu.tsx, anime-entry-page.tsx, library-explorer-phone.tsx (Aktionen lock/unlock/ignore/unignore/unmatch/toggle-lock), Form der Aufzeichnung library.recorded.json/home.recorded.json (libraryData, localFiles), eigenem $habari (extensions/helpers/prelude/habari.js, §4j) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { eq, inArray } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
@@ -12,7 +12,7 @@ import { libraryFolders } from "./scan"
 /*
  * The user's own video files (area `library`, phase 5b-1, docs/EIGENER-KERN.md §4p): one row per file in `local_files`,
  * filled by the scan (scan.ts). Here: what a file's name says, which anime it belongs to (own rule below), the forms
- * the screens read (`Anime_LocalFile`, `libraryData`, the episodes of an anime's page) and the changes the screens make
+ * the screens read (`LocalFile`, `libraryData`, the episodes of an anime's page) and the changes the screens make
  * (lock, ignore, unmatch, set the episode, match by hand). Deleting files removes them from the device (4.3.1).
  *
  * Matching rule (own): a title is made plain (accents off, lower case, "&" → "and", everything but letters and digits
@@ -39,7 +39,7 @@ type Habari = {
     episode_title?: string, year?: string, anime_type?: string[]
 }
 
-/** What a file's or folder's name says, in the screens' form (`Anime_LocalFileParsedData`), and the kind words in it */
+/** What a file's or folder's name says, in the screens' form (`LocalFileNameParts`), and the kind words in it */
 export function readName(name: string): { parsed: Json, kinds: string[] } {
     const found = parse(name) as Habari
     const ranged = (list: string[] | undefined) => (list && list.length > 1 ? list : undefined)
@@ -144,7 +144,7 @@ export function bestMatch(fileTitle: string, season: number, candidates: Json[],
     return best && best.score >= MATCH_AT ? best : null
 }
 
-/** A row as the screens read a file (`Anime_LocalFile`) */
+/** A row as the screens read a file (`LocalFile`) */
 export function asLocalFile(row: LocalFileRow): Json {
     return {
         path: row.path,
@@ -175,7 +175,7 @@ function folderOf(path: string): string {
     return at > 0 ? path.slice(0, at) : path
 }
 
-/** `libraryData` of an anime with files (`Anime_EntryLibraryData`) */
+/** `libraryData` of an anime with files (`AnimeFilesSummary`) */
 export function libraryDataOf(files: LocalFileRow[], progress: number): Json {
     const main = files.filter(file => file.type === "main")
     let shared = files.length ? folderOf(files[0].path) : ""

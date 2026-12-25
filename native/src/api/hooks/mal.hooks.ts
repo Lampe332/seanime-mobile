@@ -36,7 +36,7 @@ export type MalUnmatchedTitle = { malId: number, kind: "ANIME" | "MANGA", title:
 
 type MalLoginAnswer = { state: string, code: string | null, error: string | null }
 
-type ListService_Variables = { service: ListService, discardWaiting?: boolean }
+type ListServiceInput = { service: ListService, discardWaiting?: boolean }
 
 export function keepMalStatus(queryClient: QueryClient, status: MalStatus | undefined) {
     if (!status) return
@@ -89,7 +89,7 @@ export function useLogoutMal() {
 /** A 409 `{ waiting }` comes back to the caller, which asks before discarding */
 export function useChooseListService() {
     const queryClient = useQueryClient()
-    return useServerMutation<MalStatus, ListService_Variables>({
+    return useServerMutation<MalStatus, ListServiceInput>({
         endpoint: E.ChooseListService.endpoint,
         method: E.ChooseListService.methods[0],
         mutationKey: [E.ChooseListService.key],

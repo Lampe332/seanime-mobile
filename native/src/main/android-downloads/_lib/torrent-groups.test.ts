@@ -1,9 +1,9 @@
-import type { TorrentClient_Torrent } from "@/api/types"
+import type { ClientTorrent } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { torrentGroups } from "./torrent-groups"
 
-const row = (hash: string, status: string, progress: number) => ({ hash, status, progress }) as TorrentClient_Torrent
-const counts = (torrents: TorrentClient_Torrent[]) => torrentGroups(torrents).map(group => `${group.key} ${group.rows.length}`)
+const row = (hash: string, status: string, progress: number) => ({ hash, status, progress }) as ClientTorrent
+const counts = (torrents: ClientTorrent[]) => torrentGroups(torrents).map(group => `${group.key} ${group.rows.length}`)
 
 // 4.2.0 E (S22): "Downloading 5" over five torrents that all said "Paused · 100 %" ("Stop sharing when finished")
 describe("torrent list groups", () => {

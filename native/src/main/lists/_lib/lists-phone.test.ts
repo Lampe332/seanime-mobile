@@ -1,4 +1,4 @@
-import { AL_AnimeStats, AL_MangaStats } from "@/api/types"
+import { AnilistAnimeStats, AnilistMangaStats } from "@/api/types"
 import { COLLECTION_SORTING_OPTIONS, DEFAULT_COLLECTION_PARAMS, filterListEntries } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
 import {
@@ -210,20 +210,20 @@ describe("phone list cards", () => {
         expect(facts).toMatchObject({ total: 337, planned: 24, customSource: 1 })
 
         const stats = { count: 312, statuses: [{ status: "COMPLETED", count: 270 }, { status: "DROPPED", count: 30 }, { status: "CURRENT", count: 12 },
-            { status: "PLANNING", count: 24 }] } as unknown as AL_AnimeStats
+            { status: "PLANNING", count: 24 }] } as unknown as AnilistAnimeStats
         const view = getStatsView("anime", stats, 2026)
         expect(statsCountedTitles(facts)).toBe(view.count)
         expect(view.count + view.planned).toBe(facts.total - facts.customSource)
 
         // The server's stats query sends no statuses (S22: `statuses: []`): the planned titles come from the list
-        const bare = getStatsView("anime", { count: 312, statuses: [] } as unknown as AL_AnimeStats, 2026, facts.planned)
+        const bare = getStatsView("anime", { count: 312, statuses: [] } as unknown as AnilistAnimeStats, 2026, facts.planned)
         expect(bare.count + bare.planned).toBe(facts.total - facts.customSource)
-        expect(getStatsView("anime", { count: 312, statuses: [] } as unknown as AL_AnimeStats, 2026).planned).toBe(0)
+        expect(getStatsView("anime", { count: 312, statuses: [] } as unknown as AnilistAnimeStats, 2026).planned).toBe(0)
     })
 
     // S22: "Planned 48" on the tab, "50" in the stats: AniList counts the 18+ titles the lists hide
     it("counts the stats' statuses like the list's tabs, without the hidden 18+ titles", () => {
-        const stats = { count: 6, statuses: [{ status: "CURRENT", count: 3 }, { status: "COMPLETED", count: 3 }, { status: "PLANNING", count: 9 }] } as unknown as AL_AnimeStats
+        const stats = { count: 6, statuses: [{ status: "CURRENT", count: 3 }, { status: "COMPLETED", count: 3 }, { status: "PLANNING", count: 9 }] } as unknown as AnilistAnimeStats
         for (const showAdult of [false, true]) {
             const lists = getPhoneLists(raw as any[], showAdult)
             const own = lists.filter(list => !list.custom && list.entries.length)
@@ -294,7 +294,7 @@ describe("phone list stats", () => {
         startYears: [{ startYear: 2025, count: 4 }, { startYear: 2026, count: 6 }],
         releaseYears: Array.from({ length: 14 }, (_, i) => ({ releaseYear: 2000 + i, count: i + 1 })),
         studios: [{ studio: { id: 1, name: "MAPPA" }, count: 2, meanScore: 81 }],
-    } as unknown as AL_AnimeStats
+    } as unknown as AnilistAnimeStats
 
     it("uses the desktop math for facts and highlights", () => {
         const view = getStatsView("anime", animeStats, 2026)
@@ -309,13 +309,13 @@ describe("phone list stats", () => {
         expect(view.formats.map(row => row.key)).toEqual(["TV", "MOVIE"])
         expect(view.releaseYears.map(row => row.key)).toEqual(Array.from({ length: 12 }, (_, i) => String(2013 - i)))
         expect(view.studios[0]).toMatchObject({ key: "1", label: "MAPPA", count: 2 })
-        const manga = getStatsView("manga", { count: 3, chaptersRead: 120, meanScore: 0 } as AL_MangaStats, 2026)
+        const manga = getStatsView("manga", { count: 3, chaptersRead: 120, meanScore: 0 } as AnilistMangaStats, 2026)
         expect(manga).toMatchObject({ chapters: 120, formats: [], studios: [], completion: null, finishedThisYear: null })
     })
 
     it("reads the score scale once per list: a 100-point 10 (1/10) stays apart from 100 (10/10)", () => {
         const scores = [{ score: 100, count: 5 }, { score: 10, count: 2 }, { score: 80, count: 3 }]
-        const view = getStatsView("anime", { ...animeStats, scores } as unknown as AL_AnimeStats, 2026)
+        const view = getStatsView("anime", { ...animeStats, scores } as unknown as AnilistAnimeStats, 2026)
         expect(view.scores.map(row => [row.key, row.score])).toEqual([["100", 10], ["80", 8], ["10", 1]])
         expect(new Set(view.scores.map(row => row.key)).size).toBe(3)
         expect(view.modeScore).toEqual({ score: 10, count: 5 })
@@ -336,7 +336,7 @@ describe("emptyListText", () => {
 
 describe("stats numbers match the rest of the app (R20 V7, 16)", () => {
     it("takes the finished counts of the list, not AniList's start years", () => {
-        const stats = { count: 318, startYears: [{ startYear: 2025, count: 4 }], statuses: [] } as unknown as AL_AnimeStats
+        const stats = { count: 318, startYears: [{ startYear: 2025, count: 4 }], statuses: [] } as unknown as AnilistAnimeStats
         const view = getStatsView("anime", stats, 2026, 24, { thisYear: 170, lastYear: 12 })
         expect(view).toMatchObject({ finishedThisYear: 170, finishedLastYear: 12, planned: 24 })
         // the start years still feed their own bars

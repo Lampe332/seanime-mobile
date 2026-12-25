@@ -1,6 +1,6 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { VideoCore_TranslatedLines } from "@/api/types"
+import type { TranslatedLines } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
@@ -78,7 +78,7 @@ async function readSource(source: TranslationSource): Promise<string> {
 
 async function translateLines(lines: string[]) {
     const endpoint = API_ENDPOINTS.VIDEOCORE.VideoCoreTranslateSubtitleLines
-    const res = await buildSeaQuery<VideoCore_TranslatedLines>({ endpoint: endpoint.endpoint, method: "POST", data: { lines }, password: password() })
+    const res = await buildSeaQuery<TranslatedLines>({ endpoint: endpoint.endpoint, method: "POST", data: { lines }, password: password() })
     if (!res?.lines || res.lines.length !== lines.length) throw new TranslationError("translation-failed")
     return res
 }

@@ -1,5 +1,5 @@
 import { DownloadsPhone } from "@/main/android-downloads/_screens/downloads-phone"
-import { __manga_selectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
+import { mangaSelectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
 import { useFocusEffect, useLocalSearchParams } from "expo-router"
 import { useSetAtom } from "jotai"
 import React from "react"
@@ -9,7 +9,7 @@ import React from "react"
 export default function DownloadsScreen() {
     const { kind, anime, manga } = useLocalSearchParams<{ kind?: string, anime?: string, manga?: string }>()
     const tab = kind === "torrents" ? "torrents" : kind === "manga" ? "manga" : "anime"
-    const setChapter = useSetAtom(__manga_selectedChapterAtom)
+    const setChapter = useSetAtom(mangaSelectedChapterAtom)
     // leaving the tab closes a chapter opened from the Manga tab (2.8)
     useFocusEffect(React.useCallback(() => () => setChapter(undefined), [setChapter]))
     return <DownloadsPhone kind={tab} animeKey={tab === "anime" && anime ? anime : null}

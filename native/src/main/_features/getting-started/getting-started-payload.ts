@@ -1,4 +1,4 @@
-import type { GettingStarted_Variables } from "@/api/types/variables"
+import type { FinishSetupInput } from "@/api/types/variables"
 import {
     getDefaultIinaSocket,
     getDefaultMpvSocket,
@@ -22,7 +22,7 @@ export const DEFAULT_GETTING_STARTED_FEATURES: GettingStartedFeatures = { enable
  * The desktop paths of useDefaultSettingsPaths are left to the schema: the server runs on Android ("linux"/"android"
  * os), where none of them exist.
  */
-export function buildGettingStartedPayload(os: string, features: GettingStartedFeatures): GettingStarted_Variables {
+export function buildGettingStartedPayload(os: string, features: GettingStartedFeatures): FinishSetupInput {
     const data = gettingStartedSchema.parse({
         mediaPlayerHost: "127.0.0.1",
         vlcPort: 8080,

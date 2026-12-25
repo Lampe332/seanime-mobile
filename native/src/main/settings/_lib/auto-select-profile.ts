@@ -1,11 +1,11 @@
-import { Anime_AutoSelectPreference, Anime_AutoSelectProfile } from "@/api/types"
+import { AutoSelectPreference, AutoSelectRules } from "@/api/types"
 
 /**
  * The auto-select profile (backend: internal/library/anime/autoselect_types.go) as the form edits it, and back.
  * The server treats "" as neutral for the four preferences, a missing list as empty, and a profile with dbId 0 as "never saved".
  */
 
-export const PREFERENCES: Anime_AutoSelectPreference[] = ["neutral", "prefer", "avoid", "only", "never"]
+export const PREFERENCES: AutoSelectPreference[] = ["neutral", "prefer", "avoid", "only", "never"]
 export const MAX_PROVIDERS = 3
 
 export type AutoSelectForm = {
@@ -16,10 +16,10 @@ export type AutoSelectForm = {
     preferredLanguages: string[]
     preferredCodecs: string[]
     preferredSources: string[]
-    multipleAudioPreference: Anime_AutoSelectPreference
-    multipleSubsPreference: Anime_AutoSelectPreference
-    batchPreference: Anime_AutoSelectPreference
-    bestReleasePreference: Anime_AutoSelectPreference
+    multipleAudioPreference: AutoSelectPreference
+    multipleSubsPreference: AutoSelectPreference
+    batchPreference: AutoSelectPreference
+    bestReleasePreference: AutoSelectPreference
     requireLanguage: boolean
     requireCodec: boolean
     requireSource: boolean
@@ -53,15 +53,15 @@ export const EMPTY_FORM: AutoSelectForm = {
     preferLargerFiles: false,
 }
 
-function preference(value: string | null | undefined): Anime_AutoSelectPreference {
-    return PREFERENCES.includes(value as Anime_AutoSelectPreference) ? value as Anime_AutoSelectPreference : "neutral"
+function preference(value: string | null | undefined): AutoSelectPreference {
+    return PREFERENCES.includes(value as AutoSelectPreference) ? value as AutoSelectPreference : "neutral"
 }
 
 function list(value: string[] | null | undefined) {
     return Array.isArray(value) ? value.filter(item => typeof item === "string" && item.trim()) : []
 }
 
-export function profileToForm(profile: Anime_AutoSelectProfile | null | undefined): AutoSelectForm {
+export function profileToForm(profile: AutoSelectRules | null | undefined): AutoSelectForm {
     if (!profile) return { ...EMPTY_FORM }
     return {
         providers: list(profile.providers),
@@ -86,7 +86,7 @@ export function profileToForm(profile: Anime_AutoSelectProfile | null | undefine
 }
 
 /** dbId is passed through: the server stores into the one row it already has. */
-export function formToProfile(form: AutoSelectForm, dbId = 0): Anime_AutoSelectProfile {
+export function formToProfile(form: AutoSelectForm, dbId = 0): AutoSelectRules {
     return {
         dbId,
         providers: form.providers.slice(0, MAX_PROVIDERS),

@@ -3,9 +3,9 @@ import { useServerMutation } from "@/api/client/requests"
 import { reloadAll } from "@/api/hooks/list-reload"
 import { readListsAnew } from "@/core/anilist/anilist"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_AnimeCollection, AL_BaseAnime, AL_BaseManga } from "@/api/types"
-import { useGetRawAnimeCollection, useGetRawAnimeCollectionTags } from "@/api/hooks/anilist.hooks"
-import { useGetRawAnilistMangaCollection, useGetRawAnilistMangaCollectionTags } from "@/api/hooks/manga.hooks"
+import type { AnilistAnimeLists, AnilistAnime, AnilistManga } from "@/api/types"
+import { useFullAnimeLists, useAnimeListTags } from "@/api/hooks/anilist.hooks"
+import { useAnilistMangaLists, useMangaListTags } from "@/api/hooks/manga.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import type { CardMenuItem } from "@/components/shared/card-menu"
@@ -63,7 +63,7 @@ import { usePageHead } from "@/components/shared/floating-head"
 import { AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
 import { ListsStats } from "@/main/lists/_screens/lists-phone-stats"
-import { __mangaLibrary_latestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
+import { mangaLibraryLatestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import { useQueryClient } from "@tanstack/react-query"
@@ -202,7 +202,7 @@ function TypeSwitch({ type, onType, children }: { type: ListType, onType: (type:
 function useRefreshLists(t: Translate, service: "mal" | "anilist" | null) {
     const queryClient = useQueryClient()
     const offlineAware = useOfflineAware()
-    return useServerMutation<AL_AnimeCollection>({
+    return useServerMutation<AnilistAnimeLists>({
         endpoint: API_ENDPOINTS.ANILIST.GetAnimeCollection.endpoint,
         method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
@@ -273,10 +273,10 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const offlineAware = useOfflineAware()
     const showAdult = !!serverStatus?.settings?.anilist?.enableAdultContent
     const blurAdult = !!serverStatus?.settings?.anilist?.blurAdultContent
-    const animeQuery = useGetRawAnimeCollection()
-    const mangaQuery = useGetRawAnilistMangaCollection()
-    const animeTags = useGetRawAnimeCollectionTags()
-    const mangaTags = useGetRawAnilistMangaCollectionTags()
+    const animeQuery = useFullAnimeLists()
+    const mangaQuery = useAnilistMangaLists()
+    const animeTags = useAnimeListTags()
+    const mangaTags = useMangaListTags()
     const query = type === "anime" ? animeQuery : mangaQuery
     const tagQuery = type === "anime" ? animeTags : mangaTags
     const tagMap = tagQuery.data
@@ -291,7 +291,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const now = useNow()
 
     // Unread chapters as on the Manga tab and the desktop card: known once Home or Manga loaded the sources' chapter numbers.
-    const mangaChapters = useAtomValue(__mangaLibrary_latestChapterNumbersAtom)
+    const mangaChapters = useAtomValue(mangaLibraryLatestChapterNumbersAtom)
     const showUnread = type === "manga" && !!ts.showMangaUnreadCount
     const unreadOf = React.useCallback((entry: ListEntry) => {
         if (!showUnread) return 0
@@ -561,7 +561,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     libraryOf={libraryOf} showUnwatched={showUnwatched} unreadOf={unreadOf} onOpen={setOpenGroup} />
                 : <ListCard type={type} entry={item.entry} width={coverWidth} blurAdult={blurAdult}
                     // Only covers of running shows need the clock ("Ep 7 in 2 h").
-                    now={type === "anime" && (item.entry.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
+                    now={type === "anime" && (item.entry.media as AnilistAnime).nextAiringEpisode ? now : 0}
                     library={type === "anime" ? libraryOf.get(item.entry.media!.id) : undefined} showUnwatched={showUnwatched}
                     unread={type === "manga" && item.entry.status === "CURRENT" ? unreadOf(item.entry) : 0} onContinue={onContinue} onEdit={setEditEntry} />}</ListTile>
         </Animated.View>
@@ -679,7 +679,7 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
     const listEntry = React.useMemo(() => ({ status: entry.status, progress: entry.progress }), [entry.status, entry.progress])
     const edit = React.useCallback(() => onEdit(entry), [entry, onEdit])
 
-    return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
+    return <PhoneCoverCard reserveTitle media={media as AnilistAnime | AnilistManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
         badgeFirst={info.fresh > 0 || unread > 0} ownScore={info.score > 0 ? formatScore(t, info.score) : undefined} tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry} onEdit={edit}
         label={cardLabel(t, type, entry, info, { unread, unwatched: info.fresh > 0 ? 0 : unwatched, local: !!library?.local })} />
 })
@@ -727,13 +727,13 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
     ].filter(Boolean).join(", ")
     const open = React.useCallback(() => onOpen(group), [onOpen, group])
     // the seasons tab top right spans the parts ("S1-3")
-    const partMedia = React.useMemo(() => group.parts.flatMap(part => part.media ? [part.media as AL_BaseAnime | AL_BaseManga] : []), [group.parts])
-    return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} badgeFirst={fresh > 0 || unread > 0} tag={tag}
+    const partMedia = React.useMemo(() => group.parts.flatMap(part => part.media ? [part.media as AnilistAnime | AnilistManga] : []), [group.parts])
+    return <PhoneCoverCard reserveTitle media={media as AnilistAnime | AnilistManga} type={type} width={width} blurAdult={blurAdult} badge={badge} badgeFirst={fresh > 0 || unread > 0} tag={tag}
         progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={groupMetaText(t, parts, score.average, width, fontScale)}
         inLibrary={!!library?.local} stack={parts} group={partMedia} onOpen={open} label={label} />
 })
 
-function cardMeta(t: Translate, meta: CardMeta, media: AL_BaseAnime | AL_BaseManga) {
+function cardMeta(t: Translate, meta: CardMeta, media: AnilistAnime | AnilistManga) {
     switch (meta.kind) {
         case "airing":
             return t(`Ep ${meta.episode} in ${formatIn(t, meta.inMs)}`, `Folge ${meta.episode} in ${formatIn(t, meta.inMs)}`)
@@ -754,7 +754,7 @@ function cardMeta(t: Translate, meta: CardMeta, media: AL_BaseAnime | AL_BaseMan
 function cardLabel(t: Translate, type: ListType, entry: ListEntry, info: CardInfo, extra: { unread: number, unwatched: number, local: boolean }) {
     const media = entry.media!
     const progress = entry.progress ?? 0
-    const known = type === "anime" ? (media as AL_BaseAnime).episodes : (media as AL_BaseManga).chapters
+    const known = type === "anime" ? (media as AnilistAnime).episodes : (media as AnilistManga).chapters
     const amount = (value: number, en: [string, string], de: [string, string]) => plural(t, value, en, de)
     const done = !info.tag && info.meta.kind !== "chapters" ? ""
         : type === "anime" ? known ? t(`${progress} of ${known} episodes watched`, `${progress} von ${known} Folgen gesehen`)

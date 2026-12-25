@@ -1,4 +1,4 @@
-import { useGetAnimeEntry, useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
+import { useAnimeEntryData, useUpdateAnimeProgress } from "@/api/hooks/anime_entries.hooks"
 import { useIncognito } from "@/api/hooks/app-switches.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -31,8 +31,8 @@ export function ExternalPlayerWatchedPrompt() {
         return () => listener.remove()
     }, [])
 
-    const { data: entry, isFetching } = useGetAnimeEntry(trip ? trip.mediaId : undefined)
-    const { mutate: updateProgress, isPending } = useUpdateAnimeEntryProgress(trip?.mediaId, trip?.episodeNumber ?? 0, false)
+    const { data: entry, isFetching } = useAnimeEntryData(trip ? trip.mediaId : undefined)
+    const { mutate: updateProgress, isPending } = useUpdateAnimeProgress(trip?.mediaId, trip?.episodeNumber ?? 0, false)
 
     // the entry as it is now (the list may have moved meanwhile) decides, once per trip; nothing to ask lets the trip go
     if (trip && !trip.asked && !isFetching) {

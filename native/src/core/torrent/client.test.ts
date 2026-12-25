@@ -1,4 +1,4 @@
-// geschrieben nach: Form der Aufzeichnungen TORRENT_CLIENT.GetActiveTorrentList (leere Liste: data null), TorrentClientAction und TorrentClientDownload vom 13.11.2026 (nur Feldnamen und Arten), App-Typ TorrentClient_Torrent und App-Code torrent-downloads.tsx / torrent-search-phone.tsx; das Gerät (Torrent-Sitzung mit Resume-Daten) ist hier ein Test-Double, kein Netz, kein Torrent
+// geschrieben nach: Form der Aufzeichnungen TORRENT_CLIENT.GetActiveTorrentList (leere Liste: data null), TorrentClientAction und TorrentClientDownload vom 13.11.2026 (nur Feldnamen und Arten), App-Typ ClientTorrent und App-Code torrent-downloads.tsx / torrent-search-phone.tsx; das Gerät (Torrent-Sitzung mit Resume-Daten) ist hier ein Test-Double, kein Netz, kein Torrent
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
@@ -13,7 +13,7 @@ import type { OngoingNotice, TorrentNotices } from "./torrent-notice"
 
 type Json = Record<string, unknown>
 
-/** The fields of TorrentClient_Torrent and their kinds (`addedAt` optional) */
+/** The fields of ClientTorrent and their kinds (`addedAt` optional) */
 const TORRENT_FIELDS: Record<string, string> = {
     name: "string", hash: "string", seeds: "number", upSpeed: "string", downSpeed: "string", progress: "number", size: "string", eta: "string",
     status: "string", contentPath: "string", peers: "number", ratio: "number", addedAt: "string", queueIndex: "number", forceStart: "boolean", sequential: "boolean", error: "string",

@@ -16,7 +16,7 @@ import { BANNER_PRESET_ASSETS } from "@/lib/theme/banner-presets"
 import { resolveBanner } from "@/lib/theme/home-banner"
 import { stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { subtitleLook } from "@/main/_features/player/player-menu-logic"
-import { vc_settings } from "@/main/_features/video-core/video-core.atoms"
+import { playerSettingsAtom } from "@/main/_features/video-core/video-core.atoms"
 import { useSettingValue, useThemeValue } from "@/main/settings/_components/settings-kit"
 import type { SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import { buildSearchDocs, type SearchConditions, searchSettings, type SettingsSearchDoc, type SettingsSearchSection } from "@/main/settings/_lib/settings-search"
@@ -60,7 +60,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const debrid = useRowValue("debrid", "enabled", false)
     const debridAutoSelect = useRowValue("debrid", "streamAutoSelect", false)
     const stardust = useAtomValue(stardustUnlockedAtom)
-    const subtitleStyle = subtitleLook(useAtomValue(vc_settings)).enabled
+    const subtitleStyle = subtitleLook(useAtomValue(playerSettingsAtom)).enabled
     const mal = useMalStatus().data ?? malFallback()
     const malAvailable = mal.available
     const malChoice = mal.available || mal.listService === "mal"

@@ -1,14 +1,14 @@
 import { type CoreRoute, useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
-import type { DeleteMediaMetadataParent_Variables, SaveMediaMetadataParent_Variables } from "@/api/types/variables"
+import type { DeleteMetadataParentInput, SaveMetadataParentInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_MediaMetadataParent } from "@/api/types"
+import type { MetadataParent } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 
 const { ANIME, ANIME_ENTRIES, METADATA } = API_ENDPOINTS
 
-export function useGetMediaMetadataParent(id: number) {
-    return useCoreQuery<Models_MediaMetadataParent>(METADATA.GetMediaMetadataParent, { id })
+export function useMetadataParent(id: number) {
+    return useCoreQuery<MetadataParent>(METADATA.GetMediaMetadataParent, { id })
 }
 
 function useParentMutation<R, V>(route: CoreRoute, message: () => string) {
@@ -23,15 +23,15 @@ function useParentMutation<R, V>(route: CoreRoute, message: () => string) {
     })
 }
 
-export function useSaveMediaMetadataParent() {
-    return useParentMutation<Models_MediaMetadataParent, SaveMediaMetadataParent_Variables>(
+export function useSaveMetadataParent() {
+    return useParentMutation<MetadataParent, SaveMetadataParentInput>(
         METADATA.SaveMediaMetadataParent,
         () => tr("Metadata updated", "Metadaten aktualisiert"),
     )
 }
 
-export function useDeleteMediaMetadataParent() {
-    return useParentMutation<boolean, DeleteMediaMetadataParent_Variables>(
+export function useDeleteMetadataParent() {
+    return useParentMutation<boolean, DeleteMetadataParentInput>(
         METADATA.DeleteMediaMetadataParent,
         () => tr("Metadata removed", "Metadaten entfernt"),
     )

@@ -1,4 +1,4 @@
-// geschrieben nach: Befund S-scan #5 (15.11.2026), core/extensions/manage/manage.ts (`checkForUpdates`, `lastUpdateData`) und dem App-Typ ExtensionRepo_UpdateData
+// geschrieben nach: Befund S-scan #5 (15.11.2026), core/extensions/manage/manage.ts (`checkForUpdates`, `lastUpdateData`) und dem App-Typ ExtensionUpdate
 
 /*
  * Extension updates without the manual button: the core checks the installed extensions' manifests when the extension

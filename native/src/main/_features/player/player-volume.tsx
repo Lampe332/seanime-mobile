@@ -1,7 +1,7 @@
 /*
- * The player's own volume (web media-core-control-bar `MediaCoreVolumeButton` + vc_storedVolume/Muted), set in the player
+ * The player's own volume (web media-core-control-bar `MediaCoreVolumeButton` + playerStoredVolume/Muted), set in the player
  * menu. It is mpv's volume, not the phone's media volume (the hardware keys change that one). Kept with the player
- * preferences (vc_storedVolumeAtom / vc_storedMutedAtom), the volume boost multiplies it.
+ * preferences (playerStoredVolumeAtom / playerStoredMutedAtom), the volume boost multiplies it.
  */
 
 /** The slider is linear in loudness: position² = volume (linearToVolume); the first 4 % snap to silence. */

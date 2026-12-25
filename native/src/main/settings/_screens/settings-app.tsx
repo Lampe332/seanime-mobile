@@ -3,7 +3,7 @@ import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { useIncognito, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
 import { useLogout } from "@/api/hooks/auth.hooks"
-import { useListAnimeEntryEpisodeTabExtensions } from "@/api/hooks/extensions.hooks"
+import { useEpisodeTabPlugins } from "@/api/hooks/extensions.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useAiringNotificationsSetting, useChapterNotificationsSetting, useTestAiringNotification } from "@/lib/airing/airing-hooks"
 import { usageCountEnabledAtom } from "@/lib/account/usage-ping-app"
@@ -151,7 +151,7 @@ function DefaultSourceSelect({ t }: { t: Translate }) {
     const onlinestream = useSettingValue("library.enableOnlinestream", false)
     const torrentstream = !!status?.torrentstreamSettings?.enabled
     const debridstream = !!status?.debridSettings?.enabled
-    const { data: episodeTabs } = useListAnimeEntryEpisodeTabExtensions()
+    const { data: episodeTabs } = useEpisodeTabPlugins()
     const options = React.useMemo(() => [
         {
             value: "-", label: t("Automatic", "Automatisch"),

@@ -3,7 +3,7 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import { type Translate, useAppLanguage } from "@/lib/app-language"
 import { APP_VARIANT_NAME } from "@/lib/app-variant"
 import { ANIME_COLLECTION_SORTING_OPTIONS, CONTINUE_WATCHING_SORTING_OPTIONS, MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
-import { __navigationPreloadModeAtom, type NavigationPreloadMode } from "@/lib/navigation-preload-settings"
+import { navigationPreloadModeAtom, type NavigationPreloadMode } from "@/lib/navigation-preload-settings"
 import { THEME_DEFAULT_VALUES } from "@/lib/theme/theme-hooks"
 import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
 import {
@@ -236,7 +236,7 @@ function CarouselGroup({ t }: { t: Translate }) {
 }
 
 function PreloadGroup({ t }: { t: Translate }) {
-    const [mode, setMode] = useAtom(__navigationPreloadModeAtom)
+    const [mode, setMode] = useAtom(navigationPreloadModeAtom)
     const simulated = useIsSimulatedUser()
     return <SettingsGroup title={t("Loading ahead", "Vorab laden")}>
         <SelectRow label={t("Load anime pages ahead", "Anime-Seiten vorab laden")} disabled={simulated} value={simulated ? "disable" : mode}

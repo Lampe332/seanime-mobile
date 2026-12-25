@@ -1,9 +1,9 @@
-import type { TorrentClient_Torrent } from "@/api/types"
+import type { ClientTorrent } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { peopleText, removeNote, torrentStateOf, torrentStateText } from "./torrent-state"
 
 const en = (text: string) => text
-const state = (status: TorrentClient_Torrent["status"], progress: number) => torrentStateOf({ status, progress })
+const state = (status: ClientTorrent["status"], progress: number) => torrentStateOf({ status, progress })
 
 // 4.2.0: "Done · sharing" with a "Pause" button left people asking "does this mean I am seeding?"
 describe("torrent state in plain words", () => {

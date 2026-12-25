@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { MobileOffline_Snapshot } from "@/api/types"
-import { __onlinestream_dubbedPreferenceByMediaAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import type { SavedMediaOverview } from "@/api/types"
+import { onlinestreamDubbedPreferenceByMediaAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { onlineManager, useQueryClient } from "@tanstack/react-query"
 import { useStore } from "jotai"
 import React from "react"
@@ -19,8 +19,8 @@ export function usePlaySavedEpisode() {
     return React.useCallback((mediaId: number, episode: number, { onlyOffline = false }: { onlyOffline?: boolean } = {}): boolean => {
         const online = onlineManager.isOnline()
         if (online && onlyOffline) return false
-        const snapshot = queryClient.getQueryData<MobileOffline_Snapshot>([API_ENDPOINTS.MOBILE_OFFLINE.GetMobileOfflineSnapshot.key])
-        const dubbed = store.get(__onlinestream_dubbedPreferenceByMediaAtom)[String(mediaId)] ?? false
+        const snapshot = queryClient.getQueryData<SavedMediaOverview>([API_ENDPOINTS.MOBILE_OFFLINE.GetMobileOfflineSnapshot.key])
+        const dubbed = store.get(onlinestreamDubbedPreferenceByMediaAtom)[String(mediaId)] ?? false
         const saved = savedEpisodeToPlay(snapshot?.items ?? [], mediaId, episode, { dubbed, online })
         if (!saved) return false
         playOffline(saved)

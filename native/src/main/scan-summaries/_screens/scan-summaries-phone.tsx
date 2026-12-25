@@ -1,5 +1,5 @@
-import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup } from "@/api/types"
-import { useGetScanSummaries } from "@/api/hooks/scan_summary.hooks"
+import type { ScanSummaryFile, ScanSummaryGroup } from "@/api/types"
+import { useScanSummaries } from "@/api/hooks/scan_summary.hooks"
 import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
 import { LoadingRows, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -12,7 +12,7 @@ import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-languag
 import { upath } from "@/lib/helpers/upath"
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { __scanner_modalIsOpen } from "@/main/_features/anime-library/library-phone.atoms"
+import { scannerOpenAtom } from "@/main/_features/anime-library/library-phone.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
@@ -52,7 +52,7 @@ function useOpenForSearch(query: string) {
     return [open, setOpen] as const
 }
 
-function FileRow({ t, file, query }: { t: Translate, file: Summary_ScanSummaryFile, query: string }) {
+function FileRow({ t, file, query }: { t: Translate, file: ScanSummaryFile, query: string }) {
     const colors = useThemeColors()
     const [open, setOpen] = useOpenForSearch(query)
     const lf = file.localFile
@@ -100,7 +100,7 @@ function FileRow({ t, file, query }: { t: Translate, file: Summary_ScanSummaryFi
     )
 }
 
-function GroupBlock({ t, group, query }: { t: Translate, group: Summary_ScanSummaryGroup, query: string }) {
+function GroupBlock({ t, group, query }: { t: Translate, group: ScanSummaryGroup, query: string }) {
     const router = useRouter()
     const [open, setOpen] = useOpenForSearch(query)
     const files = group.files?.filter(file => matchesQuery(file, query)) ?? []
@@ -140,8 +140,8 @@ function GroupBlock({ t, group, query }: { t: Translate, group: Summary_ScanSumm
 export function ScanSummariesPhone() {
     const t = useTr()
     const serverStatus = useServerStatus()
-    const openScanner = useSetAtom(__scanner_modalIsOpen)
-    const { data, isLoading, isError, refetch } = useGetScanSummaries()
+    const openScanner = useSetAtom(scannerOpenAtom)
+    const { data, isLoading, isError, refetch } = useScanSummaries()
     const scans = React.useMemo(() => newestScans(data), [data])
     const [chosen, setChosen] = React.useState<string | null>(null)
     const [search, setSearch] = React.useState("")

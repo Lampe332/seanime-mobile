@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode, Anime_Playlist, Anime_PlaylistEpisode, HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
+import type { AnimeEntry, AnimeEpisode, AnimePlaylist, PlaylistEpisode, TorrentResult, BatchEpisodeFiles } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { getBatchSelectionParams } from "@/main/_features/autoplay/batches"
 import { samePlaylistEpisode } from "@/main/_features/playlists/lib/mobile-playlist-state"
@@ -6,7 +6,7 @@ import { samePlaylistEpisode } from "@/main/_features/playlists/lib/mobile-playl
 export type PlaylistDirection = "next" | "previous"
 
 /** Before and after the running episode; one that is not in the list is followed by the first */
-export function playlistNeighbours(playlist: Anime_Playlist | null, current: Anime_PlaylistEpisode | null) {
+export function playlistNeighbours(playlist: AnimePlaylist | null, current: PlaylistEpisode | null) {
     const episodes = playlist?.episodes ?? []
     const at = episodes.findIndex(ep => samePlaylistEpisode(ep, current))
     return { next: episodes.at(at + 1), previous: at > 0 ? episodes[at - 1] : undefined }
@@ -19,25 +19,25 @@ export function playlistFileMethod<T extends string>(files: T, { builtIn, medias
 }
 
 type StreamChoice = { autoSelect: boolean, autoSelectFile: boolean }
-type PickedTorrent = { entry: Anime_Entry, torrent: HibikeTorrent_AnimeTorrent, batchFiles?: HibikeTorrent_BatchEpisodeFiles }
+type PickedTorrent = { entry: AnimeEntry, torrent: TorrentResult, batchFiles?: BatchEpisodeFiles }
 type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string }
 
 type PlaylistStart =
     | { how: "none" }
-    | { how: "file", file: { path: string, mediaId: number, episode: Anime_Episode } }
+    | { how: "file", file: { path: string, mediaId: number, episode: AnimeEpisode } }
     | { how: "auto", source: "torrent" | "debrid", episode: StreamEpisode }
     | {
         how: "batch", source: "torrent" | "debrid", episode: StreamEpisode, picked: PickedTorrent
-        fileIndex?: number, batchEpisodeFiles?: HibikeTorrent_BatchEpisodeFiles
+        fileIndex?: number, batchEpisodeFiles?: BatchEpisodeFiles
     }
     | {
-        how: "sheet", episodeNumber: number, episode: Anime_Episode
+        how: "sheet", episodeNumber: number, episode: AnimeEpisode
         selection: "torrentstream-select" | "torrentstream-select-file" | "debridstream-select" | "debridstream-select-file"
     }
     | { how: "online", href: string }
 
 /** How an episode starts, given the way it is watched and what is set for streams */
-export function playlistStart({ episode, watchType }: Anime_PlaylistEpisode, { torrent, debrid, picked }: {
+export function playlistStart({ episode, watchType }: PlaylistEpisode, { torrent, debrid, picked }: {
     torrent: StreamChoice
     debrid: StreamChoice
     picked: PickedTorrent | null
@@ -76,7 +76,7 @@ export function playlistStart({ episode, watchType }: Anime_PlaylistEpisode, { t
 }
 
 /** Where an episode comes from, under its title; empty when nothing is known */
-export function playlistSourceText({ episode, watchType }: Anime_PlaylistEpisode, t: Translate) {
+export function playlistSourceText({ episode, watchType }: PlaylistEpisode, t: Translate) {
     switch (watchType) {
         case "torrent": return t("Torrent streaming", "Torrent-Streaming")
         case "debrid": return t("Debrid streaming", "Debrid-Streaming")

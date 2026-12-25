@@ -1,7 +1,7 @@
-// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Form des Nakama-Mitschnitts, nur Arten, keine Werte) und den App-Typen Nakama_NakamaStatus/Anime_LibraryCollectionEntry/Anime_Entry (src/api/types); kein Server-Quelltext
+// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Form des Nakama-Mitschnitts, nur Arten, keine Werte) und den App-Typen NakamaStatus/AnimeLibraryEntry/AnimeEntry (src/api/types); kein Server-Quelltext
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { Anime_Entry, Anime_LibraryCollectionEntry, Nakama_MessageResponse, Nakama_NakamaStatus } from "@/api/types"
+import type { AnimeEntry, AnimeLibraryEntry, NakamaAnswer, NakamaStatus } from "@/api/types"
 import { mpvHeaderOptions, streamHeadersOf } from "@/main/_features/player/player-logic"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
@@ -141,11 +141,11 @@ describe("connection (recorded protocol)", () => {
         expect(socket.sent).toEqual([{ type: "auth", payload: { password: PASSWORD, peerId: socket.headers["X-Seanime-Nakama-Peer-Id"] }, timestamp: new Date(now).toISOString() }])
         expect(nakamaStatus().isConnectedToHost).toBe(false)
         hostSays(socket, "auth_reply", { success: true, message: "ok", username: "Made Host", peerId: "x" })
-        const status = nakamaStatus() as Nakama_NakamaStatus
+        const status = nakamaStatus() as NakamaStatus
         expect(status).toEqual({
             isHost: false, connectedPeers: [], isConnectedToHost: true, connectionMode: "direct",
             hostConnectionStatus: { connected: true, authenticated: true, url: HOST, lastPing: new Date(now).toISOString(), peerId: socket.headers["X-Seanime-Nakama-Peer-Id"], username: "Made Host", connectionMode: "direct" },
-        } satisfies Nakama_NakamaStatus)
+        } satisfies NakamaStatus)
         await vi.waitFor(() => expect(events.map(event => event.type)).toContain("nakama-host-connected"))
         expect(events.filter(event => event.type === "nakama-status").at(-1)?.payload).toEqual(status)
     })
@@ -243,7 +243,7 @@ describe("connection (recorded protocol)", () => {
         expect(socket.closed).toBe(true)
         vi.advanceTimersByTime(120_000)
         expect(sockets).toHaveLength(1)
-        const answer = await ask("POST", "/api/v1/nakama/reconnect", {}) as Nakama_MessageResponse
+        const answer = await ask("POST", "/api/v1/nakama/reconnect", {}) as NakamaAnswer
         expect(answer).toEqual({ success: true, message: "Reconnecting to host" })
         expect(sockets).toHaveLength(2)
     })
@@ -283,7 +283,7 @@ describe("the host's library", () => {
     it("mixes the host's anime without own files into the lists as Nakama entries", async () => {
         await connected()
         const ownEntry = { media: media(OWN_ID), mediaId: OWN_ID, libraryData: { allFilesLocked: false, sharedPath: "", unwatchedCount: 0, mainFileCount: 1 } }
-        const collection = await withHostLibrary({ lists: [{ type: "CURRENT", status: "CURRENT", entries: [ownEntry] }], stream: {} }, environment) as { lists: { status: string, entries: Anime_LibraryCollectionEntry[] }[], stream: Json }
+        const collection = await withHostLibrary({ lists: [{ type: "CURRENT", status: "CURRENT", entries: [ownEntry] }], stream: {} }, environment) as { lists: { status: string, entries: AnimeLibraryEntry[] }[], stream: Json }
         expect(collection.stream).toEqual({})
         const entries = collection.lists.flatMap(list => list.entries)
         const shared = entries.find(entry => entry.mediaId === SHARED_ID)!
@@ -309,7 +309,7 @@ describe("the host's library", () => {
 
     it("an anime only the host has: its page shows the host's files as Nakama episodes", async () => {
         await connected()
-        const entry = await ask("GET", `/api/v1/library/anime-entry/${SHARED_ID}`) as Anime_Entry
+        const entry = await ask("GET", `/api/v1/library/anime-entry/${SHARED_ID}`) as AnimeEntry
         expect(entry._isNakamaEntry).toBe(true)
         expect(entry.libraryData?.mainFileCount).toBe(2)
         expect(entry.episodes?.map(episode => [episode.episodeNumber, episode._isNakamaEpisode, episode.localFile?.path])).toEqual([[1, true, HOST_PATH], [2, true, "D:\\Made\\7001\\2.mkv"]])

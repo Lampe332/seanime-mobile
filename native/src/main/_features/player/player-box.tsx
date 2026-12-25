@@ -16,13 +16,13 @@ import {
     BOX_RECHECK_MS, type BoxGeometry, boxPageWidth, boxSlotMeasures, boxVisible, measuredScroll, sameRect, SCROLL_SETTLED_MS, scrollCheck, scrollTarget, VIEWPORT_REMEASURE_MS,
     viewportFits,
 } from "./player-chrome"
-import { player_fullscreenAtom } from "./player.atoms"
+import { playerFullscreenAtom } from "./player.atoms"
 
 /*
  * r22 (Nick 11.11.): the player's box on the anime page (2.0.x: the online stream page's inline VideoCore). There is still
  * one player over all pages (NativePlayer): a remount of its mpv view would load the stream again (pause, black picture),
  * so the box is a 16:9 place in the page (PlayerBoxSlot) that the player lies over. The page tells where that place is
- * (player_boxSlotAtom: the scroll area in the window, the box in the scroll content) and its scroll offset on the UI
+ * (playerBoxSlotAtom: the scroll area in the window, the box in the scroll content) and its scroll offset on the UI
  * thread (boxScroll); the player follows it there per frame (player-chrome boxFrame) and is clipped to the scroll area.
  * As the box lies over the page, the page cannot see a finger on it: a vertical drag on the box scrolls the page through
  * the host (BoxScroller, with a fling).
@@ -54,15 +54,15 @@ type BoxSlot = {
 }
 
 /** The box the page shows right now (only while the page is the one on screen), null when none. */
-export const player_boxSlotAtom = atom<BoxSlot | null>(null)
+export const playerBoxSlotAtom = atom<BoxSlot | null>(null)
 
 /** What the player plays: its box owner (player-chrome boxOwner); the anime page shows a box for "media:<id>" (library, torrent, debrid, saved episode). */
-export const player_nowAtom = atom<{ owner: string | null } | null>(null)
+export const playerNowAtom = atom<{ owner: string | null } | null>(null)
 
 /** Whether the player sits in its box on the page on screen right now (a boolean, so readers do not redraw on box moves). */
-export const player_boxLiveAtom = atom(get => {
-    const slot = get(player_boxSlotAtom)
-    const now = get(player_nowAtom)
+export const playerBoxLiveAtom = atom(get => {
+    const slot = get(playerBoxSlotAtom)
+    const now = get(playerNowAtom)
     return !!slot && !!now && slot.owner === now.owner
 })
 
@@ -307,9 +307,9 @@ export function PlayerBoxSlot({ owner, active, style, className, children }: {
 }) {
     const host = React.use(BoxHostContext)
     const ref = React.useRef<ViewRef>(null)
-    const setSlot = useSetAtom(player_boxSlotAtom)
+    const setSlot = useSetAtom(playerBoxSlotAtom)
     const live = active && !!host?.focused
-    const playerFullscreen = useAtomValue(player_fullscreenAtom)
+    const playerFullscreen = useAtomValue(playerFullscreenAtom)
     const measures = boxSlotMeasures(live, playerFullscreen)
 
     const measure = React.useCallback(() => {
@@ -373,7 +373,7 @@ function sameGeometry(a: BoxGeometry, b: BoxGeometry) {
  * page, above the episodes; nothing while another anime or nothing plays.
  */
 export function PlayerMediaBox({ mediaId }: { mediaId: number }) {
-    const now = useAtomValue(player_nowAtom)
+    const now = useAtomValue(playerNowAtom)
     const owner = `media:${mediaId}`
     if (now?.owner !== owner) return null
     return <PlayerBoxSlot owner={owner} active className="mb-4 aspect-video w-full overflow-hidden rounded-surface bg-black" />

@@ -1,15 +1,15 @@
 import type { SeaError } from "@/api/client/requests"
-import type { TorrentstreamStartStream_Variables } from "@/api/types/variables"
-import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
-import { useTorrentstreamStartStream } from "@/api/hooks/torrentstream.hooks"
+import type { StartTorrentStreamInput } from "@/api/types/variables"
+import type { TorrentResult, BatchEpisodeFiles } from "@/api/types"
+import { useStartTorrentStream } from "@/api/hooks/torrentstream.hooks"
 import { useTr } from "@/lib/app-language"
 import { useLatestFunction } from "@/lib/helpers/debug"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { reportFailedStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/failed-stream-start"
 import {
-    __torrentstream__isLoadedAtom,
-    __torrentstream__loadingStateAtom,
-    __torrentStream_currentSessionAutoSelectAtom,
+    torrentStreamIsLoadedAtom,
+    torrentStreamLoadingStateAtom,
+    torrentStreamCurrentSessionAutoSelectAtom,
 } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { type ForcePlaybackMethod, useForcePlaybackMethod } from "@/main/entry/_lib/handle-play-media"
 import { clientIdAtom } from "@/main/websocket-provider"
@@ -45,19 +45,19 @@ export function useStreamStart() {
 type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string, preload?: boolean }
 
 type StreamSelection = StreamEpisode & {
-    torrent: HibikeTorrent_AnimeTorrent
+    torrent: TorrentResult
     chosenFileIndex: number | undefined | null
-    batchEpisodeFiles: HibikeTorrent_BatchEpisodeFiles | undefined
+    batchEpisodeFiles: BatchEpisodeFiles | undefined
 }
 
 export function useHandleStartTorrentStream() {
     const { reportFailure, playTarget } = useStreamStart()
-    const { mutate, isPending } = useTorrentstreamStartStream(reportFailure)
-    const setLoadingState = useSetAtom(__torrentstream__loadingStateAtom)
-    const setIsLoaded = useSetAtom(__torrentstream__isLoadedAtom)
-    const setAutoSelect = useSetAtom(__torrentStream_currentSessionAutoSelectAtom)
+    const { mutate, isPending } = useStartTorrentStream(reportFailure)
+    const setLoadingState = useSetAtom(torrentStreamLoadingStateAtom)
+    const setIsLoaded = useSetAtom(torrentStreamIsLoadedAtom)
+    const setAutoSelect = useSetAtom(torrentStreamCurrentSessionAutoSelectAtom)
 
-    const start = (stream: Omit<TorrentstreamStartStream_Variables, "playbackType" | "clientId">) => {
+    const start = (stream: Omit<StartTorrentStreamInput, "playbackType" | "clientId">) => {
         mutate({ ...stream, ...playTarget() }, {
             onError: () => {
                 setLoadingState(null)

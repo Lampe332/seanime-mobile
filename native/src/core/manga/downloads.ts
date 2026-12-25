@@ -1,4 +1,4 @@
-// geschrieben nach: Befund der Manga-Download-Schnittstellen der App (Form der Antworten: native/src/api/types Manga_MediaDownloadData, Manga_DownloadListItem, Models_ChapterDownloadQueueItem, ChapterDownloader_DownloadID; Felder der Anfragen: endpoint.types.ts; Aufrufer: api/hooks/manga_download.hooks.ts, main/manga/_lib/manga-downloads.ts, android-downloads/_screens/manga-downloads.tsx), Vertrag manga-provider.d.ts (findChapterPages), docs/EIGENER-KERN.md §4n (Bereich manga) und §4o (Lader, Sammel-Auftrag, Hintergrund-Kette über done); kein Server-Quelltext
+// geschrieben nach: Befund der Manga-Download-Schnittstellen der App (Form der Antworten: native/src/api/types MangaDownloadStatus, DownloadedManga, QueuedChapter, ChapterDownloadId; Felder der Anfragen: endpoint.types.ts; Aufrufer: api/hooks/manga_download.hooks.ts, main/manga/_lib/manga-downloads.ts, android-downloads/_screens/manga-downloads.tsx), Vertrag manga-provider.d.ts (findChapterPages), docs/EIGENER-KERN.md §4n (Bereich manga) und §4o (Lader, Sammel-Auftrag, Hintergrund-Kette über done); kein Server-Quelltext
 
 import { asc, gt, inArray } from "drizzle-orm"
 import { inOrder } from "../database/database"
@@ -597,7 +597,7 @@ export async function deleteMangaDownloads(environment: MangaDownloadEnvironment
 
 /**
  * GET /api/v1/manga/downloaded-chapters/{id}: the saved chapters of a manga, one container per provider
- * (Manga_ChapterContainer), the chapters as the provider listed them, by `index`
+ * (MangaChapters), the chapters as the provider listed them, by `index`
  */
 export async function mangaDownloadedChapters(environment: MangaDownloadEnvironment, request: CoreRequest): Promise<Json[]> {
     const mediaId = mediaIdOf(request.path.id)

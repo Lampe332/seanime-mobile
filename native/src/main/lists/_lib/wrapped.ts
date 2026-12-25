@@ -1,8 +1,8 @@
 import {
-    AL_AnimeCollection_MediaListCollection_Lists,
-    AL_BaseAnime,
-    AL_BaseManga,
-    AL_MangaCollection_MediaListCollection_Lists,
+    AnilistAnimeList,
+    AnilistAnime,
+    AnilistManga,
+    AnilistMangaList,
     Nullish,
 } from "@/api/types"
 
@@ -13,9 +13,9 @@ import {
  * account's from core/anilist/studios.ts; older saved lists have none). Only animation studios count, not the publishers
  * and licensors AniList lists among the main studios too.
  */
-export type WrappedAnime = AL_BaseAnime & { studios?: Nullish<{ nodes?: Nullish<Nullish<{ id?: number, name?: string, isAnimationStudio?: Nullish<boolean> }>[]> }> }
-export type WrappedAnimeList = AL_AnimeCollection_MediaListCollection_Lists
-export type WrappedMangaList = AL_MangaCollection_MediaListCollection_Lists
+export type WrappedAnime = AnilistAnime & { studios?: Nullish<{ nodes?: Nullish<Nullish<{ id?: number, name?: string, isAnimationStudio?: Nullish<boolean> }>[]> }> }
+export type WrappedAnimeList = AnilistAnimeList
+export type WrappedMangaList = AnilistMangaList
 type WrappedOptions = { showAdult: boolean, titleOf?: (media: WrappedAnime) => string }
 
 /** score 0..100, 0 = not rated; completed = ISO date YYYY-MM-DD; private = a private list entry, adult = an adult title (both never named in the shared image) */
@@ -42,7 +42,7 @@ type DateParts = Nullish<{ year?: Nullish<number>, month?: Nullish<number>, day?
 type AnyEntry = {
     status?: Nullish<string>, progress?: Nullish<number>, score?: Nullish<number>, private?: Nullish<boolean>,
     startedAt?: DateParts, completedAt?: DateParts, updatedAt?: Nullish<number>,
-    media?: Nullish<AL_BaseAnime | AL_BaseManga>,
+    media?: Nullish<AnilistAnime | AnilistManga>,
 }
 type AnyList = Nullish<{ entries?: Nullish<Nullish<AnyEntry>[]> }>
 
@@ -58,7 +58,7 @@ function finishedYear(entry: AnyEntry): number | null {
     return entry.completedAt?.year || null
 }
 
-function shown(entry: Nullish<AnyEntry>, showAdult: boolean): entry is AnyEntry & { media: AL_BaseAnime | AL_BaseManga } {
+function shown(entry: Nullish<AnyEntry>, showAdult: boolean): entry is AnyEntry & { media: AnilistAnime | AnilistManga } {
     if (!entry?.media?.id) return false
     return showAdult || !entry.media.isAdult
 }
@@ -187,7 +187,7 @@ export function getWrappedView(
 
     let manga: WrappedView["manga"] = null
     if (mangaLists) {
-        const read = uniqueEntries<AL_BaseManga>(mangaLists, showAdult, e => finishedYear(e) === year)
+        const read = uniqueEntries<AnilistManga>(mangaLists, showAdult, e => finishedYear(e) === year)
         if (read.length) manga = { titles: read.length, chapters: read.reduce((sum, e) => sum + (e.progress || e.media.chapters || 0), 0) }
     }
 

@@ -1,6 +1,6 @@
-import { useGetRawAnimeCollectionTags } from "@/api/hooks/anilist.hooks"
-import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { useAnimeListTags } from "@/api/hooks/anilist.hooks"
+import { useAnimeLibrary } from "@/api/hooks/anime_collection.hooks"
+import { useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { type CollectionParams, DEFAULT_ANIME_COLLECTION_PARAMS, filterAnimeCollectionEntries } from "@/lib/helpers/filtering"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { arrangeLibraryLists } from "@/main/_features/anime-library/_lib/library-lists"
@@ -9,9 +9,9 @@ import { useMemo } from "react"
 
 /** The lists of Home's "Anime on this device" */
 export function useHandleDetailedLibraryCollection({ enabled = true }: { enabled?: boolean } = {}) {
-    const { data } = useGetLibraryCollection({ enabled })
-    const { data: watchHistory } = useGetContinuityWatchHistory()
-    const { data: tags } = useGetRawAnimeCollectionTags()
+    const { data } = useAnimeLibrary({ enabled })
+    const { data: watchHistory } = useWatchPositions()
+    const { data: tags } = useAnimeListTags()
     const showAdult = useServerStatus()?.settings?.anilist?.enableAdultContent
     const sorting = useThemeSettings().animeLibraryCollectionDefaultSorting as CollectionParams<"anime">["sorting"]
 

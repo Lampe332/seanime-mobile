@@ -1,6 +1,6 @@
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryLibraryData, Anime_NakamaEntryLibraryData, Nullish } from "@/api/types"
+import type { AnilistAnime, AnilistManga, AnimeFilesSummary, SharedFilesSummary, Nullish } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
-import { anilist_getCurrentEpisodes } from "@/lib/helpers/media"
+import { airedEpisodesOf } from "@/lib/helpers/media"
 import { formatLabel, seasonYearLabel } from "./media-labels"
 
 /*
@@ -16,8 +16,8 @@ export function mediaEntryHref(type: "anime" | "manga", mediaId: number) {
 }
 
 /** Episodes (anime) or chapters (manga) the progress counts against. */
-export function cardProgressTotal(type: "anime" | "manga", media: Nullish<AL_BaseAnime | AL_BaseManga>) {
-    return type === "anime" ? (media as AL_BaseAnime | undefined)?.episodes : (media as AL_BaseManga | undefined)?.chapters
+export function cardProgressTotal(type: "anime" | "manga", media: Nullish<AnilistAnime | AnilistManga>) {
+    return type === "anime" ? (media as AnilistAnime | undefined)?.episodes : (media as AnilistManga | undefined)?.chapters
 }
 
 /**
@@ -25,10 +25,10 @@ export function cardProgressTotal(type: "anime" | "manga", media: Nullish<AL_Bas
  * completed` (operator precedence kept as shipped); the body then also needs progress and a total and hides it for
  * completed entries.
  */
-export function cardProgressBar(type: "anime" | "manga", media: Nullish<AL_BaseAnime | AL_BaseManga>, listData: ListData) {
+export function cardProgressBar(type: "anime" | "manga", media: Nullish<AnilistAnime | AnilistManga>, listData: ListData) {
     const total = cardProgressTotal(type, media)
-    const episodes = (media as AL_BaseAnime | undefined)?.episodes
-    const chapters = (media as AL_BaseManga | undefined)?.chapters
+    const episodes = (media as AnilistAnime | undefined)?.episodes
+    const chapters = (media as AnilistManga | undefined)?.chapters
     const show = (!!listData?.progress && type === "anime") ? !!episodes : (!!chapters && listData?.status !== "COMPLETED")
     if (!show || !listData?.progress || !total || listData.status === "COMPLETED") return null
     return { percent: Math.min(100, Math.ceil((listData.progress / total) * 100)), current: listData.status === "CURRENT" }
@@ -237,9 +237,9 @@ export function progressLine(meta: string, progress: string, score: string | nul
 }
 
 /** Unwatched episodes of a series being watched: from the local files when it is in the library, else from AniList. */
-export function cardUnwatchedCount(media: Nullish<AL_BaseAnime>, progress: Nullish<number>,
-    libraryData?: Nullish<Anime_EntryLibraryData>, nakamaLibraryData?: Nullish<Anime_NakamaEntryLibraryData>) {
-    const unwatched = anilist_getCurrentEpisodes(media) - (progress ?? 0)
+export function cardUnwatchedCount(media: Nullish<AnilistAnime>, progress: Nullish<number>,
+    libraryData?: Nullish<AnimeFilesSummary>, nakamaLibraryData?: Nullish<SharedFilesSummary>) {
+    const unwatched = airedEpisodesOf(media) - (progress ?? 0)
     const fromLibrary = nakamaLibraryData?.unwatchedCount ?? libraryData?.unwatchedCount ?? 0
     const inLibrary = !!nakamaLibraryData?.mainFileCount || !!libraryData?.mainFileCount
     const count = inLibrary ? fromLibrary : unwatched
@@ -250,9 +250,9 @@ export function cardUnwatchedCount(media: Nullish<AL_BaseAnime>, progress: Nulli
  * "Fall 2023" in the app language: the season and the year (seasonYear for anime, else the start year). With `withFormat`
  * (related titles) a format other than TV or manga leads: "Movie · 2021", "Novel · 2005".
  */
-export function cardSeasonLine(t: Translate, media: Nullish<AL_BaseAnime | AL_BaseManga>, withFormat = false) {
+export function cardSeasonLine(t: Translate, media: Nullish<AnilistAnime | AnilistManga>, withFormat = false) {
     if (!media) return ""
-    const season = seasonYearLabel(t, media as AL_BaseAnime)
+    const season = seasonYearLabel(t, media as AnilistAnime)
     const format = withFormat && media.format && media.format !== "TV" && media.format !== "MANGA" ? formatLabel(t, media.format) : ""
     return [format, season].filter(Boolean).join(" · ")
 }

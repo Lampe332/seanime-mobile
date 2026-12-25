@@ -1,4 +1,4 @@
-import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { TorrentResult } from "@/api/types"
 import {
     filterTorrents,
     heavyTorrentLimit,
@@ -12,7 +12,7 @@ import {
 } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
 import { describe, expect, it } from "vitest"
 
-const torrent = (name: string, extra: Partial<HibikeTorrent_AnimeTorrent> = {}) => ({ name, seeders: 1, size: 1, formattedSize: "", ...extra }) as HibikeTorrent_AnimeTorrent
+const torrent = (name: string, extra: Partial<TorrentResult> = {}) => ({ name, seeders: 1, size: 1, formattedSize: "", ...extra }) as TorrentResult
 
 describe("isGermanRelease", () => {
     it("finds the usual German tags", () => {
@@ -192,7 +192,7 @@ describe("sortTorrents", () => {
     })
 
     it("puts the place first for Recommended only (0 the Best match, 2 another show)", () => {
-        const place = (item: HibikeTorrent_AnimeTorrent) => item.name === "a" ? 0 : item.name === "b" ? 2 : 1
+        const place = (item: TorrentResult) => item.name === "a" ? 0 : item.name === "b" ? 2 : 1
         expect(sortTorrents(list, "best", place).map(t => t.name)).toEqual(["a", "c", "b"])
         expect(sortTorrents(list, "seeders", place).map(t => t.name)).toEqual(["c", "b", "a"])
         expect(sortTorrents(list, "newest", place).map(t => t.name)).toEqual(["c", "a", "b"])

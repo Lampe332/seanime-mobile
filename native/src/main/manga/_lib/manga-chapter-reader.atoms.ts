@@ -16,14 +16,14 @@ export const MANGA_PAGE_ZOOM_DEFAULT = 1
 
 // ---- The open chapter ----
 
-export const __manga_currentPageIndexAtom = atom(0)
+export const mangaCurrentPageIndexAtom = atom(0)
 /** Position in the pagination map (paged modes) */
-export const __manga_currentPaginationMapIndexAtom = atom(0)
+export const mangaCurrentSpreadIndexAtom = atom(0)
 /** Screen → the pages it shows */
-export const __manga_paginationMapAtom = atom<Record<number, number[]>>({})
-export const __manga_hiddenBarAtom = atom(false)
-export const __manga_pageZoomAtom = atom(MANGA_PAGE_ZOOM_DEFAULT)
-export const __manga_isLastPageAtom = atom(false)
+export const mangaSpreadsAtom = atom<Record<number, number[]>>({})
+export const mangaHiddenBarAtom = atom(false)
+export const mangaPageZoomAtom = atom(MANGA_PAGE_ZOOM_DEFAULT)
+export const mangaIsLastPageAtom = atom(false)
 
 // ---- Settings ----
 
@@ -40,22 +40,22 @@ export const MANGA_SETTINGS_ATOM_KEYS = {
 }
 
 /** media id → its own values by storage key */
-export const __manga_entryReaderSettings = atomWithStorage<Record<string, Record<string, any>>>("sea-manga-entry-reader-settings", {})
+export const mangaEntryReaderSettingsAtom = atomWithStorage<Record<string, Record<string, any>>>("sea-manga-entry-reader-settings", {})
 
-export const __manga_readingModeAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.readingMode, MangaReadingMode.LONG_STRIP)
-export const __manga_readingDirectionAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.readingDirection, MangaReadingDirection.LTR)
-export const __manga_pageFitAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.pageFit, MangaPageFit.CONTAIN)
-export const __manga_pageStretchAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.pageStretch, MangaPageStretch.NONE)
-export const __manga_pageGapAtom = atomWithStorage<boolean>(MANGA_SETTINGS_ATOM_KEYS.pageGap, true)
-export const __manga_pageGapShadowAtom = atomWithStorage<boolean>(MANGA_SETTINGS_ATOM_KEYS.pageGapShadow, true)
-export const __manga_doublePageOffsetAtom = atomWithStorage<number>(MANGA_SETTINGS_ATOM_KEYS.doublePageOffset, 0)
-export const __manga_pageOverflowContainerWidthAtom = atomWithStorage<number>(MANGA_SETTINGS_ATOM_KEYS.overflowPageContainerWidth, 50)
+export const mangaReadingModeAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.readingMode, MangaReadingMode.LONG_STRIP)
+export const mangaReadingDirectionAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.readingDirection, MangaReadingDirection.LTR)
+export const mangaPageFitAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.pageFit, MangaPageFit.CONTAIN)
+export const mangaPageStretchAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.pageStretch, MangaPageStretch.NONE)
+export const mangaPageGapAtom = atomWithStorage<boolean>(MANGA_SETTINGS_ATOM_KEYS.pageGap, true)
+export const mangaPageGapShadowAtom = atomWithStorage<boolean>(MANGA_SETTINGS_ATOM_KEYS.pageGapShadow, true)
+export const mangaDoublePageOffsetAtom = atomWithStorage<number>(MANGA_SETTINGS_ATOM_KEYS.doublePageOffset, 0)
+export const mangaPageOverflowContainerWidthAtom = atomWithStorage<number>(MANGA_SETTINGS_ATOM_KEYS.overflowPageContainerWidth, 50)
 
-export const __manga_keepScreenOnAtom = atomWithStorage<boolean>("sea-manga-keep-screen-on", true)
-export const __manga_readerBackgroundAtom = atomWithStorage<MangaReaderBackground>("sea-manga-reader-background", "black")
-export const __manga_readerBrightnessAtom = atomWithStorage<number>("sea-manga-reader-brightness", 100)
-export const __manga_tapToggleControlsAtom = atomWithStorage<boolean>("sea-manga-tap-toggle-controls", true)
-export const __manga_autoHideControlsAtom = atomWithStorage<boolean>("sea-manga-auto-hide-controls", false)
+export const mangaKeepScreenOnAtom = atomWithStorage<boolean>("sea-manga-keep-screen-on", true)
+export const mangaReaderBackgroundAtom = atomWithStorage<MangaReaderBackground>("sea-manga-reader-background", "black")
+export const mangaReaderBrightnessAtom = atomWithStorage<number>("sea-manga-reader-brightness", 100)
+export const mangaTapToggleControlsAtom = atomWithStorage<boolean>("sea-manga-tap-toggle-controls", true)
+export const mangaAutoHideControlsAtom = atomWithStorage<boolean>("sea-manga-auto-hide-controls", false)
 
 // ---- Where reading stopped ----
 
@@ -72,7 +72,7 @@ export type MangaReaderResumeLocation = {
 export const MANGA_READER_RESUME_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000
 const MAX_RESUME_LOCATIONS = 250
 
-export const __manga_resumeLocationsAtom = atomWithStorage<Record<string, MangaReaderResumeLocation>>("sea-manga-resume-locations", {})
+export const mangaResumeLocationsAtom = atomWithStorage<Record<string, MangaReaderResumeLocation>>("sea-manga-resume-locations", {})
 
 const isText = (value: unknown) => typeof value === "string" && !!value
 

@@ -1,8 +1,8 @@
 import type { Flags, Numbers, Texts } from "./base"
 
-export type MobileOffline_Failure = "SOURCE_REFUSED" | "CONNECTION" | "STORAGE_FULL" | "SOURCE_UNAVAILABLE" | "UNKNOWN"
+export type SavedMediaFailure = "SOURCE_REFUSED" | "CONNECTION" | "STORAGE_FULL" | "SOURCE_UNAVAILABLE" | "UNKNOWN"
 
-export type MobileOffline_Details = { metadataSaved: boolean; genres?: string[] }
+export type SavedMediaDetails = { metadataSaved: boolean; genres?: string[] }
     & Partial<
         & Numbers<"year" | "totalEpisodes" | "duration" | "score">
         & Texts<
@@ -11,12 +11,12 @@ export type MobileOffline_Details = { metadataSaved: boolean; genres?: string[] 
         >
     >
 
-export type MobileOffline_Item = MobileOffline_Details
+export type SavedMediaItem = SavedMediaDetails
     & Texts<"id" | "key" | "status" | "provider" | "episode" | "quality" | "server" | "audioLanguage">
     & Numbers<"mediaId" | "order" | "progress" | "bytes" | "position">
     & Flags<"ready" | "dubbed">
     & {
-        failure?: MobileOffline_Failure
+        failure?: SavedMediaFailure
         error?: string
         files: {
             video?: string
@@ -25,8 +25,8 @@ export type MobileOffline_Item = MobileOffline_Details
         }
     }
 
-export type MobileOffline_Snapshot = {
-    items?: MobileOffline_Item[]
+export type SavedMediaOverview = {
+    items?: SavedMediaItem[]
     wifiOnly: boolean
     network: Flags<"known" | "connected" | "metered">
     waiting: string

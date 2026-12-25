@@ -3,13 +3,13 @@ import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-head"
 import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
 import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
-import { __playback_dropPlayNextAtom } from "@/main/_atoms/playback.atoms"
+import { dropPlayNextAtom } from "@/main/_atoms/playback.atoms"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots, headProgressTotal } from "@/main/entry/_lib/anime-head"
 import { AnimeEntryBanner, AnimeEntryBannerVeil, ClassicTopRow, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
-import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/types"
-import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
-import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatus, useToggleAnimeEntrySilenceStatus } from "@/api/hooks/anime_entries.hooks"
+import type { AnilistAnimeDetails, AnimeEntry } from "@/api/types"
+import { useAnimeDetails } from "@/api/hooks/anilist.hooks"
+import { useAnimeFilesAction, useAnimeEntryData, useAnimeSilenced, useToggleAnimeSilenced } from "@/api/hooks/anime_entries.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -58,8 +58,8 @@ import { DebridStreamPage } from "@/main/entry/_containers/debrid-stream/debrid-
 import { TorrentSearchPhone } from "@/main/entry/_containers/torrent-search/torrent-search-phone"
 import { TorrentStreamPage } from "@/main/entry/_containers/torrent-stream/torrent-stream-page"
 import {
-    __anime_entryPageViewAtom,
-    __anime_hiddenEntryViewsAtom,
+    animeEntryPageViewAtom,
+    animeHiddenEntryViewsAtom,
     type AnimeEntryView,
     builtAnimeEntryViews,
     type BuiltAnimeEntryViews,
@@ -74,7 +74,7 @@ import {
 } from "@/main/entry/_lib/anime-entry-view"
 import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
 import { OnlinestreamPage } from "@/main/onlinestream/_containers/onlinestream-page"
-import { player_onlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { playerOnlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { addSeconds } from "date-fns/addSeconds"
 import { format } from "date-fns/format"
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
@@ -102,11 +102,11 @@ import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useScrollOffset, useSharedValue } from "react-native-reanimated"
-import { BoxHostProvider, boxScroll, boxTouches, player_boxLiveAtom, player_boxSlotAtom, PlayerMediaBox, useBoxHost } from "@/main/_features/player/player-box"
+import { BoxHostProvider, boxScroll, boxTouches, playerBoxLiveAtom, playerBoxSlotAtom, PlayerMediaBox, useBoxHost } from "@/main/_features/player/player-box"
 import { boxPageWidth, boxShownScroll, boxVisible } from "@/main/_features/player/player-chrome"
-import { player_fullscreenAtom } from "@/main/_features/player/player.atoms"
+import { playerFullscreenAtom } from "@/main/_features/player/player.atoms"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useGetMyShows, useUpdateMyShows } from "@/api/hooks/other_sources.hooks"
+import { useMyShows, useSaveMyShows } from "@/api/hooks/other_sources.hooks"
 
 /*
  * The anime page (anime-entry-page.tsx, meta-section.tsx, mobile-anime-header.tsx, mobile-anime.css + tablet.css):
@@ -141,7 +141,7 @@ function SharedByChip() {
 }
 
 /** The same chip for an anime of the media server: "From <server>"; tapping it opens "Change match" (as More does) */
-function FromServerChip({ entry }: { entry: Anime_Entry }) {
+function FromServerChip({ entry }: { entry: AnimeEntry }) {
     const colors = useThemeColors()
     const t = useTr()
     const server = useMediaServerStatus().data?.serverName || t("media server", "Medienserver")
@@ -193,13 +193,13 @@ export function AnimeEntryPage() {
     const mediaId = params.id ? params.id : null
     // a title of TVmaze (negative id): no AniList list, characters, relations or streaming sources yet, only its episodes
     const foreign = !!mediaId && isTvmazeId(Number(mediaId))
-    const { data: entry, isLoading, isError, refetch, isFetching } = useGetAnimeEntry(mediaId)
-    const { data: details, isLoading: detailsLoading } = useGetAnilistAnimeDetails(mediaId)
-    const [atomView, setAtomView] = useAtom(__anime_entryPageViewAtom)
+    const { data: entry, isLoading, isError, refetch, isFetching } = useAnimeEntryData(mediaId)
+    const { data: details, isLoading: detailsLoading } = useAnimeDetails(mediaId)
+    const [atomView, setAtomView] = useAtom(animeEntryPageViewAtom)
     const [previewView, setPreviewView] = React.useState<AnimeEntryView>(atomView)
     const storedView = preview ? previewView : atomView
     const setView = preview ? setPreviewView : setAtomView
-    const storedHidden = useAtomValue(__anime_hiddenEntryViewsAtom)
+    const storedHidden = useAtomValue(animeHiddenEntryViewsAtom)
     const bannerOn = useAtomValue(entryBannerAtom)
     const hidden = React.useMemo(() => [...storedHidden, ...NOT_READY_VIEWS], [storedHidden])
     const switchedFor = React.useRef<string | null>(null)
@@ -277,7 +277,7 @@ export function AnimeEntryPage() {
     const ready = !isLoading && !!mediaId && !!serverStatus?.settings
     // r22: this anime's online stream still plays (box or mini player): coming back opens the online view, so its box
     // takes the player again (player-box.tsx)
-    const onlineMediaId = useAtomValue(player_onlineAtom)?.params.mediaId
+    const onlineMediaId = useAtomValue(playerOnlineAtom)?.params.mediaId
     const backToOnline = !params.tab && !!mediaId && String(onlineMediaId ?? "") === mediaId && !hidden.includes("onlinestream")
     // the tab picked last on this anime stays when the page shows again (Back from the settings), unless a link names one
     const [kept, setKept] = React.useState<{ mediaId: string, view: AnimeEntryView } | null>(null)
@@ -347,7 +347,7 @@ export function AnimeEntryPage() {
     const onTurn = React.useEffectEvent(() => {
         if (turnedWidth.current === window.width) return
         turnedWidth.current = window.width
-        const playing = () => store.get(player_boxLiveAtom) && !store.get(player_fullscreenAtom) ? store.get(player_boxSlotAtom) : null
+        const playing = () => store.get(playerBoxLiveAtom) && !store.get(playerFullscreenAtom) ? store.get(playerBoxSlotAtom) : null
         const now = playing()
         // the box is measured with the turn itself (player-box.tsx): mostly it already has its new place here
         const seen = !!now && (now.pageWidth === window.width ? now.seenBeforeTurn : boxVisible(now.geometry, boxScroll.get()))
@@ -362,7 +362,7 @@ export function AnimeEntryPage() {
         }
         // at once where the box is measured already, and with every new place it gets while the page settles
         show()
-        const stop = store.sub(player_boxSlotAtom, show)
+        const stop = store.sub(playerBoxSlotAtom, show)
         const timers = [...TURN_SETTLE_MS.map(ms => setTimeout(show, ms)), setTimeout(stop, TURN_END_MS)]
         return () => {
             stop()
@@ -390,7 +390,7 @@ export function AnimeEntryPage() {
         switchedFor.current = null
         setLeft(true)
     }, []))
-    const dropPlayNext = useSetAtom(__playback_dropPlayNextAtom)
+    const dropPlayNext = useSetAtom(dropPlayNextAtom)
     useFocusEffect(React.useCallback(() => () => dropPlayNext(mediaId), [dropPlayNext, mediaId]))
 
     // A failed load (offline, server busy) shows an error with retry instead of leaving the page
@@ -550,8 +550,8 @@ export function AnimeEntryPage() {
 
 /** The anime's facts under the title (entry-facts.tsx): its studios, ranking badges and genres */
 const AnimeEntryFacts = React.memo(function AnimeEntryFacts({ media, details, detailsLoading, wide }: {
-    media: NonNullable<Anime_Entry["media"]>
-    details?: AL_AnimeDetailsById_Media
+    media: NonNullable<AnimeEntry["media"]>
+    details?: AnilistAnimeDetails
     detailsLoading: boolean
     wide: boolean
 }) {
@@ -562,7 +562,7 @@ const AnimeEntryFacts = React.memo(function AnimeEntryFacts({ media, details, de
 
 /** The header (mobile-anime-header.tsx): identity, progress with Edit, the jump to the episodes, About, the actions */
 function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, onEpisodes, actions, after, topRow, aboutOpen, onAbout, onEdit }: {
-    entry: Anime_Entry
+    entry: AnimeEntry
     /** R18 (V4): Classic's phone head starts with Back and More (it had neither Back nor a place for More) */
     topRow?: React.ReactNode
     /** New's (anime-entry-head.tsx); Classic shows its sources as the tabs and its About below */
@@ -576,7 +576,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     onEdit: () => void
     /** a title of TVmaze: its source instead of the AniList progress, About open */
     foreign: boolean
-    details?: AL_AnimeDetailsById_Media
+    details?: AnilistAnimeDetails
     detailsLoading: boolean
     wide: boolean
     tablet: boolean
@@ -671,7 +671,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     </View>
 }
 
-function AboutAnime({ entry, title, details, more }: { entry: Anime_Entry, title: string, details?: AL_AnimeDetailsById_Media, more?: boolean }) {
+function AboutAnime({ entry, title, details, more }: { entry: AnimeEntry, title: string, details?: AnilistAnimeDetails, more?: boolean }) {
     const t = useTr()
     const media = entry.media!
     const english = media.title?.english
@@ -707,8 +707,8 @@ function MoreButton({ tablet, floating, onPress }: { tablet: boolean, floating?:
 function SilenceToggle({ mediaId }: { mediaId: number }) {
     const colors = useThemeColors()
     const t = useTr()
-    const { isSilenced, isLoading } = useGetAnimeEntrySilenceStatus(mediaId)
-    const { mutate, isPending } = useToggleAnimeEntrySilenceStatus()
+    const { isSilenced, isLoading } = useAnimeSilenced(mediaId)
+    const { mutate, isPending } = useToggleAnimeSilenced()
     return <Pressable accessibilityRole="button" accessibilityLabel={isSilenced ? t("Unmute notifications", "Benachrichtigungen einschalten") : t("Mute notifications", "Benachrichtigungen stummschalten")}
         disabled={isLoading || isPending} onPress={() => mutate({ mediaId })}
         className="h-12 w-12 items-center justify-center rounded-full bg-sm-surface-raised active:bg-sm-surface-control">
@@ -720,7 +720,7 @@ function SilenceToggle({ mediaId }: { mediaId: number }) {
 function LockFilesToggle({ mediaId, allFilesLocked }: { mediaId: number, allFilesLocked: boolean }) {
     const colors = useThemeColors()
     const t = useTr()
-    const { mutate, isPending } = useAnimeEntryBulkAction(mediaId)
+    const { mutate, isPending } = useAnimeFilesAction(mediaId)
     const [locked, setLocked] = React.useState(allFilesLocked)
     const [stored, setStored] = React.useState(allFilesLocked)
     if (stored !== allFilesLocked) {
@@ -740,7 +740,7 @@ function LockFilesToggle({ mediaId, allFilesLocked }: { mediaId: number, allFile
 }
 
 /** "Episode 9 in 3 days · Friday" (next-airing-episode.tsx) */
-function NextAiringEpisode({ entry, glass }: { entry: Anime_Entry, glass?: boolean }) {
+function NextAiringEpisode({ entry, glass }: { entry: AnimeEntry, glass?: boolean }) {
     const language = useAppLanguage()
     const colors = useThemeColors()
     const t = useTr()
@@ -764,7 +764,7 @@ function NextAiringEpisode({ entry, glass }: { entry: Anime_Entry, glass?: boole
     </View>
 }
 
-function EntryNotes({ entry }: { entry: Anime_Entry }) {
+function EntryNotes({ entry }: { entry: AnimeEntry }) {
     const colors = useThemeColors()
     const light = usePalette().mode === "light"
     const t = useTr()
@@ -785,8 +785,8 @@ function EntryNotes({ entry }: { entry: Anime_Entry }) {
 function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, progress: number, total?: number, marginTop?: number }) {
     const light = usePalette().mode === "light"
     const t = useTr()
-    const { data: shows } = useGetMyShows()
-    const { mutate, isPending } = useUpdateMyShows()
+    const { data: shows } = useMyShows()
+    const { mutate, isPending } = useSaveMyShows()
     const listed = !!shows?.some(show => show.id === mediaId)
     const next = progress + 1
     return <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1 border-y border-sm-line py-3" style={marginTop !== undefined ? { marginTop } : undefined}>

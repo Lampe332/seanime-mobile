@@ -1,4 +1,4 @@
-import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup, Summary_ScanSummaryItem } from "@/api/types"
+import type { ScanSummaryFile, ScanSummaryGroup, ScanSummaryItem } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /* Logic of the scan summaries screen (web scan-summaries-phone.tsx) without the screen. */
@@ -6,29 +6,29 @@ import type { Translate } from "@/lib/app-language"
 type FileLevel = "error" | "warning" | undefined
 
 /** The worst note the scanner left on a file */
-export function levelOf(file: Summary_ScanSummaryFile): FileLevel {
+export function levelOf(file: ScanSummaryFile): FileLevel {
     return file.logs?.some(log => log.level === "error") ? "error"
         : file.logs?.some(log => log.level === "warning") ? "warning" : undefined
 }
 
 /** A filename search (lower-case query; empty matches all) */
-export function matchesQuery(file: Summary_ScanSummaryFile, query: string) {
+export function matchesQuery(file: ScanSummaryFile, query: string) {
     return !query || !!file.localFile?.path?.toLowerCase().includes(query)
 }
 
 /** Scans with a summary, newest first (web `.toReversed()`; Hermes has none, so a copy is reversed) */
-export function newestScans(items: Summary_ScanSummaryItem[] | undefined) {
+export function newestScans(items: ScanSummaryItem[] | undefined) {
     return (items ?? []).filter(item => !!item.scanSummary?.id && !!item.createdAt).slice().reverse()
 }
 
 /** Anime with at least one matching file, by title with numbers in order (Season 2 before Season 10) */
-export function visibleGroups(groups: Summary_ScanSummaryGroup[] | undefined, query: string) {
+export function visibleGroups(groups: ScanSummaryGroup[] | undefined, query: string) {
     return (groups ?? []).filter(group => group.files?.some(file => matchesQuery(file, query)))
         .sort((a, b) => a.mediaTitle.localeCompare(b.mediaTitle, undefined, { numeric: true }))
 }
 
 /** What the scanner read from the file name and its folders (title, episode, season, part, episode title) */
-export function readFromName(file: Summary_ScanSummaryFile, t: Translate): [string, string][] {
+export function readFromName(file: ScanSummaryFile, t: Translate): [string, string][] {
     const lf = file.localFile
     const folders = lf?.parsedFolderInfo ?? []
     const join = (values: (string | undefined)[]) => values.filter(Boolean).join(" · ")

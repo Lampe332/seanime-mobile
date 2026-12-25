@@ -1,4 +1,4 @@
-import { vc_initialSettings, vc_settings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { playerDefaults, playerSettingsAtom, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {
@@ -33,7 +33,7 @@ import {
 import type { PlayerTrack } from "./player-logic"
 
 const en = (english: string) => english
-const settings = (patch: Partial<VideoCoreSettings> = {}): VideoCoreSettings => ({ ...vc_initialSettings, ...patch })
+const settings = (patch: Partial<VideoCoreSettings> = {}): VideoCoreSettings => ({ ...playerDefaults, ...patch })
 const PHONE = { width: 412, height: 915 }
 const TABLET = { width: 800, height: 1280 }
 const props = (list: [string, string][]) => Object.fromEntries(list)
@@ -199,8 +199,8 @@ describe("subtitle look", () => {
 
 describe("player appearance", () => {
     it("Stronger colours: the web filter as mpv equalizer, off = 0", () => {
-        expect(colourProperties(true, vc_initialSettings.videoEnhancement)).toEqual([["contrast", "5"], ["saturation", "10"], ["brightness", "2"]])
-        expect(colourProperties(false, vc_initialSettings.videoEnhancement)).toEqual([["contrast", "0"], ["saturation", "0"], ["brightness", "0"]])
+        expect(colourProperties(true, playerDefaults.videoEnhancement)).toEqual([["contrast", "5"], ["saturation", "10"], ["brightness", "2"]])
+        expect(colourProperties(false, playerDefaults.videoEnhancement)).toEqual([["contrast", "0"], ["saturation", "0"], ["brightness", "0"]])
     })
 
     it("cuts the time bar at the chapters, else at the skip segments, and marks openings/endings", () => {
@@ -323,19 +323,19 @@ describe("subtitle look in Settings and in the player menu", () => {
     it("is one stored value: a change on one side reads back on the other", () => {
         const store = createStore()
         // Settings > Playback writes (CaptionStyleGroup) ...
-        store.set(vc_settings, withCaptionLook(store.get(vc_settings), { fontSize: 7.5, textColor: "#FFFF00" }))
+        store.set(playerSettingsAtom, withCaptionLook(store.get(playerSettingsAtom), { fontSize: 7.5, textColor: "#FFFF00" }))
         // ... the player menu reads (captionLook in player-menu.tsx) and writes back (setCap) ...
-        expect(captionLook(store.get(vc_settings), TABLET)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00" })
-        store.set(vc_settings, withCaptionLook(store.get(vc_settings), { bold: true }))
+        expect(captionLook(store.get(playerSettingsAtom), TABLET)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00" })
+        store.set(playerSettingsAtom, withCaptionLook(store.get(playerSettingsAtom), { bold: true }))
         // ... and Settings sees both changes
-        expect(captionLook(store.get(vc_settings), PHONE)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00", bold: true })
+        expect(captionLook(store.get(playerSettingsAtom), PHONE)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00", bold: true })
 
-        store.set(vc_settings, withSubtitleLook(store.get(vc_settings), { enabled: true, outline: 2 }))
-        expect(store.get(vc_settings).subtitleCustomization).toMatchObject({ enabled: true, outline: 2, fontSize: 62 })
+        store.set(playerSettingsAtom, withSubtitleLook(store.get(playerSettingsAtom), { enabled: true, outline: 2 }))
+        expect(store.get(playerSettingsAtom).subtitleCustomization).toMatchObject({ enabled: true, outline: 2, fontSize: 62 })
     })
 
     it("does not bring back old values with the first change, only with the switch itself", () => {
-        const off = { ...vc_initialSettings, subtitleCustomization: { enabled: false, fontSize: 90, primaryColor: "#FF0000" } }
+        const off = { ...playerDefaults, subtitleCustomization: { enabled: false, fontSize: 90, primaryColor: "#FF0000" } }
         expect(subtitleLook(withSubtitleLook(off, { bold: true, enabled: true }))).toMatchObject({ enabled: true, bold: true, fontSize: 62, primaryColor: "#FFFFFF" })
         expect(subtitleLook(withSubtitleLook(off, { enabled: true }))).toMatchObject({ enabled: true, fontSize: 90, primaryColor: "#FF0000" })
         const on = withSubtitleLook(off, { enabled: true })

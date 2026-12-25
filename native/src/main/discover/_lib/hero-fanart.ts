@@ -1,6 +1,6 @@
 import { useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Anime_Entry, Nullish } from "@/api/types"
+import type { AnimeEntry, Nullish } from "@/api/types"
 import { backdropImageOf, HERO_FANART_WAIT_MS, heroBackdropOf, keptHeroBackdrop } from "@/lib/helpers/media-images"
 import React from "react"
 
@@ -28,7 +28,7 @@ export type HeroFanartMode = "ask" | "hold" | "skip"
 /** The hero's picture ("" while it still waits) and whether it is ani.zip's Fanart */
 export function useHeroBackdrop(anime: HeroAnime, mode: HeroFanartMode): { uri: string, fanart: boolean } {
     const skip = mode === "skip"
-    const query = useServerQuery<Anime_Entry>({
+    const query = useServerQuery<AnimeEntry>({
         endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.endpoint.replace("{id}", String(anime.id)),
         method: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.methods[0],
         queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(anime.id)],

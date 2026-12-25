@@ -1,5 +1,5 @@
 import { useHostPickerSources, useHostSourcesReady } from "@/aniyomi"
-import { useListMangaProviderExtensions, useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
+import { useMangaSources, useStreamSources } from "@/api/hooks/extensions.hooks"
 import { useStremioAddons } from "@/api/hooks/stremio.hooks"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -11,8 +11,8 @@ import { atomWithStorage } from "@/lib/storage"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { anilistPromptPendingAtom, isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __extensions_currentPageAtom } from "@/main/extensions/_lib/marketplace.atoms"
-import { __anime_hiddenEntryViewsAtom, getAnimeEntryTabs, NOT_READY_VIEWS } from "@/main/entry/_lib/anime-entry-view"
+import { extensionsCurrentPageAtom } from "@/main/extensions/_lib/marketplace.atoms"
+import { animeHiddenEntryViewsAtom, getAnimeEntryTabs, NOT_READY_VIEWS } from "@/main/entry/_lib/anime-entry-view"
 import { accountAtom } from "@/lib/account/account-app"
 import { type Href, router } from "expo-router"
 import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
@@ -105,7 +105,7 @@ export function PickSourceStepText() {
  */
 function WatchStepText() {
     const serverStatus = useServerStatus()
-    const storedHidden = useAtomValue(__anime_hiddenEntryViewsAtom)
+    const storedHidden = useAtomValue(animeHiddenEntryViewsAtom)
     const onlineTab = getAnimeEntryTabs(tr, {}, serverStatus, [...storedHidden, ...NOT_READY_VIEWS])
         .find(tab => tab.value === "onlinestream")?.label ?? tr("Online", "Online")
     return <Steps lines={[
@@ -191,10 +191,10 @@ function getMobileTutorialSteps({ tablet = false, ...run }: TutorialRun & { tabl
             // the tour opens the marketplace itself; its tab once more when the page is up, in case it opened on its first tab
             prepare: async () => {
                 const store = getDefaultStore()
-                store.set(__extensions_currentPageAtom, "marketplace")
+                store.set(extensionsCurrentPageAtom, "marketplace")
                 router.navigate("/extensions?tab=marketplace" as Href)
                 await waitForTourTarget(TOUR_TARGETS.marketplaceTab, 5000, () => false)
-                store.set(__extensions_currentPageAtom, "marketplace")
+                store.set(extensionsCurrentPageAtom, "marketplace")
             },
             allowTargetInteraction: true,
             advanceOnTargetClick: true,
@@ -365,8 +365,8 @@ export function usePickSourceStep(open: boolean, installed: boolean, offersManga
 /** What there is to watch or read from: streaming and manga sources (APK ones too), streaming addons, or another way (own files, torrents, debrid) */
 function useSetupState() {
     const serverStatus = useServerStatus()
-    const streaming = useListOnlinestreamProviderExtensions()
-    const manga = useListMangaProviderExtensions()
+    const streaming = useStreamSources()
+    const manga = useMangaSources()
     const addons = useStremioAddons()
     const apkSources = useHostPickerSources()
     const apkSourcesReady = useHostSourcesReady()
@@ -427,7 +427,7 @@ export function MobileTutorialListener() {
     const { active } = useTourState()
     const onHome = usePathname() === "/"
     const startTutorial = useStartMobileTutorial()
-    const { data: streamingExtensions, isSuccess } = useListOnlinestreamProviderExtensions()
+    const { data: streamingExtensions, isSuccess } = useStreamSources()
     const started = React.useRef(false)
     // an open AniList login sheet (e.g. after signing out) blocks the tutorial until it's dealt with
     const [loginModalOpen, setLoginModalOpen] = useAtom(isLoginModalOpenAtom)

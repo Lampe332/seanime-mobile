@@ -1,16 +1,16 @@
-import type { SearchTorrent_Variables } from "@/api/types/variables"
-import type { Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeProviderSmartSearchFilter } from "@/api/types"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useSearchTorrent } from "@/api/hooks/torrent_search.hooks"
+import type { TorrentSearchInput } from "@/api/types/variables"
+import type { AnimeEntry, MissingEpisodesInfo, TorrentSearchFilter } from "@/api/types"
+import { useTorrentSources } from "@/api/hooks/extensions.hooks"
+import { useTorrentSearch } from "@/api/hooks/torrent_search.hooks"
 import { useDebounceWithTrigger } from "@/hooks/use-debounce"
 import { useLatestFunction } from "@/lib/helpers/debug"
 import { atomWithStorage } from "@/lib/storage"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __torrentSearch_selectionEpisodeAtom, type TorrentSelectionType } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { torrentSearchSelectionEpisodeAtom, type TorrentSelectionType } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { useAtom } from "jotai"
 import React from "react"
 
-export const enum Torrent_SearchType {
+export const enum TorrentSearchKind {
     SMART = "smart",
     SIMPLE = "simple",
 }
@@ -68,7 +68,7 @@ function useSearchRetry({ waiting, searchKey, search }: { waiting: boolean, sear
 
 /** The installed torrent sources and the chosen one, which follows the default source whenever that changes */
 function useChosenProvider() {
-    const { data: providerExtensions } = useAnimeListTorrentProviderExtensions()
+    const { data: providerExtensions } = useTorrentSources()
     const configured = useServerStatus()?.settings?.library?.torrentProvider
     // older Android versions saved "none" themselves: without a source there is no search, so any installed one is better
     const defaultId = (providerExtensions?.find(ext => ext.id === configured) ?? providerExtensions?.[0])?.id ?? NO_PROVIDER
@@ -84,8 +84,8 @@ function useChosenProvider() {
 export function useHandleTorrentSearch({ hasEpisodesToDownload, shouldLookForBatches, downloadInfo, entry, isAdult }: {
     hasEpisodesToDownload: boolean
     shouldLookForBatches: boolean
-    downloadInfo: Anime_EntryDownloadInfo | undefined
-    entry: Anime_Entry | undefined
+    downloadInfo: MissingEpisodesInfo | undefined
+    entry: AnimeEntry | undefined
     isAdult: boolean
     type: TorrentSelectionType
 }) {
@@ -93,7 +93,7 @@ export function useHandleTorrentSearch({ hasEpisodesToDownload, shouldLookForBat
     const [acrossProviders, setSearchAcrossProviders] = useAtom(searchAcrossProvidersAtom)
     const [extraProviderIds, setExtraProviderIds] = useAtom(extraProviderIdsAtom)
 
-    const [searchType, setSearchType] = React.useState<Torrent_SearchType>(isAdult ? Torrent_SearchType.SIMPLE : Torrent_SearchType.SMART)
+    const [searchType, setSearchType] = React.useState<TorrentSearchKind>(isAdult ? TorrentSearchKind.SIMPLE : TorrentSearchKind.SMART)
     const [batch, setBatch] = React.useState(shouldLookForBatches)
     const [resolution, setResolution] = React.useState("")
     const [best, setBest] = React.useState(false)
@@ -101,7 +101,7 @@ export function useHandleTorrentSearch({ hasEpisodesToDownload, shouldLookForBat
     const episode = useDebounceWithTrigger<number>(downloadInfo?.episodesToDownload?.[0]?.episode?.episodeNumber ?? 1, TYPING_PAUSE_MS)
 
     // The episode the sheet was opened for
-    const [openedFor, setOpenedFor] = useAtom(__torrentSearch_selectionEpisodeAtom)
+    const [openedFor, setOpenedFor] = useAtom(torrentSearchSelectionEpisodeAtom)
     const setEpisode = episode.setValue
     React.useLayoutEffect(() => {
         if (openedFor === undefined) return
@@ -109,9 +109,9 @@ export function useHandleTorrentSearch({ hasEpisodesToDownload, shouldLookForBat
         React.startTransition(() => setOpenedFor(undefined))
     }, [openedFor, setEpisode, setOpenedFor])
 
-    const isSmart = searchType === Torrent_SearchType.SMART
+    const isSmart = searchType === TorrentSearchKind.SMART
     const canSmart = !!extension?.settings?.canSmartSearch
-    const lacks = (filter: HibikeTorrent_AnimeProviderSmartSearchFilter) => !!extension && !extension.settings?.smartSearchFilters?.includes(filter)
+    const lacks = (filter: TorrentSearchFilter) => !!extension && !extension.settings?.smartSearchFilters?.includes(filter)
     const warnings = {
         noProvider: !extension,
         extensionDoesNotSupportAdult: isAdult && !!extension && !extension.settings?.supportsAdult,
@@ -122,18 +122,18 @@ export function useHandleTorrentSearch({ hasEpisodesToDownload, shouldLookForBat
 
     // Only another source brings the episode search back: a user who switched to titles stays there
     React.useLayoutEffect(() => {
-        if (canSmart) setSearchType(Torrent_SearchType.SMART)
+        if (canSmart) setSearchType(TorrentSearchKind.SMART)
     }, [extension?.id, canSmart])
 
     // What the source cannot do is switched off
     const { extensionDoesNotSupportSmartSearch: noSmart, extensionDoesNotSupportBestRelease: noBest, extensionDoesNotSupportBatchSearch: noBatch } = warnings
     React.useLayoutEffect(() => {
-        if (noSmart) setSearchType(Torrent_SearchType.SIMPLE)
+        if (noSmart) setSearchType(TorrentSearchKind.SIMPLE)
         if (noBest) setBest(false)
         if (noBatch) setBatch(false)
     }, [noSmart, noBest, noBatch])
 
-    const variables: SearchTorrent_Variables = {
+    const variables: TorrentSearchInput = {
         query: title.debouncedValue.trim().toLowerCase(),
         episodeNumber: episode.debouncedValue,
         batch,
@@ -149,7 +149,7 @@ export function useHandleTorrentSearch({ hasEpisodesToDownload, shouldLookForBat
         bestRelease: isSmart && best,
     }
     const enabled = !!extension && !warnings.extensionDoesNotSupportAdult && !noSmart && !noBest && (isSmart || !!title.debouncedValue)
-    const { data, isLoading, isFetching, isError, refetch } = useSearchTorrent(variables, enabled)
+    const { data, isLoading, isFetching, isError, refetch } = useTorrentSearch(variables, enabled)
 
     const foundNothing = !!data && !(isSmart ? data.previews : data.torrents)?.length
     const autoRetrySeconds = useSearchRetry({

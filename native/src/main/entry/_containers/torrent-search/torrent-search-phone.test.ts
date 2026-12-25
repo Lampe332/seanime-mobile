@@ -13,7 +13,7 @@ describe("torrent search sheet", () => {
     })
 
     it("folds the filters away, closed at first and kept, with the count on the head and a line when closed", () => {
-        expect(source).toMatch(/useAtom\(__torrentSearchPhone_filtersOpenAtom\)/)
+        expect(source).toMatch(/useAtom\(torrentSearchPhoneFiltersOpenAtom\)/)
         expect(source).toMatch(/\{filtersOpen && <>/)
         expect(source).toMatch(/\{!filtersOpen && <Text numberOfLines=\{2\}/)
         expect(source).toMatch(/t\(`Filters · \$\{filterLabels\.length\}`/)

@@ -1,9 +1,9 @@
-import type { Onlinestream_VideoSource } from "@/api/types"
+import type { StreamVideo } from "@/api/types"
 import { rememberedCodes } from "@/main/_features/player/player-menu-logic"
 import { languageList, rememberLanguage } from "@/main/_features/player/player-logic"
-import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
+import { playerTrackMemoryAtom } from "@/main/_features/player/player.atoms"
 import { trackLanguageName } from "@/main/_features/player/track-names"
-import { vc_initialSettings, vc_settings } from "@/main/_features/video-core/video-core.atoms"
+import { playerDefaults, playerSettingsAtom } from "@/main/_features/video-core/video-core.atoms"
 import { atom } from "jotai"
 import type { StreamLanguages } from "./onlinestream-player.atoms"
 import { chooseVideoSource, type VideoSourceExtras } from "./onlinestream-source"
@@ -13,7 +13,7 @@ import { chooseVideoSource, type VideoSourceExtras } from "./onlinestream-source
  * player lists them all under "Audio"; which source plays follows from the language. Without the field nothing here applies.
  */
 
-export type Source = Onlinestream_VideoSource & VideoSourceExtras
+export type Source = StreamVideo & VideoSourceExtras
 /** A source of the episode, told apart by what the player shows */
 export type SourceName = { server: string, quality: string }
 /** A source and the language to hear in it (audioSource) */
@@ -144,19 +144,19 @@ export function pickedQuality({ ofServer, heard, server, quality }: { ofServer: 
  * dub: it only counts once a language was picked in the player (`chosen`) or when it is another one than the factory's.
  */
 export function ownAudioWishes(ofAnime: string | undefined, preferred: string, chosen: boolean | undefined): string[] {
-    const own = chosen || preferred !== vc_initialSettings.preferredAudioLanguage ? languageList(preferred) : []
+    const own = chosen || preferred !== playerDefaults.preferredAudioLanguage ? languageList(preferred) : []
     return [...(ofAnime ? [ofAnime] : []), ...own].filter((code, index, all) => all.findIndex(other => sameLanguage(other, code)) === index)
 }
 
 /** The languages chosen for all anime, as one text: the page draws again only when it changes */
 export const ownAudioLanguagesAtom = atom(get => {
-    const settings = get(vc_settings)
+    const settings = get(playerSettingsAtom)
     return ownAudioWishes(undefined, settings.preferredAudioLanguage, settings.preferredAudioChosen).join(",")
 })
 
 /** A language that plays now is kept for this anime, one picked in the player also for all the others (as an audio track is) */
 export const rememberAudioLanguageAtom = atom(null, (get, set, { mediaId, language, everywhere }: { mediaId: number, language: string, everywhere: boolean }) => {
-    set(player_trackMemoryAtom, rememberLanguage(get(player_trackMemoryAtom), mediaId, "audio", language.toLowerCase()))
+    set(playerTrackMemoryAtom, rememberLanguage(get(playerTrackMemoryAtom), mediaId, "audio", language.toLowerCase()))
     const codes = everywhere ? rememberedCodes({ id: 0, type: "audio", lang: language, title: "" }) : null
-    if (codes) set(vc_settings, { ...get(vc_settings), preferredAudioLanguage: codes, preferredAudioChosen: true })
+    if (codes) set(playerSettingsAtom, { ...get(playerSettingsAtom), preferredAudioLanguage: codes, preferredAudioChosen: true })
 })

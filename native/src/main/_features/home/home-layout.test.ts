@@ -1,4 +1,4 @@
-import type { Models_HomeItem } from "@/api/types"
+import type { HomeItem } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import {
     addHomeItem,
@@ -24,7 +24,7 @@ import {
 } from "./home-layout"
 import { DEFAULT_HOME_ITEMS, HOME_ITEMS } from "./home-items.utils"
 
-const item = (id: string, type: string, extra: Partial<Models_HomeItem> = {}): Models_HomeItem =>
+const item = (id: string, type: string, extra: Partial<HomeItem> = {}): HomeItem =>
     ({ id, type, schemaVersion: HOME_ITEMS[type]?.schemaVersion ?? 1, ...extra })
 
 describe("resolveHomeItems", () => {
@@ -258,7 +258,7 @@ describe("Currently watching genre filter", () => {
 })
 
 describe("My shows on Home", () => {
-    const item = (id: string, type: string, options?: Record<string, unknown>) => ({ id, type, schemaVersion: 1, options }) as Models_HomeItem
+    const item = (id: string, type: string, options?: Record<string, unknown>) => ({ id, type, schemaVersion: 1, options }) as HomeItem
 
     it("sits after Currently watching on the default Home, below Continue watching", () => {
         const items = [...DEFAULT_HOME_ITEMS]

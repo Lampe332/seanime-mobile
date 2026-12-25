@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Manga_MangaSourceRefreshJob } from "@/api/types"
+import type { MangaSourceRefresh } from "@/api/types"
 import { useStartMangaSourceRefresh, useStopMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -7,7 +7,7 @@ import { Muted, Text } from "@/components/ui/text/text"
 import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { useHandleMangaProviderExtensions } from "@/main/manga/_lib/handle-manga-providers"
-import { __manga_preferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
+import { mangaPreferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { useAtomValue } from "jotai"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -20,11 +20,11 @@ import { Pressable, View } from "react-native"
  * the counts, the issues and the next steps (alternatives, retry failed, run again, done).
  */
 
-export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boolean, onOpenChange: (open: boolean) => void, job: Manga_MangaSourceRefreshJob | null | undefined }) {
+export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boolean, onOpenChange: (open: boolean) => void, job: MangaSourceRefresh | null | undefined }) {
     const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
-    const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
+    const hydrated = useAtomValue(mangaPreferencesHydratedAtom)
     const { providerExtensions: providers, providerOptions } = useHandleMangaProviderExtensions()
     const sourceName = (id: string) => providerOptions.find(option => option.value === id)?.label ?? id
     const { mutate: startRefresh, isPending: isStarting } = useStartMangaSourceRefresh()
@@ -122,7 +122,7 @@ function Notice({ text }: { text: string }) {
     return <Text className="rounded-surface bg-sm-surface-raised px-4 py-3 text-sm leading-[20px] text-sm-text-muted">{text}</Text>
 }
 
-function refreshSummary(job: Manga_MangaSourceRefreshJob, t: Translate) {
+function refreshSummary(job: MangaSourceRefresh, t: Translate) {
     const parts = [
         t(`${job.result.refreshed} refreshed`, `${job.result.refreshed} aktualisiert`),
         t(`${job.result.found} found`, `${job.result.found} gefunden`),

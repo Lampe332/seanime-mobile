@@ -1,9 +1,9 @@
-import type { Anime_Entry } from "@/api/types"
+import type { AnimeEntry } from "@/api/types"
 import {
-    useGetOnlinestreamMapping,
-    useOnlinestreamManualMapping,
-    useOnlinestreamManualSearch,
-    useRemoveOnlinestreamMapping,
+    useStreamMatch,
+    useSaveStreamMatch,
+    useSearchStreamMatch,
+    useRemoveStreamMatch,
 } from "@/api/hooks/onlinestream.hooks"
 import { RowGroup, SearchField } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -26,7 +26,7 @@ import { ActivityIndicator, Pressable, View } from "react-native"
  * is used, the ↗ opens the provider's page.
  */
 export function OnlinestreamManualMappingSheet({ entry, provider, providerName, noMatch, open, onOpenChange }: {
-    entry: Anime_Entry
+    entry: AnimeEntry
     provider: string
     /** the provider's shown name; the id of an APK source is only a number */
     providerName: string
@@ -44,15 +44,15 @@ export function OnlinestreamManualMappingSheet({ entry, provider, providerName, 
     </Sheet>
 }
 
-function MatchContent({ entry, provider, noMatch, onMatched }: { entry: Anime_Entry, provider: string, noMatch: boolean, onMatched: () => void }) {
+function MatchContent({ entry, provider, noMatch, onMatched }: { entry: AnimeEntry, provider: string, noMatch: boolean, onMatched: () => void }) {
     const colors = useThemeColors()
     const t = useTr()
-    const { data: existingMapping, isLoading: mappingLoading } = useGetOnlinestreamMapping({ provider, mediaId: entry.mediaId })
-    const { mutate: search, data: results, isPending: searching, isSuccess, isError, error } = useOnlinestreamManualSearch(entry.mediaId, provider)
+    const { data: existingMapping, isLoading: mappingLoading } = useStreamMatch({ provider, mediaId: entry.mediaId })
+    const { mutate: search, data: results, isPending: searching, isSuccess, isError, error } = useSearchStreamMatch(entry.mediaId, provider)
     // "No entry found" comes as an error too and gets the same hint as an empty list
     const searched = isSuccess || isError
-    const { mutateAsync: match, isPending: matching } = useOnlinestreamManualMapping()
-    const { mutate: unmatch, isPending: unmatching } = useRemoveOnlinestreamMapping()
+    const { mutateAsync: match, isPending: matching } = useSaveStreamMatch()
+    const { mutate: unmatch, isPending: unmatching } = useRemoveStreamMatch()
     // Provider searches match short titles best: start with the part before the subtitle
     const [query, setQuery] = React.useState((entry.media?.title?.romaji || entry.media?.title?.userPreferred || "").split(/[:：]/)[0].trim())
     const [dubbed, setDubbed] = React.useState(false)

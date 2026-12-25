@@ -1,9 +1,9 @@
-import { Manga_MangaLatestChapterNumberItem } from "@/api/types"
+import { LatestChapterNumber } from "@/api/types"
 import { MangaEntryFilters } from "./manga-preferences"
 
 type MangaUnreadState = { known: boolean, latest: number | null, unread: number }
 
-type LatestChapterNumbers = Record<number, Manga_MangaLatestChapterNumberItem[]>
+type LatestChapterNumbers = Record<number, LatestChapterNumber[]>
 
 /** The newest chapter of the manga's source, within its language and translators; storedFilters is keyed by media id. */
 export function getMangaEntryLatestChapterNumber(

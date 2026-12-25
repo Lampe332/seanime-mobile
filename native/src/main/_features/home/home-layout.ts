@@ -1,4 +1,4 @@
-import type { Models_HomeItem, Nullish } from "@/api/types"
+import type { HomeItem, Nullish } from "@/api/types"
 import { DEFAULT_HOME_ITEMS, HOME_ITEM_IDS, HOME_ITEMS, isAnimeLibraryItemsOnly } from "./home-items.utils"
 
 /*
@@ -17,7 +17,7 @@ function sectionKind(type: string): string {
  * - a banner (kind "header") only shows as the first section, so it is moved there. Only one can be first: the Discover
  *   banner. With it on Home, the Continue watching banner becomes the Continue watching row where it stands.
  */
-function arrangeHomeItems(items: Models_HomeItem[]): Models_HomeItem[] {
+function arrangeHomeItems(items: HomeItem[]): HomeItem[] {
     const kinds = new Set<string>()
     let arranged = items.filter(item => !kinds.has(sectionKind(item.type)) && !!kinds.add(sectionKind(item.type)))
     const discover = arranged.find(item => item.type === "discover-header")
@@ -36,7 +36,7 @@ function arrangeHomeItems(items: Models_HomeItem[]): Models_HomeItem[] {
  * after Continue watching, else on top (null). The user's own order of the sections stays as it is; on the default Home
  * this reads Continue watching, Currently watching, My shows, then the other lists.
  */
-export function myShowsPlace(items: readonly Models_HomeItem[]): { after: string, inLibrary: boolean } | null {
+export function myShowsPlace(items: readonly HomeItem[]): { after: string, inLibrary: boolean } | null {
     const library = items.find(item => item.type === "anime-library"
         && (!Array.isArray(item.options?.statuses) || (item.options.statuses as unknown[]).includes("CURRENT")))
     if (library) return { after: library.id, inLibrary: true }
@@ -44,14 +44,14 @@ export function myShowsPlace(items: readonly Models_HomeItem[]): { after: string
     return resume ? { after: resume.id, inLibrary: false } : null
 }
 
-export function resolveHomeItems(saved: Nullish<Models_HomeItem[]>): Models_HomeItem[] {
+export function resolveHomeItems(saved: Nullish<HomeItem[]>): HomeItem[] {
     const items = arrangeHomeItems(saved ?? DEFAULT_HOME_ITEMS)
     if (items[0]?.type !== "anime-continue-watching-header") return items
     return items.map(item => item.type === "anime-continue-watching-header" ? { ...item, type: "anime-continue-watching" } : item)
 }
 
 /** A section whose schema changed since it was saved loses its options (they may not fit any more). */
-export function withCurrentSchema(item: Models_HomeItem): Models_HomeItem | undefined {
+export function withCurrentSchema(item: HomeItem): HomeItem | undefined {
     const schema = HOME_ITEMS[item.type]
     if (!schema) return undefined
     if (item.schemaVersion !== schema.schemaVersion) return { ...item, schemaVersion: schema.schemaVersion, options: undefined }
@@ -59,7 +59,7 @@ export function withCurrentSchema(item: Models_HomeItem): Models_HomeItem | unde
 }
 
 /** What is saved: only known sections, arranged by Home's rules, each stamped with its current schema version. */
-export function normalizeHomeItems(items: Models_HomeItem[]): Models_HomeItem[] {
+export function normalizeHomeItems(items: HomeItem[]): HomeItem[] {
     return arrangeHomeItems(items.filter(item => !!HOME_ITEMS[item.type])).map(item => ({ ...item, schemaVersion: HOME_ITEMS[item.type].schemaVersion }))
 }
 
@@ -90,34 +90,34 @@ export function defaultHomeOptions(options: Nullish<Record<string, unknown>>): R
 }
 
 /** A carousel back to its defaults (top rated, released or releasing); only its name stays. */
-export function resetCarouselOptions(items: Models_HomeItem[], id: string): Models_HomeItem[] {
+export function resetCarouselOptions(items: HomeItem[], id: string): HomeItem[] {
     return normalizeHomeItems(items.map(item => item.id !== id ? item : { ...item, options: defaultHomeOptions(item.options) }))
 }
 
 /** The banner on top of Home (arrangeHomeItems keeps it first): it cannot be moved, and nothing can go above it. */
-export function isTopBanner(items: Models_HomeItem[], index: number): boolean {
+export function isTopBanner(items: HomeItem[], index: number): boolean {
     return index === 0 && (items[0]?.type === "discover-header" || items[0]?.type === "anime-continue-watching-header")
 }
 
 /** Whether a section can move one place up (-1) or down (+1): inside the list and never past the top banner. */
-export function canMoveHomeItem(items: Models_HomeItem[], index: number, direction: -1 | 1): boolean {
+export function canMoveHomeItem(items: HomeItem[], index: number, direction: -1 | 1): boolean {
     const to = index + direction
     return index >= 0 && index < items.length && to >= 0 && to < items.length && !isTopBanner(items, index) && !isTopBanner(items, to)
 }
 
 /** Whether Home has the default sections with their default options ("Restore default Home" would change nothing). */
-export function isDefaultHome(items: Models_HomeItem[]): boolean {
-    const shape = (list: Models_HomeItem[]) => JSON.stringify(normalizeHomeItems(list).map(item => [item.type, item.options ?? null]))
+export function isDefaultHome(items: HomeItem[]): boolean {
+    const shape = (list: HomeItem[]) => JSON.stringify(normalizeHomeItems(list).map(item => [item.type, item.options ?? null]))
     return shape(items) === shape(DEFAULT_HOME_ITEMS)
 }
 
 /** Without library entries these sections have nothing of the user's to show: Home says so and offers the next step. */
-export function showsEmptyHome(items: Models_HomeItem[]): boolean {
+export function showsEmptyHome(items: HomeItem[]): boolean {
     return isAnimeLibraryItemsOnly(items) || isDefaultHome(items)
 }
 
 /** Home without one section. */
-export function removeHomeItem(items: Models_HomeItem[], id: string): Models_HomeItem[] {
+export function removeHomeItem(items: HomeItem[], id: string): HomeItem[] {
     return normalizeHomeItems(items.filter(item => item.id !== id))
 }
 
@@ -125,7 +125,7 @@ export function removeHomeItem(items: Models_HomeItem[], id: string): Models_Hom
  * Undo of a removal: the section back at its old place in the current list (other changes since stay). A kind that is on
  * Home again by now is not added twice.
  */
-export function restoreHomeItem(current: Models_HomeItem[], removed: Models_HomeItem, index: number): Models_HomeItem[] {
+export function restoreHomeItem(current: HomeItem[], removed: HomeItem, index: number): HomeItem[] {
     if (current.some(item => item.id === removed.id) || !availableHomeItemTypes(current).includes(removed.type)) return current
     const next = [...current]
     next.splice(Math.max(0, Math.min(index, next.length)), 0, removed)
@@ -136,20 +136,20 @@ export function restoreHomeItem(current: Models_HomeItem[], removed: Models_Home
  * Every kind of section is on Home once, so only kinds not on it are offered. The Continue watching banner is not
  * offered while the Discover banner is on Home (it would be the Continue watching row, arrangeHomeItems).
  */
-export function availableHomeItemTypes(current: Models_HomeItem[]): string[] {
+export function availableHomeItemTypes(current: HomeItem[]): string[] {
     const kinds = new Set(current.map(item => sectionKind(item.type)))
     const discover = current.some(item => item.type === "discover-header")
     return HOME_ITEM_IDS.filter(type => !kinds.has(sectionKind(type)) && !(discover && type === "anime-continue-watching-header"))
 }
 
 /** A new section at the end of Home (a banner at the top); a kind already on Home, or an unknown one, is not added. */
-export function addHomeItem(current: Models_HomeItem[], type: string, id: string): Models_HomeItem[] {
+export function addHomeItem(current: HomeItem[], type: string, id: string): HomeItem[] {
     if (!availableHomeItemTypes(current).includes(type)) return current
     return normalizeHomeItems([...current, { id, type, schemaVersion: HOME_ITEMS[type].schemaVersion }])
 }
 
 /** Move up (-1) or down (+1); out of range or past the top banner leaves the order as it is. */
-export function moveHomeItem(items: Models_HomeItem[], index: number, direction: -1 | 1): Models_HomeItem[] {
+export function moveHomeItem(items: HomeItem[], index: number, direction: -1 | 1): HomeItem[] {
     const to = index + direction
     if (!canMoveHomeItem(items, index, direction)) return items
     const next = [...items]

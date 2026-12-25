@@ -1,66 +1,66 @@
-import type { AL_AnimeCollection_MediaListCollection_Lists_Entries, AL_BaseAnime, AL_MediaListStatus } from "./anilist"
+import type { AnilistAnimeListEntry, AnilistAnime, ListStatus } from "./anilist"
 import type { Flags, Numbers, Texts } from "./base"
 
 // Files on disk
 
-export type Anime_LocalFileType = "main" | "special" | "nc"
-export type Anime_LocalFileMetadata = { episode: number; aniDBEpisode: string; type: Anime_LocalFileType }
+export type LocalFileKind = "main" | "special" | "nc"
+export type LocalFileRole = { episode: number; aniDBEpisode: string; type: LocalFileKind }
 
-export type Anime_LocalFileParsedData = { original: string }
+export type LocalFileNameParts = { original: string }
     & Partial<Texts<"title" | "releaseGroup" | "season" | "part" | "episode" | "episodeTitle" | "year">>
     & Partial<Record<"seasonRange" | "partRange" | "episodeRange", string[]>>
 
-export type Anime_LocalFile = Texts<"path" | "name"> & Flags<"locked" | "ignored"> & {
+export type LocalFile = Texts<"path" | "name"> & Flags<"locked" | "ignored"> & {
     mediaId: number
-    parsedInfo?: Anime_LocalFileParsedData
-    parsedFolderInfo?: Anime_LocalFileParsedData[]
-    metadata?: Anime_LocalFileMetadata
+    parsedInfo?: LocalFileNameParts
+    parsedFolderInfo?: LocalFileNameParts[]
+    metadata?: LocalFileRole
 }
 
-export type Anime_UnknownGroup = { mediaId: number; localFiles?: Anime_LocalFile[] }
-export type Anime_UnmatchedGroup = { dir: string; localFiles?: Anime_LocalFile[]; suggestions?: AL_BaseAnime[] }
+export type UnknownFilesGroup = { mediaId: number; localFiles?: LocalFile[] }
+export type UnmatchedFilesGroup = { dir: string; localFiles?: LocalFile[]; suggestions?: AnilistAnime[] }
 
-export type LibraryExplorer_FileTreeNodeJSON = Texts<"name" | "path" | "normalizedPath"> & {
+export type LibraryFileTreeNode = Texts<"name" | "path" | "normalizedPath"> & {
     kind: "directory" | "file"
-    children?: LibraryExplorer_FileTreeNodeJSON[]
-    localFile?: Anime_LocalFile
+    children?: LibraryFileTreeNode[]
+    localFile?: LocalFile
     mediaIds?: number[]
 } & Partial<Numbers<"size" | "localFileCount" | "matchedLocalFileCount">>
 
-export type LibraryExplorer_FileTreeJSON = {
-    root?: LibraryExplorer_FileTreeNodeJSON
-    localFiles?: Record<string, Anime_LocalFile>
+export type LibraryFileTree = {
+    root?: LibraryFileTreeNode
+    localFiles?: Record<string, LocalFile>
 }
 
-export type MobileStorage_Access = { path: string } & Flags<"exists" | "readable" | "allFilesAccess">
+export type StorageAccess = { path: string } & Flags<"exists" | "readable" | "allFilesAccess">
 
-export type Summary_ScanSummaryFile = {
+export type ScanSummaryFile = {
     id: string
-    localFile?: Anime_LocalFile
+    localFile?: LocalFile
     logs?: Texts<"id" | "filePath" | "level" | "message">[]
 }
-export type Summary_ScanSummaryGroup = Texts<"id" | "mediaTitle" | "mediaImage"> & {
+export type ScanSummaryGroup = Texts<"id" | "mediaTitle" | "mediaImage"> & {
     mediaId: number
     mediaIsInCollection: boolean
-    files?: Summary_ScanSummaryFile[]
+    files?: ScanSummaryFile[]
 }
-export type Summary_ScanSummary = {
+export type ScanSummary = {
     id: string
-    groups?: Summary_ScanSummaryGroup[]
-    unmatchedFiles?: Summary_ScanSummaryFile[]
+    groups?: ScanSummaryGroup[]
+    unmatchedFiles?: ScanSummaryFile[]
 }
-export type Summary_ScanSummaryItem = { createdAt?: string; scanSummary?: Summary_ScanSummary }
+export type ScanSummaryItem = { createdAt?: string; scanSummary?: ScanSummary }
 
 // Episodes
 
-export type Metadata_EpisodeMetadata =
+export type EpisodeExtraInfo =
     & Texts<"title" | "image" | "airDate" | "summary" | "overview" | "episode">
     & Numbers<"anidbId" | "tvdbId" | "anidbEid" | "length" | "episodeNumber" | "seasonNumber" | "absoluteEpisodeNumber">
     & Flags<"hasImage">
 
-export type Metadata_AnimeMetadata = Numbers<"episodeCount" | "specialCount"> & {
+export type AnimeExtraInfo = Numbers<"episodeCount" | "specialCount"> & {
     titles?: Record<string, string>
-    episodes?: Record<string, Metadata_EpisodeMetadata>
+    episodes?: Record<string, EpisodeExtraInfo>
     fanart?: string
     mappings?: Partial<
         & Texts<"type" | "imdbId" | "themoviedbId">
@@ -69,97 +69,97 @@ export type Metadata_AnimeMetadata = Numbers<"episodeCount" | "specialCount"> & 
 }
 
 type EpisodeInfo = { isFiller?: boolean } & Partial<
-    Pick<Metadata_EpisodeMetadata, "anidbId" | "title" | "image" | "hasImage" | "airDate" | "length" | "summary" | "overview">
+    Pick<EpisodeExtraInfo, "anidbId" | "title" | "image" | "hasImage" | "airDate" | "length" | "summary" | "overview">
 >
 
-export type Anime_Episode = Texts<"displayTitle" | "episodeTitle">
+export type AnimeEpisode = Texts<"displayTitle" | "episodeTitle">
     & Numbers<"episodeNumber" | "absoluteEpisodeNumber" | "progressNumber">
     & Flags<"isDownloaded" | "isInvalid" | "_isNakamaEpisode">
     & {
-        type: Anime_LocalFileType
+        type: LocalFileKind
         aniDBEpisode?: string
-        localFile?: Anime_LocalFile
-        fileMetadata?: Anime_LocalFileMetadata
+        localFile?: LocalFile
+        fileMetadata?: LocalFileRole
         episodeMetadata?: EpisodeInfo
-        baseAnime?: AL_BaseAnime
+        baseAnime?: AnilistAnime
         torrentAvailability?: "available" | "checking" | "waiting" | "unknown"
         fanartImage?: string
     }
 
-export type Anime_EpisodeCollection = {
+export type AnimeEpisodeList = {
     hasMappingError: boolean
-    episodes?: Anime_Episode[]
-    metadata?: Metadata_AnimeMetadata
+    episodes?: AnimeEpisode[]
+    metadata?: AnimeExtraInfo
 }
 
-export type Anime_UpcomingEpisode = Numbers<"mediaId" | "episodeNumber" | "airingAt" | "timeUntilAiring"> & {
-    baseAnime?: AL_BaseAnime
+export type UpcomingEpisode = Numbers<"mediaId" | "episodeNumber" | "airingAt" | "timeUntilAiring"> & {
+    baseAnime?: AnilistAnime
     episodeMetadata?: EpisodeInfo
     fanartImage?: string
 }
-export type Anime_UpcomingEpisodes = { episodes?: Anime_UpcomingEpisode[] }
+export type UpcomingEpisodes = { episodes?: UpcomingEpisode[] }
 
-export type Anime_ScheduleItem = Texts<"title" | "time" | "image">
+export type ScheduleItem = Texts<"title" | "time" | "image">
     & Numbers<"mediaId" | "episodeNumber">
     & Flags<"isMovie" | "isSeasonFinale">
     & { dateTime?: string }
 
 // Entries and collections
 
-export type Anime_EntryListData =
-    & Pick<AL_AnimeCollection_MediaListCollection_Lists_Entries, "status" | "progress" | "score" | "repeat" | "createdAt" | "updatedAt">
+export type AnimeListState =
+    & Pick<AnilistAnimeListEntry, "status" | "progress" | "score" | "repeat" | "createdAt" | "updatedAt">
     & Partial<Texts<"startedAt" | "completedAt">>
 
-export type Anime_NakamaEntryLibraryData = Numbers<"unwatchedCount" | "mainFileCount">
-export type Anime_EntryLibraryData = Anime_NakamaEntryLibraryData & { allFilesLocked: boolean; sharedPath: string }
+export type SharedFilesSummary = Numbers<"unwatchedCount" | "mainFileCount">
+export type AnimeFilesSummary = SharedFilesSummary & { allFilesLocked: boolean; sharedPath: string }
 
-export type Anime_EntryDownloadInfo = Flags<"canBatch" | "batchAll" | "hasInaccurateSchedule" | "rewatch"> & {
+export type MissingEpisodesInfo = Flags<"canBatch" | "batchAll" | "hasInaccurateSchedule" | "rewatch"> & {
     absoluteOffset: number
-    episodesToDownload?: { episodeNumber: number; aniDBEpisode: string; episode?: Anime_Episode }[]
+    episodesToDownload?: { episodeNumber: number; aniDBEpisode: string; episode?: AnimeEpisode }[]
 }
 
-export type Anime_LibraryCollectionEntry = {
+export type AnimeLibraryEntry = {
     mediaId: number
-    media?: AL_BaseAnime
-    listData?: Anime_EntryListData
-    libraryData?: Anime_EntryLibraryData
-    nakamaLibraryData?: Anime_NakamaEntryLibraryData
+    media?: AnilistAnime
+    listData?: AnimeListState
+    libraryData?: AnimeFilesSummary
+    nakamaLibraryData?: SharedFilesSummary
 }
 
-export type Anime_Entry = Anime_LibraryCollectionEntry & Numbers<"anidbId" | "currentEpisodeCount"> & {
-    downloadInfo?: Anime_EntryDownloadInfo
-    episodes?: Anime_Episode[]
-    nextEpisode?: Anime_Episode
-    localFiles?: Anime_LocalFile[]
+export type AnimeEntry = AnimeLibraryEntry & Numbers<"anidbId" | "currentEpisodeCount"> & {
+    downloadInfo?: MissingEpisodesInfo
+    episodes?: AnimeEpisode[]
+    nextEpisode?: AnimeEpisode
+    localFiles?: LocalFile[]
     fanartImage?: string
     _isNakamaEntry: boolean
 }
 
-export type Anime_LibraryCollectionList = {
-    type?: AL_MediaListStatus
-    status?: AL_MediaListStatus
-    entries?: Anime_LibraryCollectionEntry[]
+export type AnimeLibraryList = {
+    type?: ListStatus
+    status?: ListStatus
+    entries?: AnimeLibraryEntry[]
 }
 
-export type Anime_StreamCollection = {
-    continueWatchingList?: Anime_Episode[]
-    anime?: AL_BaseAnime[]
-    listData?: Record<number, Anime_EntryListData>
+export type StreamableEpisodes = {
+    continueWatchingList?: AnimeEpisode[]
+    anime?: AnilistAnime[]
+    listData?: Record<number, AnimeListState>
 }
 
-export type Anime_LibraryCollection = {
-    continueWatchingList?: Anime_Episode[]
-    lists?: Anime_LibraryCollectionList[]
-    unmatchedLocalFiles?: Anime_LocalFile[]
-    ignoredLocalFiles?: Anime_LocalFile[]
-    unmatchedGroups?: Anime_UnmatchedGroup[]
-    unknownGroups?: Anime_UnknownGroup[]
+export type AnimeLibrary = {
+    continueWatchingList?: AnimeEpisode[]
+    lists?: AnimeLibraryList[]
+    unmatchedLocalFiles?: LocalFile[]
+    ignoredLocalFiles?: LocalFile[]
+    unmatchedGroups?: UnmatchedFilesGroup[]
+    unknownGroups?: UnknownFilesGroup[]
     stats?: Numbers<"totalEntries" | "totalFiles" | "totalShows" | "totalMovies" | "totalSpecials"> & { totalSize: string }
-    stream?: Anime_StreamCollection
+    stream?: StreamableEpisodes
 }
 
 // Playlists
 
-export type Anime_WatchType = "localfile" | "debrid" | "torrent" | "nakama" | "online"
-export type Anime_PlaylistEpisode = Flags<"isCompleted" | "isNakama"> & { episode?: Anime_Episode; watchType: Anime_WatchType }
-export type Anime_Playlist = { dbId: number; name: string; episodes?: Anime_PlaylistEpisode[] }
+export type WatchKind = "localfile" | "debrid" | "torrent" | "nakama" | "online"
+export type PlaylistEpisode = Flags<"isCompleted" | "isNakama"> & { episode?: AnimeEpisode; watchType: WatchKind }
+export type AnimePlaylist = { dbId: number; name: string; episodes?: PlaylistEpisode[] }

@@ -1,10 +1,10 @@
 import { localSize } from "@/lib/i18n/format"
-import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
+import type { TorrentResult } from "@/api/types"
 import { readStoredJSON } from "@/lib/storage"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {
-    __torrentSearchPhone_filtersOpenAtom,
+    torrentSearchPhoneFiltersOpenAtom,
     activeFilterLabels,
     filtersLine,
     ago,
@@ -28,12 +28,12 @@ const en = (a: string) => a
 const de = (_: string, b: string) => b
 const NOW = Date.parse("2026-11-05T12:00:00Z")
 
-function torrent(over: Partial<HibikeTorrent_AnimeTorrent> = {}): HibikeTorrent_AnimeTorrent {
+function torrent(over: Partial<TorrentResult> = {}): TorrentResult {
     return {
         provider: "p", name: "[Group] Show - 01 [1080p]", date: "2026-11-02T12:00:00Z", size: 1_000_000_000, formattedSize: "1 GiB", seeders: 12,
         leechers: 0, downloadCount: 0, link: "l", downloadUrl: "", magnetLink: "", infoHash: "h", resolution: "1080p", isBatch: false,
         episodeNumber: 1, releaseGroup: "Group", isBestRelease: false, confirmed: false, ...over,
-    } as HibikeTorrent_AnimeTorrent
+    } as TorrentResult
 }
 
 describe("initialTorrentLanguages", () => {
@@ -191,11 +191,11 @@ describe("the folded filters", () => {
 
     it("starts closed and keeps the choice for the next search", () => {
         const store = createStore()
-        expect(store.get(__torrentSearchPhone_filtersOpenAtom)).toBe(false)
-        store.set(__torrentSearchPhone_filtersOpenAtom, true)
-        expect(store.get(__torrentSearchPhone_filtersOpenAtom)).toBe(true)
+        expect(store.get(torrentSearchPhoneFiltersOpenAtom)).toBe(false)
+        store.set(torrentSearchPhoneFiltersOpenAtom, true)
+        expect(store.get(torrentSearchPhoneFiltersOpenAtom)).toBe(true)
         expect(readStoredJSON("sea-torrent-search-phone-filters-open", false)).toBe(true)
-        store.set(__torrentSearchPhone_filtersOpenAtom, false)
+        store.set(torrentSearchPhoneFiltersOpenAtom, false)
         expect(readStoredJSON("sea-torrent-search-phone-filters-open", true)).toBe(false)
     })
 })

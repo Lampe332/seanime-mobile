@@ -1,9 +1,9 @@
-// geschrieben nach: use-extension-updates.ts, extensions.hooks.ts (useCheckExternalExtension) und anilist.hooks.ts (useAnilistListAnime)
+// geschrieben nach: use-extension-updates.ts, extensions.hooks.ts (useCheckExternalExtension) und anilist.hooks.ts (useAnimeSearch)
 
-import type { AnilistListAnime_Variables, AnilistListManga_Variables } from "@/api/types/variables"
-import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
+import type { AnimeSearchInput, MangaSearchInput } from "@/api/types/variables"
+import { useAnimeSearch } from "@/api/hooks/anilist.hooks"
 import { useCheckExternalExtension } from "@/api/hooks/extensions.hooks"
-import { useAnilistListManga } from "@/api/hooks/manga.hooks"
+import { useMangaSearch } from "@/api/hooks/manga.hooks"
 import NetInfo from "@react-native-community/netinfo"
 import { atom, useAtom } from "jotai"
 import React from "react"
@@ -68,10 +68,10 @@ export function useSourceCheck(source: SourceCheckSource, announce?: (view: Chec
     const asked = run > 0 && kind !== null
     const lists = kind ? checkListVariables(kind) : null
     const anime = kind === "anime"
-    const animeMain = useAnilistListAnime((lists?.main ?? {}) as AnilistListAnime_Variables, asked && anime)
-    const animeOther = useAnilistListAnime((lists?.other ?? {}) as AnilistListAnime_Variables, asked && anime)
-    const mangaMain = useAnilistListManga((lists?.main ?? {}) as AnilistListManga_Variables, asked && !anime)
-    const mangaOther = useAnilistListManga((lists?.other ?? {}) as AnilistListManga_Variables, asked && !anime)
+    const animeMain = useAnimeSearch((lists?.main ?? {}) as AnimeSearchInput, asked && anime)
+    const animeOther = useAnimeSearch((lists?.other ?? {}) as AnimeSearchInput, asked && anime)
+    const mangaMain = useMangaSearch((lists?.main ?? {}) as MangaSearchInput, asked && !anime)
+    const mangaOther = useMangaSearch((lists?.other ?? {}) as MangaSearchInput, asked && !anime)
     const loading = anime ? [animeMain, animeOther] : [mangaMain, mangaOther]
     const settled = asked && loading.every(query => query.status !== "pending")
 

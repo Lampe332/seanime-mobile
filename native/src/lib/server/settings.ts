@@ -1,4 +1,4 @@
-import type { GettingStarted_Variables } from "@/api/types/variables"
+import type { FinishSetupInput } from "@/api/types/variables"
 import pick from "lodash/pick"
 import { z } from "zod"
 
@@ -65,7 +65,7 @@ export const gettingStartedSchema = z.object({
 })
 
 /** The complete settings a new installation saves, from the first start's answers */
-export function getDefaultSettings(data: z.infer<typeof gettingStartedSchema>): GettingStarted_Variables {
+export function getDefaultSettings(data: z.infer<typeof gettingStartedSchema>): FinishSetupInput {
     return {
         ...pick(data, ["enableTorrentStreaming", "enableTranscode", "debridProvider", "debridApiKey"]),
         library: {

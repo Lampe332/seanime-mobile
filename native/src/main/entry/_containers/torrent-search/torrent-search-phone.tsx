@@ -1,7 +1,7 @@
-import type { Anime_Entry, HibikeTorrent_AnimeTorrent } from "@/api/types"
-import { useGetAutoSelectProfile } from "@/api/hooks/auto_select.hooks"
-import { useDebridAddTorrents } from "@/api/hooks/debrid.hooks"
-import { useTorrentClientDownload, useTorrentFileList } from "@/api/hooks/torrent_client.hooks"
+import type { AnimeEntry, TorrentResult } from "@/api/types"
+import { useAutoSelectProfile } from "@/api/hooks/auto_select.hooks"
+import { useAddDebridTorrents } from "@/api/hooks/debrid.hooks"
+import { useDownloadTorrents, useTorrentFileList } from "@/api/hooks/torrent_client.hooks"
 import { ChipRow } from "@/components/shared/phone-cards"
 import { Choices, LoadingRows, Notice, PickRow, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -20,7 +20,7 @@ import { useAutoPlaySelectedTorrent } from "@/main/_features/autoplay/autoplay.a
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleStartDebridStream } from "@/main/entry/_containers/debrid-stream/_lib/handle-debrid-stream"
-import { Torrent_SearchType, useHandleTorrentSearch } from "@/main/entry/_containers/torrent-search/_lib/handle-torrent-search"
+import { TorrentSearchKind, useHandleTorrentSearch } from "@/main/entry/_containers/torrent-search/_lib/handle-torrent-search"
 import { useMeteredGuard } from "@/main/entry/_containers/torrent-search/_lib/metered-guard"
 import {
     chosenBytes,
@@ -42,9 +42,9 @@ import {
     type TorrentSource,
 } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
 import {
-    __torrentSearchPhone_filtersOpenAtom,
-    __torrentSearchPhone_languagesAtom,
-    __torrentSearchPhone_providersAtom,
+    torrentSearchPhoneFiltersOpenAtom,
+    torrentSearchPhoneLanguagesAtom,
+    torrentSearchPhoneProvidersAtom,
     activeFilterLabels,
     canSmartSelect,
     downloadError,
@@ -63,7 +63,7 @@ import {
 import { useTorrentReads } from "@/main/entry/_containers/torrent-search/_lib/use-torrent-reads"
 import { TorrentCard } from "@/main/entry/_containers/torrent-search/torrent-card"
 import { TorrentFileChoice } from "@/main/entry/_containers/torrent-search/torrent-file-choice"
-import { __torrentSearch_selectionAtom, type TorrentSelectionType } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
+import { torrentSearchSelectionAtom, type TorrentSelectionType } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { useHandleStartTorrentStream } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import { useTorrentSearchSelectedStreamEpisode } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { Paths } from "expo-file-system"
@@ -84,13 +84,13 @@ import { accentInput } from "@/lib/theme/tokens"
  * are ready (MENU_ENTRIES.ready); "Choose a folder" opens the settings on Local library.
  */
 
-export function TorrentSearchPhone({ entry }: { entry: Anime_Entry }) {
+export function TorrentSearchPhone({ entry }: { entry: AnimeEntry }) {
     const t = useTr()
-    const [type, setType] = useAtom(__torrentSearch_selectionAtom)
+    const [type, setType] = useAtom(torrentSearchSelectionAtom)
     const kind = streamKind(type)
-    const [downloading, setDownloading] = React.useState<HibikeTorrent_AnimeTorrent[] | null>(null)
+    const [downloading, setDownloading] = React.useState<TorrentResult[] | null>(null)
     // The torrents picked for a download; they stay picked when the download sheet goes back to the search
-    const [picked, setPicked] = React.useState<HibikeTorrent_AnimeTorrent[]>([])
+    const [picked, setPicked] = React.useState<TorrentResult[]>([])
     const close = () => {
         setDownloading(null)
         setPicked([])
@@ -116,13 +116,13 @@ export function TorrentSearchPhone({ entry }: { entry: Anime_Entry }) {
 }
 
 function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: {
-    entry: Anime_Entry
+    entry: AnimeEntry
     type: TorrentSelectionType
     kind: TorrentSheetKind
     t: Translate
     onDone: () => void
-    picked: HibikeTorrent_AnimeTorrent[]
-    setPicked: React.Dispatch<React.SetStateAction<HibikeTorrent_AnimeTorrent[]>>
+    picked: TorrentResult[]
+    setPicked: React.Dispatch<React.SetStateAction<TorrentResult[]>>
 }) {
     const language = useAppLanguage()
     const serverStatus = useServerStatus()
@@ -150,7 +150,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     } = search
 
     // Several providers are searched at once; the saved choice still installed, else the default provider alone
-    const [savedProviders, setSavedProviders] = useAtom(__torrentSearchPhone_providersAtom)
+    const [savedProviders, setSavedProviders] = useAtom(torrentSearchPhoneProvidersAtom)
     const providerKey = (providerExtensions ?? []).map(ext => ext.id).join(",")
     const providers = React.useMemo(() => {
         const installed = new Set(providerKey.split(","))
@@ -168,7 +168,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     }, [providersKey])
     const providerName = (id?: string) => providerExtensions?.find(ext => ext.id === id)?.name ?? id ?? ""
 
-    const [languages, setLanguages] = useAtom(__torrentSearchPhone_languagesAtom)
+    const [languages, setLanguages] = useAtom(torrentSearchPhoneLanguagesAtom)
     const [batchOnly, setBatchOnly] = React.useState(smartSearchBatch)
     // A language word the next title search adds, e.g. " German"
     const titleSearchWord = React.useRef("")
@@ -176,7 +176,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     // Title search starts from the anime's title, episode search from nothing (as on the desktop)
     const titles = entry.media?.title
     React.useLayoutEffect(() => {
-        if (searchType === Torrent_SearchType.SMART) setGlobalFilter("")
+        if (searchType === TorrentSearchKind.SMART) setGlobalFilter("")
         else setGlobalFilter((titles?.romaji || titles?.english || titles?.userPreferred || "").replaceAll(":", "").replaceAll("-", "")
             + titleSearchWord.current)
         titleSearchWord.current = ""
@@ -190,7 +190,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
 
     const settings = selectedProviderExtension?.settings
     const canSmart = !!settings?.canSmartSearch
-    const smart = searchType === Torrent_SearchType.SMART
+    const smart = searchType === TorrentSearchKind.SMART
     const providerBatch = smart && !!settings?.smartSearchFilters?.includes("batch")
     // The main provider searches whole seasons itself when it can; otherwise the results are filtered here
     React.useEffect(() => setSmartSearchBatch(batchOnly && providerBatch), [batchOnly, providerBatch, setSmartSearchBatch])
@@ -200,7 +200,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const [codecs, setCodecs] = React.useState<TorrentCodec[]>([])
     const [sources, setSources] = React.useState<TorrentSource[]>([])
     const [maxSize, setMaxSize] = React.useState(0)
-    const [filtersOpen, setFiltersOpen] = useAtom(__torrentSearchPhone_filtersOpenAtom)
+    const [filtersOpen, setFiltersOpen] = useAtom(torrentSearchPhoneFiltersOpenAtom)
     const [showMore, setShowMore] = React.useState(false)
     const [resultText, setResultText] = React.useState("")
     // every opening starts at "Recommended" (PL2 B8: a kept "Largest" put an 86 GB pack first and scrolled the chips away)
@@ -258,7 +258,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const cached = debridOn && kind === "debrid" ? data?.debridInstantAvailability ?? {} : {}
 
     const found = React.useMemo(() => {
-        return smart ? (data?.previews ?? []).map(preview => preview.torrent).filter((item): item is HibikeTorrent_AnimeTorrent => !!item) : data?.torrents ?? []
+        return smart ? (data?.previews ?? []).map(preview => preview.torrent).filter((item): item is TorrentResult => !!item) : data?.torrents ?? []
     }, [data?.previews, data?.torrents, smart])
     const filters = { resolution: smartSearchResolution, batch: batchOnly, languages, dualAudio, seeded, tenBit, codecs, sources, maxSize, text: resultText }
     const shown = filterTorrents(found, filters, batchOnly && providerBatch)
@@ -290,7 +290,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const searchWithLanguage = () => {
         if (!smart) return setGlobalFilter(`${globalFilter.trim()} ${searchWord}`)
         titleSearchWord.current = ` ${searchWord}`
-        setSearchType(Torrent_SearchType.SIMPLE)
+        setSearchType(TorrentSearchKind.SIMPLE)
     }
 
     // Streams start in the app's player; until it exists a stream row cannot be chosen (E3)
@@ -310,7 +310,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     }, [markShift])
     const rowsKey = torrents.map(torrentKey).join("\n")
     React.useEffect(markShift, [rowsKey, markShift])
-    function choose(torrent: HibikeTorrent_AnimeTorrent) {
+    function choose(torrent: TorrentResult) {
         if (rowTapSettling(shiftAt.current, Date.now())) return
         if (kind === "download") {
             // by the key: several providers give no info hash, and one pick would stand for all of them
@@ -342,12 +342,12 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     React.useLayoutEffect(() => {
         chooseRef.current = choose
     })
-    const onChoose = React.useCallback((torrent: HibikeTorrent_AnimeTorrent) => chooseRef.current(torrent), [])
+    const onChoose = React.useCallback((torrent: TorrentResult) => chooseRef.current(torrent), [])
 
     // What the names say (group, resolution, codec …): the search's own readings, the rest read a few per turn
     const readOf = useTorrentReads(found, data?.torrentMetadata)
     // "Best match": the one auto-select would take from the shown results, with the user's profile and resolution
-    const { data: profile } = useGetAutoSelectProfile()
+    const { data: profile } = useAutoSelectProfile()
     const preferredResolution = serverStatus?.torrentstreamSettings?.preferredResolution ?? ""
     const wantedEpisode = kind === "download" ? (smart && !batchOnly ? smartSearchEpisode : 0) : torrentSearchStreamEpisode?.episodeNumber ?? 0
     const startYear = entry.media?.startDate?.year ?? 0
@@ -423,8 +423,8 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                             selected={providers} onToggle={id => setSavedProviders(toggleProvider(providers, id))} />
                     </FilterField>}
                     <FilterField label={t("Search", "Suche")}>
-                        {canSmart && <Tabs value={searchType} onValueChange={value => setSearchType(value as Torrent_SearchType)}
-                            items={[{ value: Torrent_SearchType.SMART, label: t("Episode", "Folge") }, { value: Torrent_SearchType.SIMPLE, label: t("Title", "Titel") }]} />}
+                        {canSmart && <Tabs value={searchType} onValueChange={value => setSearchType(value as TorrentSearchKind)}
+                            items={[{ value: TorrentSearchKind.SMART, label: t("Episode", "Folge") }, { value: TorrentSearchKind.SIMPLE, label: t("Title", "Titel") }]} />}
                         {!smart && <SearchField value={globalFilter} onChangeText={setGlobalFilter} onFocus={markShift} placeholder={t("Search torrents", "Torrents suchen")} />}
                         {smart && kind === "download" && !batchOnly && <EpisodeField label={t("Episode", "Folge")} value={String(smartSearchEpisode)}
                             onChange={value => setSmartSearchEpisode(Number(value) || 1)} />}
@@ -498,7 +498,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                             : torrents.length === 0 ? <EmptyState title={t("No torrents found", "Keine Torrents gefunden")}
                                     description={autoRetrySeconds ? t(`Trying again in ${autoRetrySeconds} s.`, `Neuer Versuch in ${autoRetrySeconds} s.`)
                                         : smart ? t("Search by title finds more.", "Die Suche nach Titel findet mehr.") : undefined}>
-                                    {smart && <Button intent="secondary" onPress={() => setSearchType(Torrent_SearchType.SIMPLE)}>{t("Search by title", "Nach Titel suchen")}</Button>}
+                                    {smart && <Button intent="secondary" onPress={() => setSearchType(TorrentSearchKind.SIMPLE)}>{t("Search by title", "Nach Titel suchen")}</Button>}
                                 </EmptyState>
                                 // A new sort order rises in instead of the rows jumping to their new places in one frame
                                 : <Animated.View entering={swapIn(isTablet)}><Animated.View style={sortSwapStyle} className="gap-0.5 overflow-hidden rounded-surface">
@@ -562,8 +562,8 @@ function EpisodeField({ label, value, onChange }: { label: string, value: string
 
 /** Destination and episode choice, then the download through the app's own torrent client (or the debrid service). */
 function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
-    entry: Anime_Entry
-    torrents: HibikeTorrent_AnimeTorrent[] | null
+    entry: AnimeEntry
+    torrents: TorrentResult[] | null
     t: Translate
     onBack: () => void
     onDone: () => void
@@ -612,9 +612,9 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
         onDone()
         router.push("/android-downloads?kind=torrents")
     }
-    const { mutate, isPending } = useTorrentClientDownload(toDownloads,
+    const { mutate, isPending } = useDownloadTorrents(toDownloads,
         failure => toast.error(downloadError(String(failure.response?.data?.error ?? failure.message ?? ""), t)))
-    const { mutate: addToDebrid, isPending: isAddingToDebrid } = useDebridAddTorrents(toDownloads)
+    const { mutate: addToDebrid, isPending: isAddingToDebrid } = useAddDebridTorrents(toDownloads)
     const debrid = debridOn && viaDebrid
 
     function start() {

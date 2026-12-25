@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, AL_MangaDetailsById_Media } from "@/api/types"
+import type { AnilistAnimeDetails, AnilistMangaDetails } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
@@ -14,7 +14,7 @@ import { Pressable, View } from "react-native"
  * characters, at most 10, two to a row: a 48dp round picture, the name (opens the character on AniList), age and role.
  */
 export function MediaEntryCharactersSection({ details, loading }: {
-    details: AL_AnimeDetailsById_Media | AL_MangaDetailsById_Media | undefined
+    details: AnilistAnimeDetails | AnilistMangaDetails | undefined
     loading?: boolean
 }) {
     const t = useTr()

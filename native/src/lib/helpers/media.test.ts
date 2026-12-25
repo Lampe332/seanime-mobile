@@ -1,18 +1,18 @@
 import { expect, it } from "vitest"
-import type { AL_BaseAnime } from "@/api/types"
+import type { AnilistAnime } from "@/api/types"
 import { normalizeDate } from "./date"
-import { anilist_getCurrentEpisodes, anilist_getUnwatchedCount } from "./media"
+import { airedEpisodesOf, unwatchedCountOf } from "./media"
 
-const anime = (episodes?: number, next?: number) => ({ id: 1, episodes, nextAiringEpisode: next === undefined ? undefined : { episode: next } }) as AL_BaseAnime
+const anime = (episodes?: number, next?: number) => ({ id: 1, episodes, nextAiringEpisode: next === undefined ? undefined : { episode: next } }) as AnilistAnime
 
 it("counts the episodes that are out", () => {
-    expect([null, anime(12, 5), anime(12, 1), anime(12, 0), anime(12), anime()].map(anilist_getCurrentEpisodes)).toEqual([-1, 4, 0, 12, 12, 0])
+    expect([null, anime(12, 5), anime(12, 1), anime(12, 0), anime(12), anime()].map(airedEpisodesOf)).toEqual([-1, 4, 0, 12, 12, 0])
 })
 
 it("counts what is left to watch", () => {
-    expect(anilist_getUnwatchedCount(null, 3)).toBe(false)
-    expect(anilist_getUnwatchedCount(anime(12), null)).toBe(12)
-    expect(anilist_getUnwatchedCount(anime(12, 5), 6)).toBe(-2)
+    expect(unwatchedCountOf(null, 3)).toBe(false)
+    expect(unwatchedCountOf(anime(12), null)).toBe(12)
+    expect(unwatchedCountOf(anime(12, 5), 6)).toBe(-2)
 })
 
 it("normalizeDate keeps the calendar day only", () => {

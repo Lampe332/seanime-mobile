@@ -1,4 +1,4 @@
-import type { AL_MediaListStatus, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList } from "@/api/types"
+import type { ListStatus, AnimeLibraryEntry, AnimeLibraryList } from "@/api/types"
 import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -9,7 +9,7 @@ import { useTr } from "@/lib/app-language"
 import { getLibraryCollectionTitle } from "@/lib/server/utils"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { __mainLibrary_paramsAtom } from "@/main/_features/anime-library/_lib/handle-library-collection"
+import { mainLibraryParamsAtom } from "@/main/_features/anime-library/_lib/handle-library-collection"
 import { homeCurrentGenresAtom } from "@/main/_features/anime-library/library-phone.atoms"
 import { filterByGenres, genreCounts } from "@/main/_features/home/home-layout"
 import { pairShortLists } from "@/main/_features/home/home-rows"
@@ -28,15 +28,15 @@ import { Pressable, View } from "react-native"
  * phones: every list is one swipeable row.
  */
 export function LibraryView({ collectionList, filteredCollectionList, isLoading, streamingMediaIds, showStatuses, afterCurrent }: {
-    collectionList: Anime_LibraryCollectionList[]
-    filteredCollectionList: Anime_LibraryCollectionList[]
+    collectionList: AnimeLibraryList[]
+    filteredCollectionList: AnimeLibraryList[]
     isLoading: boolean
     streamingMediaIds: number[]
-    showStatuses?: AL_MediaListStatus[]
+    showStatuses?: ListStatus[]
     /** shown right after "Currently watching" (Home's "My shows"), or first when that list is empty */
     afterCurrent?: React.ReactNode
 }) {
-    const [params] = useAtom(__mainLibrary_paramsAtom)
+    const [params] = useAtom(mainLibraryParamsAtom)
     const { rail, window } = useTabletLayout()
     const cardWidth = useCardWidth()
     const [measured, setMeasured] = React.useState(0)
@@ -78,7 +78,7 @@ export function LibraryView({ collectionList, filteredCollectionList, isLoading,
 /** Between two lists side by side: twice the gutter their rows scroll into */
 const COLUMN_GAP = 32
 
-const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMediaIds }: { list: Anime_LibraryCollectionList, streamingMediaIds: number[] }) {
+const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMediaIds }: { list: AnimeLibraryList, streamingMediaIds: number[] }) {
     const t = useTr()
     const [genres, setGenres] = useAtom(homeCurrentGenresAtom)
     const current = list.type === "CURRENT"
@@ -106,7 +106,7 @@ const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMed
     )
 })
 
-function EntryRow({ entries, streamingMediaIds }: { entries: Anime_LibraryCollectionEntry[], streamingMediaIds: number[] }) {
+function EntryRow({ entries, streamingMediaIds }: { entries: AnimeLibraryEntry[], streamingMediaIds: number[] }) {
     return (
         <MediaCardRow
             data={entries}
@@ -127,11 +127,11 @@ function EntryRow({ entries, streamingMediaIds }: { entries: Anime_LibraryCollec
 }
 
 /** Android home: filter sheet for "Currently watching" with the unwatched toggle and the genres of the listed series. */
-function HomeCurrentFilter({ list }: { list: Anime_LibraryCollectionList }) {
+function HomeCurrentFilter({ list }: { list: AnimeLibraryList }) {
     const colors = useThemeColors()
     const t = useTr()
     const [open, setOpen] = React.useState(false)
-    const [params, setParams] = useAtom(__mainLibrary_paramsAtom)
+    const [params, setParams] = useAtom(mainLibraryParamsAtom)
     const [genres, setGenres] = useAtom(homeCurrentGenresAtom)
     const available = React.useMemo(() => genreCounts(list.entries), [list.entries])
     const matching = filterByGenres(list.entries, genres).length

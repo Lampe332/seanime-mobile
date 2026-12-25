@@ -1,6 +1,6 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { HibikeManga_SearchResult, Manga_Entry } from "@/api/types"
-import { useGetMangaMapping, useMangaManualMapping, useMangaManualSearch, usePreviewMangaMapping, useRemoveMangaMapping } from "@/api/hooks/manga.hooks"
+import type { MangaMatch, MangaEntry } from "@/api/types"
+import { useMangaMatch, useSaveMangaMatch, useSearchMangaMatch, usePreviewMangaMatch, useRemoveMangaMatch } from "@/api/hooks/manga.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
@@ -22,7 +22,7 @@ import { ActivityIndicator, Keyboard, Pressable, View } from "react-native"
  * with the English title up to a colon, the source's hits with their cover; a hit is checked first (chapter count,
  * newest chapter, languages) and only used after the question.
  */
-export function MangaManualMappingSheet({ entry, noMatch, open, onOpenChange }: { entry: Manga_Entry, noMatch: boolean, open: boolean, onOpenChange: (open: boolean) => void }) {
+export function MangaManualMappingSheet({ entry, noMatch, open, onOpenChange }: { entry: MangaEntry, noMatch: boolean, open: boolean, onOpenChange: (open: boolean) => void }) {
     const t = useTr()
     return <Sheet compact title={t("Match by hand", "Von Hand zuordnen")} description={t("Pick the matching title from the selected source.", "Wähle den passenden Titel der gewählten Quelle.")}
         open={open} onOpenChange={onOpenChange}>
@@ -32,24 +32,24 @@ export function MangaManualMappingSheet({ entry, noMatch, open, onOpenChange }: 
 
 const matchedTitlesAtom = atomWithStorage<MatchedTitles>("sea-manga-matched-titles", {})
 
-function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatch: boolean, onDone: () => void }) {
+function MappingContent({ entry, noMatch, onDone }: { entry: MangaEntry, noMatch: boolean, onDone: () => void }) {
     const colors = useThemeColors()
     const t = useTr()
     const { selectedProvider } = useSelectedMangaProvider(entry.mediaId)
     const { getChapterPageUrl, isReady: imageProxyReady } = useMangaReaderUtils()
-    const { data: existingMapping, isLoading: mappingLoading } = useGetMangaMapping({ provider: selectedProvider || undefined, mediaId: entry.mediaId })
-    const { mutate: search, data: searchResults, isPending: searchLoading, isSuccess, isError, reset } = useMangaManualSearch(entry.mediaId, selectedProvider)
+    const { data: existingMapping, isLoading: mappingLoading } = useMangaMatch({ provider: selectedProvider || undefined, mediaId: entry.mediaId })
+    const { mutate: search, data: searchResults, isPending: searchLoading, isSuccess, isError, reset } = useSearchMangaMatch(entry.mediaId, selectedProvider)
     // sources answer "no results" with an error, so both end in the same hint
     const searched = isSuccess || isError
-    const { mutateAsync: match, isPending: isMatching } = useMangaManualMapping()
-    const { mutate: previewMapping, data: mappingPreview, isPending: previewLoading, reset: resetPreview } = usePreviewMangaMapping()
-    const { mutate: unmatch, isPending: isUnmatching } = useRemoveMangaMapping()
+    const { mutateAsync: match, isPending: isMatching } = useSaveMangaMatch()
+    const { mutate: previewMapping, data: mappingPreview, isPending: previewLoading, reset: resetPreview } = usePreviewMangaMatch()
+    const { mutate: unmatch, isPending: isUnmatching } = useRemoveMangaMatch()
     const [query, setQuery] = React.useState((entry.media?.title?.english || entry.media?.title?.romaji || entry.media?.title?.userPreferred || "").split(/[:：]/)[0].trim())
-    const [selected, setSelected] = React.useState<HibikeManga_SearchResult | null>(null)
+    const [selected, setSelected] = React.useState<MangaMatch | null>(null)
     const [confirming, setConfirming] = React.useState(false)
     const [matchedTitles, setMatchedTitles] = useAtom(matchedTitlesAtom)
     const matchedTitle = matchedTitleOf(matchedTitles, selectedProvider, entry.mediaId, existingMapping?.mangaId)
-    const image = (item: HibikeManga_SearchResult) => item.image && imageProxyReady ? getChapterPageUrl(item.image, false) : undefined
+    const image = (item: MangaMatch) => item.image && imageProxyReady ? getChapterPageUrl(item.image, false) : undefined
 
     const runSearch = () => {
         Keyboard.dismiss()
@@ -62,7 +62,7 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
         autoSearched.current = true
         search({ provider: selectedProvider, query: query.trim() })
     }, [mappingLoading, selectedProvider, existingMapping?.mangaId, query, search])
-    const pick = (item: HibikeManga_SearchResult) => {
+    const pick = (item: MangaMatch) => {
         if (!selectedProvider || previewLoading) return
         setSelected(item)
         previewMapping({ provider: selectedProvider, mangaId: item.id }, {

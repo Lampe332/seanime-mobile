@@ -1,4 +1,4 @@
-// geschrieben nach: Form der Aufzeichnungen TORRENTSTREAM.SaveTorrentstreamSettings, GetTorrentstreamBatchHistory und DeleteTorrentstreamBatchHistory vom 13.11.2026 (nur Feldnamen und Arten, Werte erfunden), App-Typen Torrentstream_FilePreview, Torrentstream_TorrentStatus, NativePlayer_PlaybackInfo und App-Code native-player.tsx; das Gerät (Torrent-Sitzung, Ausgang) ist hier ein Test-Double, kein Netz, kein Torrent
+// geschrieben nach: Form der Aufzeichnungen TORRENTSTREAM.SaveTorrentstreamSettings, GetTorrentstreamBatchHistory und DeleteTorrentstreamBatchHistory vom 13.11.2026 (nur Feldnamen und Arten, Werte erfunden), App-Typen TorrentFilePreview, TorrentStreamStatus, PlaybackInfo und App-Code native-player.tsx; das Gerät (Torrent-Sitzung, Ausgang) ist hier ein Test-Double, kein Netz, kein Torrent
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
@@ -292,7 +292,7 @@ describe("a stream", () => {
         expect(await ask("batch-history/delete", { mediaId: 4242 })).toBe(true)
         expect(await ask("batch-history", { mediaId: 4242 })).toEqual(RECORDED_NO_HISTORY)
 
-        // once per second: the state in the fields of Torrentstream_TorrentStatus
+        // once per second: the state in the fields of TorrentStreamStatus
         events = []
         for (const listener of listeners) listener([status(OTHER), status(HASH)])
         await settled()

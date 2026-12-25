@@ -1,8 +1,8 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import type { SaveDebridSettings_Variables, SaveTorrentstreamSettings_Variables } from "@/api/types/variables"
+import type { SaveDebridSettingsInput, SaveTorrentStreamSettingsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { Models_DebridSettings, Models_TorrentstreamSettings } from "@/api/types"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
+import type { DebridSettings, TorrentStreamSettings } from "@/api/types"
+import { useTorrentSources } from "@/api/hooks/extensions.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
@@ -34,8 +34,8 @@ import { keepsFocusOnSubmit } from "@/main/settings/_lib/settings-focus"
 
 type Kind = "torrentstream" | "debrid"
 /** `stopSeedingWhenFinished` is the app's own field of the row (4.2.0, core/torrent/torrent.ts), not one of the server's type */
-type TorrentstreamRow = Models_TorrentstreamSettings & { stopSeedingWhenFinished?: boolean }
-type Row<K extends Kind> = K extends "torrentstream" ? TorrentstreamRow : Models_DebridSettings
+type TorrentstreamRow = TorrentStreamSettings & { stopSeedingWhenFinished?: boolean }
+type Row<K extends Kind> = K extends "torrentstream" ? TorrentstreamRow : DebridSettings
 
 const STATUS_FIELD = { torrentstream: "torrentstreamSettings", debrid: "debridSettings" } as const
 const SAVE = { torrentstream: API_ENDPOINTS.TORRENTSTREAM.SaveTorrentstreamSettings, debrid: API_ENDPOINTS.DEBRID.SaveDebridSettings }
@@ -47,7 +47,7 @@ function useSaveRow<K extends Kind>(kind: K) {
     const qc = useQueryClient()
     const store = useStore()
     const { begin, end } = usePending()
-    const { mutateAsync } = useServerMutation<Row<K>, SaveTorrentstreamSettings_Variables | SaveDebridSettings_Variables>({
+    const { mutateAsync } = useServerMutation<Row<K>, SaveTorrentStreamSettingsInput | SaveDebridSettingsInput>({
         endpoint: SAVE[kind].endpoint,
         method: SAVE[kind].methods[0],
         mutationKey: [SAVE[kind].key, "settings-phone"],
@@ -63,7 +63,7 @@ function useSaveRow<K extends Kind>(kind: K) {
                 // Fields still being saved by an earlier change go along, so this save cannot undo them
                 const pending = Object.fromEntries(Object.entries(store.get(pendingAtom))
                     .filter(([key]) => key.startsWith(`${kind}:`)).map(([key, value]) => [key.slice(kind.length + 1), value]))
-                const settings = { ...stored, ...pending, ...patch } as Models_TorrentstreamSettings & Models_DebridSettings
+                const settings = { ...stored, ...pending, ...patch } as TorrentStreamSettings & DebridSettings
                 return mutateAsync({ settings })
             })
             const status = store.get(serverStatusAtom)
@@ -153,7 +153,7 @@ export function SettingsTorrentsSection({ t, onOpen, onOpenExtensions }: {
 function ProvidersGroup({ t, onOpenExtensions }: { t: Translate, onOpenExtensions: (() => void) | null }) {
     const save = useSaveSetting()
     const stored = useSettingValue("library.torrentProvider", "")
-    const { data: extensions, isLoading, isError, refetch } = useAnimeListTorrentProviderExtensions()
+    const { data: extensions, isLoading, isError, refetch } = useTorrentSources()
     const providers = (extensions ?? []).filter(extension => extension?.settings?.type === "main")
         .map(extension => ({ value: extension.id, label: extension.name })).sort((a, b) => a.label.localeCompare(b.label))
     const searched = (extensions ?? []).find(extension => extension.id === stored) ?? extensions?.[0]
@@ -331,7 +331,7 @@ function fingerprint(key: string) {
  * Checks the stored key when the area opens and whenever the server's enabled flag, provider or key changes (a query keyed
  * by them); "Check again" asks once more. No error toast: the result shows in the group.
  */
-function useKeyCheck(stored: Models_DebridSettings | undefined) {
+function useKeyCheck(stored: DebridSettings | undefined) {
     const ready = !!stored?.enabled && !!stored.provider && !!stored.apiKey
     const key = stored?.apiKey ?? ""
     const { isFetching, isError, isSuccess, error, refetch } = useServerQuery<unknown>({

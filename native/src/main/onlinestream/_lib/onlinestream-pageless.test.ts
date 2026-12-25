@@ -1,4 +1,4 @@
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
+import type { PlaybackInfo } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import type { LanguagePin, Source } from "./onlinestream-languages"
 import { keepStreamPlace, loadPinned, pagelessFailed, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, type StreamPlace, streamPlace } from "./onlinestream-pageless"
@@ -15,7 +15,7 @@ const list = [german, several, spanish]
 const pageEvents = { current: {} as OnlinePlayerEvents }
 /** The page plays German; `more` = what the page wrote last */
 const playing = (more: Partial<OnlinePlayback> = {}, pin: LanguagePin = { language: "de", source: { server: "One", quality: "1080p" } }) => ({
-    info: { id: `${german.url}#0`, streamUrl: german.url, media: { id: 21 }, streamType: "url" } as unknown as NativePlayer_PlaybackInfo,
+    info: { id: `${german.url}#0`, streamUrl: german.url, media: { id: 21 }, streamType: "url" } as unknown as PlaybackInfo,
     params: { mediaId: 21, episodeNumber: 3, provider: "p", server: "One", quality: "", dubbed: false },
     reload: 0, headers: german.headers, startSeconds: 561, startPaused: false, startPlaying: true, loadingState: null, playbackError: null,
     hasNext: true, hasPrevious: true, qualities: ["1080p", "720p"], quality: "1080p", audio: { stream: ["de"], others: ["ja", "en", "es"], language: "de", switching: false },

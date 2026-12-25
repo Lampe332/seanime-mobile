@@ -1,6 +1,6 @@
 import { useState } from "react"
-import type { MobileOfflineDownload_Variables } from "@/api/types/variables"
-import type { NativePlayer_PlaybackInfo } from "@/api/types"
+import type { OfflineDownloadInput } from "@/api/types/variables"
+import type { PlaybackInfo } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { atom } from "jotai"
 import type React from "react"
@@ -58,7 +58,7 @@ export type StreamLanguages = {
  * loadingState); reload changes when the same URL must load again (after a source refresh).
  */
 export type OnlinePlayback = {
-    info: NativePlayer_PlaybackInfo
+    info: PlaybackInfo
     params: OnlinestreamParams
     reload: number
     /** Set when the stream plays without the server's proxy: the headers mpv has to send itself (player-logic mpvHeaderOptions). */
@@ -82,13 +82,13 @@ export type OnlinePlayback = {
     /** the same sources and what is picked among them: with them the player switches without the page */
     sources?: StreamSources
     subtitlePreference: OnlinestreamSubtitlePreference | undefined
-    download: MobileOfflineDownload_Variables | null
+    download: OfflineDownloadInput | null
     events: React.RefObject<OnlinePlayerEvents | null>
     /** its page is gone (detachedOnline): without `sources` nobody changes language or quality */
     pageGone?: boolean
 }
 
-export const player_onlineAtom = atom<OnlinePlayback | null>(null)
+export const playerOnlineAtom = atom<OnlinePlayback | null>(null)
 
 /**
  * The stream of a page that is gone or hidden (another anime, the anime page left, its Online tab hidden): it plays on

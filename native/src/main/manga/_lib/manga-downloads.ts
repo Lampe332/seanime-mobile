@@ -1,4 +1,4 @@
-import type { AL_BaseManga, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_ProviderDownloadMap } from "@/api/types"
+import type { AnilistManga, DownloadedManga, MangaDownloadStatus, ChaptersBySource } from "@/api/types"
 import { getDecimalFromChapter } from "@/main/manga/_lib/handle-manga-utils"
 
 /*
@@ -7,11 +7,11 @@ import { getDecimalFromChapter } from "@/main/manga/_lib/handle-manga-utils"
  */
 
 /** The download data with the core's own `errored` field: failed chapters, also listed under `queued`; a Go server leaves it out */
-export type MangaDownloadData = Manga_MediaDownloadData & { errored?: Manga_ProviderDownloadMap }
+export type MangaDownloadData = MangaDownloadStatus & { errored?: ChaptersBySource }
 
 type ChapterDownloadState = "downloaded" | "errored" | "queued" | "none"
 
-const listed = (map: Manga_ProviderDownloadMap | undefined, provider: string, chapterId: string) => !!map?.[provider]?.some(ch => ch.chapterId === chapterId)
+const listed = (map: ChaptersBySource | undefined, provider: string, chapterId: string) => !!map?.[provider]?.some(ch => ch.chapterId === chapterId)
 
 /** One chapter's download state: a failed chapter is not shown as queued */
 export function chapterDownloadState(data: MangaDownloadData | null | undefined, provider: string, chapterId: string): ChapterDownloadState {
@@ -31,7 +31,7 @@ export function mangaQueueCounts(queue: { status: string }[]) {
 
 export type MangaDownloadChapterItem = { provider: string, chapterId: string, chapterNumber: string, queued: boolean, downloaded: boolean, errored?: boolean }
 
-/** A manga's saved and queued chapters as one list (the web's __manga_entryDownloadedChaptersAtom). */
+/** A manga's saved and queued chapters as one list (the web's mangaEntryDownloadedChaptersAtom). */
 export function mangaDownloadChapterItems(data: MangaDownloadData | null | undefined): MangaDownloadChapterItem[] {
     if (!data) return []
     const items: MangaDownloadChapterItem[] = []
@@ -47,13 +47,13 @@ export function mangaDownloadChapterItems(data: MangaDownloadData | null | undef
 
 export type MangaQueueItem = { mediaId: number, provider: string, chapterId: string, chapterNumber: string, status: string, error?: string }
 
-export type MangaDownloadGroup = { mediaId: number, media?: AL_BaseManga, downloads: Manga_ProviderDownloadMap, queued: MangaQueueItem[] }
+export type MangaDownloadGroup = { mediaId: number, media?: AnilistManga, downloads: ChaptersBySource, queued: MangaQueueItem[] }
 
-export const mangaTitle = (media?: AL_BaseManga | null) => media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || ""
+export const mangaTitle = (media?: AnilistManga | null) => media?.title?.userPreferred || media?.title?.english || media?.title?.romaji || ""
 
 /** One group per manga with saved or queued chapters, by title; `known` fills in a manga the list has no media for. */
-export function groupMangaDownloads(downloads: Manga_DownloadListItem[] | null | undefined, queue: MangaQueueItem[] | null | undefined,
-    known: Record<number, AL_BaseManga | undefined> = {}): MangaDownloadGroup[] {
+export function groupMangaDownloads(downloads: DownloadedManga[] | null | undefined, queue: MangaQueueItem[] | null | undefined,
+    known: Record<number, AnilistManga | undefined> = {}): MangaDownloadGroup[] {
     const map = new Map<number, MangaDownloadGroup>()
     for (const item of downloads ?? []) map.set(item.mediaId, { mediaId: item.mediaId, media: item.media, downloads: item.downloadData ?? {}, queued: [] })
     for (const item of queue ?? []) {

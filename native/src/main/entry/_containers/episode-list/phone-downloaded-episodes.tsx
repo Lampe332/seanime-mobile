@@ -1,5 +1,5 @@
 import { offlineFailureText } from "@/api/hooks/mobile_offline.helpers"
-import { useMobileOfflineAction } from "@/api/hooks/mobile_offline.hooks"
+import { useOfflineAction } from "@/api/hooks/mobile_offline.hooks"
 import { TextAction } from "@/components/shared/phone-kit"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { cn } from "@/components/ui/core/styling"
@@ -28,7 +28,7 @@ export function PhoneDownloadedEpisodes({ mediaId }: { mediaId: number }) {
     const router = useRouter()
     const episodes = useOfflineEpisodes(mediaId)
     const play = usePlayOffline()
-    const { mutate: runAction } = useMobileOfflineAction()
+    const { mutate: runAction } = useOfflineAction()
     const [showAll, setShowAll] = React.useState(false)
     if (!episodes.length) return null
     return <View className="gap-3">

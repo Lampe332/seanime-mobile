@@ -1,18 +1,18 @@
 import {
-    AL_AnimeCollection_MediaListCollection_Lists_Entries,
-    AL_BaseAnime,
-    AL_BaseManga,
-    AL_MangaCollection_MediaListCollection_Lists_Entries,
-    AL_MediaFormat,
-    AL_MediaSeason,
-    AL_MediaStatus,
-    Anime_Episode,
-    Anime_LibraryCollectionEntry,
-    Continuity_WatchHistory,
-    Manga_CollectionEntry,
-    Manga_MangaLatestChapterNumberItem,
+    AnilistAnimeListEntry,
+    AnilistAnime,
+    AnilistManga,
+    AnilistMangaListEntry,
+    AnilistFormat,
+    AnilistSeason,
+    AnilistStatus,
+    AnimeEpisode,
+    AnimeLibraryEntry,
+    WatchPositions,
+    MangaShelfEntry,
+    LatestChapterNumber,
 } from "@/api/types"
-import { anilist_getUnwatchedCount } from "@/lib/helpers/media"
+import { unwatchedCountOf } from "@/lib/helpers/media"
 import { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
 import { Nullish } from "@/types/common"
@@ -92,9 +92,9 @@ type ContinueWatchingSorting = "CREATED_AT_DESC" | "UPDATED_AT_DESC"
 type MediaFilters = {
     genre: string[] | null
     tags: string[] | null
-    status: AL_MediaStatus | null
-    format: AL_MediaFormat | null
-    season: AL_MediaSeason | null
+    status: AnilistStatus | null
+    format: AnilistFormat | null
+    season: AnilistSeason | null
     year: string | null
     isAdult: boolean
 }
@@ -151,10 +151,10 @@ function sortedByName<T>(items: T[], sorting: string, table: SortTable<T>): T[] 
     return key ? sortedBy(items, key, descending) : items
 }
 
-type Media = AL_BaseAnime | AL_BaseManga
+type Media = AnilistAnime | AnilistManga
 type MediaEntry = { media?: Media }
-type ListEntry = AL_AnimeCollection_MediaListCollection_Lists_Entries | AL_MangaCollection_MediaListCollection_Lists_Entries
-type CollectionEntry = Anime_LibraryCollectionEntry | Manga_CollectionEntry
+type ListEntry = AnilistAnimeListEntry | AnilistMangaListEntry
+type CollectionEntry = AnimeLibraryEntry | MangaShelfEntry
 
 type FuzzyDay = { year?: number, month?: number, day?: number }
 type Listing = {
@@ -214,12 +214,12 @@ function matchesFilters(media: Media | undefined, params: MediaFilters, showAdul
     if (params.status && media?.status !== params.status) return false
     if (params.year) {
         const year = Number(params.year)
-        if ((media as AL_BaseAnime | undefined)?.seasonYear !== year && media?.startDate?.year !== year) return false
+        if ((media as AnilistAnime | undefined)?.seasonYear !== year && media?.startDate?.year !== year) return false
     }
     return hasAll(params.genre, media?.genres) && (!tagMap || hasAll(params.tags, media && tagMap[media.id]))
 }
 
-export function filterEntriesByTitle<T extends { media?: AL_BaseAnime | AL_BaseManga }[] | null | undefined>(arr: T, input: string): T {
+export function filterEntriesByTitle<T extends { media?: AnilistAnime | AnilistManga }[] | null | undefined>(arr: T, input: string): T {
     if (!arr) return [] as unknown as T
     const wanted = input.toLowerCase().trim().replace(/\s+/g, " ")
     if (!wanted || !arr.length) return arr
@@ -228,7 +228,7 @@ export function filterEntriesByTitle<T extends { media?: AL_BaseAnime | AL_BaseM
 }
 
 /** An AniList list */
-export function filterListEntries<T extends AL_MangaCollection_MediaListCollection_Lists_Entries[] | AL_AnimeCollection_MediaListCollection_Lists_Entries[], V extends CollectionType>(
+export function filterListEntries<T extends AnilistMangaListEntry[] | AnilistAnimeListEntry[], V extends CollectionType>(
     _type: V,
     entries: T | null | undefined,
     params: CollectionParams<V>,
@@ -257,19 +257,19 @@ function firstById<T>(items: Nullish<T[]>, idOf: (item: T) => number | undefined
 }
 
 /** Without files the count comes from AniList; a title seen to the end then goes last both ways. */
-const unwatchedOnAnilist = (media: Nullish<AL_BaseAnime>, progress: Nullish<number>, descending: boolean) =>
-    anilist_getUnwatchedCount(media, progress) || (descending ? 0 : 99999)
+const unwatchedOnAnilist = (media: Nullish<AnilistAnime>, progress: Nullish<number>, descending: boolean) =>
+    unwatchedCountOf(media, progress) || (descending ? 0 : 99999)
 
-export function filterAnimeCollectionEntries<T extends Anime_LibraryCollectionEntry[]>(
+export function filterAnimeCollectionEntries<T extends AnimeLibraryEntry[]>(
     entries: T | null | undefined,
     params: CollectionParams<"anime">,
     showAdultContent: boolean | undefined,
-    continueWatchingList: Anime_Episode[] | null | undefined,
-    watchHistory: Continuity_WatchHistory | null | undefined,
+    continueWatchingList: AnimeEpisode[] | null | undefined,
+    watchHistory: WatchPositions | null | undefined,
     mediaTagMap?: Record<number, string[]> | null,
 ): T {
     const episodes = firstById(continueWatchingList, episode => episode.baseAnime?.id)
-    const shown = filterLibrary<Anime_LibraryCollectionEntry>(entries, params, showAdultContent, mediaTagMap)
+    const shown = filterLibrary<AnimeLibraryEntry>(entries, params, showAdultContent, mediaTagMap)
         .filter(entry => !params.continueWatchingOnly || !continueWatchingList || episodes.has(entry.media?.id))
     return sortedByName(shown, params.sorting, {
         AIRDATE: entry => episodes.get(entry.media?.id)?.episodeMetadata?.airDate || null,
@@ -280,18 +280,18 @@ export function filterAnimeCollectionEntries<T extends Anime_LibraryCollectionEn
     }) as T
 }
 
-export function filterMangaCollectionEntries<T extends Manga_CollectionEntry[]>(
+export function filterMangaCollectionEntries<T extends MangaShelfEntry[]>(
     entries: T | null | undefined,
     params: CollectionParams<"manga">,
     showAdultContent: boolean | undefined,
     storedProviders: Record<string, string> | null | undefined,
     storedProviderFilters: Record<number, MangaEntryFilters> | null | undefined,
-    latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]> | null | undefined,
+    latestChapterNumbers: Record<number, LatestChapterNumber[]> | null | undefined,
 ): T {
-    const shown = filterLibrary<Manga_CollectionEntry>(entries, params, showAdultContent)
+    const shown = filterLibrary<MangaShelfEntry>(entries, params, showAdultContent)
     if (!storedProviders || !storedProviderFilters || !latestChapterNumbers) return (params.unreadOnly ? [] : shown) as unknown as T
 
-    const unreadOf = ({ media, listData }: Manga_CollectionEntry) => {
+    const unreadOf = ({ media, listData }: MangaShelfEntry) => {
         const state = getMangaEntryUnreadState(media?.id ?? 0, listData?.progress ?? 0, latestChapterNumbers, storedProviders, storedProviderFilters)
         return state.known ? state.unread : null
     }
@@ -299,13 +299,13 @@ export function filterMangaCollectionEntries<T extends Manga_CollectionEntry[]>(
 }
 
 export function sortContinueWatchingEntries(
-    entries: Anime_Episode[] | null | undefined,
+    entries: AnimeEpisode[] | null | undefined,
     sorting: ContinueWatchingSorting,
-    libraryEntries: Anime_LibraryCollectionEntry[] | null | undefined,
-    watchHistory: Continuity_WatchHistory | null | undefined,
-): Anime_Episode[] {
+    libraryEntries: AnimeLibraryEntry[] | null | undefined,
+    watchHistory: WatchPositions | null | undefined,
+): AnimeEpisode[] {
     const library = firstById(libraryEntries, entry => entry?.media?.id)
-    const listed = (episode: Anime_Episode) => library.get(episode.baseAnime?.id)?.listData
+    const listed = (episode: AnimeEpisode) => library.get(episode.baseAnime?.id)?.listData
     return sortedByName(sortedBy(entries ?? [], episode => episode.displayTitle ?? AFTER_ALL), sorting, {
         CREATED_AT: episode => listed(episode)?.createdAt || null,
         UPDATED_AT: episode => listed(episode)?.updatedAt || null,

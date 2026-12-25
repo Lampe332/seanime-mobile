@@ -1,7 +1,7 @@
 // geschrieben nach: eigener Entwurf (Winter-Special "Das Geschenk")
 import { useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_AnimeCollection, AL_MangaCollection, Anime_Entry, Manga_Entry } from "@/api/types"
+import type { AnilistAnimeLists, AnilistMangaLists, AnimeEntry, MangaEntry } from "@/api/types"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useToday } from "@/lib/use-clock"
 import {
@@ -52,7 +52,7 @@ export const giftCover = (media: GiftMedia) => media.coverImage?.extraLarge || m
 function useUnlisted(gift: { mediaId: number, kind: GiftKind } | null) {
     const id = gift?.mediaId ?? 0, manga = gift?.kind === "MANGA"
     const entry = manga ? API_ENDPOINTS.MANGA.GetMangaEntry : API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry
-    return useServerQuery<Anime_Entry | Manga_Entry>({
+    return useServerQuery<AnimeEntry | MangaEntry>({
         endpoint: entry.endpoint.replace("{id}", String(id)),
         method: entry.methods[0],
         queryKey: [entry.key, String(id)],
@@ -73,7 +73,7 @@ function useGiftRead(page: boolean): GiftNow | "loading" | null {
     // nothing is asked outside of the days, with the switch off or once it was swiped away
     const asks = !!seasonId && !(state?.season === seasonId && state.dismissed)
     // the raw collections of api/hooks, but asked only now and silent: a gift that cannot be read is simply not there
-    const animeQuery = useServerQuery<AL_AnimeCollection>({
+    const animeQuery = useServerQuery<AnilistAnimeLists>({
         endpoint: API_ENDPOINTS.ANILIST.GetRawAnimeCollection.endpoint,
         method: API_ENDPOINTS.ANILIST.GetRawAnimeCollection.methods[0],
         queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key],
@@ -81,7 +81,7 @@ function useGiftRead(page: boolean): GiftNow | "loading" | null {
         muteError: true,
         staleTime: LIST_STALE_TIME,
     })
-    const mangaQuery = useServerQuery<AL_MangaCollection>({
+    const mangaQuery = useServerQuery<AnilistMangaLists>({
         endpoint: API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.endpoint,
         method: API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.methods[0],
         queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key],

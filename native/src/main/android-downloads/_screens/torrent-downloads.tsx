@@ -1,6 +1,6 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { TorrentClient_Torrent } from "@/api/types"
-import { useGetActiveTorrentList, useTorrentClientAction } from "@/api/hooks/torrent_client.hooks"
+import type { ClientTorrent } from "@/api/types"
+import { useActiveTorrents, useTorrentAction } from "@/api/hooks/torrent_client.hooks"
 import { PhoneSection } from "@/components/shared/phone-cards"
 import { ActionRow, Facts, Notice, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -25,7 +25,7 @@ import { DownloadsEmpty, ProgressLine } from "./downloads-parts"
  * pause and resume, and removing a torrent with or without its files. Opened from the torrent sheet after "Download".
  */
 
-const stateText = (torrent: TorrentClient_Torrent, t: Translate) => torrentStateText(torrentStateOf(torrent), t)
+const stateText = (torrent: ClientTorrent, t: Translate) => torrentStateText(torrentStateOf(torrent), t)
 
 /** The server's English "3 hours left" / "1 minutes left" / "No ETA" as a short phrase in the app language. */
 function etaLabel(eta: string, t: Translate, withLeft = true) {
@@ -38,7 +38,7 @@ function etaLabel(eta: string, t: Translate, withLeft = true) {
     return withLeft ? t(`${en} left`, `noch ${de}`) : t(en, de)
 }
 
-function rowMeta(torrent: TorrentClient_Torrent, t: Translate) {
+function rowMeta(torrent: ClientTorrent, t: Translate) {
     const state = torrentStateOf(torrent)
     if (state === "seeding" || state === "done") return [torrentStateText(state, t).short, torrent.size].join(" · ")
     if (state === "downloading") {
@@ -48,7 +48,7 @@ function rowMeta(torrent: TorrentClient_Torrent, t: Translate) {
 }
 
 /** Who the torrent is connected to: only while it loads or seeds, a paused or waiting one has nobody */
-function peopleFacts(torrent: TorrentClient_Torrent, t: Translate) {
+function peopleFacts(torrent: ClientTorrent, t: Translate) {
     const state = torrentStateOf(torrent)
     if (state === "seeding") return [
         { label: t("Sharing with", "Geteilt mit"), value: peopleText(torrent.peers, t) },
@@ -74,8 +74,8 @@ export function TorrentDownloads({ active, look }: { active: boolean, look: Down
     const colors = useThemeColors()
     const t = useTr()
     const language = useAppLanguage()
-    const { data, isLoading, isError, refetch } = useGetActiveTorrentList(active, "", "")
-    const { mutate: act, isPending } = useTorrentClientAction()
+    const { data, isLoading, isError, refetch } = useActiveTorrents(active, "", "")
+    const { mutate: act, isPending } = useTorrentAction()
     const [openHash, setOpenHash] = React.useState<string | null>(null)
     const [confirmDelete, setConfirmDelete] = React.useState(false)
     // the core writes "49.0 MB"
@@ -91,7 +91,7 @@ export function TorrentDownloads({ active, look }: { active: boolean, look: Down
         setOpenHash(null)
         setConfirmDelete(false)
     }
-    const run = (torrent: TorrentClient_Torrent, action: "pause" | "resume" | "remove" | "remove-keep-files") => {
+    const run = (torrent: ClientTorrent, action: "pause" | "resume" | "remove" | "remove-keep-files") => {
         act({ hash: torrent.hash, action }, { onSuccess: () => { if (action === "remove" || action === "remove-keep-files") close() } })
     }
 

@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Episode } from "@/api/types"
+import type { AnilistAnime, AnimeEpisode } from "@/api/types"
 import { colorChannels, glowAlphaAt, glowStops } from "@/lib/theme/glass-rules"
 import type { GlowStop, Palette, RGB } from "@/lib/theme/palette"
 import type { PartVariant } from "@/lib/theme/ui-settings"
@@ -12,7 +12,7 @@ import type { PartVariant } from "@/lib/theme/ui-settings"
 export const HERO_PAGES = 5
 const HERO_FROM_LIST = 2
 
-export type HeroPage = { media: AL_BaseAnime, kind: "list" | "trending", episode?: number, resume?: Anime_Episode }
+export type HeroPage = { media: AnilistAnime, kind: "list" | "trending", episode?: number, resume?: AnimeEpisode }
 
 /**
  * The switch point of part "home-header". Classic: the page head as it was. New: the hero; with the floating head buttons
@@ -24,7 +24,7 @@ export function homeHeadSlots(variant: PartVariant, floatingHead: boolean): { pa
 }
 
 /** Up to 2 "Continue watching" titles, then released trending titles not already shown; without an account only trending */
-export function heroPages(continueWatching: Anime_Episode[] | undefined, trending: (AL_BaseAnime | null | undefined)[] | undefined): HeroPage[] {
+export function heroPages(continueWatching: AnimeEpisode[] | undefined, trending: (AnilistAnime | null | undefined)[] | undefined): HeroPage[] {
     const pages: HeroPage[] = []
     const seen = new Set<number>()
     for (const episode of continueWatching ?? []) {

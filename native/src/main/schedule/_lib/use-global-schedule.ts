@@ -1,6 +1,6 @@
 import { useSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AL_ListRecentAnime } from "@/api/types"
+import type { AiringPage } from "@/api/types"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useQuery } from "@tanstack/react-query"
 import { format } from "date-fns/format"
@@ -19,7 +19,7 @@ export function useGlobalScheduleCounts(start: Date, end: Date, enabled: boolean
         retry: 2,
         retryDelay: 20000,
         queryFn: async ({ signal }) => {
-            const items = await fetchGlobalScheduleRange(start, end, variables => seaFetch<AL_ListRecentAnime>(API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint, "POST", variables), signal, hideAdult)
+            const items = await fetchGlobalScheduleRange(start, end, variables => seaFetch<AiringPage>(API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint, "POST", variables), signal, hideAdult)
             const counts: Record<string, number> = {}
             for (const item of items) {
                 const day = format(new Date(item.dateTime!), "yyyy-MM-dd")
@@ -40,7 +40,7 @@ export function useGlobalScheduleDay(date: string, enabled: boolean) {
         enabled,
         staleTime: 5 * 60 * 1000,
         retry: false,
-        queryFn: ({ signal }) => fetchGlobalScheduleDay(date, variables => seaFetch<AL_ListRecentAnime>(API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint, "POST", variables), signal, hideAdult),
+        queryFn: ({ signal }) => fetchGlobalScheduleDay(date, variables => seaFetch<AiringPage>(API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint, "POST", variables), signal, hideAdult),
     })
 }
 
@@ -55,6 +55,6 @@ export function useGlobalScheduleItems(start: Date, end: Date, enabled: boolean)
         staleTime: 30 * 60 * 1000,
         retry: 2,
         retryDelay: 20000,
-        queryFn: ({ signal }) => fetchGlobalScheduleRange(start, end, variables => seaFetch<AL_ListRecentAnime>(API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint, "POST", variables), signal, hideAdult),
+        queryFn: ({ signal }) => fetchGlobalScheduleRange(start, end, variables => seaFetch<AiringPage>(API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint, "POST", variables), signal, hideAdult),
     })
 }

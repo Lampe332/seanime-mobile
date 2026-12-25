@@ -1,5 +1,5 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/types"
-import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
+import type { AnimeEntry, AnimeEpisode } from "@/api/types"
+import { useAnimeEntryData } from "@/api/hooks/anime_entries.hooks"
 import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -15,7 +15,7 @@ import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-pla
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
-import { __mpt_currentExternalPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
+import { currentPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
 import { episodeTitleText } from "@/main/entry/_lib/episode-row"
 import { useMediastreamCurrentFile } from "@/main/mediastream/_lib/mediastream.atoms"
 import { Image } from "expo-image"
@@ -35,7 +35,7 @@ import { downloadedEpisodeGroups, encodeFilePath, episodeFacts, isWatched } from
  * along (`useMediastreamCurrentFile`, handle-play-media.ts) and it starts once the entry has loaded.
  */
 
-function EpisodeRow({ t, episode, watched, playing, onPlay }: { t: Translate, episode: Anime_Episode, watched: boolean, playing: boolean, onPlay: () => void }) {
+function EpisodeRow({ t, episode, watched, playing, onPlay }: { t: Translate, episode: AnimeEpisode, watched: boolean, playing: boolean, onPlay: () => void }) {
     const colors = useThemeColors()
     const image = episode.episodeMetadata?.image || episode.baseAnime?.coverImage?.large
     return (
@@ -62,10 +62,10 @@ function EpisodeRow({ t, episode, watched, playing, onPlay }: { t: Translate, ep
 }
 
 /** Opens a local file in the external player; back in the app, the watched question follows (medialinks/page.tsx) */
-function usePlayInExternalPlayer(entry: Anime_Entry | undefined) {
+function usePlayInExternalPlayer(entry: AnimeEntry | undefined) {
     const t = useTr()
     const { externalPlayerLink, encodePath } = useExternalPlayerLink()
-    const setCurrentExternalPlayerLink = useSetAtom(__mpt_currentExternalPlayerLinkAtom)
+    const setCurrentExternalPlayerLink = useSetAtom(currentPlayerLinkAtom)
 
     // true once a player app took the episode; a missing player (toast) neither marks the row nor asks afterwards
     return async (filePath: string): Promise<boolean> => {
@@ -95,7 +95,7 @@ export function MedialinksPhone({ mediaId }: { mediaId: string | undefined }) {
     const t = useTr()
     const router = useRouter()
     const offlineAware = useOfflineAware()
-    const { data: entry, isLoading, isError, refetch } = useGetAnimeEntry(mediaId)
+    const { data: entry, isLoading, isError, refetch } = useAnimeEntryData(mediaId)
     const { filePath, setFilePath } = useMediastreamCurrentFile()
     const play = usePlayInExternalPlayer(entry)
     const { externalPlayerLink } = useExternalPlayerLink()

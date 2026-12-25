@@ -3,7 +3,7 @@ import { deviceLoader } from "@/api/client/core-download"
 import { takeLongestPieces } from "@/api/client/core-switch"
 import { buildSeaQuery } from "@/api/client/requests"
 import { type BlockingWatch, OLD_MANGA_FOLDER, OLD_OFFLINE_FOLDER, type OfflineDevice, type OfflineNetwork } from "@/core"
-import type { MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
+import type { SavedMediaItem, SavedMediaOverview } from "@/api/types"
 import { type NetworkLike, networkReport, offlineFailureText } from "@/api/hooks/mobile_offline.helpers"
 import { tr } from "@/lib/app-language"
 import { shortcutLink } from "@/lib/app-links"
@@ -33,7 +33,7 @@ type EndedItem = Parameters<NonNullable<OfflineDevice["notify"]>>[0]
 
 /** Title and text as the app's JavaScript posted them (download-notifications.ts), in the app's language */
 function endNoticeOf(item: EndedItem, outcome: "finished" | "failed"): { title: string, text: string } {
-    const name = noticeName(item as unknown as MobileOffline_Item, tr)
+    const name = noticeName(item as unknown as SavedMediaItem, tr)
     if (outcome === "finished") return { title: tr("Download finished", "Download fertig"), text: name }
     return { title: tr("Download failed", "Download fehlgeschlagen"), text: `${name}
 ${offlineFailureText(item.failure, tr)}` }
@@ -133,7 +133,7 @@ const log = (text: string) => logger("CoreOffline").info(text)
 
 const clean = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/\S+/g, "<address>").replace(/\/?\d{1,3}(\.\d{1,3}){3}(:\d+)?/g, "<host>").slice(0, 160)
 
-const snapshot = () => buildSeaQuery<MobileOffline_Snapshot>({ endpoint: "/api/v1/mobile-offline/snapshot", method: "GET" })
+const snapshot = () => buildSeaQuery<SavedMediaOverview>({ endpoint: "/api/v1/mobile-offline/snapshot", method: "GET" })
 
 const act = (id: string, action: string) => buildSeaQuery<boolean, { id: string, action: string }>({ endpoint: "/api/v1/mobile-offline/action", method: "POST", data: { id, action } })
 
@@ -160,7 +160,7 @@ export async function runCoreOfflineCheck(check: OfflineCheck): Promise<void> {
         log(`check start: settings ${settings ? "set" : "not set"}, ${first?.items?.length ?? 0} episodes before, network known ${first?.network.known}, connected ${first?.network.connected}, metered ${first?.network.metered}`)
         let id = ""
         if (check.url !== "") {
-            const item = await buildSeaQuery<MobileOffline_Item>({
+            const item = await buildSeaQuery<SavedMediaItem>({
                 endpoint: "/api/v1/mobile-offline/download",
                 method: "POST",
                 data: {
@@ -188,7 +188,7 @@ export async function runCoreOfflineCheck(check: OfflineCheck): Promise<void> {
         log(`queued as ${id}`)
 
         let last = ""
-        let item: MobileOffline_Item | undefined
+        let item: SavedMediaItem | undefined
         while (Date.now() - started < PATIENCE_MS) {
             item = (await snapshot())?.items?.find(entry => entry.id === id)
             const line = item ? `${item.status}${item.status === "downloading" ? ` ${Math.floor(item.progress * 10) * 10} %` : ""}` : "gone"
