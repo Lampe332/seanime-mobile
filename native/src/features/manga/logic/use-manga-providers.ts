@@ -1,5 +1,5 @@
 import { useMangaSources } from "@/api/hooks/extensions.hooks"
-import { useAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
 import { mangaSourceOptions } from "@/features/manga/logic/manga-source-name"
 import React from "react"
 

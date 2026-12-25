@@ -34,10 +34,10 @@ export function useEntryScrollSignal() {
 
 /** Rows per chunk: small enough that drawing one more while scrolling stays within a frame or two */
 const CHUNK = 12
-/** Screens above/below the visible part whose chunks get drawn (r19: was 1/2) */
+/** Screens above/below the visible part whose chunks get drawn */
 const DRAW_ABOVE = 2
 const DRAW_BELOW = 3
-/** Drawn chunks stay until they are this many screens away (r19: scrolling back no longer builds them again) */
+/** Drawn chunks stay until they are this many screens away, so scrolling back does not build them again */
 const KEEP = 6
 
 type ChunkProps<T> = {
@@ -74,7 +74,7 @@ export function WindowedRows<T>({ items, keyOf, renderItem, estimate }: {
         return out
     }, [items, keyOf])
     const [measured, setMeasured] = React.useState<Record<string, ChunkSize>>({})
-    // before the first measurement: the first chunk, more than a screen of rows (P2: three chunks made the tab switch's
+    // before the first measurement: the first chunk, more than a screen of rows (three chunks made the tab switch's
     // frame long); the window then fills a chunk per frame (growRange)
     const [range, setRange] = React.useState<[number, number]>([0, 0])
     const average = rowEstimate(Object.values(measured), estimate)

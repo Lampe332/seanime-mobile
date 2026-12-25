@@ -1,7 +1,7 @@
 import React from "react"
 
 /*
- * Long parts of the anime page come in stages (P2, S22: a tab switch built the whole list in the frame of the tap): the
+ * Long parts of the anime page come in stages (a tab switch built the whole list in the frame of the tap): the
  * first frame builds `first` items, the rows on screen; every next frame `step` more, until all are there.
  */
 

@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button/button"
 import { Dialog } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { View } from "react-native"
 
 /**
- * The controls above the episode list of the torrent and debrid sources (stream-controls-phone.tsx, `.ssc`). A batch's
+ * The controls above the episode list of the torrent and debrid sources. A batch's
  * episode file is always picked automatically on a phone, so only the choice of the torrent itself is offered.
  */
 export function StreamControlsPhone({ autoSelect, onAutoSelect, batchName, onForgetBatch, forgetting, mappingError }: {

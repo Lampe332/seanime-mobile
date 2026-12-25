@@ -1,5 +1,5 @@
 /*
- * 4.6.0 package 11b, part "episode-list": the one decision of the episode rows (EpisodeRow in episode-section.tsx). Classic
+ * Part "episode-list": the one decision of the episode rows (episode-row.tsx). Classic
  * keeps its hairline rows; New draws each episode as a card: the picture with its number and progress, "Episode 8 · 24 min"
  * (and "Up next" for the next one) over the title, the watched mark on the right.
  */
@@ -60,7 +60,7 @@ export function pageWithin(page: number, pages: number): number {
     return Math.min(Math.max(1, page), Math.max(1, pages))
 }
 
-/** "Episode 8" of the episode data in the app's language ("Folge 8"), a film's one episode "Film"; every other title stays (VT3) */
+/** "Episode 8" of the episode data in the app's language ("Folge 8"), a film's one episode "Film"; every other title stays */
 export function episodeTitleText(t: (en: string, de: string) => string, title: string, format?: string | null): string {
     if (format === "MOVIE" && title === "Episode 1") return t("Movie", "Film")
     const plain = /^Episode (\d+)$/.exec(title)?.[1]
@@ -68,7 +68,7 @@ export function episodeTitleText(t: (en: string, de: string) => string, title: s
     return title.replace(/^Episode (?=\d)/, `${t("Episode", "Folge")} `)
 }
 
-/** The page of a long list with the first unwatched episode (CA8); the first one once all are watched */
+/** The page of a long list with the first unwatched episode; the first one once all are watched */
 export function firstOpenPage(numbers: number[], progress: number, size: number): number {
     const index = numbers.findIndex(number => number > progress)
     return index < 0 ? 1 : Math.floor(index / size) + 1

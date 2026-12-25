@@ -1,6 +1,6 @@
 import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { useAutoPlaySelectedTorrent, useSetTorrentstreamAutoplayInfo } from "@/features/autoplay/logic/autoplay.atoms"
 import { useServerStatus } from "@/state/use-server-status"

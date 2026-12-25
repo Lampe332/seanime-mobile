@@ -124,7 +124,7 @@ describe("online stream sources", () => {
 
         const direct = buildOnlineStream(src("720p", { subtitles: [{ url: "https://cdn.example/a.vtt", language: "English", isDefault: false }] }), "http://127.0.0.1:8080", "")
         expect(direct.url).toBe("https://cdn.example/720p.m3u8")
-        // without a default flag the first subtitle is the default (web isDefaultSubtitleTrack)
+        // without a default flag the first subtitle is the default
         expect(direct.subtitles[0]).toMatchObject({ src: "https://cdn.example/a.vtt", default: true })
         // through the proxy the player gets no headers of its own
         expect(proxied.headers).toBeUndefined()
@@ -165,15 +165,16 @@ describe("online stream sources", () => {
         expect(plain.mpvOptions).toBeUndefined()
     })
 
-    it("puts a stream's audio files and mpv options into the player's info (onlinestream-page)", () => {
-        const page = readFileSync(join(__dirname, "../onlinestream-page.tsx"), "utf8")
-        expect(page).toContain("const audioTracks = stream?.audioTracks")
-        expect(page).toContain("const mpvOptions = stream?.mpvOptions")
-        expect(page).toContain("streamInfo({ url: url ?? \"\", subtitles: subtitleTracks, audioTracks, mpvOptions }, streamReload)")
+    it("puts a stream's audio files and mpv options into the player's info (use-online-stream, use-online-player)", () => {
+        const built = readFileSync(join(__dirname, "use-online-stream.ts"), "utf8")
+        const player = readFileSync(join(__dirname, "use-online-player.ts"), "utf8")
+        expect(built).toContain("const audioTracks = stream?.audioTracks")
+        expect(built).toContain("const mpvOptions = stream?.mpvOptions")
+        expect(player).toContain("streamInfo({ url: url ?? \"\", subtitles: subtitleTracks, audioTracks, mpvOptions }, streamReload)")
         const extras = { audioTracks: [{ url: "https://cdn.example/ja.m4a", language: "Japanese" }], mpvOptions: [["a", "b"]] as [string, string][] }
         expect(streamInfo({ url: "https://cdn.example/a.m3u8", ...extras }, 2)).toMatchObject({ ...extras, id: "https://cdn.example/a.m3u8#2" })
         expect(streamInfo({ url: "https://cdn.example/a.m3u8" }, 0)).not.toHaveProperty("audioTracks")
-        expect(page).toMatch(/\}, \[url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, /)
+        expect(player).toMatch(/\}, \[url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, /)
     })
 
     it("saves an episode from the provider URL, never the player's proxy URL with the token", () => {

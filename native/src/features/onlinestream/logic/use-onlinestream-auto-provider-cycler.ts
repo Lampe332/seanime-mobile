@@ -1,6 +1,6 @@
 import type { StreamSourceInfo, OnlineEpisodeList, OnlineEpisodeSource } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { useLatestFunction } from "@/lib/helpers/debug"
 import React from "react"
 import {

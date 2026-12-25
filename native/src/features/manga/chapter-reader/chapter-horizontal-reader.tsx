@@ -29,11 +29,11 @@ import { mountedPages } from "./logic/reader-pages"
 /*
  * Single and double page mode (chapter-horizontal-reader.tsx): the pages of the current step of the pagination map, a
  * pair side by side in the reading direction (right to left: the first page on the right). The sizes of the loaded
- * pictures go into the map, so a spread shows alone once it has loaded (4.3.0: the core gives no sizes). Tap the outer 40 % to turn, the middle to show or hide
+ * pictures go into the map, so a spread shows alone once it has loaded (the core gives no sizes). Tap the outer 40 % to turn, the middle to show or hide
  * the controls; swipe to turn; pinch or double tap to zoom, a finger then moves the page (use-reader-gestures.ts). Fit
  * width, Overflow and Original scroll down a page taller than the screen, the Zoom setting scrolls both ways; while a
- * gesture zoom is on, the finger moves the page instead. The pages of the next step are mounted hidden (the web kept
- * every page so).
+ * gesture zoom is on, the finger moves the page instead. The pages of the next step are mounted hidden, so the turn
+ * finds them loaded.
  */
 export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, onRetry, width, height, onPastEnd }: {
     /** a tap or swipe forward on the last page */
@@ -102,7 +102,7 @@ export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, onR
 
     // the page index follows the step
     React.useEffect(() => {
-        // no step yet (the map of a chapter just opened): the start page stays (4.3.1)
+        // no step yet (the map of a chapter just opened): the start page stays
         const first = pageOfStep(paginationMap, currentMapIndex)
         if (first !== undefined && pageContainer?.pages?.length) setCurrentPageIndex(first)
     }, [currentMapIndex, pageContainer?.pages, paginationMap, setCurrentPageIndex])

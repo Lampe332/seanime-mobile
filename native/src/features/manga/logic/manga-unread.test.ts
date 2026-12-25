@@ -58,7 +58,7 @@ describe("manga chapter total (library and page show the same)", () => {
         expect(getMangaChapterTotal(undefined, null)).toBeNull()
         expect(getMangaChapterTotal(0, 0)).toBeNull()
     })
-    it("ignores a source that ends below the progress: 7 read, Local has 2 → 7/- as in 2.0.33, not 7/2 (r18)", () => {
+    it("ignores a source that ends below the progress: 7 read, Local has 2 → 7/-, not 7/2", () => {
         expect(getMangaChapterTotal(null, 2, 7)).toBeNull()
         expect(getMangaChapterTotal(40, 2, 7)).toBe(40)
         expect(getMangaChapterTotal(null, 7, 7)).toBe(7)

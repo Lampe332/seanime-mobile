@@ -1,8 +1,8 @@
 import type { ReleaseNameParts, TorrentResult } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { formatNumber, localSize, numberRun } from "@/lib/i18n/format"
 import { type AutoSelectProfile, type FoundTorrent, chooseTorrent, decodeEntities, isMovieRelease, isOtherShow, readTorrent, yearsIn } from "@/core/torrent/autoselect"
-import { magnetOf } from "@/core/torrent/torrent"
+import { magnetOf } from "@/core/torrent/add"
 import { CODECS, isBatchRelease, SOURCES, TEN_BIT } from "@/features/entry/torrent-search/logic/torrent-filters"
 import { ago } from "@/features/entry/torrent-search/logic/torrent-search-phone"
 
@@ -59,7 +59,7 @@ export function resolutionLabel(text: string | undefined): string {
 export const SEED_BAR_PATHS = ["M2 20h.01", "M7 20v-4", "M12 20v-8", "M17 20V8"] as const
 
 /**
- * How many of the four marks of the seeder icon are filled (4.2.0 E): the rest are drawn in a quiet tone, so one filled
+ * How many of the four marks of the seeder icon are filled: the rest are drawn in a quiet tone, so one filled
  * bar reads as one of four, not as a small icon. Good: all, low: the dot and one bar, none and unknown: the dot.
  */
 export function seedBars(health: SeedHealth): number {
@@ -67,7 +67,7 @@ export function seedBars(health: SeedHealth): number {
 }
 
 /**
- * The seeder icon's box for a text line of `fontSize` on `lineHeight` (4.2.0 E: at 15 dp beside 13 dp text its bars were
+ * The seeder icon's box for a text line of `fontSize` on `lineHeight` (at 15 dp beside 13 dp text its bars were
  * a dot). Lucide's signal bars stand in the lower half of the icon (y 8 to 20 of 24), so the full bar is half the box: the
  * box is twice the cap height (about 0.73 em), and `top` moves it so the bars stand on the text's baseline (about 0.5 of
  * the leading plus 0.97 em down the line, Inter's ascent).
@@ -156,7 +156,7 @@ export function torrentFacts(torrent: TorrentResult, parsed: ReleaseNameParts | 
     const episodes = episodesOf(torrent, parsed)
     const batch = isBatchRelease(torrent) || list(parsed?.release_information).some(term => /^(?:batch|complete)$/i.test(term))
     const range = episodes.length === 2 && episodes[0]! < episodes[1]!
-    // a film's number counts films (4.2.0 E: "[A&C] One Piece - Movie 01" read as "Ep 1")
+    // a film's number counts films ("[A&C] One Piece - Movie 01" read as "Ep 1")
     const movie = isMovieRelease(name, parsed?.anime_type)
     // a release dated for another show (otherShowKeys, "ONE.PIECE.2023.S01E01" for the One Piece of 1999) names its year,
     // not a season and an episode of this anime
@@ -214,7 +214,7 @@ export function factsHead(facts: TorrentFacts): string {
 }
 
 /**
- * The head in two parts (4.2.0, A2): the group, which may be cut short, and the rest ("S2 · Ep 5 · v2"), which never is.
+ * The head in two parts: the group, which may be cut short, and the rest ("S2 · Ep 5 · v2"), which never is.
  * Beside the pick box a long group cut the head to "SubsPlease · S2 · Ep…", so the episode was lost.
  */
 export function headParts(facts: TorrentFacts): { group: string, rest: string } {
@@ -222,7 +222,7 @@ export function headParts(facts: TorrentFacts): { group: string, rest: string } 
 }
 
 /**
- * The numbers and the tags in one flowing text (4.2.0, A2): "332 seeders · 18 leechers · 1.4 GiB · 3 days ago · Nyaa ·
+ * The numbers and the tags in one flowing text: "332 seeders · 18 leechers · 1.4 GiB · 3 days ago · Nyaa ·
  * HEVC · 10bit". Two lines of their own each left half a line empty; flowing, the card is a line shorter. Each fact wraps whole.
  */
 export function factsFlow(facts: TorrentFacts, tags: string[] = []): string {

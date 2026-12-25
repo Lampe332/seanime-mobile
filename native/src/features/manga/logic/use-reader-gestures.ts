@@ -95,7 +95,7 @@ export function useReaderGestures(options: GestureOptions) {
 
     const handlers = React.useMemo<GestureResponderHandlers>(() => {
         const g = () => touch.current
-        // A touch's place in the reader box (the web's clientX - box.left): its screen position less the box's;
+        // A touch's place in the reader box: its screen position less the box's;
         // locationX would be relative to whichever page or button the finger is on
         const at = (t: { pageX: number, pageY: number }) => ({ x: t.pageX - frame.current.left, y: t.pageY - frame.current.top })
         const points = (touches: readonly NativeTouchEvent[]) => new Map(touches.map(t => [String(t.identifier), at(t)]))

@@ -2,7 +2,7 @@ import type { SeaError } from "@/api/client/requests"
 import type { StartTorrentStreamInput } from "@/api/types/variables"
 import type { TorrentResult, BatchEpisodeFiles } from "@/api/types"
 import { useStartTorrentStream } from "@/api/hooks/torrentstream.hooks"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useLatestFunction } from "@/lib/helpers/debug"
 import { useExternalPlayerLink } from "@/state/playback.atoms"
 import { reportFailedStreamStart } from "@/features/entry/torrent-stream/logic/failed-stream-start"
@@ -16,7 +16,7 @@ import { clientIdAtom } from "@/shell/websocket-provider"
 import { useAtomValue, useSetAtom, useStore } from "jotai"
 import React from "react"
 
-/** Where a stream plays. Without a forced method that is the app's own player: the phone has no desktop player */
+/** Where a stream plays. Without a forced method that is the app's own player: a phone has no other one */
 export function streamPlaybackType(forced: ForcePlaybackMethod | undefined, externalPlayerLink: string) {
     if (!forced || forced === "nativeplayer") return "nativeplayer"
     return forced === "externalPlayerLink" && externalPlayerLink ? "externalPlayerLink" : "default"

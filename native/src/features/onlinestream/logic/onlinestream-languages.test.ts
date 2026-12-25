@@ -1,5 +1,5 @@
 import { playerTrackMemoryAtom } from "@/features/player/logic/player.atoms"
-import { playerDefaults, playerSettingsAtom } from "@/features/video-core/logic/video-core.atoms"
+import { playerDefaults, playerSettingsAtom } from "@/features/player/logic/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"

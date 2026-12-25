@@ -129,7 +129,7 @@ export function filterTorrents<T extends TorrentResult>(torrents: T[], filters: 
         && matchesText(torrent, filters.text))
 }
 
-/** A package far bigger than the list's usual torrent (PL2 B8: an 86 GB pack above 1.4 GB episodes): over 20 GiB and 4x the median */
+/** A package far bigger than the list's usual torrent (an 86 GB pack above 1.4 GB episodes): over 20 GiB and 4x the median */
 const HEAVY_MIN_BYTES = 20 * 1024 ** 3
 
 export function heavyTorrentLimit(torrents: TorrentResult[]): number {
@@ -141,7 +141,7 @@ export function heavyTorrentLimit(torrents: TorrentResult[]): number {
 }
 
 /**
- * "best": by `place` first (4.2.0 E, the auto-select reading: 0 the Best match, 1 the rest, 2 releases of another show
+ * "best": by `place` first (the auto-select reading: 0 the Best match, 1 the rest, 2 releases of another show
  * such as a film or the live action, which auto-select leaves out), then best releases, then packages of a sane size before
  * huge ones (heavyTorrentLimit), then the most seeded (the order the providers rank by stays for equal ones). The other
  * sorts ignore `place`.

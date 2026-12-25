@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /* Labels of the phone kit (phone-screen.tsx) that the anime page and the preview share. */
 
@@ -47,7 +47,7 @@ export function seasonWithYear(t: Translate, season: string, year: number | stri
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", "#39": "'", apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…" }
 
 /**
- * AniList's synopsis is HTML; its text with the paragraphs kept (the web used DOMParser). A <br> and the newline AniList
+ * AniList's synopsis is HTML; its text with the paragraphs kept. A <br> and the newline AniList
  * writes after it are one line break, a list item starts its own line ("- …"), and more than one empty line is one.
  */
 export function synopsisText(html?: string | null) {

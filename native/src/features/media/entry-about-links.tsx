@@ -1,5 +1,5 @@
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import React from "react"
 import { Pressable, View } from "react-native"
@@ -9,9 +9,8 @@ import Svg, { Path } from "react-native-svg"
 const ANILIST_PATH = "M24 17.53v2.421c0 .71-.391 1.101-1.1 1.101h-5l-.057-.165L11.84 3.736c.106-.502.46-.788 1.053-.788h2.422c.71 0 1.1.391 1.1 1.1v12.38H22.9c.71 0 1.1.392 1.1 1.101zM11.034 2.947l6.337 18.104h-4.918l-1.052-3.131H6.019l-1.077 3.131H0L6.361 2.948h4.673zm-.66 10.96-1.69-5.014-1.541 5.015h3.23z"
 
 /**
- * The links at the end of "About this anime/manga" (meta-section.tsx `after`): a centred row (`justify-center gap-3`) of
- * small `gray-link` buttons – the AniList logo as an `IconButton size="sm"` (32dp, `text-lg` glyph) and "Trailer" as a
- * `Button size="sm"` (`text-xs`). They sit as inline links, so the line box leaves ~6dp above and below (measured).
+ * The links at the end of "About this anime/manga": a centred row of small quiet buttons, the AniList logo (32dp) and
+ * "Trailer". They sit like inline links, with ~6dp of air above and below.
  */
 /** `labeled`: the logo carries its name (the tablet's manga page, where no trailer stands beside it) */
 export function EntryAboutLinks({ anilistUrl, trailerUrl, onOpen, labeled, children }: {

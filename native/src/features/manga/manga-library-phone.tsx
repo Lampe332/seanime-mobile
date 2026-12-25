@@ -1,28 +1,33 @@
-import { usePageBottomPad, usePageTop, usePhonePageTint, usePullRefresh } from "@/components/shared/phone-screen"
+import { usePageBottomPad, usePageTop, PageTint, usePullRefresh } from "@/components/shared/phone-screen"
 import { cn } from "@/components/ui/core/styling"
 import type { MangaShelfEntry, MangaShelfList, LatestChapterNumber } from "@/api/types"
 import { useSaveThemeSettings } from "@/api/hooks/theme.hooks"
 import { useMangaSourceRefresh } from "@/api/hooks/manga.hooks"
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { usePageHead } from "@/components/shared/floating-head"
 import { Choices, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
-import { ChipRow, GridBones, PhoneCoverCard, PhoneEmpty, useGridColumns, useOfflineAware } from "@/components/shared/phone-cards"
+import { ChipRow } from "@/components/shared/chip-row"
+import { GridBones } from "@/components/shared/cover-bones"
+import { PhoneCoverCard } from "@/components/shared/cover-card"
+import { useGridColumns } from "@/components/shared/cover-sizes"
+import { PhoneEmpty } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { Button } from "@/components/ui/button/button"
 import { Select } from "@/components/ui/select/select"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { plural, type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
-import { useCardSizeFactor } from "@/lib/card-size-setting"
-import { useRouter } from "@/lib/navigation"
+import { useCardSizeFactor } from "@/lib/theme/card-size-setting"
+import { useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
 import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useIsSimulatedUser, useServerStatus } from "@/state/use-server-status"
 import { ListsAction, ListsHeader } from "@/features/lists/lists-phone-header"
 import { MangaSourceRefreshSheet } from "@/features/manga/manga-source-refresh-sheet"
@@ -49,12 +54,11 @@ import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * The Manga tab (manga-library-phone.tsx + .css): title with icon actions (search on AniList, source refresh, filter),
+ * The Manga tab: title with icon actions (search on AniList, source refresh, filter),
  * "Continue reading" cards, then the list statuses as pills over one cover grid (FlashList, only covers near the screen
  * are drawn). Sorting and filters live in a sheet; the sort is the theme's mangaLibraryCollectionDefaultSorting, the
- * filters the library params shared with Home. The chosen status is stored under the web key.
- * Plugins (2.17): their library items in a ⋮ menu (only while there are some), their page under the grid. Not here: the
- * command palette (desktop only).
+ * filters the library params shared with Home. The chosen status is stored.
+ * Plugins: their library items in a ⋮ menu (only while there are some), their page under the grid.
  */
 
 const statusAtom = atomWithStorage<string>("sea-mobile-manga-library-status", "CURRENT")
@@ -85,7 +89,6 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
     const insets = useSafeAreaInsets()
     const top = usePageTop()
     const refreshControl = usePullRefresh(onRefresh, top)
-    const pageTint = usePhonePageTint()
     const barHeight = useNavBarHeight()
     const { rail } = useTabletLayout()
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
@@ -155,7 +158,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
     } else if (total === 0) {
         body = <PhoneEmpty title={t("No manga in your list yet", "Noch keine Manga in deiner Liste")}
             text={signedOut
-                // V17: without an account the list stays on this device
+                // without an account the list stays on this device
                 ? t("Manga you add to your list appear here, sorted by status. Your list stays on this device.", "Manga, die du deiner Liste hinzufügst, erscheinen hier nach Status sortiert. Deine Liste bleibt auf diesem Gerät.")
                 : t("Manga you add on AniList appear here, sorted by status.", "Manga, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")}>
             <Button intent="secondary" onPress={() => router.push(`/discover?type=manga&at=${Date.now()}`)}>{t("Browse manga", "Manga entdecken")}</Button>
@@ -189,7 +192,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
             </Popover>}
         </>
     )
-    // V3-2: the tablet's head as on My lists and Updates (part "headers"); without a title the phone keeps the page's own
+    // the tablet's head as on My lists and Updates (part "headers"); without a title the phone keeps the page's own
     const { head, overlay } = usePageHead({
         classic: <ListsHeader title="Manga" facts={facts}>{headActions}</ListsHeader>,
         title: rail ? "Manga" : undefined, subtitle: facts, actions: headActions, tray: true,
@@ -223,8 +226,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
 
     return (
         <View className="flex-1">
-            {!rail && <View pointerEvents="none" className="absolute inset-x-0 top-0 h-[568px]"
-                style={{ backgroundImage: pageTint }} />}
+            <PageTint />
             <View className={cn("w-full flex-1", !rail && "max-w-[1152px] self-center")} style={{ paddingHorizontal: gutter }}
                 onLayout={event => setContentWidth(event.nativeEvent.layout.width - gutter * 2)}>
                 <FlashList

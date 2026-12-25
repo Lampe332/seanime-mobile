@@ -5,10 +5,10 @@ import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { getLibraryCollectionTitle } from "@/lib/server/utils"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { mainLibraryParamsAtom } from "@/features/anime-library/logic/use-library-collection"
 import { homeCurrentGenresAtom } from "@/features/anime-library/logic/library-phone.atoms"
 import { filterByGenres, genreCounts } from "@/features/home/logic/home-layout"
@@ -23,8 +23,8 @@ import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
- * Android Home's anime library section (library-view.tsx + library-collection.tsx, home-mobile.css): one row per list
- * status, "Currently watching" with its filter sheet (home-current-filter.css). Grid and carousel look the same on
+ * Home's anime library section: one row per list
+ * status, "Currently watching" with its filter sheet. Grid and carousel look the same on
  * phones: every list is one swipeable row.
  */
 export function LibraryView({ collectionList, filteredCollectionList, isLoading, streamingMediaIds, showStatuses, afterCurrent }: {
@@ -91,7 +91,7 @@ const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMed
                 <SectionTitle className="min-w-0 flex-1">{current ? t("Currently watching", "Schaue ich gerade") : getLibraryCollectionTitle(list.type, t)}</SectionTitle>
                 {/* its 44 dp touch height does not push the heading away from the rows */}
                 {current && <View className="-my-2.5"><HomeCurrentFilter list={list} /></View>}
-                {/* V22: these rows hold the library's titles only, so "Completed 1" is not read as the whole AniList list */}
+                {/* these rows hold the library's titles only, so "Completed 1" is not read as the whole AniList list */}
                 {!current && !!entries.length && <Text className="text-sm text-sm-text-muted">
                     {t(`${entries.length} on this device`, `${entries.length} auf diesem Gerät`)}</Text>}
             </View>
@@ -146,7 +146,7 @@ function HomeCurrentFilter({ list }: { list: AnimeLibraryList }) {
                 accessibilityLabel={label}
                 accessibilityState={{ selected: active > 0 }}
                 onPress={() => setOpen(true)}
-                // the UI Button (`gray-basic`) of 2.0.32: 12dp to the sides, flush with the head's -8dp edge (S22 10.11.)
+                // 12dp to the sides, flush with the head's -8dp edge
                 className="min-h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-full px-3 active:bg-sm-surface-control"
             >
                 <ListFilter size={16} color={colors.smTextMuted} />

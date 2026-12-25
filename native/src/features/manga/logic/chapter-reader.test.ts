@@ -83,7 +83,7 @@ describe("pagination map", () => {
         expect(buildPaginationMap(pages, { 0: { width: 800, height: 1200 } }, "paged", 0)).toEqual({ 0: [0], 1: [1], 2: [2], 3: [3], 4: [4] })
         expect(buildPaginationMap(pages, undefined, "long-strip", 0, { 2: { width: 1600, height: 1200 } })).toEqual({ 0: [0], 1: [1], 2: [2], 3: [3], 4: [4] })
     })
-    it("pairs pages without sizes from the core (4.3.0), the cover alone with an offset", () => {
+    it("pairs pages without sizes from the core, the cover alone with an offset", () => {
         expect(buildPaginationMap(pages, undefined, "double-page", 0)).toEqual({ 0: [0, 1], 1: [2, 3], 2: [4] })
         expect(buildPaginationMap(pages, null, "double-page", 1)).toEqual({ 0: [0], 1: [1, 2], 2: [3, 4] })
         expect(buildPaginationMap(pages, {}, "double-page", 2)).toEqual({ 0: [0], 1: [1], 2: [2, 3], 3: [4] })
@@ -168,7 +168,7 @@ describe("progress to AniList only when read", () => {
         expect(isNearStripEnd(2000, 900, 6000, true)).toBe(false)
         expect(isNearStripEnd(4000, 900, 6000, false)).toBe(false)
     })
-    it("counts a short strip (three phone pages) once it is scrolled to its end, never at the top (4.3.1)", () => {
+    it("counts a short strip (three phone pages) once it is scrolled to its end, never at the top", () => {
         // 3 pages of 554dp: 1662dp of strip, 750dp of screen, 912dp to scroll
         expect(isNearStripEnd(0, 750, 1662, true)).toBe(false)
         expect(isNearStripEnd(500, 750, 1662, true)).toBe(false)
@@ -183,7 +183,7 @@ describe("progress to AniList only when read", () => {
         expect(stripFitsScreen([], 12, 750, true)).toBe(false)
         expect(stripFitsScreen([400], 0, 0, true)).toBe(false)
     })
-    it("lets auto update save only the chapter whose own start was set, once (4.3.1)", () => {
+    it("lets auto update save only the chapter whose own start was set, once", () => {
         const read = { enabled: true, incognito: false, chapterId: "c6", chapterKey: "7:src:c6", startedFor: "7:src:c6", shouldUpdate: true, pagesReady: true, isLastPage: true, lastSavedChapterId: "c5" }
         expect(shouldAutoSaveProgress(read)).toBe(true)
         // the next chapter came from the cache while "last page" still is chapter 5's: not before its start state is set
@@ -195,7 +195,7 @@ describe("progress to AniList only when read", () => {
     })
 })
 
-describe("opening a chapter (4.3.1)", () => {
+describe("opening a chapter", () => {
     it("starts at the saved page, not read, without the map of the chapter before", () => {
         expect(chapterStartState(9)).toEqual({ isLastPage: false, currentPageIndex: 9, currentMapIndex: 0, paginationMap: {} })
         // the reset map has no step 0, so the paged reader cannot move the page to 0 before its own map is built

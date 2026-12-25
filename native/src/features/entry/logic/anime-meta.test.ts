@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { APP_LANGUAGES, translate } from "@/lib/app-language"
+import { APP_LANGUAGES, translate } from "@/lib/language/app-language"
 import { navLabelWidth } from "@/lib/nav/nav-pill"
-import { entryColumnWidth } from "@/lib/tablet-ui"
+import { entryColumnWidth } from "@/lib/device/tablet-ui"
 import { airingPeriod, airingYears, rankingBadges, rankingLabel, seasonOfMonth } from "./anime-meta"
 
 const en = (e: string, _d: string) => e

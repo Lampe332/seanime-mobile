@@ -1,14 +1,14 @@
 import type { TorrentResult , AnilistAnime, OnlineEpisodeSource, OnlineEpisode, StreamVideo } from "@/api/types"
 import type { StremioTorrent } from "@/api/hooks/stremio.hooks"
 import type { OfflineDownloadInput } from "@/api/types/variables"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { noConnectionText } from "@/features/player/logic/player-connection"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
 import { findPreferredSubtitleTrack, isDefaultSubtitleTrack } from "./onlinestream-subtitle-preference"
 
 /*
- * The source choice of the online stream page (web onlinestream-page.tsx: videoSources, servers, videoSource, the
- * stream URL effect), as plain rules so the screen and the tests share them.
+ * The source choice of the online stream page (videos, servers, the chosen one, the
+ * stream's address), as plain rules so the screen and the tests share them.
  */
 
 function normalizeLabel(value: string | null | undefined) {
@@ -108,7 +108,7 @@ export function pickedVideoSource(sources: StreamVideo[], server: string | undef
     return hit ?? chooseVideoSource(sources, server, quality)
 }
 
-/** The server's proxy URL for a source that needs headers (web onlinestream-proxy.ts); tokenQuery starts with "&". */
+/** The server's proxy URL for a source that needs headers; tokenQuery starts with "&". */
 function proxyUrl(baseUrl: string, url: string, headers: Record<string, string>, tokenQuery: string) {
     return `${baseUrl}/api/v1/proxy?url=${encodeURIComponent(url)}&headers=${encodeURIComponent(JSON.stringify(headers))}${tokenQuery}`
 }
@@ -131,7 +131,7 @@ export type VideoSourceExtras = { audioTracks?: { url: string; language: string 
  * The URL the player gets, with its subtitle files: a source with headers goes through the server's proxy (which sends
  * the headers to the provider), the others are played directly.
  *
- * `direct` (core area "streams", docs/EIGENER-KERN.md, off by default): no proxy; the provider's own addresses go to the
+ * `direct` (core area "streams", off by default): no proxy; the provider's own addresses go to the
  * player together with the headers, and mpv sends them with every request of the stream.
  */
 export function buildOnlineStream(source: StreamVideo & VideoSourceExtras, baseUrl: string, tokenQuery: string, direct: boolean = false): OnlineStream {
@@ -160,7 +160,7 @@ export function needsProxy(source: StreamVideo) {
 
 /**
  * "Save this episode" in the player: the provider's own URL, headers and subtitle files, never the proxy URL the player
- * plays (that one carries the app's token; the Go server downloads from the provider itself and never sends its token
+ * plays (that one carries the app's token; the server downloads from the provider itself and never sends its token
  * there). Offline downloads only take whole episode numbers.
  */
 export function onlineDownloadRequest({ media, episode, source, dubbed }: {
@@ -194,7 +194,7 @@ export function onlineDownloadRequest({ media, episode, source, dubbed }: {
 }
 
 /**
- * The subtitle of an online stream once mpv lists its tracks (web OnlinestreamSubtitlePreferenceSync): the one saved for
+ * The subtitle of an online stream once mpv lists its tracks: the one saved for
  * this anime (-1 = off), else null so the player's usual choice (track memory, preferred languages) runs.
  */
 export function preferredOnlineSubtitle(tracks: { id: number, type: string, lang: string, title: string }[], preference: OnlinestreamSubtitlePreference | undefined) {
@@ -231,7 +231,7 @@ export function onlineSourceFailure(s: {
 }
 
 /**
- * The key a playback error belongs to (web: reset with every new source). `attempt` counts "Retry source": the same
+ * The key a playback error belongs to (every new source starts without one). `attempt` counts "Retry source": the same
  * source URL after a retry is a new key, so the old error goes and the stream is built and loaded again.
  */
 export function onlineSourceKey(s: { provider: string | null, server: string | undefined, dubbed: boolean, episode: number | null, url: string | undefined, attempt: number }) {

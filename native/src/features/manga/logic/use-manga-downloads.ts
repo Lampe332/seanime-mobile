@@ -6,8 +6,8 @@ import {
     useStartChapterQueue,
 } from "@/api/hooks/manga-download.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, tr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { plural, tr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useFocusEffect } from "expo-router"
 import { atom, useAtomValue, useSetAtom } from "jotai"
 import { useCallback } from "react"

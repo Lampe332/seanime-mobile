@@ -66,7 +66,7 @@ describe("episodeForList (CA1): the list never swaps the running episode", () =>
     })
 })
 
-// Q1: the fallback episode may be shown, but nothing starts it in place of the wanted one
+// the fallback episode may be shown, but nothing starts it in place of the wanted one
 describe("missingWantedEpisode (Q1)", () => {
     const numbers = [1, 2, 3, 4]
 

@@ -1,6 +1,6 @@
-import type { Translate } from "@/lib/app-language"
-import { playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
-import { toastStreamStartError } from "@/features/native-player/logic/stream-start-error"
+import type { Translate } from "@/lib/language/app-language"
+import { playerSessionAtom } from "@/features/player/logic/native-player.atoms"
+import { toastStreamStartError } from "@/features/player/logic/stream-start-error"
 import type { createStore } from "jotai"
 
 type FailedStart = Parameters<typeof toastStreamStartError>[0]

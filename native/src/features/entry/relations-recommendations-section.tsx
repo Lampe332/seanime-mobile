@@ -1,6 +1,6 @@
 import type { AnilistAnimeDetails, AnilistAnime, AnilistManga, AnimeEntry, Nullish } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/language/app-language"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/features/media/media-card-row"
 import { MediaEntryCard } from "@/features/media/media-entry-card"
 import { useServerStatus } from "@/state/use-server-status"
@@ -10,7 +10,7 @@ import React from "react"
 import { View } from "react-native"
 
 /*
- * Relations and recommendations of an anime (relations-recommendations-section.tsx with mobile-anime.css): the source
+ * Relations and recommendations of an anime: the source
  * manga (with manga on), up to four related anime with their relation as a dark label top right, then the
  * recommendations, each a swipeable row of cover cards with the user's progress like on Home. A tap opens the anime's
  * page, the source manga's card the manga page.
@@ -92,9 +92,8 @@ export function RelationsRecommendationsSection({ entry, details, loading }: {
 }
 
 /**
- * The section heading under the episodes/chapters, as big as "Characters" above it (20dp bold; 2.0.32's text-3xl h2 sat
- * oversized next to the other section titles); the manga page uses it too. No margin of its own: in 2.0.32 the first
- * one is `first:mt-0` and the next sits `space-y-4` below the row, so the parent's gap is the whole distance.
+ * The section heading under the episodes/chapters, as big as "Characters" above it (20dp bold); the manga page uses it
+ * too. No margin of its own: the parent's gap is the whole distance.
  */
 export function Heading({ children }: { children: string }) {
     return <Text accessibilityRole="header" className="text-[20px] font-bold leading-[27px] tracking-[-0.3px]">{children}</Text>
@@ -104,7 +103,7 @@ export function Heading({ children }: { children: string }) {
 export function RelatedCard({ card, width }: { card: RelatedCardData, width: number }) {
     const { listData, libraryData } = useDiscoverEntry(card.type, card.media.id)
     return <MediaEntryCard media={card.media} type={card.type} width={width} listData={listData} libraryData={libraryData} showLibraryBadge={card.type === "anime"}
-        // the relation as an accent line under the title (4.6.0): the cover's corners keep one tab each
+        // the relation as an accent line under the title: the cover's corners keep one tab each
         hideReleasingBadge={!!card.label} seasonTop={5} withFormat={!!card.label}
         note={card.label || undefined} />
 }

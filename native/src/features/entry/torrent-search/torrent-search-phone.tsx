@@ -1,9 +1,7 @@
 import type { AnimeEntry, TorrentResult } from "@/api/types"
 import { useAutoSelectProfile } from "@/api/hooks/auto-select.hooks"
-import { useAddDebridTorrents } from "@/api/hooks/debrid.hooks"
-import { useDownloadTorrents, useTorrentFileList } from "@/api/hooks/torrent-client.hooks"
-import { ChipRow } from "@/components/shared/phone-cards"
-import { Choices, LoadingRows, Notice, PickRow, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
+import { ChipRow } from "@/components/shared/chip-row"
+import { Choices, LoadingRows, Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { EmptyState } from "@/components/ui/card/card"
 import { SWAP_RISE, swapIn, swapInTiming } from "@/components/ui/core/animations"
@@ -12,25 +10,17 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type AutoSelectProfile, seasonOfAnime } from "@/core/torrent/autoselect"
-import { plural, type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { plural, type Translate, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
-import { useRouter } from "@/lib/navigation"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useRouter } from "@/lib/nav/navigation"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useAutoPlaySelectedTorrent } from "@/features/autoplay/logic/autoplay.atoms"
 import { IN_APP_PLAYER_READY } from "@/features/player/logic/player-availability"
 import { useServerStatus } from "@/state/use-server-status"
 import { useHandleStartDebridStream } from "@/features/entry/debrid-stream/logic/use-debrid-stream"
 import { TorrentSearchKind, useHandleTorrentSearch } from "@/features/entry/torrent-search/logic/use-torrent-search"
 import { useMeteredGuard } from "@/features/entry/torrent-search/metered-guard"
-import {
-    chosenBytes,
-    defaultFileChoice,
-    fileChoiceRequest,
-    fileRowsOf,
-    spaceStateOf,
-    wantsFileChoice,
-} from "@/features/entry/torrent-search/logic/file-choice"
-import { bestMatchKey, otherShowKeys, sizeText, torrentFacts, torrentKey } from "@/features/entry/torrent-search/logic/torrent-facts"
+import { bestMatchKey, otherShowKeys, torrentKey } from "@/features/entry/torrent-search/logic/torrent-facts"
 import {
     filterTorrents,
     LANGUAGE_SEARCH_WORD,
@@ -46,11 +36,8 @@ import {
     torrentSearchPhoneLanguagesAtom,
     torrentSearchPhoneProvidersAtom,
     activeFilterLabels,
-    canSmartSelect,
-    downloadError,
     episodeList,
     filtersLine,
-    getDefaultDestination,
     RESOLUTIONS,
     rowTapSettling,
     shouldLookForBatches,
@@ -62,26 +49,23 @@ import {
 } from "@/features/entry/torrent-search/logic/torrent-search-phone"
 import { useTorrentReads } from "@/features/entry/torrent-search/logic/use-torrent-reads"
 import { TorrentCard } from "@/features/entry/torrent-search/torrent-card"
-import { TorrentFileChoice } from "@/features/entry/torrent-search/torrent-file-choice"
 import { torrentSearchSelectionAtom, type TorrentSelectionType } from "@/features/entry/torrent-search/logic/torrent-search.atoms"
 import { useHandleStartTorrentStream } from "@/features/entry/torrent-stream/logic/use-torrent-stream"
 import { useTorrentSearchSelectedStreamEpisode } from "@/features/entry/torrent-stream/logic/torrent-stream.atoms"
-import { Paths } from "expo-file-system"
 import { useAtom } from "jotai"
 import React from "react"
-import { Keyboard, TextInput, View } from "react-native"
+import { Keyboard, View } from "react-native"
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
-import { accentInput } from "@/lib/theme/tokens"
+import { TorrentDownloadSheet } from "@/features/entry/torrent-search/torrent-download-sheet"
+import { EpisodeField, FilterField } from "@/features/entry/torrent-search/torrent-filter-fields"
 
 /*
- * The torrent sheet (torrent-search-phone.tsx + .css): one sheet to stream a torrent, stream it through debrid, or
+ * The torrent sheet: one sheet to stream a torrent, stream it through debrid, or
  * download it with the app's torrent client. Providers searched together, search by episode or title, resolution, flags
  * (whole season, dual audio, seeders, 10-bit), languages, more filters (codec, source, size), then the results with their
  * own word search and sort. A download goes on to its own sheet (destination, debrid or client, only the missing episodes).
  *
- * Starting a stream needs the app's player: until it exists (IN_APP_PLAYER_READY, E3) the stream rows show the torrents
- * but cannot be tapped, like the episode rows. Links to Extensions (2.11) and Settings (2.12) show while their screens
- * are ready (MENU_ENTRIES.ready); "Choose a folder" opens the settings on Local library.
+ * Starting a stream needs the app's player (IN_APP_PLAYER_READY); "Choose a folder" opens the settings on Local library.
  */
 
 export function TorrentSearchPhone({ entry }: { entry: AnimeEntry }) {
@@ -173,7 +157,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     // A language word the next title search adds, e.g. " German"
     const titleSearchWord = React.useRef("")
 
-    // Title search starts from the anime's title, episode search from nothing (as on the desktop)
+    // Title search starts from the anime's title, episode search from nothing
     const titles = entry.media?.title
     React.useLayoutEffect(() => {
         if (searchType === TorrentSearchKind.SMART) setGlobalFilter("")
@@ -203,7 +187,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const [filtersOpen, setFiltersOpen] = useAtom(torrentSearchPhoneFiltersOpenAtom)
     const [showMore, setShowMore] = React.useState(false)
     const [resultText, setResultText] = React.useState("")
-    // every opening starts at "Recommended" (PL2 B8: a kept "Largest" put an 86 GB pack first and scrolled the chips away)
+    // every opening starts at "Recommended" (a kept "Largest" put an 86 GB pack first and scrolled the chips away)
     const [sort, setSort] = React.useState<TorrentSort>("best")
     const flags = [
         { value: "batch", label: t("Whole season", "Ganze Staffel") },
@@ -262,7 +246,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     }, [data?.previews, data?.torrents, smart])
     const filters = { resolution: smartSearchResolution, batch: batchOnly, languages, dualAudio, seeded, tenBit, codecs, sources, maxSize, text: resultText }
     const shown = filterTorrents(found, filters, batchOnly && providerBatch)
-    // "Recommended" follows auto-select (4.2.0 E): the Best match first, a film or the live action it leaves out last
+    // "Recommended" follows auto-select: the Best match first, a film or the live action it leaves out last
     const [reading, setReading] = React.useState(NO_READING)
     const torrents = sortTorrents(shown, sort, torrent => {
         const key = torrentKey(torrent)
@@ -293,9 +277,9 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
         setSearchType(TorrentSearchKind.SIMPLE)
     }
 
-    // Streams start in the app's player; until it exists a stream row cannot be chosen (E3)
+    // Streams start in the app's player; without it a stream row cannot be chosen
     const canStream = IN_APP_PLAYER_READY
-    // When the layout last moved under the finger (C-F4): a tap into the search field once landed on a row that slid there
+    // When the layout last moved under the finger: a tap into the search field once landed on a row that slid there
     const shiftAt = React.useRef(0)
     const markShift = React.useCallback(() => {
         shiftAt.current = Date.now()
@@ -352,7 +336,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const wantedEpisode = kind === "download" ? (smart && !batchOnly ? smartSearchEpisode : 0) : torrentSearchStreamEpisode?.episodeNumber ?? 0
     const startYear = entry.media?.startDate?.year ?? 0
     const format = entry.media?.format ?? ""
-    // the anime's season by its titles (4.6.0 PL4): a pack of another season is no Best match and goes last
+    // the anime's season by its titles: a pack of another season is no Best match and goes last
     const animeSeason = React.useMemo(() => seasonOfAnime([entry.media?.title?.romaji, entry.media?.title?.english, ...(entry.media?.synonyms ?? [])],
         downloadInfo?.absoluteOffset ?? 0), [entry.media?.title?.romaji, entry.media?.title?.english, entry.media?.synonyms, downloadInfo?.absoluteOffset])
     // the filtered list before sorting: a new sort order must not read again
@@ -394,7 +378,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
             : found.length ? t(`Results · ${found.length}`, `Treffer · ${found.length}`) : t("Results", "Treffer")
 
     return <>
-        {/* without a provider 2.0.32 shows only the empty state, not the missing episodes */}
+        {/* without a provider the sheet shows only the empty state, not the missing episodes */}
         {!!context && (providerExtensions === undefined || (providerExtensions?.length ?? 0) > 0) && <Text className="-mt-1 text-[15px] text-sm-text-muted">{context}</Text>}
 
         {!providerExtensions?.length && providerExtensions !== undefined ? <EmptyState title={t("No torrent source", "Keine Torrent-Quelle")}
@@ -402,9 +386,9 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
             {extensionsReady && <Button onPress={openExtensions}>{t("Open Extensions", "Erweiterungen öffnen")}</Button>}
         </EmptyState> : <>
             {/*
-              * 4.2.0 (A2): the search and its filters fold away above the results (closed at first, kept open or closed
+              * The search and its filters fold away above the results (closed at first, kept open or closed
               * for the next search), so the first screen shows cards. Closed, a line says what is searched and filtered.
-              * `.tsp .ps-sheet-group`: .75rem between head, note and content.
+              * .75rem between head, note and content.
               */}
             <SheetGroup className={TSP_GROUP} title={filterLabels.length ? t(`Filters · ${filterLabels.length}`, `Filter · ${filterLabels.length}`) : t("Filters", "Filter")}
                 action={<TextAction expanded={filtersOpen} onPress={() => setFiltersOpen(!filtersOpen)}
@@ -442,7 +426,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                         <Choices label={t("Language", "Sprache")} showCheck chips={languageChips} selected={languages}
                             onToggle={value => setLanguages(toggled(languages, value as TorrentLanguage))} />
                     </FilterField>
-                    {/* the rarer ones stay folded inside the open filters, as before 4.2.0 */}
+                    {/* the rarer ones stay folded inside the open filters */}
                     <FilterField label={t("More filters", "Weitere Filter")}
                         action={<TextAction expanded={showMore} onPress={() => setShowMore(!showMore)}
                             label={showMore ? t("Hide", "Ausblenden") : moreOn ? t(`Show · ${moreOn} on`, `Anzeigen · ${moreOn} an`) : t("Show", "Anzeigen")} />}>
@@ -517,169 +501,5 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
 /** The auto-select reading of the shown results before it is read: no Best match, none of another show */
 const NO_READING: { best: string, otherShow: ReadonlySet<string> } = { best: "", otherShow: new Set() }
 
-/** torrent-search-phone.css `.tsp .ps-sheet-group { gap: .75rem }` (the plain sheet group has .625rem) */
+/** The sheet's groups are .75rem apart (the plain sheet group has .625rem) */
 const TSP_GROUP = "gap-3"
-
-/** One filter inside the open filters: its name (an action beside it), a note, the choices */
-function FilterField({ label, note, action, children }: { label: string, note?: string, action?: React.ReactNode, children: React.ReactNode }) {
-    return <View className="gap-1.5">
-        {action
-            ? <View className="min-h-6 flex-row items-center justify-between gap-3">
-                <Text className="min-w-0 flex-1 text-sm font-semibold">{label}</Text>
-                <View className="-my-3 -mr-2">{action}</View>
-            </View>
-            : <Text className="text-sm font-semibold">{label}</Text>}
-        {!!note && <Text className="text-[13px] leading-[19px] text-sm-text-muted">{note}</Text>}
-        {children}
-    </View>
-}
-
-/** The phone's free storage (expo-file-system, a quick synchronous read, as the Downloads tab shows it); null: not known */
-function readFreeSpace(): number | null {
-    try {
-        return Paths.availableDiskSpace
-    }
-    catch {
-        return null
-    }
-}
-
-/** `.ps-field` with digits only: the episode searched for */
-function EpisodeField({ label, value, onChange }: { label: string, value: string, onChange: (value: string) => void }) {
-    // emptied, the search takes episode 1, but the field stays empty: else "5" typed next became "15"
-    const [typed, setTyped] = React.useState(value)
-    const change = (text: string) => {
-        const digits = text.replace(/\D/g, "")
-        setTyped(digits)
-        onChange(digits)
-    }
-    return <View className="gap-1.5">
-        <Text className="text-sm font-semibold">{label}</Text>
-        <TextInput {...accentInput} value={(Number(typed) || 1) === Number(value) ? typed : value} onChangeText={change} keyboardType="number-pad" accessibilityLabel={label}
-            className="min-h-[52px] rounded-surface bg-sm-surface-raised px-4 font-sans text-base text-sm-text" style={{ fontVariant: ["tabular-nums"] }} />
-    </View>
-}
-
-/** Destination and episode choice, then the download through the app's own torrent client (or the debrid service). */
-function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
-    entry: AnimeEntry
-    torrents: TorrentResult[] | null
-    t: Translate
-    onBack: () => void
-    onDone: () => void
-}) {
-    const language = useAppLanguage()
-    const serverStatus = useServerStatus()
-    const router = useRouter()
-    const torrents = shown ?? []
-    const library = serverStatus?.settings?.library
-    const libraryPath = library?.libraryPath || library?.libraryPaths?.[0] || ""
-    const destination = getDefaultDestination(entry, libraryPath)
-    const missing = entry.downloadInfo?.episodesToDownload?.map(item => item.episodeNumber) ?? []
-    const media = entry.media
-    const smartSelect = canSmartSelect(torrents, media, missing)
-    const [onlyMissing, setOnlyMissing] = React.useState(true)
-    // a debrid download into a folder needs the server (phase 7f): without it only the torrent client downloads
-    const debridOn = false
-    const [viaDebrid, setViaDebrid] = React.useState(false)
-    const metered = useMeteredGuard(t)
-    const settingsReady = MENU_ENTRIES.some(e => e.id === "settings" && e.ready)
-    const readOf = useTorrentReads(torrents)
-    // 4.2.0 (A2): one batch torrent lists its files to choose from (the stream's file chooser's list)
-    const only = torrents.length === 1 ? torrents[0] : undefined
-    const onlyRead = only ? readOf(only) : undefined
-    const batchByName = React.useMemo(() => !!only && torrentFacts(only, onlyRead, t, language).batch, [only, onlyRead, t, language])
-    const choosing = !viaDebrid && wantsFileChoice(torrents, batchByName)
-    const fileList = useTorrentFileList(only, !!shown && choosing)
-    const rows = React.useMemo(() => fileRowsOf(fileList.data), [fileList.data])
-    // the choice a list starts from (the missing episodes, else every file); a new list starts again from its own
-    const missingKey = missing.join(",")
-    const episodeCount = media?.episodes ?? 0
-    const absoluteOffset = entry.downloadInfo?.absoluteOffset ?? 0
-    const startChoice = React.useMemo(() => rows.length ? defaultFileChoice(rows, missingKey ? missingKey.split(",").map(Number) : [], smartSelect, { episodeCount, absoluteOffset }) : null,
-        [rows, missingKey, smartSelect, episodeCount, absoluteOffset])
-    const [picks, setPicks] = React.useState<{ from: Set<number> | null, chosen: Set<number> } | null>(null)
-    const chosen = picks && picks.from === startChoice ? picks.chosen : startChoice
-    const setChosen = (next: Set<number>) => setPicks({ from: startChoice, chosen: next })
-    const listWaiting = choosing && fileList.isLoading
-    const listed = choosing && !!chosen && rows.length > 0
-    const chosenSize = listed ? chosenBytes(rows, chosen) : 0
-    // a no-break space: when the button needs a second line, the size stays whole
-    const startSize = sizeText(chosenSize, language).replace(" ", "\u00A0")
-    const free = listed ? readFreeSpace() : null
-    const noRoom = listed && spaceStateOf(chosenSize, free) === "full"
-    const toDownloads = () => {
-        onDone()
-        router.push("/android-downloads?kind=torrents")
-    }
-    const { mutate, isPending } = useDownloadTorrents(toDownloads,
-        failure => toast.error(downloadError(String(failure.response?.data?.error ?? failure.message ?? ""), t)))
-    const { mutate: addToDebrid, isPending: isAddingToDebrid } = useAddDebridTorrents(toDownloads)
-    const debrid = debridOn && viaDebrid
-
-    function start() {
-        if (!torrents.length || !media || !destination) return
-        // The debrid service downloads the torrent and the server fetches the finished files from it
-        if (debrid) return addToDebrid({ torrents, destination, media })
-        if (listWaiting || (listed && (chosen.size === 0 || noRoom))) return
-        void metered.guard(() => mutate({
-            torrents,
-            destination,
-            // the files left out go by the request's own `deselect` (client.ts choiceOf)
-            ...(listed ? fileChoiceRequest(rows, chosen)
-                : { smartSelect: { enabled: smartSelect && onlyMissing, missingEpisodeNumbers: smartSelect && onlyMissing ? missing : [] } }),
-            media,
-        }))
-    }
-
-    return <Sheet title={t("Download", "Herunterladen")} open={!!shown} onOpenChange={open => !open && onBack()}
-        footer={<View className="flex-1 gap-2">
-            {/* why the button is off, right above it: under a long file list nobody saw it */}
-            {!destination && <Notice text={t("Pick a library folder first. Downloads are saved there and show up on the anime page.",
-                "Wähle zuerst einen Bibliotheksordner. Downloads werden dort gespeichert und erscheinen auf der Anime-Seite.")}>
-                {settingsReady && <TextAction label={t("Choose a folder", "Ordner wählen")} onPress={() => {
-                    onDone()
-                    router.push("/settings?tab=library")
-                }} />}
-            </Notice>}
-            <View className="flex-row gap-2">
-                <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={onBack}>{t("Back", "Zurück")}</Button>
-                <Button size="lg" wrapperClassName="flex-[2]" labelLines={2} loading={isPending || isAddingToDebrid}
-                    disabled={!destination || isPending || isAddingToDebrid || listWaiting || (listed && (chosen.size === 0 || noRoom))}
-                    onPress={start}>{listed && chosenSize > 0 ? t(`Download · ${startSize}`, `Herunterladen · ${startSize}`) : t("Start download", "Download starten")}</Button>
-            </View>
-        </View>}>
-        <SheetGroup title={torrents.length === 1 ? t("Torrent", "Torrent") : t(`${torrents.length} torrents`, `${torrents.length} Torrents`)}>
-            <RowGroup>
-                {torrents.map(torrent => <TorrentCard key={torrentKey(torrent)} torrent={torrent} parsed={readOf(torrent)} t={t} language={language} mode="show" />)}
-            </RowGroup>
-        </SheetGroup>
-        {debridOn && <SheetGroup title={t("Download with", "Herunterladen mit")}>
-            <RowGroup>
-                <PickRow radio checked={!viaDebrid} onPress={() => setViaDebrid(false)}
-                    label={t("Torrent client", "Torrent-Client")} note={t("Loads from other people's devices", "Lädt von den Geräten anderer Nutzer")} />
-                <PickRow radio checked={viaDebrid} onPress={() => setViaDebrid(true)}
-                    label={t("Debrid service", "Debrid-Dienst")} note={t("Faster, also without seeders", "Schneller, auch ohne Seeder")} />
-            </RowGroup>
-        </SheetGroup>}
-        {choosing && <TorrentFileChoice t={t} rows={rows} chosen={chosen} onChange={setChosen} loading={listWaiting} failed={fileList.isError}
-            onRetry={() => void fileList.refetch()} free={free} />}
-        {/* without a list to choose from: the whole torrent or only the missing episodes, as before */}
-        {smartSelect && !debrid && !listed && !listWaiting && <SheetGroup title={t("Episodes", "Folgen")}>
-            <RowGroup>
-                <PickRow radio checked={onlyMissing} onPress={() => setOnlyMissing(true)}
-                    label={t("Only the episodes you are missing", "Nur fehlende Folgen")} note={episodeList(missing.slice().sort((a, b) => a - b))} />
-                <PickRow radio checked={!onlyMissing} onPress={() => setOnlyMissing(false)} label={t("Everything in the torrent", "Alles im Torrent")} />
-            </RowGroup>
-        </SheetGroup>}
-        {!!destination && <SheetGroup title={t("Saved to", "Speicherort")}
-            note={debrid
-                ? t("The debrid service downloads the torrent, then the files are saved here. Progress is under Downloads › Torrents.",
-                    "Der Debrid-Dienst lädt den Torrent, danach werden die Dateien hier gespeichert. Den Fortschritt siehst du unter Downloads › Torrents.")
-                : t("Torrents download over your connection. On mobile data the app asks first. Progress is under Downloads › Torrents.",
-                    "Torrents laden über deine Verbindung. Bei mobilen Daten fragt die App vorher. Den Fortschritt siehst du unter Downloads › Torrents.")}>
-            <View className="rounded-surface-sm bg-sm-surface-raised px-4 py-3"><Text className="text-sm leading-[20px]">{destination}</Text></View>
-        </SheetGroup>}
-        {metered.dialog}
-    </Sheet>
-}

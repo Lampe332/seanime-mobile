@@ -2,7 +2,7 @@ import type { SourceChapter, MangaChapters, MangaEntry, MangaDownloadStatus } fr
 import { useDeleteDownloadedChapters } from "@/api/hooks/manga-download.hooks"
 import { useMangaSourceRefresh, useStartMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"
-import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { PhoneEmpty } from "@/components/shared/phone-section"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
@@ -11,9 +11,9 @@ import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { atomWithStorage } from "@/lib/storage"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -31,7 +31,7 @@ import { useHandleMangaChapters } from "@/features/manga/logic/use-manga-chapter
 import { useHandleDownloadMangaChapter, useMangaEntryDownloadedChapters, useRetryFailedMangaDownloads } from "@/features/manga/logic/use-manga-downloads"
 import { mangaPreferencesHydratedAtom } from "@/features/manga/logic/use-manga-selected-provider"
 import { getChapterNumberFromChapter, getDecimalFromChapter, useMangaDownloadDataUtils } from "@/features/manga/logic/use-manga-utils"
-import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
+import { LANGUAGE_NAMES } from "@/lib/language/language-names.generated"
 import { mangaResumeLocationsAtom } from "@/features/manga/logic/manga-chapter-reader.atoms"
 import { mangaContinueIntentAtom, getMangaResumeChapter, isMangaContinueIntentFor } from "@/features/manga/logic/manga-continue"
 import type { MangaDownloadChapterItem } from "@/features/manga/logic/manga-downloads"
@@ -55,19 +55,19 @@ import React from "react"
 import { ActivityIndicator, Pressable, TextInput, type TextInputInstance, useWindowDimensions, View } from "react-native"
 
 /*
- * The manga page's chapters (chapter-list.tsx + downloaded-chapter-list.tsx, mobile-anime.css `.mobile-chapter*`):
+ * The manga page's chapters:
  * Online reading | Downloaded as tabs. Online: the source with its caption, language and translator when the source has
  * several, "Source options" (reload the source, manual match); then the chapters: Unread | All with counts, one button that flips
  * the order (each view keeps its own: Unread oldest first, All newest first, CHAPTER_ORDER_STORAGE), "Go to chapter",
  * 30 rows at a time with "Show more", a download button per chapter and "Download unread". Downloaded: the chapters on
  * this device, read with a tap, delete with the trash button.
- * Rows stay in steps of 30 inside the page's scroll view like 2.0.33 (a FlashList in a ScrollView would not window; §9).
+ * Rows stay in steps of 30 inside the page's scroll view (a FlashList in a ScrollView would not window).
  */
 
 const MOBILE_PAGE_SIZE = 30
 /** a chapter row's least height (`min-h-14`): a window holds at most its height over this many rows */
 const ROW_MIN_HEIGHT = 56
-// rows arrive a few per frame: the list landing at once was one 68 ms frame on the S22 (37 ms of it drawing the icons)
+// rows arrive a few per frame: the list landing at once was one 68 ms frame on a phone (37 ms of it drawing the icons)
 const ROWS_FIRST = 5
 const ROWS_PER_FRAME = 5
 
@@ -106,7 +106,7 @@ const RowCheckIcon = React.memo(function RowCheckIcon({ color }: { color: string
 const mangaChapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.all.key, CHAPTER_ORDER_STORAGE.all.initial as "newest" | "oldest")
 const mangaUnreadChapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.unread.key, CHAPTER_ORDER_STORAGE.unread.initial as "newest" | "oldest")
 
-/** The chapter list publishes its read action (start / continue / resume) for the page header (mobile-anime-header.tsx). */
+/** The chapter list publishes its read action (start / continue / resume) for the page header. */
 type MangaReadAction = { label: string, detail?: string, onPress: () => void }
 export const mangaReadActionAtom = atom<MangaReadAction | null>(null)
 
@@ -145,7 +145,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const { retryFailed, isRetrying } = useRetryFailedMangaDownloads()
 
     const [mobileVisible, setMobileVisible] = React.useState(MOBILE_PAGE_SIZE)
-    // the first screen of rows comes with the page, the rest of the step once it has come in (S22: 97 ms frame on opening)
+    // the first screen of rows comes with the page, the rest of the step once it has come in (on a phone a 97 ms frame on opening)
     const rowsReady = useAfterPageEnter(mediaId)
     const windowHeight = useWindowDimensions().height
     const rowCount = rowsReady ? mobileVisible : Math.min(mobileVisible, Math.ceil(windowHeight / ROW_MIN_HEIGHT))
@@ -171,7 +171,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const readingChapter = resumeChapter || unreadChapters[0]
     const allChapters = React.useMemo(() => orderChapters(chapterContainer?.chapters ?? [], allOrder), [chapterContainer?.chapters, allOrder])
 
-    // Unread is the start view while there are unread chapters (the web's layout effect on their count)
+    // Unread is the start view while there are unread chapters (decided anew when their count changes)
     const [showUnreadChapter, setShowUnreadChapter] = React.useState(false)
     const [viewFor, setViewFor] = React.useState<number | null>(null)
     const [unreadSeen, setUnreadSeen] = React.useState(0)
@@ -290,7 +290,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                 </View>}
             </View>}
             {/* rarely needed: reloading the source and matching the title by hand wait behind one quiet button */}
-            {/* `[data-manga-source-more]`: a pill at the start of the line (`.mobile-source-more`), 48dp to touch (4.3.1, was 44dp) */}
+            {/* a pill at the start of the line, 48dp to touch */}
             <View className="flex-row">
                 <Pressable accessibilityRole="button" accessibilityLabel={t("More source options", "Weitere Quellen-Optionen")} onPress={() => setSourceSheet("menu")}
                     className="min-h-12 flex-row items-center gap-2 rounded-full bg-sm-surface-control pl-3.5 pr-[18px] active:bg-sm-accent-soft">
@@ -305,7 +305,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
             text={selectedProvider
                 ? t("Your source for this manga is switched off or not installed. Turn it on again or choose another one.", "Deine Quelle für diesen Manga ist ausgeschaltet oder nicht installiert. Schalte sie wieder ein oder wähle eine andere.")
                 : t("Install a manga source in Extensions to load chapters.", "Installiere unter Erweiterungen eine Manga-Quelle, um Kapitel zu laden.")}>
-            {/* the button appears once the Extensions screen exists (2.11); until then the hint names the place */}
+            {/* the button shows while the Extensions screen is ready, else the hint names the place */}
             {extensionsReady && <Button leftIcon={<Puzzle size={18} color="#fff" />} onPress={() => router.push("/extensions")}>{t("Open Extensions", "Erweiterungen öffnen")}</Button>}
         </PhoneEmpty>}
 
@@ -329,15 +329,15 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                     {!byLanguage && !byTranslator && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Match by hand", "Von Hand zuordnen")}</Button>}
                 </PhoneEmpty>
                     : !!chapterContainer?.chapters?.length && <View className="gap-3">
-                        {/* `.mobile-episode-heading` (margin .25rem 0 .5rem), the count as `h2 span` */}
+                        {/* the heading with the count beside it */}
                         <Text accessibilityRole="header" className="mb-2 mt-1 text-xl font-bold">
                             {t("Chapters", "Kapitel")}<Text className="text-sm font-medium text-sm-text-subtle">{"  "}{chapterContainer.chapters.length}</Text>
                         </Text>
-                        {/* `.mobile-chapter-filters`: the Unread/All segment (`.mobile-source-segment`, flex 1 1 12rem up to 22rem), the order
-                            button (radius sm, 600) and "Go to chapter" on a line of its own (flex-basis 100%) */}
+                        {/* the Unread/All segment, the order
+                            button and "Go to chapter" on a line of its own */}
                         <View className="flex-row flex-wrap items-center gap-2">
                             {/* the app's one switch (Tabs, the anime page's Library | Torrent | Online): round gliding bubble,
-                                the count inside its option (4.5.1: the hand-made one turned square after a switch, "394" stood outside) */}
+                                the count inside its option (a hand-made one turned square after a switch) */}
                             <View accessibilityLabel={t("Show chapters", "Kapitel anzeigen")} className="min-w-0 max-w-[352px]"
                                 // "Unread 4615" stood out of its half: from a hundred on the switch has a line of its own
                                 style={chapterContainer.chapters!.length >= 100 ? { width: "100%" } : { flexGrow: 1, flexShrink: 1, flexBasis: 192 }}>
@@ -367,7 +367,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                             </View>
                         </View>
                         {!chapters.length && <Muted className="py-2 text-center">{t("All chapters are read.", "Alle Kapitel sind gelesen.")}</Muted>}
-                        {/* `.mobile-chapter-list`: plain rows on the page with a hairline under each, no cards */}
+                        {/* plain rows on the page with a hairline under each, no cards */}
                         <View accessibilityLabel={t("Chapters", "Kapitel")}
                             onLayout={event => { rowsY.current = event.nativeEvent.layout.y }}>
                             {chapters.slice(0, shownRows).map(chapter => {
@@ -405,7 +405,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                                 </View>
                             })}
                         </View>
-                        {/* `.mobile-chapter-more` (a raised block, radius sm) and `.mobile-chapter-download-unread` (the same, plain, in the accent) */}
+                        {/* "Show more" as a raised block, "Download unread" the same but plain, in the accent */}
                         {rowsReady && chapters.length > mobileVisible && <Pressable accessibilityRole="button" onPress={() => setMobileVisible(v => v + MOBILE_PAGE_SIZE)}
                             className="min-h-12 flex-row items-center justify-center gap-2 rounded-surface-sm bg-sm-surface-raised active:bg-sm-surface-control">
                             <ChevronDown size={18} color={colors.smText} />
@@ -516,8 +516,7 @@ function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onR
 }
 
 /**
- * `.mobile-source-field` (mobile-anime.css): a small caption over the source's combobox – the UI select of 2.0.32
- * (`md`: 10dp inside, .875rem) at 48dp with the small corners of `.mobile-source-fields`.
+ * A small caption over the source's combobox, 48dp high with small corners.
  */
 function SourceField({ label, ...rest }: React.ComponentProps<typeof Select> & { label: string }) {
     return <View className="gap-1">

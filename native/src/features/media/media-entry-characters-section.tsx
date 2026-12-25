@@ -1,6 +1,6 @@
 import type { AnilistAnimeDetails, AnilistMangaDetails } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { getImageUrl } from "@/lib/server/assets"
 import { formatCharacterAge } from "@/features/media/logic/character-age"
@@ -10,7 +10,7 @@ import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
- * Characters of an anime or manga (media-entry-characters-section.tsx with mobile-anime.css): the main and supporting
+ * Characters of an anime or manga: the main and supporting
  * characters, at most 10, two to a row: a 48dp round picture, the name (opens the character on AniList), age and role.
  */
 export function MediaEntryCharactersSection({ details, loading }: {

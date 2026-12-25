@@ -43,7 +43,7 @@ export function wantedEpisode({ mediaId, progress, total, urlEpisode }: Wanted):
 }
 
 /**
- * Q1: the wanted episode if the list lacks it. The page may show another one then (getMobileInitialEpisode), but it must
+ * the wanted episode if the list lacks it. The page may show another one then (getMobileInitialEpisode), but it must
  * not start it by itself.
  */
 export function missingWantedEpisode({ numbers, ...wanted }: Wanted & { numbers: number[] }): number | null {

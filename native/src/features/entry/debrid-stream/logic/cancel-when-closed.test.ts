@@ -1,4 +1,4 @@
-import { emptyPlayerSession, playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
+import { emptyPlayerSession, playerSessionAtom } from "@/features/player/logic/native-player.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it, vi } from "vitest"
 import { cancelWhenClosed, wasCancelled } from "./cancel-when-closed"

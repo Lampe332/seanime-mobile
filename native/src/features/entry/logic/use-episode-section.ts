@@ -38,7 +38,7 @@ export function useHandleEpisodeSection(props: { entry: AnimeEntry }) {
 
     const { playMediaFile } = useHandlePlayMedia()
 
-    // "Continue" opened this page: play the next episode, once the in-app player (E3) exists. Opening the page alone never plays.
+    // "Continue" opened this page: play the next episode. Opening the page alone never plays.
     const playNextEpisode = React.useCallback(() => {
         if (entry.nextEpisode) {
             playMediaFile({ path: entry.nextEpisode.localFile?.path ?? "", mediaId: entry.mediaId, episode: entry.nextEpisode })

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { isStremioProvider } from "@/api/hooks/stremio.hooks"
 import { isNoEntryFound, matchedTitle } from "@/features/onlinestream/logic/onlinestream-source"
 import { openInAppBrowser } from "@/lib/helpers/browser"
@@ -21,7 +21,7 @@ import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
 
 /*
- * "Manual match" of the online stream page (web onlinestream-manual-matching.tsx, Android sheet): the current match with
+ * "Manual match" of the online stream page: the current match with
  * Remove, one search row with the anime's title filled in, "Search dubs", large result rows; a tap asks before the title
  * is used, the ↗ opens the provider's page.
  */

@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { extensionLanguageLabel, languageRank } from "@/features/extensions/logic/extensions-phone"
 import { sourceLanguage } from "@/features/extensions/logic/source-picker"
 

@@ -2,7 +2,7 @@ import { getDecimalFromChapter, isChapterAfter, isChapterBefore } from "@/featur
 import { MANGA_PAGE_ZOOM_DEFAULT, MANGA_PAGE_ZOOM_MAX, MANGA_PAGE_ZOOM_MIN, MangaPageFit, MangaPageStretch, MangaReadingDirection, MangaReadingMode } from "@/features/manga/logic/manga-chapter-reader.atoms"
 
 /*
- * The reader's rules without React (handle-chapter-reader.ts, chapter-reader-drawer.tsx, the two readers of the web app),
+ * The reader's rules without React,
  * so they are tested: the previous / next chapter, the pagination map of single and double pages, the tap zones, when
  * the progress may be saved, and the page sizes of both modes.
  */
@@ -84,7 +84,7 @@ type PageSize = { width: number, height: number }
 /**
  * Which pages show together (useHydrateMangaPaginationMap): one per step in single page and long strip mode; in double
  * page mode two side by side, a spread alone, and the first `offset` pages alone (the cover). A spread: with the sizes of
- * every page (`pageDimensions`, the server's way) a page wider than the usual width; else (4.3.0, the core gives no
+ * every page (`pageDimensions`, the server's way) a page wider than the usual width; else (the core gives no
  * sizes) a page whose loaded picture (`measured`) is wider than tall. A page not loaded yet counts as a usual one, so the
  * map changes only once a spread has loaded.
  */
@@ -161,7 +161,7 @@ export function pageOfStep(map: Record<number, number[]>, step: number): number 
 }
 
 /**
- * The reader's state when a chapter opens (4.3.1): at its start page (the saved one or the first), not read, and no
+ * The reader's state when a chapter opens: at its start page (the saved one or the first), not read, and no
  * pagination map yet. The reader sets it before it lays out the chapter's pages, so neither the step 0 nor the "last
  * page" of the chapter before can reach the new one: the paged reader then finds the step of the start page itself.
  */
@@ -215,7 +215,7 @@ export function shouldUpdateMangaProgress(chapterNumber: number | null | undefin
 /**
  * Long strip: the chapter counts as read once the strip is scrolled past 1000dp and its end is less than 1500dp below the
  * screen (chapter-vertical-reader.tsx); only then the progress may be saved. A strip too short to scroll 1000dp (three
- * pages or fewer on a phone) counts once it is scrolled to its end (4.3.1).
+ * pages or fewer on a phone) counts once it is scrolled to its end.
  */
 export function isNearStripEnd(offset: number, viewport: number, content: number, hasPages: boolean) {
     const scrollable = content - viewport
@@ -298,13 +298,13 @@ type PageSizeInput = {
     /** the reader's height */
     height: number
     ratio: number
-    /** the picture's own width in px (= dp, as the web's CSS px); 0 while unknown */
+    /** the picture's own width in px (taken as dp); 0 while unknown */
     naturalWidth: number
-    /** tablet.css: a long strip's Whole page is a readable 48rem column on a tablet, not squeezed to the screen's height */
+    /** A long strip's Whole page is a readable 48rem column on a tablet, not squeezed to the screen's height */
     tabletColumn?: boolean
 }
 
-/** The column a tablet reads a long strip's Whole page in (tablet.css, `width: min(100%, 48rem); height: auto`) */
+/** The column a tablet reads a long strip's Whole page in (at most 48rem wide) */
 const TABLET_STRIP_COLUMN = 768
 
 /**

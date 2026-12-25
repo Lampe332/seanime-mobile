@@ -21,15 +21,17 @@ import Animated from "react-native-reanimated"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { compactCard } from "@/components/shared/cover-layout"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { cardTextRoom } from "@/components/shared/card-look"
-import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCardLook, YearEndText } from "@/components/shared/phone-cards"
+import { CoverBadges, useCardLook } from "@/components/shared/cover-badges"
+import { breakableTitle, YearEndText } from "@/components/shared/cover-text"
+import { MEDIA_STATUS_LABELS } from "@/features/media/logic/media-labels"
 import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
-import { SCALE } from "@/lib/motion"
-import { useTr } from "@/lib/app-language"
+import { SCALE } from "@/lib/theme/motion"
+import { useTr } from "@/lib/language/app-language"
 import { useMediaPreviewModal } from "@/features/media/media-preview-phone"
 import { useLibraryExplorer } from "@/features/library-explorer/logic/library-explorer.atoms"
 import { usePlaylistMenuItem } from "@/features/playlists/logic/playlist-menu-item"
@@ -37,14 +39,14 @@ import { usePluginCardMenuItems } from "@/features/plugin/plugin-actions"
 import { cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, compactCardLine, mediaEntryHref, ownScoreLine } from "./logic/media-card"
 
 /*
- * A cover card as on Android Home (media-entry-card.tsx + home-mobile.css): the 3:4 cover with 12dp corners, a faint
- * bottom gradient, the progress line on top, the progress as the dark pill of the other screens' cards (.ps-tag; the
- * desktop corner was too faint on bright covers; a compact card names it under the title), the user's score bottom right, the releasing mark top right, under it
+ * A cover card: the 3:4 cover with 12dp corners, a faint
+ * bottom gradient, the progress line on top, the progress as the dark pill of the other screens' cards (a
+ * corner mark was too faint on bright covers; a compact card names it under the title), the user's score bottom right, the releasing mark top right, under it
  * the title (13dp, two lines) and the season line (12dp).
  *
  * A tap opens the anime page (`/entry?id=`) or the manga page (`/manga/entry?id=`), a long press the card menu with Preview,
- * for a title with local files "Open in library explorer" and "Add to playlist" (CardMenu, 2.14). Not yet here: the
- * plugins' badges (Dub, 2.17).
+ * for a title with local files "Open in library explorer" and "Add to playlist" (CardMenu). The plugins' badges are not
+ * supported yet.
  */
 export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, width: outerWidth, listData, libraryData, nakamaLibraryData, showLibraryBadge, hideReleasingBadge, withScore = true, episodeTag, subline, note, seasonTop, withFormat }: {
     media: AnilistAnime | AnilistManga
@@ -63,8 +65,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     /** a word in the accent over the season line (the relation of a related title) */
     note?: string
     /**
-     * Extra room over the year line. On the anime page 2.0.32's year is an `inline-flex` <p> in a block <div>, so it sits on
-     * the div's 24px line box (S22: 5dp lower than a plain 16dp line).
+     * Extra room over the year line: on the anime page it sits 5dp lower than a plain 16dp line.
      */
     seasonTop?: number
     /** The format before the year ("Movie · 2021"), for related titles whose badge names only the relation */
@@ -93,7 +94,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const score = withScore ? listData?.score : undefined
     const count = useUnreadCount(type, media.id, listData?.progress, unwatched)
     const compact = compactCard(width, useTabletLayout().isTablet)
-    // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
+    // glass: the card stands on a quiet carrier
     const glassParts = useGlassParts()
     // on a tile the tile is the carrier; the card adds none of its own
     // New (#17): the poster is the card, no carrier around it
@@ -165,20 +166,20 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                     badge={count ? String(count) : undefined} badgeIcon={count ? (type === "anime" ? CirclePlay : BookOpen) : undefined} badgeFirst={false}
                     tag={episodeTag ?? (lineProgress ? undefined : label ?? status)} tagKind={episodeTag ? "episode" : label ? "progress" : "status"} compact={compact} width={width} />
             </View>
-            {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
+            {/* the progress under the cover: on the picture it ran under the corner tabs */}
             {!!bar && (
                 <View pointerEvents="none" style={{ top: "100%", marginTop: 3 }} className="absolute left-0 right-0 h-[3px] overflow-hidden rounded-full bg-sm-surface-control">
                     <View style={{ width: `${bar.percent}%`, backgroundColor: bar.current ? colors.smAccentStrong : colors.smTextSubtle }} className="h-full rounded-full" />
                 </View>
             )}
             </View>
-            {/* Stresstest 15: New's text room is fixed (two title lines and the season line), the date right under the title */}
+            {/* New's text room is fixed (two title lines and the season line), the date right under the title */}
             <View className={glass ? "gap-1 px-2 pt-2" : look.fresh ? "gap-1 pt-3" : "gap-1 pt-2"} style={textBox}>
                 <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}>{breakableTitle(title)}</Text>
                 {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
                 {(!!line.meta || !!line.score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
                     <View className="min-w-0 shrink flex-row">{!!line.meta && <YearEndText text={line.meta} className="text-xs text-sm-text-subtle" />}</View>
-                    {/* the own score (4.6.0): under the cover, so the cover's corners keep one tab each */}
+                    {/* the own score: under the cover, so the cover's corners keep one tab each */}
                     {!!line.score && <View className="ml-auto flex-row items-center gap-0.5">
                         <Star size={11} color={colors.smAccent} fill={colors.smAccent} />
                         <Text className="text-xs font-bold text-sm-accent" style={{ fontVariant: ["tabular-nums"] }}>{line.score}</Text>

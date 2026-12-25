@@ -1,5 +1,5 @@
 /*
- * character-age.ts (Vollprüfung V16): AniList's character age is free text ("15", "15-", "17-18", "13 (Part 1), 16 (Part 2)",
+ * AniList's character age is free text ("15", "15-", "17-18", "13 (Part 1), 16 (Part 2)",
  * "Unknown"). The characters section said "15- years old"; a trailing dash (AniList: that age or more) reads "15+", a range
  * gets an en dash, and text that is no age stays as it is without "years old".
  */

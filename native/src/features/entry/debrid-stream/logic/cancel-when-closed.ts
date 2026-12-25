@@ -1,4 +1,4 @@
-import { playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
+import { playerSessionAtom } from "@/features/player/logic/native-player.atoms"
 import type { createStore } from "jotai"
 
 /** Until `start` has ended, closing the player calls `cancel` once: nobody waits for the stream any more */

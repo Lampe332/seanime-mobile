@@ -3,12 +3,13 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 // The entry pages and the extension sheet render native views and cannot run in Node; these read their source for the
-// tablet rules of the tablet check (10.11.).
+// tablet rules of the tablet check.
 const manga = readFileSync(join(__dirname, "manga-entry-page.tsx"), "utf8")
 const anime = readFileSync(join(__dirname, "../entry/anime-entry-page.tsx"), "utf8")
+const animeHead = readFileSync(join(__dirname, "../entry/anime-entry-head-classic.tsx"), "utf8")
 const sheets = readFileSync(join(__dirname, "../extensions/extensions-phone-sheets.tsx"), "utf8")
 
-describe("top of the entry pages (Nick 10.11.: no empty bar or dark strip, on purpose unlike 2.0.32)", () => {
+describe("top of the entry pages (no empty bar or dark strip)", () => {
     it("start at the shared page top, the tablet with `[data-mobile-anime]`'s 1rem", () => {
         for (const source of [anime, manga]) {
             expect(source).toMatch(/(paddingTop:|const contentTop =) top \+ \(rail \? 16 : 0\)/)
@@ -40,7 +41,7 @@ describe("manga page on the tablet", () => {
 
 describe("entry headers in the wide tablet column", () => {
     it("space their parts by entryColumnGaps instead of the phone's gap and an extra mt-4", () => {
-        for (const source of [anime, manga]) {
+        for (const source of [animeHead, manga]) {
             expect(source).toMatch(/const gaps = wide \? entryColumnGaps\("(anime|manga)"\) : null/)
             expect(source).toContain(`<View className={gaps ? undefined : "gap-4"}>`)
             expect(source).not.toContain(`wide && "mt-4"`)

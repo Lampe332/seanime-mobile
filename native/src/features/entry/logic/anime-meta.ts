@@ -1,7 +1,7 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { SEASON_LABELS, seasonWithYear } from "@/features/media/logic/media-labels"
 
-/* The anime page's facts under the title (anime-entry-page.tsx EntryHeader): the airing period and the ranking badges. */
+/* The anime page's facts under the title (EntryHeader): the airing period and the ranking badges. */
 
 type Season = "WINTER" | "SPRING" | "SUMMER" | "FALL"
 
@@ -81,7 +81,7 @@ export function airingPeriod(t: Translate, media: PeriodMedia): string {
 }
 
 /**
- * r10a (New head): the period in years only, so it fits the one meta line ("2017–2021", "Since 2024", "2019"); a title not
+ * New head: the period in years only, so it fits the one meta line ("2017–2021", "Since 2024", "2019"); a title not
  * out yet keeps airingPeriod's season or "TBA"
  */
 export function airingYears(t: Translate, media: PeriodMedia): string {

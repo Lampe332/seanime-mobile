@@ -1,16 +1,15 @@
 import type { AnilistAnime, AnilistManga, AnimeFilesSummary, SharedFilesSummary, Nullish } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { airedEpisodesOf } from "@/lib/helpers/media"
 import { formatLabel, seasonYearLabel } from "./media-labels"
 
 /*
- * What a media card shows, from media-entry-card.tsx / -components.tsx / anime-entry-card-unwatched-badge.tsx of the web
- * app (pure, so it is tested without React Native).
+ * What a media card shows (pure, so it is tested without React Native).
  */
 
 type ListData = Nullish<{ progress?: number, status?: string, score?: number }>
 
-/** The page a card opens, at the web app's paths: the anime page or the manga page. */
+/** The page a card opens: the anime page or the manga page. */
 export function mediaEntryHref(type: "anime" | "manga", mediaId: number) {
     return type === "manga" ? `/manga/entry?id=${mediaId}` : `/entry?id=${mediaId}`
 }
@@ -21,7 +20,7 @@ export function cardProgressTotal(type: "anime" | "manga", media: Nullish<Anilis
 }
 
 /**
- * The thin progress line on top of the cover. The web condition reads `progress && anime ? episodes : chapters && not
+ * The thin progress line on top of the cover. The condition reads `progress && anime ? episodes : chapters && not
  * completed` (operator precedence kept as shipped); the body then also needs progress and a total and hides it for
  * completed entries.
  */
@@ -64,7 +63,7 @@ export function coverMarkHeight(base: number, line: number, fontScale = 1) {
 }
 
 /**
- * The marks on a cover in dp, one size per card for all four corners (phone-cards.tsx draws with these, coverFit measures
+ * The marks on a cover in dp, one size per card for all four corners (cover-badges.tsx draws with these, coverFit measures
  * with them). `pads` from roomy to tight, `dubPad` for DUB.
  */
 type MarkSize = { pads: readonly number[], font: number, star: number, icon: number, gap: number, dubFont: number, dubPad: number, border: number, between: number }
@@ -80,7 +79,7 @@ export const COVER_CHIP = {
     compact: { pads: [6, 4], font: 10, star: 9, icon: 10, gap: 4, dubFont: 10, dubPad: 5, border: 1, between: 4 },
 } as const satisfies Record<string, MarkSize>
 
-/** Below this width (dp) a card is about three across (S22 ~101dp, a row's card ~140dp): tighter tabs */
+/** Below this width (dp) a card is about three across (~101dp, a row's card ~140dp): tighter tabs */
 const NARROW_CARD = 150
 
 export function coverMarkSize({ chips, compact, width }: { chips: boolean, compact: boolean, width: number }): MarkSize {
@@ -143,7 +142,7 @@ export function coverRowWidths(input: Pick<CoverFitInput, "chips" | "compact" | 
 }
 
 /**
- * What of its marks a cover shows (4.6.1, one rule for Classic and New): each row takes the first form that fits whole at
+ * What of its marks a cover shows (one rule for Classic and New): each row takes the first form that fits whole at
  * this width and text size, never a cut mark, never two that touch.
  *   above  library, score and season; the library mark goes first, then the score, the season last
  *   below  news (new episodes, unread chapters) before the progress before the unwatched count, each before DUB; the progress

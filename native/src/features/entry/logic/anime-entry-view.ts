@@ -1,12 +1,12 @@
 import type { AnimeEntry, Status } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"
 
 /*
  * Which source an anime page shows (anime-entry-page.tsx): the local library, torrent streaming, debrid streaming or
- * online streaming. Plugin episode tabs come with the plugins (2.17); a plugin source ("ext:…", "episodeTab:…") counts as
- * unavailable until then and the page falls back to its usual view.
+ * online streaming. A plugin source ("ext:…", "episodeTab:…") counts as
+ * unavailable (plugin episode tabs are not supported yet) and the page falls back to its usual view.
  */
 
 export type AnimeEntryView = "library" | "torrentstream" | "debridstream" | "onlinestream"
@@ -14,7 +14,7 @@ const STREAM_VIEWS = ["torrentstream", "debridstream", "onlinestream"] as const
 
 /**
  * Which source views have their native screen (anime-entry-page.tsx); the others are left out like a hidden tab.
- * All three are there since 2.15 (online streaming); a new source starts false until its screen exists.
+ * All three are there; a new source starts false until its screen exists.
  */
 export const NATIVE_VIEW_READY: Record<(typeof STREAM_VIEWS)[number], boolean> = { torrentstream: true, debridstream: true, onlinestream: true }
 export const NOT_READY_VIEWS: string[] = STREAM_VIEWS.filter(view => !NATIVE_VIEW_READY[view])
@@ -69,7 +69,7 @@ export function getInitialAnimeEntryView({ entry, serverStatus, hidden, tab }: {
 /**
  * The view the page shows (anime-entry-page.tsx). A page that was left keeps its view while it is hidden: switching it
  * to the library there rebuilt the hidden page (the episodes, characters and relations) right when Back flew the cover
- * into its card, and the flight stood still meanwhile (S22 ~0.45 s, tablet up to 1.1 s). Shown again it starts from its
+ * into its card, and the flight stood still meanwhile (phone ~0.45 s, tablet up to 1.1 s). Shown again it starts from its
  * first view at once: `start` once the anime is there, the library until then (what the reset on leaving showed).
  */
 export function shownAnimeEntryView(stored: AnimeEntryView, focused: boolean, left: boolean, start: AnimeEntryView | null): AnimeEntryView {
@@ -88,9 +88,9 @@ export function keptAnimeEntryView(kept: { mediaId: string, view: AnimeEntryView
 }
 
 /**
- * The views of this anime's page that stay built once shown (P4, S22: every tab switch removed ~900 native views and
+ * The views of this anime's page that stay built once shown (every tab switch removed ~900 native views and
  * created ~560, 250 ms of mounting over 7 frames). The page hides them (React's Activity: their effects stop, the native
- * views stay) and a switch back only shows them again. The online view too (P5): hidden, it lets go of its stream as
+ * views stay) and a switch back only shows them again. The online view too: hidden, it lets go of its stream as
  * when the page is left (onlinestream-page.tsx). Another anime starts over.
  */
 const KEPT_VIEWS: readonly AnimeEntryView[] = ["library", "torrentstream", "debridstream", "onlinestream"]

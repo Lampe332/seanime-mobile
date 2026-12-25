@@ -9,14 +9,14 @@ import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, useTr } from "@/lib/app-language"
-import { successFeedback } from "@/lib/feedback"
-import { useRouter } from "@/lib/navigation"
+import { plural, useTr } from "@/lib/language/app-language"
+import { successFeedback } from "@/lib/device/feedback"
+import { useRouter } from "@/lib/nav/navigation"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { askForDownloadNotices } from "@/features/android-downloads/logic/download-notifications"
 import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, pickerEpisodeTitle, sheetQuality, storedEpisodes, wishedHeight } from "@/features/android-downloads/logic/offline-library"
-import { ShowAllEpisodes } from "@/features/entry/episode-list/episode-section"
+import { ShowAllEpisodes } from "@/features/entry/episode-list/episode-pages"
 import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { episodeWindow } from "@/features/onlinestream/logic/episode-window"
 import { onlinestreamDownloadQualityAtom } from "@/features/onlinestream/logic/onlinestream.atoms"
@@ -27,11 +27,11 @@ import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
- * "Download" on the online stream page (web onlinestream/_containers/episode-download-picker.tsx): a button and a sheet
+ * "Download" on the online stream page (onlinestream-page.tsx): a button and a sheet
  * to save one episode, the season or the missing ones on the phone. Quick selections Season / From ep. N / This episode,
- * every episode as a check row, saved or queued ones are skipped (shown as "Saved"). Queued in the Go server
+ * every episode as a check row, saved or queued ones are skipped (shown as "Saved"). Queued on the server
  * (POST /mobile-offline/batch), which resolves each source only once a slot is free and keeps running in the background.
- * Mounted by the online stream screen (E2 2.15) with the provider, server, quality and audio it plays with.
+ * Mounted by the online stream screen with the provider, server, quality and audio it plays with.
  */
 
 export function EpisodeDownloadButton({ media, episodes, provider, providerName, server, quality, sureQuality, dubbed, progress, currentEpisode, compact }: {
@@ -48,7 +48,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     /** the watched episodes: the next one is the one chosen at first */
     progress: number
     currentEpisode: number | null
-    /** r10a (New anime page): a small round glass button with only the icon, the same sheet */
+    /** New anime page: a small round glass button with only the icon, the same sheet */
     compact?: boolean
 }) {
     const colors = useThemeColors()
@@ -75,7 +75,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
         // what is saved or queued when the sheet opens; the server deduplicates submissions anyway
         const stored = storedEpisodes(snapshot?.items, media.id, dubbed)
         setExisting(stored)
-        // CA21: one tap must not queue a whole season; "Select all" is one tap away
+        // one tap must not queue a whole season; "Select all" is one tap away
         const next = all.find(episode => episode.number > progress && !stored.has(episode.number))
         setSelected(new Set(next ? [next.number] : []))
         setShowAll(false)
@@ -114,9 +114,9 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const cover =media.coverImage?.large || media.coverImage?.medium
 
     return <>
-        {/* `.mobile-source-line [data-download-season]`: a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
+        {/* a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
             the UI Button's icon is 1em (14dp) */}
-        {/* Kritik 24: with glass the button takes the Sub/Dub track's height and its glass, so the row reads as one */}
+        {/* with glass the button takes the Sub/Dub track's height and its glass, so the row reads as one */}
         {compact ? <RoundButton size={48} disabled={!provider || !all.length} onPress={show} label={t("Download season or episodes", "Staffel oder Folgen herunterladen")}>
             <Download size={19} color={colors.smText} />
         </RoundButton> : <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}

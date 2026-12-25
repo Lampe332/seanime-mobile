@@ -3,8 +3,8 @@ import { useOfflineAction } from "@/api/hooks/mobile-offline.hooks"
 import { TextAction } from "@/components/shared/phone-kit"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { cn } from "@/components/ui/core/styling"
-import { useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { audioLabel, collapsedEpisodes, downloadPercent, showsProgress, stateLabel } from "@/features/android-downloads/logic/offline-library"
 import { useOfflineEpisodes, usePlayOffline } from "@/features/android-downloads/logic/use-offline"
@@ -17,7 +17,7 @@ import { Pressable, View } from "react-native"
 const SHORT_LIST = 5
 
 /*
- * "On this device" (web phone-downloaded-episodes.tsx + .css): the episodes of this anime the Go server saved on the
+ * "On this device": the episodes of this anime the server saved on the
  * phone (not part of the library scan), above the library episodes. A saved one plays offline in the app's player,
  * a failed one is retried by a tap, "Manage" opens the anime
  * in Downloads. Five episodes from the next one on, the rest behind "Show all". Hidden while nothing is saved or queued.

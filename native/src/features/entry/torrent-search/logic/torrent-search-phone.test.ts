@@ -170,7 +170,7 @@ describe("getDefaultDestination", () => {
     })
 })
 
-// 4.2.0 (A2): the filters fold away; their head counts what is on, the closed line names it
+// the filters fold away; their head counts what is on, the closed line names it
 describe("the folded filters", () => {
     const none = { resolution: "", flags: [], languages: [], codecs: [], sources: [], maxSize: 0 }
     const label = (kind: string, value: string) => `${kind}:${value}`

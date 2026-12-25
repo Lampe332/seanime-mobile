@@ -3,12 +3,12 @@ import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { cn } from "@/components/ui/core/styling"
 import { RoundButton } from "@/components/shared/floating-head"
-import { ChipRow } from "@/components/shared/phone-cards"
+import { ChipRow } from "@/components/shared/chip-row"
 import type { TabItem } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { glowGround } from "@/lib/theme/palette"
@@ -42,7 +42,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated"
 import { ENTRY_COLUMN_VEIL, footScrim } from "@/features/home/logic/home-hero-model"
 
-/** R18 (V4): Classic's phone head row (the manga page uses it too), Back on the left and the page's More on the right, in More's round buttons */
+/** Classic's phone head row (the manga page uses it too), Back on the left and the page's More on the right, in More's round buttons */
 export function ClassicTopRow({ onBack, more }: { onBack: () => void, more?: React.ReactNode }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -55,7 +55,7 @@ export function ClassicTopRow({ onBack, more }: { onBack: () => void, more?: Rea
     </View>
 }
 
-/** the banner needs only the pictures (the manga page uses it too, R16) */
+/** the banner needs only the pictures (the manga page uses it too) */
 type BannerMedia = { bannerImage?: string | null, coverImage?: { color?: string | null, extraLarge?: string | null, large?: string | null } | null }
 
 /** The banner's colour: the cover's own (part "cover-color" New) or else the accent, as "r,g,b" */
@@ -79,13 +79,13 @@ function useBannerTint(media: BannerMedia) {
 export function AnimeEntryBanner({ media, height, style, follow }: { media: BannerMedia, height: number, style?: object, follow?: SharedValue<number> }) {
     const { tint, ground } = useBannerTint(media)
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
-    // R6c: the phone's head is tall, so the sharp extraLarge cover (its upper part) instead of the flat banner blown up;
+    // the phone's head is tall, so the sharp extraLarge cover (its upper part) instead of the flat banner blown up;
     // the wide page keeps the banner, and only without one the cover blurred as a backdrop
     const tall = isTallHero({ width: useWindowDimensions().width, height }) && !!cover
     const banner = tall ? null : media.bannerImage
     const source = tall ? cover : banner || cover
-    // Kritik 10/11: no veil and no colour wash over the picture; it stays clear to the middle, then fades softly into the page
-    // Stresstest 4: the phone's and upright tablet's head stands at the banner's foot: the hero's dp scrim gives title and meta
+    // no veil and no colour wash over the picture; it stays clear to the middle, then fades softly into the page
+    // the phone's and upright tablet's head stands at the banner's foot: the hero's dp scrim gives title and meta
     // 4.5:1 in both modes; the wide banner keeps its wash (its right column has the veil below)
     const wash = follow ? `linear-gradient(180deg, rgba(${ground},0) 0%, rgba(${ground},0) 48%, rgba(${ground},0.45) 64%, rgba(${ground},0.82) 80%, rgba(${ground},1) 100%)`
         : footScrim(ground.split(",").map(Number), height)
@@ -103,14 +103,14 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Bann
     )
 }
 
-/** VT1: the same veil on the anime page, beside the banner instead of in the scrolled column, so it neither ends in hard edges nor scrolls off alone */
+/** the same veil on the anime page, beside the banner instead of in the scrolled column, so it neither ends in hard edges nor scrolls off alone */
 export function AnimeEntryBannerVeil({ height, left, edge, ramp = 0, follow }: {
     height: number
     /** where the left column ends; 0 where words of both columns stand on the banner (manga) */
     left: number
     /** the gap between the columns, over which the veil comes in, so it shows no edge */
     edge: number
-    /** V3-9: how far (dp) the veil already comes in over the left column; without a banner the blurred cover is so even that
+    /** how far (dp) the veil already comes in over the left column; without a banner the blurred cover is so even that
      * the gap alone showed as a vertical line */
     ramp?: number
     follow: SharedValue<number>
@@ -136,7 +136,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     wide: boolean
     tablet: boolean
     view: AnimeEntryView
-    /** the page's sources: r10a picks them only in the view switch (once on the page), so New no longer repeats them here */
+    /** the page's sources: New picks them only in the view switch, so they are not repeated here */
     sources: TabItem[]
     onPickView: (view: AnimeEntryView) => void
     onEpisodes?: () => void
@@ -177,7 +177,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
 
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
     const format = media.format && FORMAT_LABELS[media.format] ? t(...FORMAT_LABELS[media.format]) : media.format
-    // r10a: one meta line as on a TV app's show page, the period in years
+    // one meta line as on a TV app's show page, the period in years
     const meta = [format, airingYears(t, media), status].filter(Boolean).join(" · ")
     const total = media.episodes
     const progress = listData?.progress ?? 0
@@ -189,7 +189,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     const primary = primaryAction({ fileProgress: libraryNext?.progressNumber ?? null, progress, total, airingEpisode: airing?.episode ?? null,
         canStream: IN_APP_PLAYER_READY && !!streamView })
     const next = primary.kind === "library" ? libraryNext : undefined
-    // r10c: Classic's facts (EntryFacts: studios, ranking badges, genres; the same links) plus the mean score, in one row
+    // Classic's facts (EntryFacts: studios, ranking badges, genres; the same links) plus the mean score, in one row
     // that scrolls sideways with a soft edge instead of a block of wrapped chips
     const badges = rankingBadges(details?.rankings)
     const score = scoreRankParts(media.meanScore, [], t("en", "de") === "de").find(p => p.kind === "score")?.value
@@ -248,14 +248,14 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
             <View className={cn("min-w-0 gap-1", !wide && "flex-1 pb-1")}>
                 <Text accessibilityRole="header" numberOfLines={3} className={cn("font-bold text-sm-text", tablet ? "text-[30px] leading-[36px] tracking-[-0.6px]" : "text-[26px] leading-[31px] tracking-[-0.52px]")}>{title}</Text>
                 {!!meta && <Muted numberOfLines={2} className="text-[14px]">{meta}</Muted>}
-                {/* Classic's counts at the chosen online source (4.5.1): SUB / DUB and the source's name */}
+                {/* Classic's counts at the chosen online source: SUB / DUB and the source's name */}
                 <SubDubCounts mediaId={media.id} />
             </View>
         </View>
 
         {factChips.length > 0 && <ChipRow links bleed={!wide} wrap={wide} label={t("About this anime", "Über diesen Anime")} chips={factChips} selected={[]} onSelect={openFact} />}
 
-        {/* r10a: one clear primary action; r10c: the list entry's edit sits with the progress below. R18 (V12): the wide
+        {/* one clear primary action; the list entry's edit sits with the progress below. The wide
             tablet shows the episodes beside the head, so without an episode to play there is nothing to jump to */}
         {(plays || !!onEpisodes) && <View className="flex-row items-center">
             <Pressable accessibilityRole="button" onPress={onPrimary}
@@ -270,7 +270,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
             <Text className="flex-1 text-[15px] text-sm-text-muted">{t("Not on your list", "Nicht auf deiner Liste")}</Text>
             <AnilistMediaEntryButton media={media} listData={listData} type="anime" onEdit={onEdit} />
         </View>}
-        {/* r10c: the progress as legible as Classic's (the number large, the status, a bar) with a clear Edit beside it */}
+        {/* the progress as legible as Classic's (the number large, the status, a bar) with a clear Edit beside it */}
         {!!listData?.status && <View className="flex-row items-center gap-4">
             <Pressable accessibilityRole="button" onPress={onEdit} className="min-w-0 flex-1 gap-2 active:opacity-70"
                 accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${shownTotal ? `/${shownTotal}` : ""}, ${listStatusLabel(t, "anime", listData.status)}`}
@@ -302,7 +302,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
         {aboutOpen && aboutMore}
         </View>
 
-        {/* r11: an empty actions row takes no gap, so the next section sits one section step below "More" */}
+        {/* an empty actions row takes no gap, so the next section sits one section step below "More" */}
         <View style={actionsShown ? { paddingTop: 16 } : undefined}>
             <View onLayout={event => setActionsShown(event.nativeEvent.layout.height > 0)}>{actions}</View>
         </View>

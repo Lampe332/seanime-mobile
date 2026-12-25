@@ -66,7 +66,7 @@ describe("anime page views", () => {
     it("offers online streaming on the page and opens it outside the library (2.15)", () => {
         expect(NATIVE_VIEW_READY).toEqual({ torrentstream: true, debridstream: true, onlinestream: true })
         expect(NOT_READY_VIEWS).toEqual([])
-        // the page passes the not-ready views as hidden; none are left, so the automatic view is online like 2.0.33
+        // the page passes the not-ready views as hidden; none are left, so the automatic view is online
         const outside = { libraryData: undefined, media: { status: "FINISHED" } } as never
         expect(getInitialAnimeEntryView({ entry: outside, serverStatus: status({ online: true, torrent: true }), hidden: NOT_READY_VIEWS })).toBe("onlinestream")
         const inLibrary = { libraryData: {}, media: { status: "FINISHED" } } as never

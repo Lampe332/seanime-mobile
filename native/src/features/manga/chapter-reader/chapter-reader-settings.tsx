@@ -2,9 +2,9 @@ import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { defaultPageLayout, isDefaultPageLayout } from "@/features/manga/logic/chapter-reader"
 import { useEffectiveReadingMode, useMangaPageZoomControls } from "@/features/manga/logic/use-chapter-reader"
 import {
@@ -43,7 +43,7 @@ import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
- * Reader settings (chapter-reader-settings.tsx + chapter-reader-settings-mobile.css): one sheet with the groups Reading
+ * Reader settings: one sheet with the groups Reading
  * (mode, direction, tap to toggle the controls, hide them while scrolling, page offset), Page (fit, zoom, page width, same
  * width, reset) and Display (background, brightness, keep the screen on, gap and its shadow, hide the controls). Same atoms
  * and keys as before; mode, direction and the page layout are remembered per manga ("sea-manga-entry-reader-settings").
@@ -138,7 +138,7 @@ export function ChapterReaderSettings() {
             <ReaderSwitch label={t("Tap the middle to show or hide controls", "Mitte antippen, um die Steuerung ein- oder auszublenden")} checked={tapToggleControls} onChange={setTapToggleControls} />
             {effectiveMode === MangaReadingMode.LONG_STRIP && <ReaderSwitch label={t("Hide controls while scrolling down", "Steuerung beim Runterscrollen ausblenden")}
                 checked={autoHideControls} onChange={setAutoHideControls} />}
-            {/* the offset counts the pages shown alone at the start (the cover): below 0 it had no effect (4.3.1) */}
+            {/* the offset counts the pages shown alone at the start (the cover): below 0 it had no effect */}
             {effectiveMode === MangaReadingMode.DOUBLE_PAGE && <ReaderStepper t={t} label={t("Page offset", "Seitenversatz")} value={Math.max(0, doublePageOffset)}
                 display={String(Math.max(0, doublePageOffset))} onChange={setDoublePageOffset} min={0} max={10} step={1} />}
         </ReaderGroup>
@@ -192,7 +192,7 @@ export function ChapterReaderSettings() {
 
 function ReaderGroup({ title, children }: { title: string, children: React.ReactNode }) {
     return <View className="gap-1.5">
-        {/* an <h3>: .8125rem, the line height stays the h3's text-2xl 2rem (globals.css) */}
+        {/* .8125rem on a 2rem line, so the groups keep their distance */}
         <Text accessibilityRole="header" className="mx-3 text-[13px] leading-8 font-medium text-sm-text-subtle">{title}</Text>
         <View className="gap-0.5 overflow-hidden rounded-surface">{children}</View>
     </View>

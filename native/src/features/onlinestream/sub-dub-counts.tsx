@@ -1,7 +1,7 @@
 import { useStreamSources } from "@/api/hooks/extensions.hooks"
 import { useStreamEpisodes } from "@/api/hooks/onlinestream.hooks"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { providerForMedia } from "@/features/onlinestream/logic/onlinestream-provider-choice"
 import {
     onlinestreamProviderByMediaAtom,
@@ -23,7 +23,7 @@ function CountChip({ kind, count, color }: { kind: string, count: number, color:
 /**
  * The episodes this anime has with subtitles and dubbed, at the online provider chosen for it (else the one picked last):
  * the sub list is the episode list the page loads anyway; the dub list only where the provider offers dubs. A provider
- * that fails or lists nothing shows no chip. The counts are kept for the cards (4.5.1).
+ * that fails or lists nothing shows no chip. The counts are kept for the cards.
  */
 export function SubDubCounts({ mediaId }: { mediaId: number }) {
     const t = useTr()

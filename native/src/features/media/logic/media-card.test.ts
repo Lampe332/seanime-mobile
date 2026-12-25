@@ -4,7 +4,7 @@ import { CARD_SIZE_FACTORS, gridLayout } from "@/components/shared/cover-layout"
 import { compactCardLine, COVER_CHIP, coverFit, coverMarkHeight, coverRowWidths, coverTagKind, markWidth, ownScoreLine, type CoverFitInput, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, progressLine, progressOffCover, userScoreColor } from "./media-card"
 
 describe("card link", () => {
-    it("opens the anime page or the manga page at the web paths", () => {
+    it("opens the anime page or the manga page at its path", () => {
         expect(mediaEntryHref("anime", 21)).toBe("/entry?id=21")
         expect(mediaEntryHref("manga", 30013)).toBe("/manga/entry?id=30013")
     })
@@ -72,7 +72,7 @@ describe("season line and score colour", () => {
     })
 })
 
-// 4.6.1: one rule for the cover's marks in both looks (Classic tabs, New chips)
+// one rule for the cover's marks in both looks (Classic tabs, New chips)
 const S22 = 360 - 32
 const small = gridLayout(S22, false, 1, CARD_SIZE_FACTORS.small).width
 const three = gridLayout(S22, false, 1, CARD_SIZE_FACTORS.normal).width
@@ -181,7 +181,7 @@ describe("the width of a card's texts", () => {
             expect(markWidth(text, 11)).toBeLessThan(real * 1.05)
         }
     })
-    it("gives up the season beside the own score on a card three across (S22, 109dp), and an airing time its episode", () => {
+    it("gives up the season beside the own score on a card three across (109dp), and an airing time its episode", () => {
         expect(ownScoreLine("Herbst 2026", "10", 109)).toEqual({ meta: "Herbst 2026", score: "10" })
         expect(ownScoreLine("Sommer 2024", "10", 109)).toEqual({ meta: "2024", score: "10" })
         expect(ownScoreLine("Folge 12 in 5 Tagen", null, 109)).toEqual({ meta: "in 5 Tagen", score: null })

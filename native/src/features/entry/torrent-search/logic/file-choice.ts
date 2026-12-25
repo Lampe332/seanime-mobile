@@ -1,10 +1,10 @@
 import type { TorrentResult, TorrentFilePreview } from "@/api/types"
 import type { DownloadTorrentsInput } from "@/api/types/variables"
-import { episodeFilesOf, episodeOfName, type Numbering } from "@/core/torrent/torrent"
+import { episodeFilesOf, episodeOfName, type Numbering } from "@/core/torrent/files"
 import { isBatchRelease } from "@/features/entry/torrent-search/logic/torrent-filters"
 
 /*
- * The download sheet's file choice (4.2.0, A2): the video files of one batch torrent, as the stream's file chooser lists
+ * The download sheet's file choice: the video files of one batch torrent, as the stream's file chooser lists
  * them (core torrent.ts torrentFilePreviews), each with a box. What is chosen goes out through the download request's
  * own `deselect` field (client.ts choiceOf/chooseFiles): the files left out by index; files that are no video (subtitles,
  * fonts) are not listed and come along. Everything chosen sends no choice: the whole torrent, as before.

@@ -1,6 +1,6 @@
 import { MangaSourceInfo, SourceChapter } from "@/api/types"
 import { useMangaChapterList } from "@/api/hooks/manga.hooks"
-import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
+import { LANGUAGE_NAMES } from "@/lib/language/language-names.generated"
 import { isNoEntryFound } from "@/features/onlinestream/logic/onlinestream-source"
 import React from "react"
 import { useHandleMangaProviderExtensions } from "./use-manga-providers"

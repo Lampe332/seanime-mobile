@@ -43,7 +43,7 @@ export function chunkRange(heights: readonly number[], from: number, to: number)
 }
 
 /**
- * The chunks to draw next (r19): all of `want` plus what was drawn before, as long as it stays within `keep`. Scrolling
+ * The chunks to draw next: all of `want` plus what was drawn before, as long as it stays within `keep`. Scrolling
  * back and forth then finds the chunks still drawn instead of building them and their images again; only those that
  * left the far `keep` window give way to spacers.
  */
@@ -54,7 +54,7 @@ export function holdRange(prev: readonly [number, number], want: readonly [numbe
 }
 
 /**
- * The step from `prev` towards `next` (P2): the chunks on screen (`visible`) come at once, the ones ahead of it one per
+ * The step from `prev` towards `next`: the chunks on screen (`visible`) come at once, the ones ahead of it one per
  * side and frame, so filling the window does not build several chunks in one long frame. Shrinking is never held back.
  */
 export function growRange(prev: readonly [number, number], next: readonly [number, number], visible: readonly [number, number]): [number, number] {

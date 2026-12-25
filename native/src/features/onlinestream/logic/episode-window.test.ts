@@ -16,7 +16,7 @@ describe("episode window (V1)", () => {
         expect(episodeWindow(list(EPISODE_WINDOW + 2), 3)).toHaveLength(EPISODE_WINDOW + 2)
     })
 
-    it("windows a list by its own number (R18: the library and torrent lists)", () => {
+    it("windows a list by its own number (the library and torrent lists)", () => {
         const files = Array.from({ length: 24 }, (_, i) => ({ progressNumber: i + 1 }))
         expect(episodeWindowBy(files, e => e.progressNumber, 5).map(e => e.progressNumber)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
         expect(episodeWindowBy(files, e => e.progressNumber, 0)[0].progressNumber).toBe(1)

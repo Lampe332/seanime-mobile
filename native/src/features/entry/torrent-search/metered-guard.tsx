@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button/button"
 import { Dialog } from "@/components/ui/sheet/sheet"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import NetInfo from "@react-native-community/netinfo"
 import React from "react"
 

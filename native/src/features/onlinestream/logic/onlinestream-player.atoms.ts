@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { OfflineDownloadInput } from "@/api/types/variables"
 import type { PlaybackInfo } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { atom } from "jotai"
 import type React from "react"
 import { loadPinned, type StreamSources } from "./onlinestream-pageless"
@@ -53,7 +53,7 @@ export type StreamLanguages = {
 }
 
 /**
- * The online stream in the app's player (web: the inline VideoCore of onlinestream-page.tsx). Written by the online
+ * The online stream in the app's player. Written by the online
  * stream page while it plays, read by NativePlayer. streamUrl "" = the page is still getting the source (spinner with
  * loadingState); reload changes when the same URL must load again (after a source refresh).
  */

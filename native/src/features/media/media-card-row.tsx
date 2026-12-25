@@ -1,13 +1,12 @@
 import { fitRowWidth, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, rowCardWidth, rowEndPad, rowRestoreOffset, snapRow } from "@/components/shared/cover-layout"
-import { useCardSizeFactor } from "@/lib/card-size-setting"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useCardSizeFactor } from "@/lib/theme/card-size-setting"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import React from "react"
 import { type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, PixelRatio, useWindowDimensions, View } from "react-native"
 
 /*
- * One swipeable row of cards, as every list on Android Home (home-mobile.css: "a list of 25 or 169 titles no longer turns
- * Home into a wall of covers"): cards about min(39vw, 10rem) wide (times the card size), a gutter apart, snapping to their
+ * One swipeable row of cards, so a long list does not turn Home into a wall of covers: cards about min(39vw, 10rem) wide (times the card size), a gutter apart, snapping to their
  * start; the full grids live in My lists, Manga and the library. FlashList recycles the cards, so a long list stays cheap.
  * The width is fitted to the row (fitRowWidth): whole cards and a clear peek of the next, never a sliver on the left.
  * The step card to card is on whole device pixels (snapRow), so a row snaps on the gutter after any number of swipes,

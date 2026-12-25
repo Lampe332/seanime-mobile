@@ -6,7 +6,7 @@ import { createForcedStarts } from "./use-play-media"
 vi.mock("react-native", () => ({ Platform: { OS: "android" }, AppState: {}, Linking: {}, NativeModules: {} }))
 vi.mock("@/lib/external-player-link/open-external-player", () => ({ openExternalPlayer: vi.fn() }))
 vi.mock("@/lib/external-player-link/watched-after-player", () => ({ openWithWatchedAsk: vi.fn() }))
-vi.mock("@/lib/navigation", () => ({ useRouter: vi.fn() }))
+vi.mock("@/lib/nav/navigation", () => ({ useRouter: vi.fn() }))
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 0))
 

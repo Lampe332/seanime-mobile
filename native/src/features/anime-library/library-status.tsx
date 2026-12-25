@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { toast } from "@/components/ui/toast/toast-store"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { LibraryPhoneSheet, LibraryPhoneStatus } from "@/features/anime-library/library-phone"
 import { scanningAtom, scannerOpenAtom } from "@/features/anime-library/logic/library-phone.atoms"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
@@ -10,8 +10,8 @@ import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 
 /*
- * The local library's app-wide parts (main-layout.tsx of the web app): the "Local library" sheet, the running scan
- * (scan-progress-bar.tsx) and the library watcher's "folder changed" (library-watcher.tsx), both as one status above the
+ * The local library's app-wide parts: the "Local library" sheet, the running scan
+ * and the library watcher's "folder changed", both as one status above the
  * bottom bar.
  */
 export function LibraryStatus() {

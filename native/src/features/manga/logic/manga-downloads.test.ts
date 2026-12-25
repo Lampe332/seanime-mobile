@@ -13,7 +13,7 @@ describe("manga chapter downloads", () => {
         expect(chapterDownloadState(data, "src", "c")).toBe("queued")
         expect(chapterDownloadState(data, "src", "d")).toBe("none")
         expect(chapterDownloadState(data, "other", "b")).toBe("none")
-        // a Go server sends no `errored`: queued stays queued
+        // a server sends no `errored`: queued stays queued
         expect(chapterDownloadState({ downloaded: {}, queued: { src: [{ chapterId: "b", chapterNumber: "2" }] } }, "src", "b")).toBe("queued")
         expect(chapterDownloadState(undefined, "src", "b")).toBe("none")
     })

@@ -4,8 +4,8 @@ import { useStartMangaSourceRefresh, useStopMangaSourceRefresh } from "@/api/hoo
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { plural, type Translate, useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useHandleMangaProviderExtensions } from "@/features/manga/logic/use-manga-providers"
 import { mangaPreferencesHydratedAtom } from "@/features/manga/logic/use-manga-selected-provider"
 import { useAtomValue } from "jotai"
@@ -39,7 +39,7 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
     const progress = job?.total ? Math.min(100, Math.round(job.current / job.total * 100)) : 0
     const failedMediaIds = [...new Set(job?.result.issues?.filter(issue => issue.kind === "provider_error").map(issue => issue.mediaId) ?? [])]
     const affectedMediaIds = [...new Set(job?.result.issues?.map(issue => issue.mediaId) ?? [])]
-    // without the server only "refresh_selected" is there (phase 7f): finding other sources is left out
+    // without the server only "refresh_selected" is there: finding other sources is left out
     const canFindAlternatives = false
 
     const dismissJob = (runAgain: boolean) => stopRefresh(undefined, {

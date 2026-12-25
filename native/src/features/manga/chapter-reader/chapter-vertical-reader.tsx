@@ -13,7 +13,7 @@ import {
     mangaPageZoomAtom,
     mangaTapToggleControlsAtom,
 } from "@/features/manga/logic/manga-chapter-reader.atoms"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
@@ -93,7 +93,7 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
     const count = pageContainer?.pages?.length ?? 0
     const indexes = React.useMemo(() => Array.from({ length: count }, (_, i) => i), [count])
     const inner = Math.max(1, width - 32)
-    // tablet.css (from 600px): Whole page as a 48rem column
+    // from 600dp: Whole page as a 48rem column
     const tabletColumn = useIsTabletScreen() && width >= 600
     const sizeOf = React.useCallback((index: number) => {
         const natural = sizes[index] ?? pageContainer?.pageDimensions?.[index]

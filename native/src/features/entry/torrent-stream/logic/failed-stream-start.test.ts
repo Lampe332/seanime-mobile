@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast/toast-store"
-import { emptyPlayerSession, playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
+import { emptyPlayerSession, playerSessionAtom } from "@/features/player/logic/native-player.atoms"
 import { createStore } from "jotai"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { reportFailedStreamStart } from "./failed-stream-start"

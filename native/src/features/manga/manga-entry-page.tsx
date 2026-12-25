@@ -1,6 +1,6 @@
 import type { AnilistMangaDetails, MangaEntry } from "@/api/types"
 import { useMangaEntryData, useMangaDetails } from "@/api/hooks/manga.hooks"
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"
 import { PluginPageButtons, usePluginActions, useRunPluginAction } from "@/features/plugin/plugin-actions"
 import { PluginTrayButton } from "@/features/plugin/plugin-tray"
@@ -10,22 +10,21 @@ import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, useTr } from "@/lib/app-language"
+import { plural, useTr } from "@/lib/language/app-language"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { usePageTrail } from "@/lib/nav/use-page-trail"
 import { getImageUrl } from "@/lib/server/assets"
 import { getCustomSourceMediaSiteUrl, isCustomSource } from "@/lib/server/utils"
-import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
+import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/device/tablet-ui"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
-import { accentGlow, type GlowStop, type Palette } from "@/lib/theme/palette"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { MediaEntryCharactersSection } from "@/features/media/media-entry-characters-section"
 import { EntryAboutLinks } from "@/features/media/entry-about-links"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/features/media/media-card-row"
 import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/features/media/anilist-media-entry-sheet"
 import { userScoreColor } from "@/features/media/logic/media-card"
-import { MEDIA_STATUS_LABELS, plainDescription } from "@/features/media/logic/media-labels"
+import { MEDIA_STATUS_LABELS } from "@/features/media/logic/media-labels"
 import { listStatusLabel } from "@/features/discover/logic/discover-phone"
 import { Heading, RelatedCard, type RelatedCardData, relationLabel } from "@/features/entry/relations-recommendations-section"
 import { EntryFacts } from "@/features/entry/entry-facts"
@@ -61,23 +60,18 @@ import { AnimeEntryBanner, AnimeEntryBannerVeil, ClassicTopRow } from "@/feature
 import { NewMangaHeader } from "@/features/manga/manga-entry-head"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { mangaSelectedChapterAtom } from "@/features/manga/logic/use-chapter-reader"
+import { pageTint } from "@/features/media/entry-page-tint"
+import { EntryAboutText } from "@/features/media/entry-about-text"
 
 /*
- * The manga page (manga/entry/page.tsx, manga meta-section.tsx on the shared mobile-anime-header, mobile-anime.css +
- * tablet.css): the same header as an anime page (cover, title, progress with Edit), the read action the chapter list
+ * The manga page: the same header as an anime page (cover, title, progress with Edit), the read action the chapter list
  * publishes (start / continue / resume with the chapter and page), About this manga, More; then the chapters, the
  * characters and the manga's anime adaptations and recommendations. Tablets from 1000dp: header left, chapters right.
  * The progress counts against getMangaChapterTotal, the same total as the library's cards (AniList's count or the newest
- * chapter of the saved source), so both show "50 / 120" (§9). Plugins (2.17): the puzzle and their buttons beside More,
+ * chapter of the saved source), so both show "50 / 120". Plugins: the puzzle and their buttons beside More,
  * their items in More, their pages in the page's slots.
- * Nick 10.11.: no 3.5rem top bar over the page any more (on purpose unlike 2.0.32): the page starts at the same top as every
- * page (page-top.ts) and "Manga downloads" (chapter-downloads-button.tsx, `.mobile-topbar-downloads`) joins More.
+ * The page starts at the same top as every page (page-top.ts), and "Manga downloads" sits in More.
  */
-
-function pageTint(top: number, palette: Palette) {
-    const stops: GlowStop[] = [[0.16, 0], [0.11, 56], [0.085, 172], [0.055, 312], [0.028, 453], [0.01, 581]]
-    return accentGlow(stops.map(([alpha, at]) => [alpha, at + top] as const), 696 + top, palette)
-}
 
 export function MangaEntryPage() {
     const colors = useThemeColors()
@@ -93,14 +87,14 @@ export function MangaEntryPage() {
     const { data: details, isLoading: detailsLoading } = useMangaDetails(mediaId)
     const { downloadData, downloadDataLoading } = useHandleMangaDownloadData(mediaId)
     const scrollRef = useAnimatedRef<Animated.ScrollView>()
-    // R16 (Stresstest 2): New builds the page as the New anime page (glass Back, banner, NewMangaHeader); Classic stays
+    // New builds the page as the New anime page (glass Back, banner, NewMangaHeader); Classic stays
     const headSlots = animeHeadSlots(usePart("anime-header") === "new" ? "new" : "classic")
     const fresh = headSlots.fresh
-    // R19 (Nick): the banner can be turned off in Settings › UI
+    // the banner can be turned off in Settings › UI
     const banner = entryBannerShown(fresh, useAtomValue(entryBannerAtom))
     const pageScroll = useScrollOffset(scrollRef)
     const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
-    // the wide tablet's left column, which scrolls on its own (r16)
+    // the wide tablet's left column, which scrolls on its own
     const columnRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     const chaptersY = React.useRef(0)
     const insets = useSafeAreaInsets()
@@ -181,7 +175,7 @@ export function MangaEntryPage() {
         {/* one tree for both layouts (as on the anime page): turning the tablet does not remount the chapter list, which would
             forget its tab, Unread/All and the rows shown; only the left column comes and goes */}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
-            {/* tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
+            {/* the header stays in view while the chapters scroll: only the right
                 column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters */}
             {wide ? <ScrollView ref={columnRef} style={{ width: entryColumnWidth(window.width), flexGrow: 0 }} contentContainerStyle={scrollPadding}
                 showsVerticalScrollIndicator={false}>
@@ -207,7 +201,7 @@ export function MangaEntryPage() {
     </>
 }
 
-/** mobile-anime-header.tsx for manga: identity, progress with Edit, the read action, About, More */
+/** Classic's header: identity, progress with Edit, the read action, About, More */
 function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onMore, aboutOpen, onAbout, onEdit }: {
     entry: MangaEntry
     details?: AnilistMangaDetails
@@ -238,7 +232,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onM
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
     const fade = useImageFade()
 
-    // wide: tablet.css's header column (identity margin + the header's 1rem gap); the phone keeps the plain 1rem gap
+    // wide: the header column (identity margin + the header's 1rem gap); the phone keeps the plain 1rem gap
     const gaps = wide ? entryColumnGaps("manga") : null
     const more = <Pressable accessibilityRole="button" accessibilityLabel={t("More for this manga", "Mehr zu diesem Manga")} onPress={onMore}
         className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
@@ -280,7 +274,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onM
             {!!listData?.status && <Muted className="w-full">{listStatusLabel(t, "manga", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 reread", "{0} rereads"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
         </View>
 
-        {/* tablet.css: 18rem at the start; in the wide column it runs the column's width */}
+        {/* 18rem at the start; in the wide column it runs the column's width */}
         {!!readAction && <Pressable accessibilityRole="button" onPress={readAction.onPress} style={gaps ? { marginTop: gaps.link } : undefined}
             className={cn("min-h-12 flex-row items-center justify-center gap-2.5 rounded-full bg-brand-500 px-5 py-2.5 active:bg-brand-600", tablet && !wide && "min-w-[288px] self-start")}>
             <BookOpen size={20} color="#fff" />
@@ -315,19 +309,10 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onM
 function AboutManga({ entry, title, details, tablet, more }: { entry: MangaEntry, title: string, details?: AnilistMangaDetails, tablet: boolean, more?: boolean }) {
     const t = useTr()
     const media = entry.media!
-    const english = media.title?.english
-    const romaji = media.title?.romaji
     const custom = isCustomSource(entry.mediaId)
     const siteUrl = custom ? getCustomSourceMediaSiteUrl(media) : null
-    // `.mobile-anime-details > p`: margin .25rem 0 .9rem – between two paragraphs the margins collapse to .9rem
-    const p = "mb-[14.4px] text-sm leading-[22.4px] text-sm-text-muted"
     return <View>
-        {/* as on the anime page (VT7): the page's title stands above already; the other ones say what they are */}
-        {((!!english && english !== title) || (!!romaji && romaji !== title)) && <Text className="mb-1 mt-1 text-[13px] font-semibold text-sm-text-subtle">{t("Other titles", "Andere Titel")}</Text>}
-        {!!english && english !== title && <Text className={p}>{english}</Text>}
-        {!!romaji && romaji !== title && romaji !== english && <Text className={p}>{romaji}</Text>}
-        {/* New shows the synopsis itself (manga-entry-head.tsx): here only the other titles, credits and links */}
-        {!more && <Text className={p}>{plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")}</Text>}
+        <EntryAboutText title={title} english={media.title?.english} romaji={media.title?.romaji} description={media.description} titlesOnly={more} />
         {/* genres and ranking badges sit under the title (EntryFacts) */}
         {!custom && <EntryCredits kind="manga" staff={(details as (typeof details & { staff?: { edges?: StaffEdgeInput[] | null } | null }))?.staff?.edges}
             tags={(details as (typeof details & { tags?: TagInput[] | null }))?.tags} />}
@@ -337,7 +322,7 @@ function AboutManga({ entry, title, details, tablet, more }: { entry: MangaEntry
     </View>
 }
 
-/** The manga page's "More" (manga-entry-phone-menu.tsx): the manga elsewhere, the plugins' items (2.17) */
+/** The manga page's "More": the manga elsewhere, the plugins' items */
 function MangaEntryPhoneMenu({ entry, open, onOpenChange }: { entry: MangaEntry, open: boolean, onOpenChange: (open: boolean) => void }) {
     const t = useTr()
     const media = entry.media

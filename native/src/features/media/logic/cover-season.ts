@@ -5,7 +5,7 @@ import { localStore } from "@/lib/storage"
 import { chainSeason, coverBadge, groupBadge, type BadgeMedia } from "./cover-badges"
 
 /*
- * The top right tab of an anime's cover (4.6.0, Nick): the format, and for a series its season by the PREQUEL chain
+ * The top right tab of an anime's cover: the format, and for a series its season by the PREQUEL chain
  * (coverBadge). The cards' own data has no relations, so each anime of a chain is asked of AniList once and kept on the
  * device (KEEP_MS), so a card starts with the season it showed last; up to 50 in one public request, one request at a time and at least 1.5 s apart (AniList allows 90 a minute): a card asks
  * only for the next link it misses, and chains share their first seasons. Until a chain is known, or when AniList does

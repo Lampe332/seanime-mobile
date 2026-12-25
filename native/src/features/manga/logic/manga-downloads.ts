@@ -6,7 +6,7 @@ import { getDecimalFromChapter } from "@/features/manga/logic/use-manga-utils"
  * the server downloads the chapters itself (/api/v1/manga/download-chapters, its own queue); the app lists them.
  */
 
-/** The download data with the core's own `errored` field: failed chapters, also listed under `queued`; a Go server leaves it out */
+/** The download data with the core's own `errored` field: failed chapters, also listed under `queued`; a server leaves it out */
 export type MangaDownloadData = MangaDownloadStatus & { errored?: ChaptersBySource }
 
 type ChapterDownloadState = "downloaded" | "errored" | "queued" | "none"
@@ -31,7 +31,7 @@ export function mangaQueueCounts(queue: { status: string }[]) {
 
 export type MangaDownloadChapterItem = { provider: string, chapterId: string, chapterNumber: string, queued: boolean, downloaded: boolean, errored?: boolean }
 
-/** A manga's saved and queued chapters as one list (the web's mangaEntryDownloadedChaptersAtom). */
+/** A manga's saved and queued chapters as one list. */
 export function mangaDownloadChapterItems(data: MangaDownloadData | null | undefined): MangaDownloadChapterItem[] {
     if (!data) return []
     const items: MangaDownloadChapterItem[] = []

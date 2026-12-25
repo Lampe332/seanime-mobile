@@ -1,11 +1,11 @@
 import type { AnilistAnime, AnilistManga, PartialDate, ListStatus, AnimeListState, MangaListState } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { normalizeDate } from "@/lib/helpers/date"
 import { formatDate } from "@/lib/i18n/format"
 
 /*
- * The AniList list entry editor (anilist-media-entry-modal.tsx, Android sheet): the same defaults, limits and submit
- * payload as the web form, without react-hook-form/zod.
+ * The AniList list entry editor (anilist-media-entry-sheet.tsx): its defaults, limits and the submit
+ * payload.
  */
 
 export type ListEntryForm = {

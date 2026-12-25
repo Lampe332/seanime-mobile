@@ -2,7 +2,7 @@ import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/p
 import { cn } from "@/components/ui/core/styling"
 import { SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { episodeTitleText } from "@/features/entry/logic/episode-row"
 import { chosenBytes, type FileRow, spaceStateOf, toggledFile } from "@/features/entry/torrent-search/logic/file-choice"
 import { sizeText } from "@/features/entry/torrent-search/logic/torrent-facts"
@@ -10,7 +10,7 @@ import { PickBox } from "@/features/entry/torrent-search/torrent-card"
 import { Pressable, View } from "react-native"
 
 /*
- * The download sheet's file choice (4.2.0, A2): the video files of one batch torrent with a box each, the chosen size
+ * The download sheet's file choice: the video files of one batch torrent with a box each, the chosen size
  * and the free storage under the head (the start button says the size as well). Rows step in tone like the cards; the
  * box is the cards' own (PickBox).
  */

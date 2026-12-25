@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 type DownloadSample = { bytes: number, at: number, rate: number }
 

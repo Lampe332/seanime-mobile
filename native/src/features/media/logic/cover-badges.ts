@@ -3,7 +3,7 @@ import { formatAverageScore } from "@/lib/helpers/score"
 import React from "react"
 
 /*
- * What the cover cards show on the picture (4.5.1, Nick): the AniList score as 0 to 10, the season number from the title
+ * What the cover cards show on the picture: the AniList score as 0 to 10, the season number from the title
  * and whether a dub is known. Kept apart from the card so it can be tested without React Native.
  */
 
@@ -109,7 +109,7 @@ export function useEnglishDub(idMal: number | null | undefined): boolean {
 }
 
 /*
- * Which mark takes which corner of a cover (4.6.0, Nick): every corner holds at most one tab, so nothing on the cover
+ * Which mark takes which corner of a cover: every corner holds at most one tab, so nothing on the cover
  * overlaps. Top left the score (the library mark in the same tab), top right the season, lower left the card's own mark
  * (new episodes, unread) in one tab with the progress, the aired episode or "Releasing" (only without progress), lower
  * right DUB where a dub is known. The user's own score goes to the line under the cover.
@@ -194,7 +194,7 @@ function prequelOf(media: BadgeMedia): number | null | undefined {
 }
 
 /**
- * The season by AniList's relations (4.6.0, Nick): the PREQUEL chain back to the first anime, counting only series (TV,
+ * The season by AniList's relations: the PREQUEL chain back to the first anime, counting only series (TV,
  * TV short, ONA) and not a later part of the same season; films, specials and OVAs in between do not count, nor does an ONA
  * of one episode before it (ONE PIECE's pilot).
  */
@@ -230,7 +230,7 @@ export function coverBadge(media: BadgeMedia, lookup: (id: number) => BadgeMedia
 }
 
 /**
- * The top right tab of a series group (My lists, 4.6.0): the seasons of its series parts ("S1-3", one season "S2", with a
+ * The top right tab of a series group (My lists): the seasons of its series parts ("S1-3", one season "S2", with a
  * season in another list "S1-2+4"), else (only films, specials, OVAs) the tab of its first part; TV until the season of
  * every series part is known. `parts` by start date, as the group keeps them.
  */

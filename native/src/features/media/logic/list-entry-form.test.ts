@@ -23,7 +23,7 @@ import {
 } from "./list-entry-form"
 
 /*
- * Correction 5a-K (docs/EIGENER-KERN.md §4p): on the tablet the add button stayed away for the rest of the app's run.
+ * On the tablet the add button stayed away for the rest of the app's run.
  * The page had added the anime once (the mutation's success hides the button until the entry comes), the entry was
  * removed elsewhere later, and the page still counted the old success.
  */
@@ -146,7 +146,7 @@ describe("list entry editor", () => {
         expect(parseStepInput("x", { max: 10 })).toBeUndefined()
     })
 
-    it("builds the mutation body like the web form", () => {
+    it("builds the mutation body of the form", () => {
         const form = { status: undefined, score: 7.5, progress: null, startedAt: new Date(2026, 9, 5), completedAt: null }
         expect(listEntryPayload(form, 30276, "anime")).toEqual({
             mediaId: 30276, status: "PLANNING", score: 75, progress: 0, startedAt: { day: 5, month: 10, year: 2026 }, completedAt: {}, type: "anime",
@@ -164,7 +164,7 @@ describe("list entry editor", () => {
     })
 })
 
-/* Device test 25.11.2026 (guest): "150" stood in the score field and 10 was saved; Save left the sheet open. */
+/* "150" stood in the score field and 10 was saved; Save left the sheet open. */
 describe("edit sheet: typed numbers and save", () => {
     const score = { max: 10, decimals: true }
     const progress = { max: 12 }

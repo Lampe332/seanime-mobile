@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-// UI round 5 (10.11.): the torrent search sheet against torrent-search-phone.css / phone-screen.css of 2.0.32
+// the looks of the torrent search sheet
 describe("torrent search sheet", () => {
     const source = readFileSync(join(__dirname, "torrent-search-phone.tsx"), "utf8")
+    const download = readFileSync(join(__dirname, "torrent-download-sheet.tsx"), "utf8")
 
-    // 4.2.0 (A2): the four filter groups became one group that folds away, so the first screen shows cards
+    // the four filter groups became one group that folds away, so the first screen shows cards
     it("spaces its two groups (filters, results) .75rem apart inside (.tsp .ps-sheet-group)", () => {
         expect(source).toMatch(/const TSP_GROUP = "gap-3"/)
         expect(source.match(/<SheetGroup className=\{TSP_GROUP\}/g)?.length).toBe(2)
@@ -27,30 +28,30 @@ describe("torrent search sheet", () => {
     })
 
     it("lets one batch torrent's files be chosen, through the request's own deselect", () => {
-        expect(source).toMatch(/useTorrentFileList\(only, !!shown && choosing\)/)
-        expect(source).toMatch(/fileChoiceRequest\(rows, chosen\)/)
-        expect(source).toMatch(/<TorrentFileChoice /)
+        expect(download).toMatch(/useTorrentFileList\(only, !!shown && choosing\)/)
+        expect(download).toMatch(/fileChoiceRequest\(rows, chosen\)/)
+        expect(download).toMatch(/<TorrentFileChoice /)
         // no start while the list comes: the core adds the torrent for its list and lets it go after
-        expect(source).toMatch(/disabled=\{[^}]*listWaiting/)
+        expect(download).toMatch(/disabled=\{[^}]*listWaiting/)
     })
 
     it("puts the results note under the head, before the results", () => {
         expect(source).toMatch(/title=\{resultsTitle\} intro=/)
     })
 
-    // 4.2.0 (Chamok): one card for the stream list, the download list and the download sheet instead of TorrentRow,
+    // one card for the stream list, the download list and the download sheet instead of TorrentRow,
     // TorrentPick and the sheet's own rows
     it("shows every result as a TorrentCard: stream, pick and the download sheet", () => {
-        expect(source).not.toMatch(/function TorrentRow|function TorrentPick/)
+        expect(source + download).not.toMatch(/function TorrentRow|function TorrentPick/)
         expect(source).toMatch(/<TorrentCard [^>]*mode=\{kind === "download" \? "pick" : "stream"\}/)
-        expect(source).toMatch(/<TorrentCard [^>]*mode="show"/)
-        expect(source.match(/<TorrentCard /g)?.length).toBe(2)
+        expect(download).toMatch(/<TorrentCard [^>]*mode="show"/)
+        expect((source + download).match(/<TorrentCard /g)?.length).toBe(2)
     })
 
     it("marks the one auto-select would take and offers the largest first", () => {
         expect(source).toMatch(/best=\{best === torrentKey\(torrent\)\}/)
         expect(source).toMatch(/bestMatchKey\(shown, profile/)
-        // 4.2.0 E: "Recommended" follows the same reading, the Best match first and releases of another show last
+        // "Recommended" follows the same reading, the Best match first and releases of another show last
         expect(source).toMatch(/sortTorrents\(shown, sort, torrent =>/)
         expect(source).toMatch(/otherShow: new Set\(otherShowKeys\(shown,/)
         expect(source).toMatch(/\{ value: "largest", label: t\("Largest", "Größte"\) \}/)
@@ -75,7 +76,7 @@ describe("torrent card", () => {
         expect(card).toMatch(/"border-2 border-sm-text-subtle"/)
     })
 
-    // 4.2.0 (A2): the copy button in the head's row, numbers and tags in one flowing text, the group cut before the episode
+    // the copy button in the head's row, numbers and tags in one flowing text, the group cut before the episode
     it("keeps the episode in sight beside the pick box and lets the lines below the head use the width", () => {
         expect(card).toMatch(/<Text numberOfLines=\{1\} className="min-w-0 shrink [^"]*">\{group\}<\/Text>/)
         expect(card).toMatch(/className="shrink-0 [^"]*"[^>]*>\{group \? ` · \$\{rest\}` : rest\}/)

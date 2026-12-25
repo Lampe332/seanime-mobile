@@ -1,5 +1,5 @@
 /*
- * Series groups for My Lists (4.6.0, setting groupSeriesInLists, off by default): the seasons, films and OVAs of one
+ * Series groups for My Lists (setting groupSeriesInLists, off by default): the seasons, films and OVAs of one
  * series in the user's lists shown as one entry. Pure functions; useSeriesGroups (use-series-groups.ts) loads the relations.
  *
  * Which parts belong together:
@@ -10,7 +10,7 @@
  * - A title that is not in the lists does not bridge: with S2 missing, S1 and S3 form one group only when AniList relates
  *   them directly (rarely the case), otherwise each stays on its own.
  *
- * A group holds only parts of one list status (4.6.1): with S1 and S2 completed and S3 planned, S1 and S2 share a card
+ * A group holds only parts of one list status: with S1 and S2 completed and S3 planned, S1 and S2 share a card
  * under Completed and S3 stands alone under Planning. Parts are joined over all statuses first and split by status after,
  * so S1 and S3 stay one group when S2 was dropped. A group is named and covered by its head, the earliest TV part by
  * start date, else the earliest part.

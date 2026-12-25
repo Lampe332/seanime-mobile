@@ -1,7 +1,7 @@
 import { Text } from "@/components/ui/text/text"
 import { cn } from "@/components/ui/core/styling"
-import { useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { type Ranking, rankingBadges, rankingLabel } from "@/features/entry/logic/anime-meta"
@@ -36,7 +36,7 @@ export const EntryFacts = React.memo(function EntryFacts({ kind, studios, rankin
     const top = loading || shownStudios.length > 0 || badges.length > 0
     if (!top && !genres.length) return null
     const searchType = kind === "manga" ? "type=manga&" : ""
-    // wide: the header has no gap (tablet.css page grid), so the block keeps its own 1rem
+    // wide: the header has no gap, so the block keeps its own 1rem
     return <View className="gap-2.5" style={wide ? { marginTop: 16 } : undefined}>
         {top && <View className="min-h-10 flex-row flex-wrap items-center gap-2">
             {loading ? <View className="h-10 w-36 rounded-full bg-sm-surface-raised"
@@ -49,7 +49,7 @@ export const EntryFacts = React.memo(function EntryFacts({ kind, studios, rankin
                         <Text numberOfLines={1} className="shrink text-[13px] font-semibold text-sm-text">{s.name}</Text>
                         <ChevronRight size={15} color={colors.smTextMuted} />
                     </Pressable>)}
-                    {/* wide: a little tighter, so two badges share a row of the left column; one wider than the column wraps inside its chip (V3-10) */}
+                    {/* wide: a little tighter, so two badges share a row of the left column; one wider than the column wraps inside its chip */}
                     {badges.map(b => <View key={b.type} className={cn("min-h-8 flex-row items-center gap-1.5 rounded-full border border-sm-line", wide ? "max-w-full px-2.5 py-1" : "px-3")}>
                         {b.type === "POPULAR" ? <Heart size={13} color={colors.smAccent} fill={colors.smAccent} /> : <Star size={13} color={colors.smWarning} fill={colors.smWarning} />}
                         <Text className={cn("font-semibold text-sm-text-muted", wide ? "shrink text-[12px]" : "text-[13px]")}>{rankingLabel(t, b)}</Text>

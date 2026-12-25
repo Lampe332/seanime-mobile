@@ -6,9 +6,9 @@ import { FORMAT_LABELS } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { plural, type Translate, useTr } from "@/lib/app-language"
-import { useCardSizeFactor } from "@/lib/card-size-setting"
-import { usePathname, useRouter } from "@/lib/navigation"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
+import { useCardSizeFactor } from "@/lib/theme/card-size-setting"
+import { usePathname, useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { AnilistMediaEntryButton } from "@/features/media/anilist-media-entry-sheet"
 import { MEDIA_STATUS_LABELS, seasonYearLabel, synopsisText } from "@/features/media/logic/media-labels"
@@ -22,7 +22,7 @@ import React from "react"
 import { View } from "react-native"
 
 /*
- * The long-press "Preview" (media-preview-phone.tsx + media-preview-modal.tsx): a sheet with the cover, what it is, where
+ * The long-press "Preview": a sheet with the cover, what it is, where
  * the user is with it, the genres and the synopsis, and the page one tap away.
  */
 

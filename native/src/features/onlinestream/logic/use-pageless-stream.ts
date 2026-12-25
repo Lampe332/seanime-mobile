@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast/toast-store"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { trackLanguageName } from "@/features/player/logic/track-names"
 import { useSetAtom } from "jotai"
 import React from "react"

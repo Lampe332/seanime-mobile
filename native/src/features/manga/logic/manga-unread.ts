@@ -25,7 +25,7 @@ export function getMangaEntryLatestChapterNumber(
 
 /**
  * One total for the card, "Continue reading", the manga page and the save button. AniList has no count for a running
- * manga. A source that ends below the progress does not know the chapters: 7 read and 2 in Local is 7/-, not 7/2 (r18).
+ * manga. A source that ends below the progress does not know the chapters: 7 read and 2 in Local is 7/-, not 7/2.
  */
 export function getMangaChapterTotal(anilistChapters: number | null | undefined, latest: number | null | undefined, progress?: number | null): number | null {
     const fromSource = latest && latest >= (progress ?? 0) ? latest : 0

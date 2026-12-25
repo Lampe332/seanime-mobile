@@ -8,7 +8,7 @@
 import { isStremioProvider } from "@/api/hooks/stremio.hooks"
 import { ADDON_NOT_JSON, ADDON_TIMEOUT } from "@/core/stremio/client"
 import { ADDON_NO_STREAMS, ADDON_NOT_SUPPORTED, ADDON_SAYS, ADDON_UNKNOWN_ANIME, ALL_IDS_TIMEOUT_MS } from "@/core/stremio/provider"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 export const PROVIDER_TIMEOUT_MS = 15_000
 export const PLAYBACK_TIMEOUT_MS = 20_000

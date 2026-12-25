@@ -3,7 +3,7 @@
 type ChapterListOrder = "newest" | "oldest"
 
 /**
- * Each view remembers its own order under the web app's keys: All starts with the newest chapter, Unread with the next one
+ * Each view remembers its own order under its own key: All starts with the newest chapter, Unread with the next one
  * to read (oldest first), so a changed All order never turns the reading queue around.
  */
 export const CHAPTER_ORDER_STORAGE = {
@@ -12,7 +12,7 @@ export const CHAPTER_ORDER_STORAGE = {
 } as const satisfies Record<string, { key: string, initial: ChapterListOrder }>
 
 /**
- * Whether a chapter is unread (chapter-list.tsx retainUnreadChapters): without a list entry, a progress or a known
+ * Whether a chapter is unread: without a list entry, a progress or a known
  * number every chapter counts as unread, else those after the progress.
  */
 export function isChapterUnread(chapterNumber: number | undefined, progress: number | null | undefined) {

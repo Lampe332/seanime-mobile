@@ -14,10 +14,10 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useDebounce } from "@/hooks/use-debounce"
-import { plural, type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { plural, type Translate, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { anilistUserAnimeMediaAtom } from "@/state/anilist.atoms"
 import {
     ignoredFilesOpenAtom,
@@ -49,12 +49,12 @@ import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
- * The local library on Android phones (library-phone.tsx + library-phone.css): one "Local library" sheet for scanning, the
+ * The local library on phones: one "Local library" sheet for scanning, the
  * jobs on all files and the ways into the queues (unmatched files, hidden anime, ignored files), each queue a sheet of its
  * own, and the scan's status above the bottom bar.
  *
- * "Folders and files" opens the library explorer (2.10), "Open settings" the settings on Local library (2.12),
- * "Scan summaries" (2.14) closes the sheet and opens /scan-summaries.
+ * "Folders and files" opens the library explorer, "Open settings" the settings on Local library,
+ * "Scan summaries" closes the sheet and opens /scan-summaries.
  */
 
 const fileName = (lf: LocalFile) => lf.parsedInfo?.original || upath.basename(lf.path)
@@ -181,8 +181,8 @@ export function LibraryPhoneSheet() {
     const { mutate: removeEmpty, isPending: removing } = useRemoveEmptyDirectories()
     const busy = scanning || bulkPending || removing
 
-    // A queue opens in its own sheet; this one closes first, so Back leads to Home and never stacks two sheets. The web
-    // app waited 150 ms between the two; the native sheets hand over directly.
+    // A queue opens in its own sheet; this one closes first, so Back leads to Home and never stacks two sheets.
+    // The sheets hand over directly, without a wait.
     const openQueue = (set: (open: boolean) => void) => {
         setOpen(false)
         set(true)
@@ -286,7 +286,7 @@ export function LibraryPhoneSheet() {
                 </SheetGroup>
             )}
 
-            {/* The plugins' items (web home-toolbar PluginAnimeLibraryDropdownItems) */}
+            {/* The plugins' items */}
             {pluginItems.length > 0 && (
                 <SheetGroup title={t("Plugins", "Plugins")}>
                     <RowGroup>

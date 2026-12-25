@@ -20,7 +20,7 @@ export function isMediaServerEntry(entry: AnimeEntry | null | undefined): boolea
 
 /**
  * The library tab lists the entry's own episodes: it has files and is on the user's list, a Nakama host's or a media
- * server's title. A server title need not be on the AniList list (S22 26.11.: Cowboy Bebop read "Not in your library").
+ * server's title. A server title need not be on the AniList list (Cowboy Bebop read "Not in your library").
  */
 export function showsLibraryEpisodes(entry: AnimeEntry): boolean {
     return !!entry.libraryData && (!!entry.listData || !!entry._isNakamaEntry || isMediaServerEntry(entry))

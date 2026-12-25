@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button/button"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { upath } from "@/lib/helpers/upath"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { isCustomSource } from "@/lib/server/utils"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
@@ -42,8 +42,8 @@ import { TextInput, View } from "react-native"
  * special takes its metadata from (only without AniDB data), for anime in the local library unmatching or deleting some of its files, and which streaming
  * tabs anime pages show on this device (a tab whose feature is off links to its setting).
  * "Download a torrent" (with a torrent provider installed) opens the torrent sheet. The plugins' items for the page are a
- * group of their own (2.17). A tab that is off in
- * the settings shows its "Off in the settings" row, which opens the settings on that area (`/settings?tab=…`, 2.12).
+ * group of their own. A tab that is off in
+ * the settings shows its "Off in the settings" row, which opens the settings on that area (`/settings?tab=…`).
  */
 
 type MenuView = "menu" | "metadata" | "unmatch" | "delete" | "match" | null
@@ -149,7 +149,7 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
                         }} />)}
                 </RowGroup>
             </SheetGroup>}
-            {/* R19 (V11): banner and tabs apply to every anime page, so they live in Settings › UI; here only the way there */}
+            {/* banner and tabs apply to every anime page, so they live in Settings › UI; here only the way there */}
             {settingsReady && <SheetGroup title={t("Every anime page", "Jede Anime-Seite")}>
                 <RowGroup>
                     <ActionRow icon={Settings2} label={t("Banner and tabs", "Banner und Tabs")} chevron

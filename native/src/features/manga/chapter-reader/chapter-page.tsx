@@ -1,7 +1,7 @@
 import { Text } from "@/components/ui/text/text"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { colors } from "@/lib/theme/tokens"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { Image } from "expo-image"
 import RotateCw from "lucide-react-native/icons/rotate-cw"
 import React from "react"
@@ -9,7 +9,7 @@ import { ActivityIndicator, PixelRatio, Pressable, View } from "react-native"
 import { sharpFactor } from "./logic/reader-pages"
 
 /*
- * One page of a chapter (chapter-page.tsx): expo-image with a spinner while it loads; a failed page tries again up to
+ * One page of a chapter: expo-image with a spinner while it loads; a failed page tries again up to
  * three times one second apart, then shows a retry button. The page reports its picture size once loaded, so the reader
  * lays it out at its real shape. The reader sizes the page for every fit (Original too), so the picture always fills it:
  * expo-image's "none" draws in raw pixels and left Original a small picture in the middle of a dp-sized page.
@@ -19,7 +19,7 @@ const MISSING_AFTER_MS = 5000
 
 export const ChapterPage = React.memo(function ChapterPage({ url, headers, index, width, height, onSize, onLoaded, onRetry, recycle, waits = false, zoomed = false }: {
     url: string | undefined
-    /** Headers the picture needs, given straight to it (area manga on, §4n) */
+    /** Headers the picture needs, given straight to it (area manga on) */
     headers?: Record<string, string>
     index: number
     width: number
@@ -59,7 +59,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
             setAttempt(0)
         }
     }
-    // no address for the page (4.3.1): after a while it shows the retry button instead of an endless spinner
+    // no address for the page: after a while it shows the retry button instead of an endless spinner
     const [missing, setMissing] = React.useState(false)
     React.useEffect(() => {
         if (url) {

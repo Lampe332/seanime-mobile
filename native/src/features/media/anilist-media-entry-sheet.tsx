@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import { useAppLanguage, useTr } from "@/lib/app-language"
-import { DURATION } from "@/lib/motion"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
+import { DURATION } from "@/lib/theme/motion"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { PluginWebviewSlot } from "@/features/plugin/plugin-webview"
 import { useCurrentUser, useIsSimulatedUser } from "@/state/use-server-status"
 import {
@@ -29,7 +29,7 @@ import {
     addingDone,
     listEntryDirty,
 } from "@/features/media/logic/list-entry-form"
-import { ConfirmSheet } from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker"
 import CalendarDays from "lucide-react-native/icons/calendar-days"
 import ListPlus from "lucide-react-native/icons/list-plus"
@@ -44,9 +44,9 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native"
 /*
  * The AniList list entry (anilist-media-entry-modal.tsx, Android sheet): status chips, -/+ steppers for progress and score,
  * start and completion date, rewatches, remove with one confirmation, save. Same defaults, limits and submit payload as
- * the web form (list-entry-form.ts). Phone: a bottom sheet; tablet: a centred dialog as in 2.0.33.
- * The dates use the system date picker (DateTimePickerAndroid); iOS gets its picker with E7.
- * Without a list entry the button adds the anime to Planning at once, as on the web.
+ * list-entry-form.ts. Phone: a bottom sheet; tablet: a centred dialog.
+ * The dates use the system date picker (DateTimePickerAndroid); iOS has none yet.
+ * Without a list entry the button adds the anime to Planning at once.
  */
 
 type ListData = AnimeListState | MangaListState
@@ -126,7 +126,7 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
     const [confirmDiscard, setConfirmDiscard] = React.useState(false)
     // The sheet mounts in the frame its slide starts. The fields come in light (values as text, no icons, no TextInput)
     // and turn into the real controls once it stands; the plugin slot (websocket message, listeners) a frame after that.
-    // S22 trace 26.11.: the full form in the first frame (10 Svg, 3 TextInput) took 24 ms main + 10 ms draw.
+    // the full form in the first frame (10 Svg, 3 TextInput) took 24 ms main + 10 ms draw.
     const [stage, setStage] = React.useState(0)
     React.useEffect(() => {
         if (stage >= 2) return
@@ -177,7 +177,7 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
     const body = <View className="gap-4">
         <View className="gap-4" renderToHardwareTextureAndroid={!still}>
         <View accessibilityRole="radiogroup" accessibilityLabel={t("Status", "Status")} className="flex-row flex-wrap gap-1.5">
-            {/* H2-2: each as wide as its word (a fixed 100dp column broke "Abgeschlossen" at a large text size) */}
+            {/* each as wide as its word (a fixed 100dp column broke "Abgeschlossen" at a large text size) */}
             {listStatusOptions(t, type, released).map(option => {
                 const checked = form.status === option.value
                 return <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked }} onPress={() => setForm(f => chooseListStatus(f, option.value, media, type, new Date()))}
@@ -214,7 +214,7 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
             </View>
         </>}
         </View>
-        {/* a plugin's own HTML under the form (web anilist-media-entry-modal) */}
+        {/* a plugin's own HTML under the form */}
         {stage >= 2 && <PluginWebviewSlot slot="after-media-entry-form" />}
     </View>
 
@@ -223,7 +223,7 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
             {t("Not saved. Your changes are still here.", "Nicht gespeichert. Deine Änderungen sind noch da.")}
         </Text>}
         <View className="flex-row items-center gap-2">
-            {/* Stresstest 19: the label sits under the symbol, so the button says what it does */}
+            {/* the label sits under the symbol, so the button says what it does */}
             <Pressable accessibilityRole="button" accessibilityLabel={t("Remove from list", "Aus Liste entfernen")} onPress={() => setConfirmDelete(v => !v)}
                 className="h-12 min-w-12 items-center justify-center gap-0.5 rounded-2xl px-2 active:bg-sm-surface-control">
                 <Trash2 size={20} color={colors.smDanger} />
@@ -268,7 +268,7 @@ function DateField({ value, label, invalid, still, onPress, onClear }: { value: 
         <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatFieldDate(value, language) || "–"}`}
             accessibilityHint={invalid ? t("The start date is after the completion date.", "Das Startdatum liegt nach dem Enddatum.") : undefined} onPress={onPress}
             className="min-h-12 min-w-0 flex-1 flex-row items-center justify-between px-3 active:bg-sm-surface-control">
-            {/* one line: two date fields side by side leave a phone little room beside the ✕ (S22 run 26.11.: "2026-05-0" / "6") */}
+            {/* one line: two date fields side by side leave a phone little room beside the ✕ ("2026-05-0" / "6") */}
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                 className={cn("min-w-0 flex-shrink text-sm", !value && "text-sm-text-subtle", invalid && "text-sm-danger")} style={{ fontVariant: ["tabular-nums"] }}>{formatFieldDate(value, language) || "–"}</Text>
             {!value && !still && <CalendarDays size={18} color={colors.smTextMuted} />}

@@ -1,16 +1,16 @@
 import { holdHost, releaseHost } from "@/aniyomi"
 import { useIncognito } from "@/api/hooks/app-switches.hooks"
 import { useMangaPages, useUpdateMangaProgress } from "@/api/hooks/manga.hooks"
-import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { PhoneEmpty } from "@/components/shared/phone-section"
 import { Button } from "@/components/ui/button/button"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { cn } from "@/components/ui/core/styling"
 import { Slider } from "@/components/ui/slider/slider"
 import { Text } from "@/components/ui/text/text"
 import { forgetMangaPages } from "@/core/manga/manga"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { releaseOrientation } from "@/features/player/logic/player-system"
 import { useServerStatus } from "@/state/use-server-status"
 import { chapterStartState, mapIndexForPage, secondPageLabel, shouldAutoSaveProgress, showsStripEnd, shouldUpdateMangaProgress } from "@/features/manga/logic/chapter-reader"
@@ -65,7 +65,7 @@ import { mangaScrollSignalAtom, MangaVerticalReader } from "./chapter-vertical-r
  * "Update progress" only once the chapter is really read: on its last page (paged) or near the end of the strip. With
  * "Auto update progress" on (Settings › Manga) it saves by itself at that point, once per chapter, as before.
  * The bar: close, previous / chapter / next (mirrored right to left), the pages, the settings; a page slider above it.
- * Back closes the settings first, then the reader. Not here: Discord presence (desktop) and the keyboard shortcuts.
+ * Back closes the settings first, then the reader.
  */
 
 // the paper behind the pages, as the user picks it: black and white are the page colours themselves, gray the raised surface
@@ -157,7 +157,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         mediaId: entry.media?.id ?? entry.mediaId,
         chapterId: currentChapter?.chapterId,
         provider: currentChapter?.provider,
-        // 4.3.0: the reader pairs the pages itself (chapter-reader.ts), so the same pages serve every mode and turning a
+        // the reader pairs the pages itself (chapter-reader.ts), so the same pages serve every mode and turning a
         // tablet in "Automatic" does not load the chapter again
         doublePage: false,
     })
@@ -210,7 +210,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         setRestoredFor("")
         setDraggedPage(null)
     }
-    // 4.3.1: the start state is set before the pages are laid out (`started`). Pages from the cache used to mount the
+    // the start state is set before the pages are laid out (`started`). Pages from the cache used to mount the
     // reader in the same commit, its effects ran first, and this reset then put the step back to 0 and saved page 1 as the
     // place; the "last page" of the chapter before reached the next one and "Auto update" marked it read at once.
     const [startedFor, setStartedFor] = useAtom(startedForAtom)
@@ -265,7 +265,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         return getChapterPageUrl(page.url, pageContainer?.isDownloaded)
     }, [pageContainer, isReady, getChapterPageUrl])
 
-    // with the area manga on, the headers a page needs go with its picture instead of through the server (§4n)
+    // with the area manga on, the headers a page needs go with its picture instead of through the server
     const pageHeaders = React.useCallback((index: number) => {
         const page = pageContainer?.pages?.[index]
         return page ? getChapterPageHeaders(page.url, pageContainer?.isDownloaded, page.headers) : undefined
@@ -287,7 +287,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
     }), [hiddenBar, showEnd, insets.bottom, reduceMotion])
 
     const reversed = readingDirection === MangaReadingDirection.RTL && effectiveMode !== MangaReadingMode.LONG_STRIP
-    // 2.0.32 draws the page from the top edge, over the camera cutout (the WebView filled the screen); only the bar is kept free in the long strip;
+    // the page is drawn from the top edge, over the camera cutout; only the bar is kept free in the long strip;
     // single pages keep their size and the bar lies over them, so showing it never rescales the page
     const readerHeight = window.height - (hiddenBar || paged ? 0 : BAR_HEIGHT + insets.bottom)
     const showSave = started && shouldUpdateProgress && isLastPage && pagesReady

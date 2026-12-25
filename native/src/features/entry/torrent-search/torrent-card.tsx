@@ -3,7 +3,7 @@ import type { ReleaseNameParts, TorrentResult } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { type ThemeColors } from "@/lib/theme/tokens"
 import {
     copyMagnet,
@@ -34,8 +34,8 @@ import Svg, { Path } from "react-native-svg"
  *   ▮ ★ Best match · 332 seeders · 18 leechers · 1.4 GiB · 3 days ago · Nyaa · HEVC · 10bit · BluRay · Dual audio
  *     (Best match on one card only)
  *
- * 4.2.0 (A2): the copy button sits in the head's row and the numbers, the marks and the tags flow as one text, so the
- * lines below the head have nearly the card's whole width (S22, pick box: about 100 dp, the longest ones under 140);
+ * The copy button sits in the head's row and the numbers, the marks and the tags flow as one text, so the
+ * lines below the head have nearly the card's whole width (a phone's pick box: about 100 dp, the longest ones under 140);
  * a long group is cut short before the episode is (headParts).
  * Surfaces step in tone, nothing has a line or a shadow; the one accent is "Best match". A long press (or the copy
  * button, or the screen reader's action) copies the magnet link.
@@ -62,7 +62,7 @@ function SeedBars({ health }: { health: SeedHealth }) {
 
 const DIGITS = { fontVariant: ["tabular-nums"] } as const
 
-/** The seeder icon sized to the flow line beside it (13 dp on 18 dp), its bars on the text's baseline (4.2.0 E) */
+/** The seeder icon sized to the flow line beside it (13 dp on 18 dp), its bars on the text's baseline */
 const SEED_ICON = seedIconBox(13, 18)
 
 /** The copy button's 48 dp around the 20 dp head row: 14 dp up into the card's top padding and down beside the name */

@@ -46,7 +46,7 @@ const ASW = "[ASW] Sousou no Frieren - 01-28 [1080p HEVC x265 10Bit][AAC]"
 const DUAL = "[Kaizoku] Sousou no Frieren S02E05 [1080p][x265 10bit][Dual Audio]"
 
 describe("torrentFacts", () => {
-    it("names every season of a batch over several (4.2.0 E, S22: \"Frieren S1 and S2\" said only S1)", () => {
+    it("names every season of a batch over several (\"Frieren S1 and S2\" said only S1)", () => {
         const both = "Frieren S1 and S2"
         expect(factsHead(torrentFacts(torrent(both, { isBatch: true }), read(both), en, "en", { now: NOW }))).toBe("S1–S2 · Batch")
         // one season stays as it was
@@ -130,7 +130,7 @@ describe("torrentFacts", () => {
         expect(torrentFacts(torrent(SUBSPLEASE, { seeders: 0 }), read(SUBSPLEASE), de, "de").seeders).toBe("Keine Seeder")
     })
 
-    // names as Nyaa listed them for Frieren season 2 on 19.11.2026 (device check)
+    // names as Nyaa listed them for Frieren season 2
     it("reads the Nyaa batches of Frieren season 2 like the filters do", () => {
         const subsplease = "[SubsPlease] Sousou no Frieren S2 (01-10) (1080p) [Batch]"
         expect(factsHead(torrentFacts(torrent(subsplease), read(subsplease), en, "en"))).toBe("SubsPlease · S2 · Ep 1–10")
@@ -151,10 +151,10 @@ describe("torrentFacts", () => {
         expect(factsLineWrapped(facts)).toBe("332 seeders · 18 leechers · 1.4 GiB · 3 days ago · Internet Archive")
     })
 
-    it("sizes the seeder icon to its text line: the full bar as tall as a capital, standing on the baseline (4.2.0 E)", () => {
+    it("sizes the seeder icon to its text line: the full bar as tall as a capital, standing on the baseline", () => {
         const { size, top } = seedIconBox(13, 18)
         expect(size).toBe(19)
-        // the full bar (half the box) is at least the cap height of 13 dp text; the old 15 dp box gave 7.5 dp
+        // the full bar (half the box) is at least the cap height of 13 dp text
         expect(size / 2).toBeGreaterThanOrEqual(13 * 0.7)
         // the bars' foot (y 20 of 24) on the baseline, about 13.7 dp down the 18 dp line
         expect(top + size * 20 / 24).toBeCloseTo(13.7, 0)
@@ -164,7 +164,7 @@ describe("torrentFacts", () => {
         expect([-1, 0, 9, 10].map(seedHealth)).toEqual(["unknown", "none", "low", "good"])
     })
 
-    // 4.2.0 E (S22, Frieren): with one seeder only the dot and one bar were drawn, the icon looked tiny
+    // with one seeder only the dot and one bar were drawn, the icon looked tiny
     it("always draws the four marks of the seeder icon and fills as many as the seeders earn", () => {
         expect(SEED_BAR_PATHS).toHaveLength(4)
         expect((["unknown", "none", "low", "good"] as const).map(seedBars)).toEqual([1, 1, 2, 4])
@@ -199,7 +199,7 @@ describe("Best match", () => {
         expect(bestMatchKey([], emptyProfile(), 5, "")).toBe("")
     })
 
-    it("does not mark the live-action series for the anime (4.2.0 E, S22: One Piece episode 1)", () => {
+    it("does not mark the live-action series for the anime (One Piece episode 1)", () => {
         // as Internet Archive listed them: one seeder each (no count), a .torrent file over HTTPS, only the live action names 1080p
         const archive = (name: string, n: number, size: number) => torrent(name, {
             provider: "internet-archive", infoHash: hash(n), seeders: 1, leechers: 0, size, downloadUrl: `https://archive.org/download/x${n}/x${n}.torrent`,
@@ -215,7 +215,7 @@ describe("Best match", () => {
         expect(bestMatchKey(shown, emptyProfile(), 1, "")).toBe(hash(3))
     })
 
-    // 4.2.0 E (Pixel Tablet): the card read "A&amp;C · Ep 1 · v2" and was Best match for episode 1 of the series
+    // the card read "A&amp;C · Ep 1 · v2" and was Best match for episode 1 of the series
     it("shows a film as a film with its group decoded, and marks it only for a film", () => {
         const name = "[A&amp;C] One Piece - Movie 01 (BD 1080p HEVC) [Multi-Subs] [v2]"
         const movie = torrent(name, { infoHash: hash(5), seeders: 6, size: 19_219_633_356 })
@@ -231,14 +231,14 @@ describe("Best match", () => {
         expect(bestMatchKey([torrent(episode, { infoHash: hash(6) }), movie], emptyProfile(), 1, "", 1999, "TV")).toBe(hash(6))
     })
 
-    // 4.2.0 E (S22 retest): "Recommended" put "[A&C] One Piece - Movie 01" above the Best match, the live action read "Ep 1"
+    // "Recommended" put "[A&C] One Piece - Movie 01" above the Best match, the live action read "Ep 1"
     it("orders Recommended like auto-select: the Best match first, the film and the live action last", () => {
         const nyaa = (name: string, n: number, seeders: number, size: number) => torrent(name, { infoHash: hash(n), seeders, leechers: 0, size })
         const archive = (name: string, n: number, size: number) => torrent(name, {
             provider: "internet-archive", infoHash: hash(n), seeders: 1, leechers: 0, size, downloadUrl: `https://archive.org/download/x${n}/x${n}.torrent`,
         })
         const LIVE_ACTION = "ONE.PIECE.2023.S01E01.ROMANCE.DAWN.1080p.NF.WEB-DL.x265.10Bit.6CH-PSA"
-        // as the providers listed them on the S22: the film on Nyaa with 7 seeders, the rest on Internet Archive
+        // as the providers listed them: the film on Nyaa with 7 seeders, the rest on Internet Archive
         const shown = [
             nyaa("[A&amp;C] One Piece - Movie 01 (BD 1080p HEVC) [Multi-Subs] [v2]", 1, 7, 19_219_633_356),
             archive("One Piece 001", 2, 91_750_400),
@@ -313,7 +313,7 @@ describe("reading names in turns", () => {
     })
 })
 
-// 4.2.0 (A2): beside the pick box the head was cut to "SubsPlease · S2 · Ep…"; the group gives way, the episode stays
+// beside the pick box the head was cut to "SubsPlease · S2 · Ep…"; the group gives way, the episode stays
 describe("the card's head and its flowing facts", () => {
     it("splits the head into the group and the part that is never cut", () => {
         expect(headParts(torrentFacts(torrent(SUBSPLEASE), read(SUBSPLEASE), en, "en"))).toEqual({ group: "SubsPlease", rest: "S2 · Ep 5" })

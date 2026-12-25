@@ -1,5 +1,5 @@
 import type { AnilistAnime, AnimeEntry, MissingEpisodesInfo, TorrentResult } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { dateFnsLocale, intlLanguage, localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
 import { atomWithStorage, readStoredJSON, storage } from "@/lib/storage"
@@ -37,7 +37,7 @@ export function initialTorrentLanguages(legacyGerman: string | undefined, stored
 export const torrentSearchPhoneProvidersAtom = atomWithStorage<string[]>("sea-torrent-search-phone-providers", [])
 export const torrentSearchPhoneLanguagesAtom = atomWithStorage<TorrentLanguage[]>(LANGUAGES_KEY,
     initialTorrentLanguages(storage.getString(LEGACY_GERMAN_KEY), readStoredJSON<TorrentLanguage[] | undefined>(LANGUAGES_KEY, undefined)))
-/** 4.2.0 (A2): whether the search and its filters are open above the results; closed at first, so the cards come first */
+/** Whether the search and its filters are open above the results; closed at first, so the cards come first */
 export const torrentSearchPhoneFiltersOpenAtom = atomWithStorage<boolean>("sea-torrent-search-phone-filters-open", false)
 
 type ActiveFilters = { resolution: string, flags: string[], languages: string[], codecs: string[], sources: string[], maxSize: number }
@@ -62,7 +62,7 @@ export function filtersLine(searched: string, labels: string[]): string {
     return [searched, ...labels].filter(Boolean).join(" · ")
 }
 
-/** Phones pick the episode's file from a batch automatically; the desktop file pickers are not used here. */
+/** Phones pick the episode's file from a batch automatically, without a file picker. */
 export function streamKind(type: TorrentSelectionType | undefined): TorrentSheetKind | undefined {
     if (type === "torrentstream-select" || type === "torrentstream-select-file") return "torrent"
     if (type === "debridstream-select" || type === "debridstream-select-file") return "debrid"
@@ -190,7 +190,7 @@ export function sanitizeDirectoryName(input: string): string {
 /**
  * How long a row tap is dropped after the sheet's layout moved under the finger: focusing a search field, the keyboard
  * coming or going, or a new result list. A tap into the search field once started a stream from the row that slid under
- * it (stress test 4.5.0 C-F4); a tap on resting rows goes through at once.
+ * it; a tap on resting rows goes through at once.
  */
 export const ROW_TAP_SETTLE_MS = 350
 

@@ -1,12 +1,12 @@
 import type { AnilistMangaDetails, MangaEntry } from "@/api/types"
 import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { RoundButton } from "@/components/shared/floating-head"
-import { ChipRow } from "@/components/shared/phone-cards"
+import { ChipRow } from "@/components/shared/chip-row"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { AnilistMediaEntryButton } from "@/features/media/anilist-media-entry-sheet"
@@ -30,7 +30,7 @@ import React from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
 
 /**
- * R16 (Stresstest 2, V5): the New manga page's head, built as the New anime head (anime-entry-head.tsx NewEntryHeader):
+ * The New manga page's head, built as the New anime head (anime-entry-head.tsx NewEntryHeader):
  * large cover, title, "Format · Years · Status", one chip row (★ mean score, rankings, genres), the read action, the
  * progress "x/y chapters" with a pencil, the synopsis with More, labelled buttons. Classic keeps MangaHeader.
  */

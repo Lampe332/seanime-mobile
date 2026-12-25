@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /* The manga page's facts under the title and the order of its related manga (manga-entry-page.tsx). */
 

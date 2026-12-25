@@ -21,7 +21,7 @@ import {
 
 describe("the trial's server step", () => {
     it("keeps the stream of the server already chosen: the page builds a URL only when its key changes", () => {
-        // Dreamland 2026 / Anikoto (S22, 21.11.): the URL was built and cleared in the same commit, so both tries
+        // Dreamland on Anikoto: the URL was built and cleared in the same commit, so both tries
         // of a working provider ended in "playback timeout"
         expect(trialServerStep(["Auto", "Backup"], 0, "Auto")).toEqual({ kind: "keep" })
     })

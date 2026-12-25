@@ -5,7 +5,7 @@ import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useWatchPosit
 import { Button } from "@/components/ui/button/button"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { CONTINUE_WATCHING_EMPTY_ACTIONS } from "@/features/anime-library/logic/continue-watching-empty"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { getSpoilerFreeAnimeImage, useContinueWatchingSpoilers, useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useServerStatus } from "@/state/use-server-status"
@@ -15,7 +15,7 @@ import { useImageFade } from "@/components/ui/core/image-fade"
 import { CirclePlayFilledIcon } from "@/components/shared/legacy-icons"
 import React from "react"
 import { PixelRatio, Pressable, View } from "react-native"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { usePlayNext } from "@/state/playback.atoms"
 import { usePlaySavedEpisode } from "@/features/android-downloads/logic/offline-start"
 import { resumeHomeEpisode } from "@/features/home/logic/home-playback"
@@ -24,14 +24,14 @@ import { IN_APP_PLAYER_READY } from "@/features/player/logic/player-availability
 import { backdropImageOf } from "@/lib/helpers/media-images"
 
 /*
- * Android Home's resume row (continue-watching.tsx + the home variant of episode-card.tsx, home-mobile.css): the scene
+ * Home's resume row: the scene
  * image itself is the card, min(86vw, 22rem) wide and at least 13.5rem tall, the anime's title and the episode on a dark
  * scrim, one "Continue" pill; the watch progress as a thin line at the foot.
  *
- * A tap resumes (home-playback.ts): it opens the anime page; with the player (E3, IN_APP_PLAYER_READY) it also sends the
- * play-next request that makes the page start the episode. Until then the page only opens, nothing plays.
+ * A tap resumes (home-playback.ts): it opens the anime page and sends the
+ * play-next request that makes the page start the episode.
  *
- * Phone (P17, Nick): two tiles and a peek of the third, the picture 16:9 with a play mark and the progress at its foot,
+ * Phone: two tiles and a peek of the third, the picture 16:9 with a play mark and the progress at its foot,
  * title and episode under it. The tablet keeps the tall tile above.
  */
 export function ContinueWatching({ episodes }: { episodes: AnimeEpisode[] }) {
@@ -43,7 +43,6 @@ export function ContinueWatching({ episodes }: { episodes: AnimeEpisode[] }) {
     const router = useRouter()
 
     return (
-        // 2.0.32 left 24dp more under the tiles (pb-6) than between the other rows; r16 (Nick 10.11., on purpose unlike 2.0.32/2.0.33):
         // the same rhythm as every Home row
         <View onLayout={onLayout} accessibilityLabel={t("Continue watching", "Weiterschauen")} className="gap-3 pt-3">
             <SectionTitle>{t("Continue watching", "Weiterschauen")}</SectionTitle>
@@ -115,7 +114,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
     const { setPlayNext } = usePlayNext()
     const playSaved = usePlaySavedEpisode()
     const progressShown = !!serverStatus?.settings?.library?.enableWatchContinuity && !!percent
-    // glass (package 5): the compact tile stands on a quiet carrier like the template's resume cards (lg.css .cw.lt2)
+    // glass: the compact tile stands on a quiet carrier
     const glass = useGlassParts()
     const fresh = useFreshLabel(episode, !!percent)
     const left = minutesLeft ? t(`${minutesLeft} min left`, `noch ${minutesLeft} Min.`) : ""
@@ -168,7 +167,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
             // a wide tile (one or two episodes, resumeTileWidth) grows in height with it, so the picture stays a scene
             style={{ width, minHeight: Math.max(216, Math.round(width / 2)), boxShadow: "0 12px 28px -12px rgba(0,0,0,0.7)" }}
             // no shared clip: clipped together, the half-covered edge pixels let the picture shine through the dark scrim, a light
-            // seam along the foot and the lower corners (Nick 29.11.). The picture rounds itself, the scrim reaches past its edge.
+            // seam along the foot and the lower corners. The picture rounds itself, the scrim reaches past its edge.
             className={`justify-end rounded-surface${shown ? "" : " bg-sm-surface-control"}`}
         >
             {!!shown && (

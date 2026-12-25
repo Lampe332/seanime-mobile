@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /** The core's step of a running scan (core/library/scan.ts) in the app language; "" for a text it does not know. */
 export function scanStatusText(status: string | undefined, t: Translate): string {
