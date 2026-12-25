@@ -1,5 +1,4 @@
 import { useTr } from "@/lib/app-language"
-import React from "react"
 import { useWindowDimensions, View } from "react-native"
 
 /** While the episodes of a stream source load (stream-page-skeleton.tsx): the switch row, a card and the first rows */

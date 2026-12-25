@@ -30,7 +30,7 @@ export function SettingsInterfaceSection({ t, previewColumn = false }: { t: Tran
 }
 
 /** The preset and the 14 parts; changing one part makes the preset Custom */
-export function LayoutGroups({ t }: { t: Translate }) {
+function LayoutGroups({ t }: { t: Translate }) {
     const preset = useAtomValue(layoutPresetAtom)
     const choosePreset = useSetAtom(chooseLayoutPresetAtom)
     // V23: Custom is a state (parts differ), never a segment to tap; then the row opens the sheet with Classic and New

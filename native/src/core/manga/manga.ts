@@ -25,9 +25,9 @@ import { mappingOf, removeMapping, setMapping } from "./mappings"
 /** How long the provider's chapter list of a manga is kept: new chapters show up within this time */
 export const CHAPTERS_KEEP_MS = 60 * 60_000
 /** How long a chapter's pages are kept: the addresses of providers stop working after a while */
-export const PAGES_KEEP_MS = 10 * 60_000
+const PAGES_KEEP_MS = 10 * 60_000
 /** The server's own source (folders on the device): its work stays with the server */
-export const LOCAL_SOURCE = "local-manga"
+const LOCAL_SOURCE = "local-manga"
 
 export type MangaEnvironment = StreamEnvironment
 

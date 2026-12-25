@@ -44,9 +44,9 @@ export type TrackerOverview = { services: TrackerServiceStatus[] }
 /** The code to show; the device code itself stays in the core */
 export type TrackerDeviceStart = { userCode: string, verificationUrl: string, expiresIn: number, interval: number }
 
-export type TrackerDevicePoll = { state: "waiting" | "expired" | "denied" | "cancelled" } | { state: "connected", overview: TrackerOverview }
+type TrackerDevicePoll = { state: "waiting" | "expired" | "denied" | "cancelled" } | { state: "connected", overview: TrackerOverview }
 
-export type TrackerSettings_Variables = { sendAuto?: boolean, sendManual?: boolean }
+type TrackerSettings_Variables = { sendAuto?: boolean, sendManual?: boolean }
 
 function keepOverview(queryClient: QueryClient, overview: TrackerOverview | undefined) {
     if (!overview) return
@@ -150,7 +150,7 @@ function forgetMdblist(queryClient: QueryClient) {
 }
 
 /** whether an MDBList key is kept: the ratings and lists are only asked then */
-export function useMdblistConnected(): boolean {
+function useMdblistConnected(): boolean {
     const overview = useTrackerOverview().data
     return !!overview?.services.find(service => service.service === "mdblist")?.connected
 }

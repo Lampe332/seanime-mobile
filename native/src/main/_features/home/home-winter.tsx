@@ -285,7 +285,7 @@ function SnowLayer({ onDone, ...fall }: { ms: number, seed: number, ink: SnowInk
 }
 
 /** One snowfall of `ms`: one clock, two far pictures and at most twelve flakes, moved by transform and opacity only. */
-export function Snowfall({ width, height, ms, seed, ink, onDone }: {
+function Snowfall({ width, height, ms, seed, ink, onDone }: {
     width: number
     height: number
     ms: number

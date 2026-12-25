@@ -2,7 +2,7 @@
  * Which episode a track load belongs to (PL1-6). The mpv view stays the same when the next episode starts, so "same view"
  * says nothing: a load is current only while it is the newest one and its episode (playback id + stream address) still plays.
  */
-export type TrackLoadGuard = { run: number, key: string | null }
+type TrackLoadGuard = { run: number, key: string | null }
 
 export function createTrackLoadGuard(): TrackLoadGuard {
     return { run: 0, key: null }

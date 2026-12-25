@@ -19,8 +19,8 @@ import { type MangaEnvironment, chapterListOf, mangaPages, pageListOf } from "./
  * goes on while the app is not in front. The answers have the form the screens know from the server.
  */
 
-export const QUEUE_EVENT = "chapter-download-queue-updated"
-export const DATA_EVENT = "refreshed-manga-download-data"
+const QUEUE_EVENT = "chapter-download-queue-updated"
+const DATA_EVENT = "refreshed-manga-download-data"
 
 export type MangaDownloadEnvironment = {
     manga: MangaEnvironment
@@ -196,7 +196,7 @@ async function fail(s: Service, row: Row, error: string): Promise<void> {
 }
 
 /** The loader's request of a chapter: every page into the chapter's folder, its headers along when they are not the first page's */
-export function requestOf(root: string, row: Row, pages: { url: string, index: number, headers: Record<string, string> }[]): { request: LoaderRequest, saved: SavedPage[] } {
+function requestOf(root: string, row: Row, pages: { url: string, index: number, headers: Record<string, string> }[]): { request: LoaderRequest, saved: SavedPage[] } {
     const folder = `${root}/${row.folder}`
     const common = pages[0].headers
     const same = JSON.stringify(common)

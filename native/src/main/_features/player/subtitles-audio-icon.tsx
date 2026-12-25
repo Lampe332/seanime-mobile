@@ -1,4 +1,3 @@
-import React from "react"
 import Svg, { Path } from "react-native-svg"
 
 /** "Subtitles & audio" of the player's top bar: lines of text in a picture whose open side sounds. Drawn like lucide's icons (24 grid, stroke 2, round) */

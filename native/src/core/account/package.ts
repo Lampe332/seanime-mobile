@@ -44,9 +44,9 @@ export interface Gzip {
 }
 
 /** The app's side of a package: its version, its preferences and which of their keys belong to the device */
-export type AppSide = { appVersion: string, preferences: Record<string, string>, isDeviceKey: (key: string) => boolean }
+type AppSide = { appVersion: string, preferences: Record<string, string>, isDeviceKey: (key: string) => boolean }
 
-export const SYNCED_SECRETS = [ACCOUNT_TOKEN_SECRET, DEBRID_KEY_SECRET, NAKAMA_PASSWORD_SECRET] as const
+const SYNCED_SECRETS = [ACCOUNT_TOKEN_SECRET, DEBRID_KEY_SECRET, NAKAMA_PASSWORD_SECRET] as const
 
 /** Tables whose column may hold secrets, with their key column (the same three as backup.ts WITH_SECRETS) */
 const SECRET_TABLES = {
@@ -575,7 +575,7 @@ export function mayHoldSecret(key: string, value?: unknown): boolean {
     }
 }
 
-export type MergedPackage = {
+type MergedPackage = {
     pkg: SyncPackage
     /** The device holds something the account's package does not (a part, a newer change, a removal): worth an upload */
     ahead: boolean
@@ -721,7 +721,7 @@ async function applySecretColumns(database: CoreDatabase, pkg: SyncPackage): Pro
     }
 }
 
-export type AppliedPackage = {
+type AppliedPackage = {
     /** The preferences the app writes into its own store (only the ones that differ from what it has) */
     preferences: Record<string, string>
     /** Preferences the package knows as removed: the app takes them out of its store */

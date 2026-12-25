@@ -11,7 +11,7 @@ import { extensionLanguageLabel, languageKey } from "./extensions-phone"
 /** What a source is for, in the order the sheet offers it */
 export type SourceKind = "onlinestream-provider" | "manga-provider" | "anime-torrent-provider"
 
-export const SOURCE_KINDS: SourceKind[] = ["onlinestream-provider", "manga-provider", "anime-torrent-provider"]
+const SOURCE_KINDS: SourceKind[] = ["onlinestream-provider", "manga-provider", "anime-torrent-provider"]
 
 /**
  * A marketplace entry; `markedBroken` is the marketplace's own "not working" mark where its reader hands one on.
@@ -90,7 +90,7 @@ export function defaultLanguage(appLanguage: string) {
     return languageKey(appLanguage) || "en"
 }
 
-export type SourcePick = {
+type SourcePick = {
     /** Sources in the chosen language only, as many as its chip counts */
     items: SourceEntry[]
     /** The marketplace has nothing in the chosen language: `multi` and `english` stand in for the list */

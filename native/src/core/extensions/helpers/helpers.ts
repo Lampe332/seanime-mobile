@@ -29,7 +29,7 @@ export type HelperFetch = (url: string, init: {
 
 export type HelperLogLevel = "log" | "info" | "warn" | "error" | "debug"
 
-export type ExtensionSandboxOptions = {
+type ExtensionSandboxOptions = {
     limits?: Partial<SandboxLimits>
     fetch: HelperFetch
     /**
@@ -58,7 +58,7 @@ export type ExtensionSandbox = Sandbox & {
  * Code that names one of these needs the second helper script. It is about as large as all light helpers together,
  * so it runs only then, right before that code (docs/EIGENER-KERN.md §4j).
  */
-export const NAMES_OF_DOC_HELPERS = /\b(?:LoadDoc|Doc)\b|\$goFeed\b/
+const NAMES_OF_DOC_HELPERS = /\b(?:LoadDoc|Doc)\b|\$goFeed\b/
 
 /** What the sandbox's fetch sends through the door */
 type FetchQuestion = {
@@ -73,7 +73,7 @@ type FetchQuestion = {
 }
 
 /** And what it gets back */
-export type FetchAnswer = {
+type FetchAnswer = {
     status: number
     statusText: string
     url: string
@@ -93,7 +93,7 @@ function bytesOfBase64(text: string): Uint8Array {
  * browser and the answer is Cloudflare's check, the check is passed there once and the request sent again with the same
  * User-Agent (cloudflare.ts), unless the extension said `noCloudflareBypass`.
  */
-export function fetchThroughApp(fetcher: HelperFetch, browser?: ExtensionBrowser): (payload: unknown) => Promise<FetchAnswer> {
+function fetchThroughApp(fetcher: HelperFetch, browser?: ExtensionBrowser): (payload: unknown) => Promise<FetchAnswer> {
     return async payload => {
         const question = payload as FetchQuestion
         const url = String(question.url)

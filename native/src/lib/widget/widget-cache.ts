@@ -115,8 +115,6 @@ export async function listOfUser<T>(resolve: () => Promise<string>, load: (user:
     }
 }
 
-export type WidgetCache = ReturnType<typeof createWidgetCache>
-
 /** "2d 5h" from a day on, else "5h 12m" (AnimeListFactory.getViewAt). */
 export function countdown(seconds: number): string {
     const s = Math.max(0, Math.floor(seconds))

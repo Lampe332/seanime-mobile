@@ -192,7 +192,7 @@ export async function aniZipMetadata(environment: Environment, anilistId: number
  */
 
 type TmdbEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "sleep" | "language">
-export type TmdbAdditions = { metadata: Json | null, backdrop: string | null }
+type TmdbAdditions = { metadata: Json | null, backdrop: string | null }
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** TMDB's stand-in names ("Episode 5", "Folge 5", "第5話", ...) are no title */
@@ -207,7 +207,7 @@ const mainEntries = (episodes: Json) => Object.entries(episodes)
     .filter((entry): entry is [string, Json] => /^[1-9]\d*$/.test(entry[0]) && isRecord(entry[1]))
 
 /** The backdrop without text first, then the best voted */
-export function tmdbBackdropOf(images: TmdbImages | null): string | null {
+function tmdbBackdropOf(images: TmdbImages | null): string | null {
     const best = [...(images?.backdrops ?? [])].sort((a, b) => Number(a.language !== null) - Number(b.language !== null) || b.votes - a.votes)[0]
     return best ? tmdbImageUrl(best.path) : null
 }

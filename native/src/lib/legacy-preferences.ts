@@ -18,7 +18,7 @@ export const LEGACY_TARGET_KEYS = {
 /** Set once the copy ran, so a later change in the new app is never overwritten by the old value. */
 export const LEGACY_MIGRATED_KEY = "seanime-mobile-legacy-preferences-copied"
 
-export type KeyValueStore = {
+type KeyValueStore = {
     getString(key: string): string | undefined
     set(key: string, value: string): void
 }

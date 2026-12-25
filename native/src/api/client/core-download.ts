@@ -9,7 +9,7 @@ import { File, Paths } from "expo-file-system"
  * link of the test app (lib/app-links.ts).
  */
 
-export type DeviceLoader = NativeLoader & {
+type DeviceLoader = NativeLoader & {
     /** Lower-case hex of a file inside the app's own storage, computed by the module */
     sha256(path: string): Promise<string>
     /** Removes a folder inside the app's own storage with everything in it, on the module's thread */
@@ -76,7 +76,7 @@ export async function deviceLoader(way: "" | "work" = ""): Promise<DeviceLoader>
     }
 }
 
-export type DownloadSelfTest = {
+type DownloadSelfTest = {
     url: string
     /** Sent as Referer when not empty */
     referer: string

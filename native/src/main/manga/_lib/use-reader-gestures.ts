@@ -31,7 +31,7 @@ type GestureOptions = {
 }
 
 /** The reader box (its place on the screen and size) and its content, measured by the reader; the scroll offsets while it scrolls. */
-export type GestureFrame = { left: number, top: number, width: number, height: number, contentWidth: number, contentHeight: number, scrollX: number, scrollY: number }
+type GestureFrame = { left: number, top: number, width: number, height: number, contentWidth: number, contentHeight: number, scrollX: number, scrollY: number }
 
 type Point = { x: number, y: number }
 

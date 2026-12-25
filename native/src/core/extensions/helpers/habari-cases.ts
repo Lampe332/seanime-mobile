@@ -1,7 +1,7 @@
 // geschrieben nach: aufgezeichneten Antworten des Servers (docs/EIGENER-KERN.md §6, TORRENT_SEARCH.SearchTorrent, Feld torrentMetadata): öffentliche Release-Namen und was der Server aus ihnen las; keine Konto- oder Listen-Daten
 
 /** The contract's $habari.Metadata as JSON: text fields and lists of text */
-export type HabariMetadata = Record<string, string | string[]>
+type HabariMetadata = Record<string, string | string[]>
 
 /** What the server read from the names of the two recorded torrent searches (Dr. STONE), one per name */
 export const RECORDED_RELEASE_NAMES: HabariMetadata[] = [

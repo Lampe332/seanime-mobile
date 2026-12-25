@@ -15,10 +15,10 @@ type Json = Record<string, unknown>
 
 export type ImportMatch = { item: ImportItem, anilistId: number | null, media: Json | null, uncertain: boolean }
 
-export const ANILIST_UNREACHABLE = "AniList could not be asked for the titles. Try the import again later."
+const ANILIST_UNREACHABLE = "AniList could not be asked for the titles. Try the import again later."
 
 /** A title for comparing: lower case, no accents, letters and digits only */
-export function normalizedTitle(text: string): string {
+function normalizedTitle(text: string): string {
     return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
 }
 

@@ -8,12 +8,12 @@ import { intlLanguage } from "@/lib/i18n/format"
  */
 
 /** The services on the page, in this order; anything else the core reports is left out */
-export const SHOWN_TRACKERS: readonly TrackerService[] = ["trakt", "simkl", "mdblist"]
+const SHOWN_TRACKERS: readonly TrackerService[] = ["trakt", "simkl", "mdblist"]
 
 export const TRACKER_NAMES: Record<TrackerService, string> = { trakt: "Trakt", simkl: "SIMKL", mdblist: "MDBList" }
 
 /** A service the core did not report: not usable, nothing sent */
-export function trackerFallback(service: TrackerService): TrackerServiceStatus {
+function trackerFallback(service: TrackerService): TrackerServiceStatus {
     return { service, available: false, connected: false, signedOut: false, username: null, sendAuto: false, sendManual: false, waiting: 0, gaveUp: 0 }
 }
 
@@ -59,7 +59,7 @@ export function deviceFailureOf(error: unknown): DeviceFailure {
 }
 
 /** MDBList's sources on the anime page, in this order, by their own names */
-export const MDBLIST_SOURCES = [
+const MDBLIST_SOURCES = [
     { source: "imdb", name: "IMDb", digits: 1, unit: "" },
     { source: "tomatoes", name: "Rotten Tomatoes", digits: 0, unit: "%" },
     { source: "metacritic", name: "Metacritic", digits: 0, unit: "" },

@@ -14,7 +14,7 @@ export const SANDBOX_MS = 20_000
 /** The whole check */
 export const TOTAL_MS = 40_000
 
-export type CheckLimits = { manifestMs: number, sandboxMs: number, totalMs: number }
+type CheckLimits = { manifestMs: number, sandboxMs: number, totalMs: number }
 
 const DEFAULT_LIMITS: CheckLimits = { manifestMs: MANIFEST_MS, sandboxMs: SANDBOX_MS, totalMs: TOTAL_MS }
 
@@ -41,10 +41,10 @@ type Kind = "onlinestream-provider" | "manga-provider" | "anime-torrent-provider
 const KINDS: readonly string[] = ["onlinestream-provider", "manga-provider", "anime-torrent-provider"]
 
 /** What a probe found: the answer without the time */
-export type Probe = Pick<CheckAnswer, "outcome" | "query" | "found" | "count">
+type Probe = Pick<CheckAnswer, "outcome" | "query" | "found" | "count">
 
 /** A call of the extension's provider */
-export type ProbeCall = <T>(method: string, ...args: unknown[]) => Promise<T>
+type ProbeCall = <T>(method: string, ...args: unknown[]) => Promise<T>
 
 /** The check's own time limit ran out (the manifest's download) */
 class CheckTimeout extends Error {}
@@ -113,7 +113,7 @@ async function andThen(call: ProbeCall, method: string, id: string, query: strin
  * The search of one kind with the test titles, stopping at the first title with a result. Apart from the loading, so
  * that other providers (answering the same `search`) can be asked the same way.
  */
-export async function searchProbe(call: ProbeCall, kind: Kind, media: CheckMedia[]): Promise<Probe> {
+async function searchProbe(call: ProbeCall, kind: Kind, media: CheckMedia[]): Promise<Probe> {
     for (const { media: item, query } of queriesOf(media)) {
         const year = typeof item.startDate?.year === "number" ? item.startDate.year : undefined
         const stream = streamMediaOf(item as never)

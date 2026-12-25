@@ -10,7 +10,7 @@ import { atom } from "jotai"
  */
 
 export type AnimeEntryView = "library" | "torrentstream" | "debridstream" | "onlinestream"
-export const STREAM_VIEWS = ["torrentstream", "debridstream", "onlinestream"] as const
+const STREAM_VIEWS = ["torrentstream", "debridstream", "onlinestream"] as const
 
 /**
  * Which source views have their native screen (anime-entry-page.tsx); the others are left out like a hidden tab.
@@ -93,7 +93,7 @@ export function keptAnimeEntryView(kept: { mediaId: string, view: AnimeEntryView
  * views stay) and a switch back only shows them again. The online view too (P5): hidden, it lets go of its stream as
  * when the page is left (onlinestream-page.tsx). Another anime starts over.
  */
-export const KEPT_VIEWS: readonly AnimeEntryView[] = ["library", "torrentstream", "debridstream", "onlinestream"]
+const KEPT_VIEWS: readonly AnimeEntryView[] = ["library", "torrentstream", "debridstream", "onlinestream"]
 export type BuiltAnimeEntryViews = { mediaId: string | null, views: AnimeEntryView[] }
 export function builtAnimeEntryViews(built: BuiltAnimeEntryViews, mediaId: string | null, view: AnimeEntryView): BuiltAnimeEntryViews {
     const keeps = KEPT_VIEWS.includes(view)

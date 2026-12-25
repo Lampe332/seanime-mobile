@@ -37,15 +37,15 @@ export type Kdf = { alg: "argon2id", m: number, t: number, p: number }
 export const DEFAULT_KDF: Kdf = { alg: "argon2id", m: 65536, t: 3, p: 1 }
 
 /** What the device accepts from a server: an account's parameters can rise, never fall below these (H-1) */
-export const KDF_LIMITS = { minM: 65536, maxM: 262144, minT: 3, maxT: 10 } as const
+const KDF_LIMITS = { minM: 65536, maxM: 262144, minT: 3, maxT: 10 } as const
 
-export const AUTH_CONTEXT = "sm-auth"
-export const ENC_CONTEXT = "sm-encr"
-export const DEK_CONTEXT = "sm-dkey"
+const AUTH_CONTEXT = "sm-auth"
+const ENC_CONTEXT = "sm-encr"
+const DEK_CONTEXT = "sm-dkey"
 const DEVICE_MAC_SUBKEY = 1
 const DEK_PROOF_SUBKEY = 2
 const CHAIN_MAC_SUBKEY = 3
-export type WrapPurpose = "password" | "recovery"
+type WrapPurpose = "password" | "recovery"
 
 const WRAP_AAD = "sm-wrap-v2"
 const BOX_PREFIX = "sm-box-v2"
@@ -137,7 +137,6 @@ export function fromB64(sodium: Sodium, text: string, length?: number): Uint8Arr
     return bytes
 }
 
-export const randomBytes = (sodium: Sodium, length: number) => sodium.randombytes_buf(length)
 export const newSalt = (sodium: Sodium) => sodium.randombytes_buf(SALT_BYTES)
 export const newDek = (sodium: Sodium) => sodium.randombytes_buf(KEY_BYTES)
 /** A DEK's name on the server (DekId: 1–64 Base64url characters): 128 random bits */
@@ -219,7 +218,7 @@ export function unwrapKey(sodium: Sodium, wrapped: string, wrappingKey: Uint8Arr
 /* ---- Device keys: the DEK boxed from one device to another (v2) ---- */
 
 /** What a boxed DEK is for; it is boxed with it, so a box made for one use never opens as another */
-export type BoxContext =
+type BoxContext =
     /** Approval v2: bound to the request's transcript (both device keys and both random values) */
     | { kind: "approve", transcript: Uint8Array }
     /** A rotation: the rotating device to every device of the account */
@@ -291,7 +290,7 @@ function keyedHash(sodium: Sodium, key: Uint8Array, message: Uint8Array): Uint8A
     }
 }
 
-export type DeviceBinding = { userId: string, dekId: string, devicePub: Uint8Array }
+type DeviceBinding = { userId: string, dekId: string, devicePub: Uint8Array }
 
 function deviceMacBytes(sodium: Sodium, dek: Uint8Array, { userId, dekId, devicePub }: DeviceBinding): Uint8Array {
     if (devicePub.length !== KEY_BYTES) throw new AccountCryptoError("device key has the wrong length")
@@ -327,7 +326,7 @@ export function dekProof(sodium: Sodium, dek: Uint8Array): string {
 }
 
 /** Chain v2 (R3): which device rotated and which device keys (base64url) it left out as removed */
-export type ChainBinding = { userId: string, oldDekId: string, newDekId: string, rotatorPub: Uint8Array, removed: string[] }
+type ChainBinding = { userId: string, oldDekId: string, newDekId: string, rotatorPub: Uint8Array, removed: string[] }
 
 function chainMacBytes(sodium: Sodium, oldDek: Uint8Array, { userId, oldDekId, newDekId, rotatorPub, removed }: ChainBinding, newDek: Uint8Array): Uint8Array {
     if (newDek.length !== KEY_BYTES || rotatorPub.length !== KEY_BYTES) throw new AccountCryptoError("the key has the wrong length")

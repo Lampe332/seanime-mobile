@@ -31,13 +31,12 @@
  * Tilt the parcel by GIFT.tilt degrees; the lip hides its lower 12 dp.
  */
 import { Image } from "expo-image"
-import React from "react"
 import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native"
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from "react-native-svg"
 import { Text } from "@/components/ui/text/text"
 import { usePalette } from "@/lib/theme/appearance"
 import { accentRgba, toHex, type Palette } from "@/lib/theme/palette"
-import { GIFT, GIFT_PICTURES, giftHeight, HOME_GIFT, HOME_PICTURE, peel, placePicture, silk, stripBounds, TAG_TEXT, type GiftPicture } from "@/lib/winter/gift-shapes"
+import { GIFT, GIFT_PICTURES, giftHeight, HOME_GIFT, HOME_PICTURE, placePicture, silk, stripBounds, TAG_TEXT, type GiftPicture } from "@/lib/winter/gift-shapes"
 
 const PAPER = require("../../../../assets/images/gift/paper.webp")
 const TEAR = require("../../../../assets/images/gift/tear.webp")
@@ -165,20 +164,6 @@ export function GiftFlapSheet({ width, left = 0 }: { width: number, left?: numbe
 /** The round fold where the paper turns over */
 export function GiftFold({ width, left = 0 }: { width: number, left?: number }) {
     return <Picture source={FOLD} frame={{ ...placePicture("fold", width), left, top: 0 }} />
-}
-
-/** A strip that is being pulled off, lying back on itself. from: the side the finger started at. */
-export function GiftFlap({ width, index, pulled, from = "left", style }: { width: number, index: number, pulled: number, from?: "left" | "right", style?: StyleProp<ViewStyle> }) {
-    const { top } = stripBounds(index, width, PixelRatio.get()), k = width / GIFT.width
-    const p = peel(pulled, width), high = GIFT_PICTURES.flap.height * k
-    return (
-        <View pointerEvents="none" style={[styles.part, { left: 0, top: top - GIFT_PICTURES.flap.y * k, width, height: high }, from === "right" ? styles.mirrored : null, style]}>
-            <View style={[styles.part, { left: p.fold, top: 0, width: GIFT_PICTURES.flap.width * k, height: high, overflow: "hidden" }]}>
-                <GiftFlapSheet width={width} left={p.sheet - p.fold} />
-            </View>
-            <GiftFold width={width} left={p.roll} />
-        </View>
-    )
 }
 
 /** One of the two bands round the parcel */

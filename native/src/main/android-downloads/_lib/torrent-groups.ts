@@ -8,12 +8,12 @@ import type { TorrentClient_Torrent } from "@/api/types"
 
 export type TorrentGroupKey = "downloading" | "waiting" | "stopped" | "done"
 
-export type TorrentGroup = { key: TorrentGroupKey, rows: TorrentClient_Torrent[] }
+type TorrentGroup = { key: TorrentGroupKey, rows: TorrentClient_Torrent[] }
 
 /** Complete: every wanted byte is there (a paused torrent at 100 % is done, not stopped halfway) */
 const complete = (torrent: TorrentClient_Torrent) => torrent.progress >= 1
 
-export function torrentGroupOf(torrent: TorrentClient_Torrent): TorrentGroupKey {
+function torrentGroupOf(torrent: TorrentClient_Torrent): TorrentGroupKey {
     // loading, or getting ready to load (file list, checking): the only ones that count as downloading
     if (torrent.status === "downloading" || torrent.status === "other") return "downloading"
     if (torrent.status === "seeding") return "done"

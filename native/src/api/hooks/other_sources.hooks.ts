@@ -5,7 +5,7 @@ import { API_ENDPOINTS } from "@/api/endpoints"
 
 // geschrieben nach: anilist.hooks.ts (useAnilistListAnime) und core/tvmaze/tvmaze.ts (searchOtherSources)
 
-export type SearchOtherSources_Variables = { query: string }
+type SearchOtherSources_Variables = { query: string }
 
 /** The request of the search in the other sources (TVmaze): a trimmed query, asked only when there is one. */
 export function otherSourcesSearchRequest(query: string, enabled: boolean = true) {
@@ -28,7 +28,7 @@ export function useSearchOtherSources(query: string, enabled: boolean = true) {
     return useServerQuery<AL_ListAnime, SearchOtherSources_Variables>(otherSourcesSearchRequest(query, enabled))
 }
 
-export type UpdateMyShows_Variables = { mediaId: number, listed: boolean }
+type UpdateMyShows_Variables = { mediaId: number, listed: boolean }
 
 /** "My shows": the titles of the other sources kept on the device (negative ids). */
 export function useGetMyShows() {

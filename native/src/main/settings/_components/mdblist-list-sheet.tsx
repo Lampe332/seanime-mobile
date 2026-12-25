@@ -11,7 +11,6 @@ import { pickerListMaxHeight } from "@/main/settings/_lib/settings-page-layout"
 import { mdblistItemNote, mdblistRank, mdblistSearchHref } from "@/main/settings/_lib/settings-trackers"
 import { FlashList } from "@shopify/flash-list"
 import { router } from "expo-router"
-import React from "react"
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native"
 
 /*

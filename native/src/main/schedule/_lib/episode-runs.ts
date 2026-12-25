@@ -8,7 +8,7 @@ import type { Translate } from "@/lib/app-language"
 
 export type EpisodeRun<T> = { key: string, items: T[], from: number, to: number }
 
-export type RunKey = { show: number | string, at: number | string, episode: number }
+type RunKey = { show: number | string, at: number | string, episode: number }
 
 export function groupEpisodeRuns<T>(items: readonly T[], keyOf: (item: T) => RunKey): EpisodeRun<T>[] {
     const buckets = new Map<string, { item: T, episode: number, index: number }[]>()

@@ -23,13 +23,13 @@ export function isChapterAfter(a: string, b: string): boolean {
 const LOCAL_ASSETS = "{{manga-local-assets}}"
 
 /** Pages load straight from the source, or from the file the core saved on the device. Pages on a server's disk do not exist here (§4s). */
-export function getChapterPageUrl(url: string, isDownloaded: boolean | undefined): string {
+function getChapterPageUrl(url: string, isDownloaded: boolean | undefined): string {
     const reachable = isDownloaded ? url.startsWith("file://") : !url.startsWith(LOCAL_ASSETS)
     return reachable ? url : ""
 }
 
 /** What the source wants to see with a page request (§4n) */
-export function getChapterPageHeaders(url: string, isDownloaded: boolean | undefined, headers?: Record<string, string>): Record<string, string> | undefined {
+function getChapterPageHeaders(url: string, isDownloaded: boolean | undefined, headers?: Record<string, string>): Record<string, string> | undefined {
     if (isDownloaded || url.startsWith(LOCAL_ASSETS) || !headers || !Object.keys(headers).length) return undefined
     return headers
 }

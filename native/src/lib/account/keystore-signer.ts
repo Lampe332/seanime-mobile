@@ -11,7 +11,7 @@ import native from "../../../modules/core-sodium"
  * cannot make the key falls back to Ed25519 from libsodium in the secured storage (core/account/session.ts).
  */
 
-export const ACCOUNT_SIGNING_ALIAS = "seanime-account-signing"
+const ACCOUNT_SIGNING_ALIAS = "seanime-account-signing"
 
 function keystoreSigner(alias: string, publicKey: Uint8Array): RequestSigner {
     return { alg: "p256", publicKey, sign: message => native.keystore_p256_sign(alias, message) }

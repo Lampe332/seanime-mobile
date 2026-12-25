@@ -6,7 +6,7 @@ import { glassGradient, rgbaText, type GlassFlavor, type GlassStop } from "@/lib
 import { useGlassTokens } from "@/lib/theme/use-glass-tokens"
 import { BlurView } from "expo-blur"
 import React from "react"
-import { type LayoutChangeEvent, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from "react-native"
+import { type LayoutChangeEvent, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native"
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg"
 
 /*
@@ -29,7 +29,7 @@ function shapeCorners(shape: StyleProp<ViewStyle>): Corners {
 }
 
 /** A rounded rectangle path for a stroke of width w: its centre line runs w/2 inside the edge, following the outer corners */
-export function ringPath(width: number, height: number, c: Corners, w: number) {
+function ringPath(width: number, height: number, c: Corners, w: number) {
     const i = w / 2
     const x0 = i, y0 = i, x1 = width - i, y1 = height - i
     const max = Math.max(0, Math.min((x1 - x0) / 2, (y1 - y0) / 2))
@@ -106,16 +106,6 @@ export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, 
                 <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: "30%", experimental_backgroundImage: `linear-gradient(180deg, ${rgbaText(f.sheen.glow)} 0%, transparent 100%)` }} />
             </View>
             <GlassRing width={frame.width} height={frame.height} shape={shape} stops={f.rim} ringWidth={ringWidth} />
-        </View>
-    )
-}
-
-/** A View with the glass behind its children; off it is the View with its own style and className only */
-export function GlassSurface({ surface, blurTarget, overBlur, shape, flat, flavor, children, ...rest }: FillProps & ViewProps & { className?: string }) {
-    return (
-        <View {...rest}>
-            <GlassFill surface={surface} blurTarget={blurTarget} overBlur={overBlur} shape={shape} flat={flat} flavor={flavor} />
-            {children}
         </View>
     )
 }

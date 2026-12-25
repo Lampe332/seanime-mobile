@@ -37,7 +37,7 @@ export type DlnaCastEvent =
     | { state: "error", code: DlnaCastErrorCode, message: string, positionMs?: number }
 
 /** What the cast panel shows, built from the events. */
-export type DlnaCastState = {
+type DlnaCastState = {
     phase: "idle" | "searching" | "connecting" | "casting"
     devices: DlnaCastDevice[]
     device?: string

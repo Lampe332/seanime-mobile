@@ -14,13 +14,13 @@
 
 export type CardListState = { status?: string | null, progress?: number | null } | null | undefined
 
-export type CardListMedia = {
+type CardListMedia = {
     episodes?: number | null
     chapters?: number | null
     nextAiringEpisode?: { episode?: number | null } | null
 }
 
-export type CardListAction =
+type CardListAction =
     | { id: "add-to-list" }
     | { id: "on-list" }
     | { id: "increment", progress: number, total: number }

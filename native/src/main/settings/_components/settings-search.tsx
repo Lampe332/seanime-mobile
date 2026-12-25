@@ -36,7 +36,7 @@ import { Pressable, View } from "react-native"
  * compares some 250 short strings, and the hits render from the deferred word, so the field never waits for the list.
  */
 
-export type SearchSection = SettingsSearchSection & { icon: LucideIcon }
+type SearchSection = SettingsSearchSection & { icon: LucideIcon }
 
 let built: { language: AppLanguage, sections: readonly SearchSection[], docs: SettingsSearchDoc[] } | null = null
 

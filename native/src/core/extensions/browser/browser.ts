@@ -31,7 +31,7 @@ export type HiddenBrowser = {
  * - closed: it was closed
  * - address: not an address a page may be sent to
  */
-export type BrowserErrorKind = "time" | "closed" | "address"
+type BrowserErrorKind = "time" | "closed" | "address"
 
 export class BrowserError extends Error {
     readonly kind: BrowserErrorKind

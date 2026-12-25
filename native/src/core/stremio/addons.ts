@@ -15,17 +15,17 @@ export const STREMIO_ADDONS_SECRET = "seanime-core-stremio-addons"
 export const STREMIO_PROVIDER_PREFIX = "stremio-addon:"
 export const ADDONS_MAX = 10
 export const TOO_MANY_ADDONS = "You can add up to 10 addons"
-export const ADDON_ALREADY_ADDED = "This addon is already added"
-export const ADDONS_UNREADABLE = "The addon list cannot be read"
+const ADDON_ALREADY_ADDED = "This addon is already added"
+const ADDONS_UNREADABLE = "The addon list cannot be read"
 export const ADDON_NOT_FOUND = "This addon is off or removed"
 
 export type StoredAddon = { number: number, url: string, name: string, version: string, enabled: boolean, resource: StreamResource }
 type Stored = { next: number, addons: StoredAddon[] }
 
 /** An addon as it leaves the core: without its address */
-export type ListedAddon = { id: string, name: string, version: string, host: string, enabled: boolean }
+type ListedAddon = { id: string, name: string, version: string, host: string, enabled: boolean }
 
-export type AddonsEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "keepSecret">
+type AddonsEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "keepSecret">
 
 const texts = (value: unknown) => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [])
 
@@ -138,14 +138,6 @@ export async function removeAddon(environment: AddonsEnvironment, body: unknown)
         stored.addons.splice(indexOf(stored, bodyOf(body).id), 1)
         return stored.addons.map(listed)
     })
-}
-
-export async function setAddonEnabled(environment: AddonsEnvironment, id: string, enabled: boolean): Promise<ListedAddon[]> {
-    return updateAddon(environment, { id, enabled })
-}
-
-export async function moveAddon(environment: AddonsEnvironment, id: string, index: number): Promise<ListedAddon[]> {
-    return updateAddon(environment, { id, index })
 }
 
 /** PATCH /api/v1/stremio/addons `{ id, enabled?, index? }`: switches an addon and/or moves it to `index` */

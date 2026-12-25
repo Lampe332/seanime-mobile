@@ -5,7 +5,7 @@
  * Mutations keep retry 0: they change data and must not run twice.
  */
 
-export const QUERY_RETRY_COUNT = 1
+const QUERY_RETRY_COUNT = 1
 export const QUERY_RETRY_DELAY_MS = 1000
 
 function statusOf(error: unknown): number | undefined {

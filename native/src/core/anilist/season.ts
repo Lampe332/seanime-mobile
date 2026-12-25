@@ -1,8 +1,8 @@
 // geschrieben nach: öffentliche AniList-Doku (MediaSeason: WINTER "Months December to February", SPRING, SUMMER, FALL); kein Server-Quelltext
 
 const SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
-export type SeasonName = typeof SEASONS[number]
-export type SeasonYear = { season: SeasonName, year: number }
+type SeasonName = typeof SEASONS[number]
+type SeasonYear = { season: SeasonName, year: number }
 
 /** AniList's season of a month (1 to 12): winter is December to February, and December counts to the next year's winter */
 export function seasonOfDate(year: number, month: number): SeasonYear {

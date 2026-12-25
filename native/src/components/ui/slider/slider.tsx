@@ -11,7 +11,7 @@ import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } f
  * knob; 48dp of touch height. @rn-primitives' Slider gives the accessibility (screen-reader steps) but no touch handling
  * on native, so dragging and tapping on the track come from react-native-gesture-handler.
  */
-export type SliderProps = {
+type SliderProps = {
     value: number
     onValueChange: (value: number) => void
     /** called once when the finger lets go */

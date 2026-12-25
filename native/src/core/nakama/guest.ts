@@ -46,7 +46,7 @@ export const GUEST_PING_MS = 30_000
 /** After this many pings in a row without a word from the host (its PC sleeps, the network is gone) the connection counts as lost */
 const SILENT_PINGS = 2
 export const FIRST_PAUSE_MS = 5_000
-export const LONGEST_PAUSE_MS = 60_000
+const LONGEST_PAUSE_MS = 60_000
 const HOST_REQUEST_MS = 20_000
 
 function isRecord(value: unknown): value is Json {
@@ -443,7 +443,7 @@ async function hostGet(environment: Environment, state: Guest, path: string): Pr
 }
 
 /** A file of the host (`Anime_LocalFile`) as the core's own rows are, so the library's rules apply to it */
-export function hostFileRow(file: unknown): LocalFileRow | null {
+function hostFileRow(file: unknown): LocalFileRow | null {
     if (!isRecord(file) || typeof file.path !== "string" || !file.path) return null
     const metadata = isRecord(file.metadata) ? file.metadata : {}
     return {
@@ -577,7 +577,7 @@ export function base64OfText(value: string): string {
 }
 
 /** The address of a host's file for the player (with the token header, never a token in the address) */
-export function hostStreamAddress(url: string, path: string): string {
+function hostStreamAddress(url: string, path: string): string {
     return `${url}/api/v1/nakama/host/anime/library/stream?path=${encodeURIComponent(base64OfText(path))}`
 }
 

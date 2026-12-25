@@ -112,7 +112,7 @@ export async function searchAnilist(environment: CoreEnvironment, title: string)
 }
 
 /** The anime of an id a scanner rule names, asked of AniList (only read); none when AniList cannot be asked */
-export async function anilistMediaById(environment: CoreEnvironment, id: number): Promise<Json | null> {
+async function anilistMediaById(environment: CoreEnvironment, id: number): Promise<Json | null> {
     try {
         const media = (await askAnilist(clientFor(environment), ENTRY_MEDIA, { id })).Media
         return isRecord(media) ? media : null
@@ -301,7 +301,7 @@ export async function addUnknownMedia(request: CoreRequest, environment: CoreEnv
 const MIME: Record<string, string> = { mkv: "video/x-matroska", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", avi: "video/x-msvideo", mov: "video/quicktime" }
 
 /** The file address the player opens (every part of the path escaped) */
-export function fileAddress(path: string): string {
+function fileAddress(path: string): string {
     return "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/")
 }
 

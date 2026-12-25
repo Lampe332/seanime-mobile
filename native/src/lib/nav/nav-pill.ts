@@ -8,7 +8,7 @@ import React from "react"
  * iOS 27 (Seanime_Glas_vs_iOS27.md 2.1 point 6, table "Schrumpfen"). Its one switch point is navBarShape(usePart(...)) in
  * the main layout; the bar and the liquid glass take the shape from there.
  */
-export type NavBarShape = "bar" | "pill"
+type NavBarShape = "bar" | "pill"
 
 export const navBarShape = (variant: PartVariant): NavBarShape => variant === "new" ? "pill" : "bar"
 
@@ -32,13 +32,6 @@ export const NAV_PILL = {
  */
 export const NAV_PILL_CAPSULE = { radius: 16, labelInset: 3, minFontScale: 0.8 } as const
 
-/** How far (dp) a rounded corner of `radius` cuts into a box at `gap` dp above its bottom edge */
-export function capsuleCornerInset(radius: number, gap: number): number {
-    if (gap >= radius) return 0
-    const dy = radius - gap
-    return radius - Math.sqrt(radius * radius - dy * dy)
-}
-
 /** The pill's widest frame (dp): in landscape (S22 about 850 dp) it stays a centred capsule, as iOS 27's tab bar */
 export const NAV_PILL_MAX_WIDTH = 480
 
@@ -54,7 +47,7 @@ const ENTRY_MARGIN = 2
 /** adjustsFontSizeToFit may shrink a label to 88 % (NavEntry's minimumFontScale) */
 const LABEL_MIN_SCALE = 0.88
 /** From this many entries the pill shows only the active label (plan, decision 1; the editor allows up to 7) */
-export const PILL_LABELS_MAX_ENTRIES = 6
+const PILL_LABELS_MAX_ENTRIES = 6
 
 /**
  * A label's width (dp) at the pill's 11 px Inter semibold, estimated per glyph: wide CJK and Hangul glyphs a full em,

@@ -12,7 +12,7 @@ export function pickDiscoverTab(type: string | null | undefined, mangaEnabled: b
     return "anime"
 }
 
-export const DISCOVER_SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
+const DISCOVER_SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
 export type DiscoverSeason = typeof DISCOVER_SEASONS[number]
 export type SeasonYear = { season: DiscoverSeason, year: number }
 

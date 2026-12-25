@@ -7,7 +7,7 @@ export function pickYear(years: number[], chosen: number | null): number | null 
 }
 
 /** Days are added from this many hours on; below that the hours say enough */
-export const DAYS_FROM_HOURS = 48
+const DAYS_FROM_HOURS = 48
 
 /** Estimated watch time as whole hours, plus days (one decimal) from 48 hours on */
 export function watchTime(minutes: number): { hours: number, days: number | null } {

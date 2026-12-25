@@ -19,7 +19,7 @@ import type { ListService } from "./auth"
 
 type Json = Record<string, unknown>
 type Query = Record<string, string | number | boolean | undefined>
-export type UnmatchedTitle = { malId: number, kind: ListKind, title: string | null }
+type UnmatchedTitle = { malId: number, kind: ListKind, title: string | null }
 
 /** prüfen (S6): field names as in MAL's documentation */
 const LIST_FIELDS: Record<ListKind, string> = {
@@ -29,17 +29,17 @@ const LIST_FIELDS: Record<ListKind, string> = {
 const PAGE_LIMIT = 1000
 const MAX_PAGES = 200
 /** Blocks of 50 asked of AniList while the lists are asked for; the rest follows outside the request */
-export const IN_REQUEST_BLOCKS = 10
-export const malDuplicatesQuestion = (kind: ListKind) => `mal/duplicates/${kind}`
+const IN_REQUEST_BLOCKS = 10
+const malDuplicatesQuestion = (kind: ListKind) => `mal/duplicates/${kind}`
 /** The titles of the user's current list AniList does not know (`mal_ids` also keeps those of list imports and old lists) */
-export const malNotOnAnilistQuestion = (kind: ListKind) => `mal/not-on-anilist/${kind}`
+const malNotOnAnilistQuestion = (kind: ListKind) => `mal/not-on-anilist/${kind}`
 
 export async function listServiceOf(environment: CoreEnvironment): Promise<ListService> {
     return (await malStateOf(environment))?.listService === "mal" ? "mal" : "anilist"
 }
 
 /** All pages of the user's list, following `paging.next` (only to MAL's API) */
-export async function readMalList(environment: CoreEnvironment, kind: ListKind): Promise<MalListItem[]> {
+async function readMalList(environment: CoreEnvironment, kind: ListKind): Promise<MalListItem[]> {
     const items: MalListItem[] = []
     let path = `/users/@me/${kind === "ANIME" ? "animelist" : "mangalist"}`
     let query: Query = { fields: LIST_FIELDS[kind], limit: PAGE_LIMIT, nsfw: true }

@@ -4,7 +4,7 @@
  * port 8090); the page then warns that the sign-in goes over the network unencrypted.
  */
 
-export type ServerAddress = { ok: true, url: string, unencrypted: boolean } | { ok: false, url: "", unencrypted: false }
+type ServerAddress = { ok: true, url: string, unencrypted: boolean } | { ok: false, url: "", unencrypted: false }
 
 const ADDRESS = /^https?:\/\/[^\s/?#@]+(\/[^\s?#]*)?$/i
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i

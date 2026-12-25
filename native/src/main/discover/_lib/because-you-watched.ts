@@ -11,11 +11,11 @@ import type { AL_AnimeCollection_MediaListCollection_Lists, AL_AnimeCollection_M
  */
 export const BECAUSE_MAX_SOURCES = 6
 /** At most this many rows, and so at most this many requests open at once */
-export const BECAUSE_MAX_ROWS = 2
+const BECAUSE_MAX_ROWS = 2
 /** At most this many covers a row */
-export const BECAUSE_MAX_ITEMS = 20
+const BECAUSE_MAX_ITEMS = 20
 /** A row with fewer titles is not shown */
-export const BECAUSE_MIN_ITEMS = 4
+const BECAUSE_MIN_ITEMS = 4
 
 type Lists = (AL_AnimeCollection_MediaListCollection_Lists | null | undefined)[] | null | undefined
 type Entry = AL_AnimeCollection_MediaListCollection_Lists_Entries

@@ -158,15 +158,15 @@ export function gridRowWidth(count: number, grid: { columns: number, gap: number
 }
 
 /** Rows of a list (cover, title, time) side by side next to the rail: one column per 440dp, at most two; phones one. */
-export const LIST_COLUMN_MIN = 440
-export const LIST_COLUMN_GAP = 12
+const LIST_COLUMN_MIN = 440
+const LIST_COLUMN_GAP = 12
 export function listColumns(contentWidth: number, rail: boolean) {
     if (!rail) return 1
     return Math.max(1, Math.min(2, Math.floor((contentWidth + LIST_COLUMN_GAP) / (LIST_COLUMN_MIN + LIST_COLUMN_GAP))))
 }
 
 /** Below this width (dp) a phone's cover card is compact (P18: small cards, four across, ~79dp on an S22). */
-export const COMPACT_CARD = 100
+const COMPACT_CARD = 100
 /** A compact card has lower corner tabs and a smaller title, so four across stay pictures, not tabs. Never on a tablet. */
 export const compactCard = (width: number, tablet: boolean) => !tablet && width > 0 && width < COMPACT_CARD
 

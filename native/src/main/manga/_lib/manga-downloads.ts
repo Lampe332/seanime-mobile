@@ -9,7 +9,7 @@ import { getDecimalFromChapter } from "@/main/manga/_lib/handle-manga-utils"
 /** The download data with the core's own `errored` field: failed chapters, also listed under `queued`; a Go server leaves it out */
 export type MangaDownloadData = Manga_MediaDownloadData & { errored?: Manga_ProviderDownloadMap }
 
-export type ChapterDownloadState = "downloaded" | "errored" | "queued" | "none"
+type ChapterDownloadState = "downloaded" | "errored" | "queued" | "none"
 
 const listed = (map: Manga_ProviderDownloadMap | undefined, provider: string, chapterId: string) => !!map?.[provider]?.some(ch => ch.chapterId === chapterId)
 
@@ -79,7 +79,7 @@ export function mangaDownloadRows(group: MangaDownloadGroup) {
 }
 
 /** Quick while a chapter loads, slow while others wait, idle otherwise (offline-library.ts mangaPollDelay). */
-export function mangaPollDelay(queue: { status: string }[]) {
+function mangaPollDelay(queue: { status: string }[]) {
     return queue.some(item => item.status === "downloading") ? 2000 : queue.some(item => item.status !== "errored") ? 5000 : null
 }
 

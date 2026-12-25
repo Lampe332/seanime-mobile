@@ -71,7 +71,7 @@ export function rememberMarketplace(recent: string[], url: string): string[] {
     return (sameMarketplace(url, "") ? kept : [url.trim(), ...kept]).slice(0, RECENT_MARKETPLACES)
 }
 
-export type MarketplacePreview = { total: number, streaming: number, manga: number, installed: number }
+type MarketplacePreview = { total: number, streaming: number, manga: number, installed: number }
 
 /** What a marketplace offers the phone app before it is added: its usable extensions, the sources and those already installed */
 export function marketplacePreview(data: Extension_Extension[] | undefined, installedIds: Set<string>): MarketplacePreview {

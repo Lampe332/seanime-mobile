@@ -39,7 +39,7 @@ import { formatTime } from "./player-logic"
  * - when casting ends the phone goes back to the TV's position, and plays on "Continue on this device"
  */
 
-export type PlayerCast = ReturnType<typeof usePlayerCast>
+type PlayerCast = ReturnType<typeof usePlayerCast>
 
 export function usePlayerCast({ castUrl, ready, title, artwork, playing, positionMs, pauseLocal, resumeLocal }: {
     /** the stream for the TV with the tracks playing here; null = this video cannot be cast */

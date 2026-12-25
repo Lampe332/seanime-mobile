@@ -73,7 +73,7 @@ export function installReady(download: AppDownloadState) {
     return download.status === "complete" || download.status === "permission" || download.status === "confirmation" || (download.status === "failed" && !!download.verified)
 }
 
-export type CheckState = { fetching: boolean, loading: boolean, error: boolean, hasData: boolean, version?: string, correction?: string, starting: boolean }
+type CheckState = { fetching: boolean, loading: boolean, error: boolean, hasData: boolean, version?: string, correction?: string, starting: boolean }
 
 /** The status line of the panel, in the order the web notice decides it */
 export function updateStatusText(download: AppDownloadState, check: CheckState, t: Translate) {

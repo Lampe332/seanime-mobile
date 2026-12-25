@@ -12,11 +12,11 @@ import React from "react"
  * closing the player does not end it (playlist/manager.go). The web has the media's load time between the two; the
  * native player sent both from onLoad. docs/NATIVE-UMBAU.md §9 09.11.2026.
  */
-export type PlayerLoadEvent = "loaded" | "metadata" | "canPlay"
+type PlayerLoadEvent = "loaded" | "metadata" | "canPlay"
 
-export type PlayerLoadStep = "source" | "opened"
+type PlayerLoadStep = "source" | "opened"
 
-export type PlayerLoadState = { id: string | undefined, sent: Set<PlayerLoadEvent> }
+type PlayerLoadState = { id: string | undefined, sent: Set<PlayerLoadEvent> }
 
 export function initialPlayerLoadState(): PlayerLoadState {
     return { id: undefined, sent: new Set() }

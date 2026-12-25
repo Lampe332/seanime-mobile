@@ -57,7 +57,7 @@ export class UnauthorizedError extends AccountApiError {
 }
 
 /** 403 reauth_required: a sensitive step needs a sign-in within the last 10 minutes */
-export class ReauthRequiredError extends AccountApiError {
+class ReauthRequiredError extends AccountApiError {
     constructor(message: string, body: Record<string, unknown>) {
         super(403, "reauth_required", message, body)
         this.name = "ReauthRequiredError"
@@ -78,10 +78,10 @@ export class MailConfirmationError extends AccountApiError {
 /* ---- Shapes of the answers ---- */
 
 /** `mac`: crypto.ts deviceMac under the DEK; without a valid one no device trusts the row */
-export type DeviceKeysBody = { name: string, devicePub: string, sealedDek: string, mac: string }
-export type SignupBody = { email: string, salt: string, kdf: Kdf, authKey: string, challenge: string, keys?: { wrappedDek: string, dekId: string, dekProof: string, device: DeviceKeysBody } }
+type DeviceKeysBody = { name: string, devicePub: string, sealedDek: string, mac: string }
+type SignupBody = { email: string, salt: string, kdf: Kdf, authKey: string, challenge: string, keys?: { wrappedDek: string, dekId: string, dekProof: string, device: DeviceKeysBody } }
 /** prelogin: the account's salt and KDF (a decoy for unknown emails) and the one-time challenge for login / signup */
-export type Prelogin = { salt: string, kdf: Kdf, challenge: string }
+type Prelogin = { salt: string, kdf: Kdf, challenge: string }
 /**
  * A request signing key (plan 10.2b). The private half never leaves the signer: on the phone a P-256 key in the Android
  * Keystore (N-8), else Ed25519 from libsodium. account-server/src/signature.ts verifies both.
@@ -95,19 +95,19 @@ export interface RequestSigner {
 }
 /** The session's credentials as the device keeps them: the token and the key it signs with */
 export type SessionCredentials = { sessionToken: string, signer: RequestSigner }
-export type SignupAnswer = { userId: string, deviceId: string | null, emailVerified: boolean, sessionToken: string }
-export type LoginAnswer = { userId: string, emailVerified: boolean, kdf: Kdf, wrappedDek: string | null, dekId: string | null, rewrapNeeded: boolean, sessionToken: string }
+type SignupAnswer = { userId: string, deviceId: string | null, emailVerified: boolean, sessionToken: string }
+type LoginAnswer = { userId: string, emailVerified: boolean, kdf: Kdf, wrappedDek: string | null, dekId: string | null, rewrapNeeded: boolean, sessionToken: string }
 /**
  * Sign-in with a mailed code: the login answer plus `escrowDek` (the raw DEK, base64url) when the account turned on
  * "code only", else null. `recoveryWrappedDek`: the recovery wrap, so the code can open the key on this device (as Google)
  */
-export type CodeLoginAnswer = LoginAnswer & { codeLogin: true, escrowDek: string | null, recoveryWrappedDek?: string | null }
+type CodeLoginAnswer = LoginAnswer & { codeLogin: true, escrowDek: string | null, recoveryWrappedDek?: string | null }
 /** "Set a new password" right after a code sign-in: a new password for the DEK the session already holds */
-export type PasswordAfterCodeBody = { authKey: string, salt: string, kdf: Kdf, wrappedDek: string, dekId: string, dekProof?: string }
-export type GoogleAnswer = { userId: string, created: boolean, emailVerified: boolean, dekId: string | null, recoveryWrappedDek: string | null, sessionToken: string }
+type PasswordAfterCodeBody = { authKey: string, salt: string, kdf: Kdf, wrappedDek: string, dekId: string, dekProof?: string }
+type GoogleAnswer = { userId: string, created: boolean, emailVerified: boolean, dekId: string | null, recoveryWrappedDek: string | null, sessionToken: string }
 /** `userId` is part of the recovery wrap's AAD, so a device without a stored account can still unwrap it */
-export type ResetInfo = { userId: string, dekId: string | null, hasRecovery: boolean, recoveryWrappedDek: string | null }
-export type ResetBody = { token: string, salt: string, kdf: Kdf, authKey: string, keys?: { dekId: string, dekProof: string, wrappedDek: string, recoveryWrappedDek: string } }
+type ResetInfo = { userId: string, dekId: string | null, hasRecovery: boolean, recoveryWrappedDek: string | null }
+type ResetBody = { token: string, salt: string, kdf: Kdf, authKey: string, keys?: { dekId: string, dekProof: string, wrappedDek: string, recoveryWrappedDek: string } }
 /**
  * `devicePub`: the device's public key, a rotation seals the new DEK to it; `dekId`: the key its sealed DEK belongs to;
  * `mac`: the DEK holder's MAC on the row (devices.ts checks it, the server cannot)
@@ -133,8 +133,8 @@ export type AccountEvent = { kind: string, deviceName: string | null, at: number
  * The DEK boxed to this session's device by the device that rotated it, and the old DEK's chain MAC (v2) over the new
  * DEK, the rotating device's key and the device keys it left out as removed
  */
-export type DeviceKey = { deviceId: string, dekId: string, sealedDek: string, chainFrom: string | null, chainMac: string | null, rotatorPub: string | null, removed: string[] }
-export type StartFreshBody = { dekId: string, dekProof: string, wrappedDek?: string, device: DeviceKeysBody }
+type DeviceKey = { deviceId: string, dekId: string, sealedDek: string, chainFrom: string | null, chainMac: string | null, rotatorPub: string | null, removed: string[] }
+type StartFreshBody = { dekId: string, dekProof: string, wrappedDek?: string, device: DeviceKeysBody }
 /** GET account: what the account screen shows; never a key or hash */
 export type AccountInfo = {
     userId: string
@@ -160,8 +160,8 @@ export type AccountInfo = {
  * `dekProof`: crypto.ts dekProof; a session without its own device row needs it to change keys or add itself, and (S3)
  * a password sign-in or `recoveryProof` (crypto.ts recoveryProof, also required with a new recovery wrap)
  */
-export type KeysBody = { dekId: string, dekProof?: string, wrappedDek?: string, recoveryWrappedDek?: string, recoveryProof?: string, device?: DeviceKeysBody }
-export type PasswordBody = { salt: string, kdf: Kdf, authKey: string, wrappedDek: string, dekId: string, dekProof?: string }
+type KeysBody = { dekId: string, dekProof?: string, wrappedDek?: string, recoveryWrappedDek?: string, recoveryProof?: string, device?: DeviceKeysBody }
+type PasswordBody = { salt: string, kdf: Kdf, authKey: string, wrappedDek: string, dekId: string, dekProof?: string }
 export type RequestStatus = "pending" | "nonce" | "revealed" | "approved" | "denied" | "expired"
 export type ApprovalRequest = {
     id: string
@@ -180,7 +180,7 @@ export type ApprovalRequest = {
     dekId?: string | null
     deviceId?: string | null
 }
-export type RotateMeta = {
+type RotateMeta = {
     oldDekId: string
     dekId: string
     dekProof: string

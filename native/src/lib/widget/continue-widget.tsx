@@ -1,7 +1,6 @@
 // geschrieben nach: upcoming-widget.tsx (gleiche Bibliothek) und dem Home-Kachel-Look (continue-watching.tsx, tokens.ts).
 // Rendered outside React by react-native-android-widget: the React Compiler's memo hooks would break it (see upcoming-widget.tsx).
 "use no memo"
-import React from "react"
 import { FlexWidget, ImageWidget, TextWidget } from "react-native-android-widget"
 import { entryLink } from "@/lib/app-links"
 import { storedPalette } from "@/lib/theme/appearance"
@@ -15,7 +14,7 @@ import { ContinueEntry, continueLayout, ROW } from "./continue-widget-data"
  */
 export const CONTINUE_WIDGET_NAME = "ContinueWatching"
 
-export type ContinueWidgetProps = {
+type ContinueWidgetProps = {
     entries: ContinueEntry[]
     heightDp: number
     title: string

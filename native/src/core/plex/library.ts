@@ -15,13 +15,13 @@ import { askPlex, containerOf, count, plexUrl, records, text } from "./client"
 
 type Json = Record<string, unknown>
 
-export const PLEX_PAGE = 200
+const PLEX_PAGE = 200
 /** Plex `streamType` → the stream type Jellyfin names */
 const STREAM_TYPES: Record<number, string> = { 1: "Video", 2: "Audio", 3: "Subtitle" }
 const TEXT_SUBTITLES = new Set(["srt", "subrip", "ass", "ssa", "vtt", "webvtt", "mov_text", "smi", "txt"])
 const GUID_KEYS: Record<string, string> = { tvdb: "Tvdb", tmdb: "Tmdb", imdb: "Imdb", anidb: "AniDB" }
 
-export interface PlexSection {
+interface PlexSection {
     key: string
     type: "show" | "movie"
     title: string
@@ -65,7 +65,7 @@ function streamOf(raw: Json): JellyfinStream {
 }
 
 /** Every `Part` of every `Media` as one media source (id = Part id) */
-export function mediaSourcesOf(raw: Json): JellyfinMediaSource[] {
+function mediaSourcesOf(raw: Json): JellyfinMediaSource[] {
     return records(raw.Media).flatMap(media => records(media.Part).map(part => ({
         id: text(part.id),
         container: (text(part.container) || text(media.container)).toLowerCase(),
@@ -73,7 +73,7 @@ export function mediaSourcesOf(raw: Json): JellyfinMediaSource[] {
     }))).filter(source => source.id)
 }
 
-export function plexSeriesOf(serverId: string, raw: Json): JellyfinSeries {
+function plexSeriesOf(serverId: string, raw: Json): JellyfinSeries {
     const location = records(raw.Location)[0]
     return {
         serverId,
@@ -86,7 +86,7 @@ export function plexSeriesOf(serverId: string, raw: Json): JellyfinSeries {
     }
 }
 
-export function plexSeasonOf(raw: Json): JellyfinSeason {
+function plexSeasonOf(raw: Json): JellyfinSeason {
     return {
         id: text(raw.ratingKey),
         seriesId: text(raw.parentRatingKey),
@@ -97,7 +97,7 @@ export function plexSeasonOf(raw: Json): JellyfinSeason {
     }
 }
 
-export function plexEpisodeOf(raw: Json): JellyfinEpisode {
+function plexEpisodeOf(raw: Json): JellyfinEpisode {
     return {
         id: text(raw.ratingKey),
         seriesId: text(raw.grandparentRatingKey),
@@ -124,7 +124,7 @@ export async function listSections(fetch: HttpFetch, session: ServerSession): Pr
  * One page of a section's series or movies (GET /library/sections/{key}/all, type 2 = show, 1 = movie); a movie's
  * own files come along in `movieSources` by its id
  */
-export async function listSectionItems(
+async function listSectionItems(
     fetch: HttpFetch, session: ServerSession, section: PlexSection, start = 0, size = PLEX_PAGE,
 ): Promise<{ items: JellyfinSeries[], total: number, movieSources: Map<string, JellyfinMediaSource[]> }> {
     const raw = await ask(fetch, session, `/library/sections/${encodeURIComponent(section.key)}/all`, { type: section.type === "show" ? 2 : 1, includeGuids: 1 }, {
@@ -142,13 +142,13 @@ export async function listSectionItems(
 }
 
 /** The seasons of a series (GET /library/metadata/{ratingKey}/children) */
-export async function listPlexSeasons(fetch: HttpFetch, session: ServerSession, ratingKey: string): Promise<JellyfinSeason[]> {
+async function listPlexSeasons(fetch: HttpFetch, session: ServerSession, ratingKey: string): Promise<JellyfinSeason[]> {
     const raw = await ask(fetch, session, `/library/metadata/${encodeURIComponent(ratingKey)}/children`, { includeGuids: 1 })
     return records(containerOf(raw).Metadata).filter(item => text(item.type) === "season").map(plexSeasonOf)
 }
 
 /** Every episode of a series (GET /library/metadata/{ratingKey}/allLeaves) */
-export async function listPlexEpisodes(fetch: HttpFetch, session: ServerSession, ratingKey: string): Promise<JellyfinEpisode[]> {
+async function listPlexEpisodes(fetch: HttpFetch, session: ServerSession, ratingKey: string): Promise<JellyfinEpisode[]> {
     const raw = await ask(fetch, session, `/library/metadata/${encodeURIComponent(ratingKey)}/allLeaves`, { includeGuids: 1 })
     return records(containerOf(raw).Metadata).filter(item => text(item.type) === "episode").map(plexEpisodeOf)
 }

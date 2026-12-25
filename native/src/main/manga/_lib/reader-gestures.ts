@@ -3,21 +3,21 @@ import { MangaReadingDirection } from "@/main/manga/_lib/manga-chapter-reader.at
 /** Pure math of the page reader's touch gestures (swipe, pinch, double tap). The pointer wiring lives in use-reader-gestures.ts. */
 
 /** Zoom range of the pinch gesture; 1 is the page as laid out. (The Zoom setting in the reader sheet is separate.) */
-export const GESTURE_ZOOM_MIN = 1
+const GESTURE_ZOOM_MIN = 1
 export const GESTURE_ZOOM_MAX = 4
 /** Scale a double tap zooms to */
 export const DOUBLE_TAP_ZOOM = 2.5
 /** Below this a finished pinch snaps back to 1 */
 const GESTURE_ZOOM_SNAP = 1.08
 
-export const SWIPE_MIN_DISTANCE = 56
-export const SWIPE_MAX_DURATION_MS = 700
+const SWIPE_MIN_DISTANCE = 56
+const SWIPE_MAX_DURATION_MS = 700
 /** A swipe must be clearly more horizontal than vertical */
 const SWIPE_HORIZONTAL_RATIO = 1.5
 
 export const TAP_MAX_MOVE = 12
-export const DOUBLE_TAP_MAX_GAP_MS = 280
-export const DOUBLE_TAP_MAX_DISTANCE = 40
+const DOUBLE_TAP_MAX_GAP_MS = 280
+const DOUBLE_TAP_MAX_DISTANCE = 40
 
 export type PageStep = "next" | "previous"
 

@@ -30,8 +30,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
  * column: 640dp on a phone, on a tablet the room up to 960dp, centred beyond it (settings-page-layout.ts).
  */
 
-export { SETTINGS_COLUMN_WIDTH } from "@/main/settings/_lib/settings-page-layout"
-
 type ViewRef = React.ComponentRef<typeof View>
 type ScrollRef = React.ComponentRef<typeof ScrollView>
 type JumpTarget = { id: string, label: string, ref: React.RefObject<ViewRef | null> }

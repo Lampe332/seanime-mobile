@@ -29,11 +29,11 @@ const NEXT_CHECK_KEY = "seanime-mobile-airing-next-check"
 
 const CHANNEL = "new_episodes"
 const RETRY_SECONDS = 3600
-export const AIRING_TASK = "seanime-airing-check"
+const AIRING_TASK = "seanime-airing-check"
 
 export const airingNotificationsAtom = atomWithStorage<boolean>(ENABLED_KEY, true)
 
-export function isAiringEnabled() {
+function isAiringEnabled() {
     return readStoredJSON(ENABLED_KEY, true)
 }
 

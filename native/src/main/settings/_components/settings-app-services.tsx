@@ -35,12 +35,6 @@ export function ChapterRow({ t, enabled, onChange }: { t: Translate, enabled: bo
         note={t("For the manga you are reading, checked with their source every few hours.", "Für die Manga, die du liest, alle paar Stunden bei ihrer Quelle geprüft.")} />
 }
 
-/** Episode downloads can wait for Wi-Fi; torrents ask before they start on mobile data either way (WifiOnlyDownloadsSetting) */
-export function WifiOnlyRow({ t, enabled, onChange }: { t: Translate, enabled: boolean, onChange: (enabled: boolean) => void }) {
-    return <LocalSwitch label={t("Download on Wi-Fi only", "Nur über WLAN herunterladen")} checked={enabled} onCheckedChange={onChange}
-        note={t("Episode downloads wait for Wi-Fi instead of using mobile data.", "Folgen-Downloads warten auf WLAN, statt mobile Daten zu verbrauchen.")} />
-}
-
 /** Touch feedback (Feedback.kt); vibration only on devices that have a motor (the Pixel Tablet has none) */
 export function FeedbackGroup({ t, hasVibrator, haptics, onHaptics, sounds, onSounds }: {
     t: Translate

@@ -12,7 +12,7 @@ export const SHARE_PAD = 88
 /** Characters that fit a line (the SVG does not wrap): measured for Inter at the sizes the image uses */
 export const SHARE_LIMITS = { title: 30, genre: 18, studio: 20 } as const
 
-export type ShareFormats = { number: (value: number, digits?: number) => string, score: (score: number) => string }
+type ShareFormats = { number: (value: number, digits?: number) => string, score: (score: number) => string }
 export type ShareStat = { key: "titles" | "episodes" | "hours", value: string, label: string }
 export type ShareRated = { rank: number, title: string, score: string }
 export type ShareCard = {
@@ -84,7 +84,7 @@ export const SHARE_SIZES = {
     maxGap: 88,
 } as const
 
-export type ShareLayout = { stats: number, rated: number | null, lists: number | null }
+type ShareLayout = { stats: number, rated: number | null, lists: number | null }
 
 /** Top of each middle part: the parts stacked with even gaps; with little content the gaps grow and the stack is centred */
 export function shareLayout(card: ShareCard): ShareLayout {

@@ -17,8 +17,8 @@ import {
  * into an error's text.
  */
 
-export type MalSession = { access: string, refresh: string | null, expiresAt: number | null }
-export type MalFailureKind = "unreachable" | "refused" | "signedOut" | "notFound"
+type MalSession = { access: string, refresh: string | null, expiresAt: number | null }
+type MalFailureKind = "unreachable" | "refused" | "signedOut" | "notFound"
 type Json = Record<string, unknown>
 type Answer = { status: number, text: string, retryAfter: string | null }
 type Init = { method: string, headers: Record<string, string>, body?: string }
@@ -122,7 +122,7 @@ function parsed(answer: Answer, what: string): unknown {
     }
 }
 
-export function formBody(form: Record<string, string | number | boolean>): string {
+function formBody(form: Record<string, string | number | boolean>): string {
     return new URLSearchParams(Object.entries(form).map(([name, value]) => [name, String(value)])).toString()
 }
 
@@ -162,7 +162,7 @@ export async function malStateOf(environment: CoreEnvironment) {
 }
 
 /** MAL turned the sign-in away: it is forgotten, the lists and waiting changes stay, nothing is tried again */
-export async function markMalSignedOut(environment: CoreEnvironment) {
+async function markMalSignedOut(environment: CoreEnvironment) {
     await keepMalSession(environment, null)
     await writeMalState(environment, { signedOut: true })
     console.log("[Core] info mal: the sign-in was turned away, signing in again is needed")
@@ -226,7 +226,7 @@ export function renewMalSession(environment: CoreEnvironment, session: MalSessio
 }
 
 /** The sign-in, renewed when less than 24 h are left. Renewal not reachable: the old one (the 401 path decides) */
-export async function liveMalSession(environment: CoreEnvironment): Promise<MalSession | null> {
+async function liveMalSession(environment: CoreEnvironment): Promise<MalSession | null> {
     const session = await malSessionOf(environment)
     if (!session || !session.refresh || session.expiresAt === null || environment.now() < session.expiresAt - MAL_RENEW_AHEAD_MS) return session
     try {

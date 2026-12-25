@@ -19,7 +19,7 @@ import { MAL_AUTHORIZE_URL, MAL_LOGIN_MAX_AGE_MS, MAL_LOGIN_SECRET, MAL_REDIRECT
 
 type Json = Record<string, unknown>
 export type ListService = "anilist" | "mal"
-export type MalStatus = {
+type MalStatus = {
     available: boolean
     connected: boolean
     signedOut: boolean
@@ -30,7 +30,7 @@ export type MalStatus = {
 }
 type StartedLogin = { verifier: string, state: string, redirectUri: string, createdAt: number }
 
-export const MAL_UNAVAILABLE = "MyAnimeList is not available in this build"
+const MAL_UNAVAILABLE = "MyAnimeList is not available in this build"
 export const MAL_CANCELLED = "The sign-in on MyAnimeList was cancelled"
 
 const UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"

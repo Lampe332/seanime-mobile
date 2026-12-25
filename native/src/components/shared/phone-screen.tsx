@@ -21,12 +21,6 @@ import { usePageHead } from "./floating-head"
 import { HEAD_ACTIONS_STYLE } from "./page-head"
 import { pageTop } from "./page-top"
 
-/*
- * Tablet (rail): 2.0.33 lays the phone tabs out over the whole width beside the rail with the phone's 1rem sides (measured
- * on the Pixel Tablet, 09.11.: every title and block starts 16dp right of the rail and ends 16dp before the edge; the 72rem
- * cap of [data-phone-screen] never centred them).
- */
-export const TABLET_PAGE_GUTTER = 16
 const PHONE_PAGE_GLOW: GlowStop[] = [[0.16, 0], [0.11, 56], [0.055, 261], [0.01, 476]]
 
 /** The phone pages' accent glow (568dp, none with AMOLED black); renders the caller again when the palette changes */
@@ -62,7 +56,7 @@ export function useMiniPlayerFrame(): MiniFrame | null {
 }
 
 /** Stresstest 6 (R21a): the floating pill's scrim reaches above the pill, so a page's end keeps this much more room there */
-export const PILL_END_ROOM = 16
+const PILL_END_ROOM = 16
 
 /** A page's room under its content (`base`), raised above the mini player while that shows (player-chrome pageBottomPad) */
 export function usePageBottomPad(base: number): number {

@@ -55,7 +55,7 @@ export function pressTourTarget(id: string) {
     pressListeners.forEach(listener => listener(id))
 }
 
-export function registerTourTarget(id: string, entry: Entry) {
+function registerTourTarget(id: string, entry: Entry) {
     let set = targets.get(id)
     if (!set) targets.set(id, set = new Set())
     set.add(entry)

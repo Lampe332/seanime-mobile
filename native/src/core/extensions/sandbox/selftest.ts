@@ -24,10 +24,10 @@ export function piecesOverLimit(pieces: SelfTestPiece[], limit: number): string[
     })
 }
 
-export type SelfTestLine = { probe: string, ok: boolean, ms: number, detail: string }
-export type SelfTestReport = { ok: boolean, ms: number, lines: SelfTestLine[] }
+type SelfTestLine = { probe: string, ok: boolean, ms: number, detail: string }
+type SelfTestReport = { ok: boolean, ms: number, lines: SelfTestLine[] }
 
-export type SelfTestParts = {
+type SelfTestParts = {
     /** A clock in milliseconds */
     now: () => number
     /** The app's network: the probe of the door fetches `url` through it */

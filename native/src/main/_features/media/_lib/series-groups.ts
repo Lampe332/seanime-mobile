@@ -17,7 +17,7 @@
  */
 
 /** The relations that join two parts of one series */
-export const SERIES_LINKS: ReadonlySet<string> = new Set(["SEQUEL", "PREQUEL", "PARENT", "SIDE_STORY"])
+const SERIES_LINKS: ReadonlySet<string> = new Set(["SEQUEL", "PREQUEL", "PARENT", "SIDE_STORY"])
 
 type FuzzyDate = { year?: number | null, month?: number | null, day?: number | null } | null | undefined
 
@@ -41,7 +41,7 @@ export type SeriesEntry = {
 export type SeriesEdge = { relationType?: string | null, node?: { id?: number | null } | null } | null | undefined
 
 /** Per media id, the ids it is joined to (already filtered with seriesLinks) */
-export type SeriesRelations = ReadonlyMap<number, readonly number[]>
+type SeriesRelations = ReadonlyMap<number, readonly number[]>
 
 export type SeriesGroup<E extends SeriesEntry> = {
     kind: "group"
@@ -75,14 +75,14 @@ function dateKey(date: FuzzyDate): number {
 }
 
 /** Parts by start date, unknown dates last, then by media id */
-export function byStartDate<E extends SeriesEntry>(a: E, b: E): number {
+function byStartDate<E extends SeriesEntry>(a: E, b: E): number {
     const da = dateKey(a.media?.startDate), db = dateKey(b.media?.startDate)
     if (da !== db) return da < db ? -1 : 1
     return (a.media?.id ?? 0) - (b.media?.id ?? 0)
 }
 
 /** The part that names a group: the first TV part by start date, else the first part (parts must be sorted) */
-export function seriesHead<E extends SeriesEntry>(parts: readonly E[]): E {
+function seriesHead<E extends SeriesEntry>(parts: readonly E[]): E {
     return parts.find(part => part.media?.format === "TV") ?? parts[0]
 }
 
@@ -189,7 +189,7 @@ export function groupAverage(parts: readonly SeriesEntry[], excludedIds: Readonl
     return scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null
 }
 
-export type SeriesProgress = {
+type SeriesProgress = {
     /** Episodes (chapters) seen over all parts */
     watched: number
     /** Episodes out so far: a releasing part counts up to its next episode, a part without a count counts what was seen */

@@ -26,7 +26,7 @@ export function boxOwner(online: boolean, mediaId: number | undefined): string |
 }
 
 /** What the orientation lock becomes for a fullscreen target: a phone leaves upright and is held there until it is upright in the hand (MainActivity.holdUprightAfterFullscreen), a tablet stays upright while the player is open. */
-export type OrientationTarget = "landscape" | "portrait-hold" | "portrait"
+type OrientationTarget = "landscape" | "portrait-hold" | "portrait"
 
 export function orientationTarget(fullscreen: boolean, isTablet: boolean): OrientationTarget {
     if (fullscreen) return "landscape"
@@ -105,7 +105,7 @@ export type PlaceEvent =
  * `handled`: the player took the event (Back is not passed on); `small`: the new value of player_miniAtom;
  * `openBoxPage`: the anime page with the player's box is opened (the box then holds the player).
  */
-export type PlaceStep = { handled: boolean, small: boolean, openBoxPage: boolean }
+type PlaceStep = { handled: boolean, small: boolean, openBoxPage: boolean }
 
 /**
  * r22 + 4.3.1 device test: Back in the full player makes it small (the box on its page, else the mini player) and it plays

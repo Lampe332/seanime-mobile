@@ -16,9 +16,9 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** How far back the page looks; also the baseline of the very first visit */
 export const UPDATES_WINDOW_MS = 7 * DAY_MS
 /** How long found chapters stay in the feed */
-export const CHAPTER_FEED_KEEP_MS = 30 * DAY_MS
+const CHAPTER_FEED_KEEP_MS = 30 * DAY_MS
 /** At most this many chapters of one manga at once (a source that renumbered must not flood the feed) */
-export const MAX_CHAPTERS_PER_MANGA = 20
+const MAX_CHAPTERS_PER_MANGA = 20
 
 export type UpdateItem = {
     key: string
@@ -32,7 +32,7 @@ export type UpdateItem = {
     at: number
 }
 
-export type ScheduleLike = { mediaId: number, title: string, image?: string, episodeNumber: number, dateTime?: string }
+type ScheduleLike = { mediaId: number, title: string, image?: string, episodeNumber: number, dateTime?: string }
 
 const EPISODE_STATUSES = new Set(["CURRENT", "PLANNING", "REPEATING"])
 const READING_STATUSES = new Set(["CURRENT", "REPEATING"])

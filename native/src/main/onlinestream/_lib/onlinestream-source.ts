@@ -110,7 +110,7 @@ export function pickedVideoSource(sources: Onlinestream_VideoSource[], server: s
 }
 
 /** The server's proxy URL for a source that needs headers (web onlinestream-proxy.ts); tokenQuery starts with "&". */
-export function proxyUrl(baseUrl: string, url: string, headers: Record<string, string>, tokenQuery: string) {
+function proxyUrl(baseUrl: string, url: string, headers: Record<string, string>, tokenQuery: string) {
     return `${baseUrl}/api/v1/proxy?url=${encodeURIComponent(url)}&headers=${encodeURIComponent(JSON.stringify(headers))}${tokenQuery}`
 }
 

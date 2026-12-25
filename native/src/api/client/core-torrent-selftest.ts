@@ -5,7 +5,7 @@ import { Directory, Paths } from "expo-file-system"
 import { deleteAsync, getInfoAsync } from "expo-file-system/legacy"
 import { type TorrentClient, type TorrentSettings, type TorrentStatus, base64UrlBytes, deviceTorrent, plainPath } from "./core-torrent"
 
-export type TorrentSelfTest = {
+type TorrentSelfTest = {
     /** The `.torrent` file of the test's own file, base64url */
     file: string
     /** The one peer to load from: an IP address and a port */

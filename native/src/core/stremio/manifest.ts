@@ -10,14 +10,14 @@ import { askAddon, isRecord } from "./client"
  * fe80::/10); everything else has to be https.
  */
 
-export const ADDON_URL_MAX_CHARS = 4096
-export const MANIFEST_TIMEOUT_MS = 10_000
+const ADDON_URL_MAX_CHARS = 4096
+const MANIFEST_TIMEOUT_MS = 10_000
 export const INVALID_ADDON_URL = "This is not a valid addon link"
 export const PLAIN_HTTP_ADDON_URL = "Outside your home network an addon link needs https"
 export const ADDON_NEEDS_SETUP = "This addon has to be set up on its own page first"
 export const NO_STREAM_RESOURCE = "This addon gives no streams (only catalogs or metadata)"
 
-export type StremioManifest = {
+type StremioManifest = {
     id: string
     name: string
     version: string

@@ -30,7 +30,7 @@ export type ReportState = {
 
 export const REPORT_IDLE: ReportState = { playback: null, position: 0, paused: false, watched: false, sentAt: 0 }
 
-export type ReportEvent = {
+type ReportEvent = {
     /** The player's event ("video-status", "video-paused", …) */
     type: string
     /** What plays now: null for anything but a server episode */

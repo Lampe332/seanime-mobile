@@ -3,7 +3,7 @@ import { type TurboModule, TurboModuleRegistry } from "react-native"
 
 type StatusBarManager = TurboModule & { setHidden: (hidden: boolean) => void }
 
-export type SystemBarsHidden = { statusBar: boolean, navigationBar: boolean }
+type SystemBarsHidden = { statusBar: boolean, navigationBar: boolean }
 
 /**
  * Which system bars are hidden: each one unless its switch is on (settings → Appearance); the fullscreen player hides

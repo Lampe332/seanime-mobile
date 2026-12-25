@@ -1,7 +1,7 @@
 import { Share } from "react-native"
 
 /** What the system's share sheet sends for a title: its name and its link on one line each (Android shares only `message`) */
-export function shareContent(title: string, link: string) {
+function shareContent(title: string, link: string) {
     return { title, message: `${title}\n${link}` }
 }
 

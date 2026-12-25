@@ -31,7 +31,7 @@ export const PROFILE_PICTURE_QUALITIES = [0.7, 0.5, 0.3] as const
 
 const ENTRY_START = "v1|"
 
-export type ProfilePictureEntry = { at: number, /** base64 JPEG, "" when the picture was removed */ jpeg: string }
+type ProfilePictureEntry = { at: number, /** base64 JPEG, "" when the picture was removed */ jpeg: string }
 
 /** The parts of the app this needs: its store (values as stored, i.e. the atoms' JSON) and the picture files */
 export type ProfilePictureStore = {
@@ -61,7 +61,7 @@ export function parseProfilePictureEntry(raw: unknown): ProfilePictureEntry | un
     return { at: Number(time), jpeg }
 }
 
-export function profilePictureFileName(at: number): string {
+function profilePictureFileName(at: number): string {
     return `${PROFILE_PICTURE_FILE_START}${at}.jpg`
 }
 

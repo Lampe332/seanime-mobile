@@ -29,7 +29,7 @@ type Environment = Pick<CoreEnvironment, "database" | "now" | "pause">
 export type LocalFileRow = typeof localFiles.$inferSelect
 
 export const VIDEO_EXTENSIONS = new Set(["mkv", "mp4", "avi", "webm", "m4v", "mov", "wmv", "flv", "ts", "m2ts", "mpg", "mpeg", "ogm", "rmvb", "3gp"])
-export const MATCH_AT = 0.8
+const MATCH_AT = 0.8
 
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
@@ -216,7 +216,7 @@ export function episodeOfFile(file: LocalFileRow, media: Json, known: Json[]): J
 }
 
 /** The title the lists keep for an anime, or null */
-export async function listMedia(database: CoreDatabase, mediaId: number): Promise<Json | null> {
+async function listMedia(database: CoreDatabase, mediaId: number): Promise<Json | null> {
     const rows = await inOrder(database, () => database.select({ content: anilistMedia.content }).from(anilistMedia)
         .where(eq(anilistMedia.anilistId, mediaId)))
     const content = rows.find(row => isRecord(row.content))?.content
@@ -283,7 +283,7 @@ export async function updateLocalFileData(request: CoreRequest, environment: Env
 }
 
 /** A file of the library: inside one of its folders, not the folder itself, no step up (`..`) in its path */
-export function insideLibrary(path: string, roots: string[]): boolean {
+function insideLibrary(path: string, roots: string[]): boolean {
     if (path.split("/").some(part => part === ".." || part === ".")) return false
     return roots.some(root => root !== "" && path.startsWith(`${root}/`) && path.length > root.length + 1)
 }

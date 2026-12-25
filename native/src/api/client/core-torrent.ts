@@ -27,7 +27,7 @@ export const isOutletAddress = (address: string) => /^http:\/\/127\.0\.0\.1:\d{1
 export const isShareAddress = (address: string) => /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}:\d{1,5}\/[0-9a-f]{64}\/[^/?#]+$/.test(address) && !/^http:\/\/127\./.test(address)
 
 /** "queued" (4.2.0): a torrent of the download queue that waits for its turn */
-export const TORRENT_STATES = ["checking", "metadata", "downloading", "finished", "seeding", "paused", "queued"] as const
+const TORRENT_STATES = ["checking", "metadata", "downloading", "finished", "seeding", "paused", "queued"] as const
 export type TorrentState = typeof TORRENT_STATES[number]
 
 export type TorrentSettings = {
@@ -47,7 +47,7 @@ export type TorrentSettings = {
     utp?: boolean
 }
 
-export type TorrentFile = {
+type TorrentFile = {
     index: number
     /** Below the folder the torrent is saved to */
     path: string
@@ -128,7 +128,7 @@ export function plainPath(address: string): string {
 }
 
 /** A path with `.` or `..` in it names another place than it reads */
-export const hasDotSegment = (path: string) => path.split("/").some(part => part === "." || part === "..")
+const hasDotSegment = (path: string) => path.split("/").some(part => part === "." || part === "..")
 
 const BASE64_URL ="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 

@@ -167,7 +167,7 @@ export async function keep(environment: CoreEnvironment, key: string, content: J
 }
 
 /** The settings as the screens know them (`Models_TorrentstreamSettings`), before the user saved any */
-export const TORRENT_SETTINGS: Json = {
+const TORRENT_SETTINGS: Json = {
     enabled: false, autoSelect: true, preferredResolution: "", disableIPV6: false, downloadDir: "", addToLibrary: false,
     torrentClientHost: "", torrentClientPort: 0, streamingServerHost: "", streamingServerPort: 0, includeInLibrary: false,
     streamUrlAddress: "", slowSeeding: false, preloadNextStream: false, disableAcceleratedStartup: false,
@@ -203,7 +203,7 @@ export function sessionSettingsOf(settings: Json | null): TorrentSessionSettings
 }
 
 /** How many downloads run at once before the user chose (the settings' own start value, and the screen's) */
-export const ACTIVE_DOWNLOADS = 3
+const ACTIVE_DOWNLOADS = 3
 /** The most a limit can be: 1 GiB per second, far above any line and well inside the module's whole numbers */
 const LIMIT_MOST_KB = 1024 * 1024
 
@@ -530,7 +530,7 @@ export function preloadedTorrent(): string | null {
 }
 
 /** Whether a torrent of the session is one of the torrent client's (client.ts keeps them under `client:<info hash>`) */
-export async function isClientTorrent(environment: CoreEnvironment, infoHash: string): Promise<boolean> {
+async function isClientTorrent(environment: CoreEnvironment, infoHash: string): Promise<boolean> {
     if (!environment.database) return false
     return (await kept(environment, `client:${infoHash}`)) !== null
 }
@@ -863,7 +863,7 @@ export async function stopTorrentStream(_request: CoreRequest, environment: Core
  * ("video-terminated") on a torrent stream with the area `torrent` on. Goes to the core whether or not the area
  * `playback` hears the player (playback.ts tellPlayer), since only the core knows its stream.
  */
-export function closesTorrentStream(message: { type: string, payload?: unknown }): boolean {
+function closesTorrentStream(message: { type: string, payload?: unknown }): boolean {
     return message.type === "video-terminated" && isRecord(message.payload) && message.payload.playbackType === "torrent"
 }
 
@@ -896,7 +896,7 @@ export const PRELOAD_RETRY_MS = 30_000
 export const PRELOAD_PRIORITY = 1
 
 /** Where the next episode comes from: a file of the stream's torrent, another torrent the core picks, or nowhere */
-export type NextWay = { kind: "same", index: number } | { kind: "other", numbering: Numbering } | { kind: "none" }
+type NextWay = { kind: "same", index: number } | { kind: "other", numbering: Numbering } | { kind: "none" }
 
 /**
  * Whether the next episode may start loading. The stream's own torrent: once its file is loaded, or from 90 % watched

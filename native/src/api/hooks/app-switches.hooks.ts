@@ -6,7 +6,7 @@ import type { AL_BaseAnime } from "@/api/types"
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query"
 
 /** The app's own switches (core/settings/incognito.ts) */
-export type AppSwitches = { incognitoMode: boolean, deleteWatchedEpisodes: "" | "watched" | "keep-one", prefetchEpisodes: 0 | 1 | 2 | 3 }
+type AppSwitches = { incognitoMode: boolean, deleteWatchedEpisodes: "" | "watched" | "keep-one", prefetchEpisodes: 0 | 1 | 2 | 3 }
 
 const SWITCHES = API_ENDPOINTS.APP_SWITCHES
 

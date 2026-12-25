@@ -41,7 +41,7 @@ import Svg, { Path } from "react-native-svg"
  * button, or the screen reader's action) copies the magnet link.
  */
 
-export type TorrentCardMode = "stream" | "pick" | "show"
+type TorrentCardMode = "stream" | "pick" | "show"
 
 const HEALTH = {
     unknown: "smTextSubtle",
@@ -69,7 +69,7 @@ const SEED_ICON = seedIconBox(13, 18)
 const COPY_PLACE = { marginVertical: -14 } as const
 
 /** Copies the magnet link and says so in a toast */
-export async function copyMagnetWithToast(torrent: HibikeTorrent_AnimeTorrent, t: Translate) {
+async function copyMagnetWithToast(torrent: HibikeTorrent_AnimeTorrent, t: Translate) {
     const copied = await copyMagnet(torrent, Clipboard.setStringAsync).catch(() => null)
     if (copied) toast.success(t("Magnet link copied", "Magnet-Link kopiert"))
     else toast.error(copied === null ? t("Couldn't copy the magnet link", "Magnet-Link konnte nicht kopiert werden")

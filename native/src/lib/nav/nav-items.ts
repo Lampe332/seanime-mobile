@@ -249,7 +249,7 @@ export function navIcon(item: Pick<NavItem, "id" | "href">): MobileIconName {
  * The Menu's entries (the web sidebar's links, main-sidebar.tsx), in its order. `ready` marks the ones whose native screen
  * exists; the menu lists only those, so it never leads to an empty page. E2 sets ready as each screen arrives.
  */
-export type MenuEntry = { id: string, href: string, label: string, icon: MobileIconName, ready: boolean }
+type MenuEntry = { id: string, href: string, label: string, icon: MobileIconName, ready: boolean }
 
 export const MENU_ENTRIES: MenuEntry[] = [
     { id: "updates", href: "/updates", label: "Updates", icon: "bell", ready: true },
@@ -280,7 +280,7 @@ const MORE_PAGES: NavItem[] = [
  */
 
 /** What the Menu lists: bar entries given back to it, then the screens of MENU_ENTRIES that are ready and not in the bar */
-export type MenuTarget = { id: string, label: string, href: string, icon: MobileIconName }
+type MenuTarget = { id: string, label: string, href: string, icon: MobileIconName }
 
 export function menuTargets(items: NavItem[]): MenuTarget[] {
     const bar = items.filter(it => it.placement === "nav" && !it.isMenu)

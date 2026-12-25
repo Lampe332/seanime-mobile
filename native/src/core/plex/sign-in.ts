@@ -15,12 +15,12 @@ import { type PlexIdentity, PlexFailure } from "./client"
 
 export const MEDIASERVER_ACCOUNT_SECRET = "seanime-mediaserver-account-token"
 
-export interface PlexPinStart {
+interface PlexPinStart {
     pinId: number
     authUrl: string
 }
 
-export type PlexPinCheck = { state: "waiting" } | { state: "servers", servers: { id: string, name: string }[] }
+type PlexPinCheck = { state: "waiting" } | { state: "servers", servers: { id: string, name: string }[] }
 
 const field = (body: unknown, name: string): unknown => (typeof body === "object" && body !== null ? (body as Record<string, unknown>)[name] : undefined)
 

@@ -1,5 +1,4 @@
 import { hsvToRgb, toHex } from "@/lib/theme/palette"
-import React from "react"
 import { View } from "react-native"
 import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler"
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg"

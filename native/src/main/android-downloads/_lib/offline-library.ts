@@ -66,7 +66,7 @@ export function stateLabel(item: OfflineItem, t: Translate, now = Date.now()): s
 }
 
 /** Under this position an episode was only opened by accident, not started. */
-export const STARTED_MS = 10000
+const STARTED_MS = 10000
 /** Started and not yet watched: a watched episode keeps its last position, which is no place to resume from. */
 export const isStarted = (item: OfflineItem) => item.ready && !item.watchedAt && item.position >= STARTED_MS
 

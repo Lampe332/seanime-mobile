@@ -41,7 +41,7 @@ function routeFor(path: string): string {
 }
 
 /** The app path for a target; MyAnimeList ids open once AniList knows them. */
-export async function resolveTarget(target: AppLinkTarget): Promise<string | null> {
+async function resolveTarget(target: AppLinkTarget): Promise<string | null> {
     if (target.kind === "page") return routeFor(target.path)
     if (target.kind === "mal-auth") {
         // code and state go only to the core, never into a log

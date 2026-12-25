@@ -92,18 +92,18 @@ type ListTarget = { service: "local" } | { service: "anilist", account: string }
 type Service = "anilist" | "mal"
 
 /** What became of a row in one run of the queue; "signin": kept until the user signs in to AniList again */
-export type Outcome = "sent" | "kept" | "signin" | { refused: string }
+type Outcome = "sent" | "kept" | "signin" | { refused: string }
 
 /** Recorded: DELETE without `mediaId` or `type` */
-export const MISSING_PARAMETERS = "missing parameters"
+const MISSING_PARAMETERS = "missing parameters"
 /** Recorded: DELETE for a title that is not in the lists */
-export const ENTRY_NOT_FOUND = "list entry not found"
-export const NOT_LOGGED_IN = "not logged in to AniList"
+const ENTRY_NOT_FOUND = "list entry not found"
+const NOT_LOGGED_IN = "not logged in to AniList"
 /** Told to the user when a change could not be sent now */
 export const KEPT_FOR_LATER = "AniList cannot be reached. The change is kept on this device and sent later."
 export const MAL_KEPT_FOR_LATER = "MyAnimeList cannot be reached. The change is kept on this device and sent later."
-export const NOT_LOGGED_IN_MAL = "not logged in to MyAnimeList"
-export const OTHER_ACCOUNT = "the change was made with another AniList account"
+const NOT_LOGGED_IN_MAL = "not logged in to MyAnimeList"
+const OTHER_ACCOUNT = "the change was made with another AniList account"
 export const CHANGES_LOCKED = "this app may only change its test account on AniList, and another one is signed in"
 export const CHANGES_UNCHECKED = "this app may only change its test account on AniList, and the account could not be checked"
 
@@ -162,7 +162,7 @@ const kindOf = (type: unknown): ListKind => (type === "manga" ? "MANGA" : "ANIME
  * completes it today; an edit sets or clears both dates itself). `fillDates` false (a list import to the local account):
  * only the dates the change brings.
  */
-export function entryAfter(current: Json | null, mediaId: number, change: Pick<Change, "fields" | "statusByProgress" | "afterDelete">, now: number, fillDates = true): Json {
+function entryAfter(current: Json | null, mediaId: number, change: Pick<Change, "fields" | "statusByProgress" | "afterDelete">, now: number, fillDates = true): Json {
     const { fields } = change
     const seconds = Math.floor(now / 1000)
     const before = change.afterDelete ? null : current
@@ -408,7 +408,7 @@ export async function uploadLocalLists(_request: CoreRequest, environment: Envir
     return true
 }
 
-export type AnilistSyncState = { waiting: number, reachable: boolean, localAccount: boolean, signInExpired: boolean }
+type AnilistSyncState = { waiting: number, reachable: boolean, localAccount: boolean, signInExpired: boolean }
 
 /** What the app's sync hint shows: changes waiting, whether AniList answers (cache-only.ts) and takes the sign-in (client.ts) */
 export async function anilistSyncState(environment: Pick<CoreEnvironment, "database" | "secret">): Promise<AnilistSyncState> {

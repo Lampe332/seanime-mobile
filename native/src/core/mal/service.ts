@@ -26,7 +26,7 @@ export { MAL_ASIDE_QUESTION }
 export const KEPT_ON_SWITCH = KINDS.flatMap(kind => [MAL_ASIDE_QUESTION(kind), LOCAL_LISTS_QUESTION(kind)])
 
 /** The changes waiting for a service: MAL's rows are `mal:<name>`, all others AniList's */
-export const waitingOf = (service: ListService) => service === "mal" ? like(anilistChanges.account, "mal:%") : notLike(anilistChanges.account, "mal:%")
+const waitingOf = (service: ListService) => service === "mal" ? like(anilistChanges.account, "mal:%") : notLike(anilistChanges.account, "mal:%")
 
 async function waitingCount(environment: CoreEnvironment, service: ListService): Promise<number> {
     const database = await environment.database()

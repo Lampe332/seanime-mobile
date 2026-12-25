@@ -68,7 +68,7 @@ export type BlockingWatch = {
     afterCallersTurn: () => Promise<void>
 }
 
-export type BlockingWatchParts = {
+type BlockingWatchParts = {
     /** A clock in milliseconds, finer than whole ones (performance.now) */
     now: () => number
     /** Every finished piece: how long the thread was held, and by which request */

@@ -14,8 +14,8 @@ type Json = Record<string, unknown>
 export const STREAMS_MAX = 200
 const LABEL_MAX_CHARS = 80
 
-export type StremioSubtitle = { url: string, language: string, isDefault: boolean }
-export type StremioVideoSource = {
+type StremioSubtitle = { url: string, language: string, isDefault: boolean }
+type StremioVideoSource = {
     server: string
     headers: Record<string, string>
     url: string
@@ -28,7 +28,7 @@ export type StremioVideoSource = {
     /** the addon's full description (or title), every line: size, release, languages */
     streamDescription: string
 }
-export type StremioTorrent = { infoHash: string, fileIndex: number | null, name: string, title: string, trackers: string[] }
+type StremioTorrent = { infoHash: string, fileIndex: number | null, name: string, title: string, trackers: string[] }
 
 const text = (value: unknown) => (typeof value === "string" ? value : "")
 const firstLine = (value: string) => value.split(/\r?\n/).map(line => line.trim()).find(line => line !== "") ?? ""

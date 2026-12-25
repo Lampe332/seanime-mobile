@@ -2,14 +2,13 @@ import { buildSeaQuery, useServerMutation, useServerQuery } from "@/api/client/r
 import {
     MobileOfflineAction_Variables,
     MobileOfflineBatch_Variables,
-    MobileOfflineCacheManga_Variables,
     MobileOfflineDownload_Variables,
     MobileOfflineNetwork_Variables,
     MobileOfflinePosition_Variables,
     MobileOfflineSettings_Variables,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { MobileOffline_Details, MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
+import { MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
 import { MOBILE_OFFLINE_EVENT, networkReport } from "@/api/hooks/mobile_offline.helpers"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
@@ -95,15 +94,6 @@ export function useMobileOfflinePosition() {
         endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePosition.endpoint,
         method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePosition.methods[0],
         mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePosition.key],
-    })
-}
-
-/** Saves a manga's descriptions and cover for the offline list (chapters: manga_download.hooks). */
-export function useMobileOfflineCacheManga() {
-    return useServerMutation<MobileOffline_Details, MobileOfflineCacheManga_Variables>({
-        endpoint: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineCacheManga.endpoint,
-        method: API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineCacheManga.methods[0],
-        mutationKey: [API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflineCacheManga.key],
     })
 }
 

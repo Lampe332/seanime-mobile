@@ -12,7 +12,7 @@ export type TrackerMedia = {
     movie?: boolean
 }
 
-export type TrackerEpisode = { number: number, recap?: boolean }
+type TrackerEpisode = { number: number, recap?: boolean }
 
 export type TrackerIds = { anilist?: number, mal?: number, anidb?: number, tmdb?: number, imdb?: string, tvdb?: number }
 

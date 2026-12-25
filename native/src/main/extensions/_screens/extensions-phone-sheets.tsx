@@ -107,7 +107,7 @@ export function ExtensionIcon({ extension, large }: { extension: Extension_Exten
     )
 }
 
-export function SpinnerIcon({ size = 20, color }: { size?: number, color?: string }) {
+function SpinnerIcon({ size = 20, color }: { size?: number, color?: string }) {
     const colors = useThemeColors()
     return <ActivityIndicator size={size > 20 ? "large" : "small"} color={color ?? colors.smTextMuted} />
 }
@@ -203,7 +203,7 @@ function AboutText({ extension, t }: { extension: Extension_Extension, t: Transl
 /** What the sheet of one extension can open over itself: its preferences or its code (all, read-only or a diff) */
 export type ExtensionSubSheet = { kind: "preferences" } | { kind: "code", readOnly: boolean, diff?: string }
 
-export type ExtensionSheetProps = {
+type ExtensionSheetProps = {
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void

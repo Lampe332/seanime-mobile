@@ -4,7 +4,7 @@ import { mediaServerOf } from "../mediaserver/server"
 import type { CoreEnvironment } from "../registry"
 import { serverSession, serverSettingsOf } from "./source"
 
-export { type ServerCall, TICKS_PER_SECOND, playbackCalls, positionTicks } from "./server"
+export { TICKS_PER_SECOND, playbackCalls, positionTicks } from "./server"
 
 /*
  * The reports of a playing server episode to its server. Measured on Jellyfin 12.4.0:
@@ -26,7 +26,7 @@ type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "pause">
 
 /** More reports than this waiting: a "progress" one is dropped (the next one carries the newer position anyway) */
-export const REPORTS_WAITING_MAX = 2
+const REPORTS_WAITING_MAX = 2
 
 export type PlaybackReportKind = "start" | "progress" | "stop" | "watched"
 

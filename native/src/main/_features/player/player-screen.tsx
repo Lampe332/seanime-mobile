@@ -238,7 +238,7 @@ const AnimatedMpvView = Animated.createAnimatedComponent(MpvHost)
 export type OfflinePosition = { seconds: number, duration: number, ended: boolean, watched: boolean, playing: boolean }
 
 /** An episode of the offline library (android-downloads/_lib/offline-playback.ts): no server channel. */
-export type PlayerOffline = {
+type PlayerOffline = {
     playback: OfflinePlayback
     hasNext: boolean
     playNext: () => void

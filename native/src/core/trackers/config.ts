@@ -13,7 +13,7 @@ export const TRACKER_SECRETS: Record<TrackerServiceId, string> = {
 
 export const SEND_GAP_MS = 1100
 export const FIRST_BACKOFF_MS = 5000
-export const MAX_BACKOFF_MS = 60_000
+const MAX_BACKOFF_MS = 60_000
 export const MAX_TRIES = 5
 /** the longest pause while a service is not reached at all; such a try is never counted */
 export const MAX_UNREACHED_MS = 15 * 60 * 1000

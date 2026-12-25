@@ -23,7 +23,7 @@ export function readerSettingsOf(saved: Record<string, any> | undefined): Record
 export const MANGA_READING_MODE_AUTO = "auto"
 
 /** Window width from which a landscape window has room for two pages. */
-export const AUTO_DOUBLE_PAGE_MIN_WIDTH = 700
+const AUTO_DOUBLE_PAGE_MIN_WIDTH = 700
 
 /** The mode the reader lays out for the chosen one; "auto" follows the current window size. */
 export function resolveReadingMode(mode: string, viewport: { width: number, height: number }) {

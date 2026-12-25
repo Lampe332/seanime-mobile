@@ -6,7 +6,7 @@ import type { Translate } from "@/lib/app-language"
  * nakama-phone.tsx), without the screen.
  */
 
-export type WatchPartyMembership = {
+type WatchPartyMembership = {
     /** "host" while hosting, else this device's peer id */
     me: string | null
     isHost: boolean

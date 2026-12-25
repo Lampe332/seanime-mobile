@@ -1,7 +1,7 @@
 import { Manga_MangaLatestChapterNumberItem } from "@/api/types"
 import { MangaEntryFilters } from "./manga-preferences"
 
-export type MangaUnreadState = { known: boolean, latest: number | null, unread: number }
+type MangaUnreadState = { known: boolean, latest: number | null, unread: number }
 
 type LatestChapterNumbers = Record<number, Manga_MangaLatestChapterNumberItem[]>
 

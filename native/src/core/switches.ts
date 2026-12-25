@@ -8,6 +8,3 @@ export const CORE_AREAS = ["extensions", "streams", "settings", "anilist", "mang
 
 export type CoreArea = (typeof CORE_AREAS)[number]
 
-export function isCoreArea(value: unknown): value is CoreArea {
-    return typeof value === "string" && (CORE_AREAS as readonly string[]).includes(value)
-}

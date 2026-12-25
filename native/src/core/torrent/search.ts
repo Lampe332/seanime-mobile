@@ -195,7 +195,7 @@ export async function searchTorrents(environment: StreamEnvironment, body: unkno
 
 /* ---- For the stream: choosing by itself, asking the provider for the magnet link ---- */
 
-export type AutoSelected = { torrent: FoundTorrent, read: ReadTorrent, asked: string[], found: number }
+type AutoSelected = { torrent: FoundTorrent, read: ReadTorrent, asked: string[], found: number }
 
 /**
  * The torrent auto-select picks for an episode: every installed torrent provider (the profile's, when it names some)

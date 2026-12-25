@@ -14,10 +14,10 @@ export const TMDB_ENDPOINTS = {
 }
 
 /** core/tmdb/tmdb.ts `TmdbStatus`; never carries the token */
-export type TmdbStatus = { enabled: boolean }
+type TmdbStatus = { enabled: boolean }
 
 /** `null` removes the token */
-export type SaveTmdbToken_Variables = { token: string | null }
+type SaveTmdbToken_Variables = { token: string | null }
 
 /** The core's text for a token TMDB refused (core/tmdb/client.ts TMDB_TOKEN_INVALID) */
 export const TMDB_TOKEN_INVALID = "The TMDB token is not valid"

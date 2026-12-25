@@ -12,7 +12,7 @@ import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { Pressable, View } from "react-native"
 
-export type FactsStudio = { id: number, name: string }
+type FactsStudio = { id: number, name: string }
 
 /**
  * Under the title of an anime or manga page: the studios (anime; open their page), AniList ranking badges, the genres

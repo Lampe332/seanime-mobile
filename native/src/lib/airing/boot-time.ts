@@ -1,7 +1,7 @@
 import AppNightMode from "../../../modules/app-night-mode"
 
 /** One run of the phone since it was switched on; startedAt in epoch seconds */
-export type Boot = { id: string, startedAt: number }
+type Boot = { id: string, startedAt: number }
 
 /**
  * Android drops planned notifications whose time passed while the phone was off, without showing them: its count of

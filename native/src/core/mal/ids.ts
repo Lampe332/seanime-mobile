@@ -21,7 +21,7 @@ export type MalTitle = { malId: number, title?: string | null, total?: number | 
 export type KnownTitle = { anilistId: number | null, media: Json | null, checkedAt: number }
 
 export const MAL_BLOCK = 50
-export const UNMATCHED_RECHECK_MS = 7 * 24 * 60 * 60 * 1000
+const UNMATCHED_RECHECK_MS = 7 * 24 * 60 * 60 * 1000
 /** The tag names of the titles found, by AniList number (…/collection/raw/tags while MAL is the list service) */
 export const malTagsQuestion = (kind: ListKind) => `mal/tags/${kind}`
 

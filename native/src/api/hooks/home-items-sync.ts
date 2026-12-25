@@ -13,7 +13,7 @@ import type { QueryClient } from "@tanstack/react-query"
  */
 
 export const HOME_ITEMS_QUERY_KEY = [API_ENDPOINTS.STATUS.GetHomeItems.key]
-export const HOME_ITEMS_MUTATION_KEY = [API_ENDPOINTS.STATUS.UpdateHomeItems.key]
+const HOME_ITEMS_MUTATION_KEY = [API_ENDPOINTS.STATUS.UpdateHomeItems.key]
 
 type Snapshot = { previous: Models_HomeItem[] | null | undefined }
 

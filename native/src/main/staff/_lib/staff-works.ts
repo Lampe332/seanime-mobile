@@ -5,7 +5,7 @@ import type { AL_BaseAnime } from "@/api/types"
  * title is one item with its roles, in AniList's order (most popular first), split into anime and manga.
  */
 
-export type StaffWorkInput = { staffRole?: string | null, node?: (AL_BaseAnime & { chapters?: number }) | null } | null
+type StaffWorkInput = { staffRole?: string | null, node?: (AL_BaseAnime & { chapters?: number }) | null } | null
 export type StaffWork = { media: AL_BaseAnime, roles: string[] }
 
 export function staffWorks(edges: readonly StaffWorkInput[] | null | undefined, adultAllowed: boolean): { anime: StaffWork[], manga: StaffWork[] } {

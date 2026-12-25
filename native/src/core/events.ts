@@ -61,7 +61,7 @@ export type CoreEventType = (typeof CORE_EVENT_TYPES)[number]
 /** One message, as the server's WebSocket carries it */
 export type CoreEvent = { type: string, payload: unknown }
 
-export type CoreEventListener = (event: CoreEvent) => void
+type CoreEventListener = (event: CoreEvent) => void
 
 const listeners = new Set<CoreEventListener>()
 

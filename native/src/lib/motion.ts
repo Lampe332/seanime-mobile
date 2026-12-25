@@ -20,8 +20,6 @@ export const PHONE_EASE: Bezier = [0.2, 0.6, 0.35, 1]
 export const DRAWER_EASE: Bezier = [0.32, 0.72, 0, 1]
 /** The toast's success check popping in */
 export const POP_EASE: Bezier = [0.34, 1.56, 0.64, 1]
-/** The bottom bar's menu panel on a tablet settles on DRAWER_EASE; on a phone on PHONE_EASE (UIBottomNav.kt) */
-export const MENU_EASE = { phone: PHONE_EASE, tablet: DRAWER_EASE } as const
 
 export function enterEase(isTablet: boolean): Bezier {
     return isTablet ? MOTION_EASE_OUT : PHONE_EASE
@@ -70,9 +68,6 @@ export const WAIT_MS = 250
 export const MAX_WAIT_MS = 450
 /** …unless the page still loads its data (first visit after a start: ~0.6 s on the S22): then the copy waits up to this */
 export const LOAD_MAX_WAIT_MS = 1200
-
-/** Lists cascade at most this many items */
-export const REVEAL_MAX = 14
 
 /**
  * Kritik 14: the New layout's tab switch cross-fades the two pages (page-transition.tsx); Reduced only fades, shorter.
@@ -158,7 +153,7 @@ export type Box = { x: number, y: number, width: number, height: number }
  */
 export const GLIDE = { duration: 280, appear: 180, maxScale: 1.33, easePhone: PHONE_EASE, easeTablet: DRAWER_EASE } as const
 
-export type GlidePlan = "jump" | "glide" | "appear"
+type GlidePlan = "jump" | "glide" | "appear"
 
 /** How the bubble reaches `to`: at once (first layout, nothing to come from, reduced motion), gliding, or appearing there */
 export function glidePlan(from: Box | null, to: Box, reduceMotion: boolean): GlidePlan {
@@ -375,7 +370,7 @@ export const LIQUID = {
 } as const
 
 export type MotionModeName = "liquid" | "standard" | "reduced"
-export type PressMotion = { scale: number, inMs: number, release: "timing" | "spring" | "none" }
+type PressMotion = { scale: number, inMs: number, release: "timing" | "spring" | "none" }
 
 /**
  * How a press moves: Standard gives way as before (scale, 160 ms there and back); Liquid swells glass buttons and tabs

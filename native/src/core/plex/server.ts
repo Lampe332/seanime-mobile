@@ -44,7 +44,7 @@ async function metadataOf(session: ServerSession, environment: MediaServerEnviro
 }
 
 /** The text subtitle files next to the video (`Stream` with a `key`); their address carries no token */
-export function plexSubtitleTracks(session: ServerSession, part: Json): ServerSubtitleTrack[] {
+function plexSubtitleTracks(session: ServerSession, part: Json): ServerSubtitleTrack[] {
     return records(part.Stream)
         .filter(stream => count(stream.streamType) === 3 && text(stream.key) !== "" && SUBTITLE_FORMATS[text(stream.codec).toLowerCase()])
         .map(stream => {
@@ -86,7 +86,7 @@ async function playable(session: ServerSession, environment: MediaServerEnvironm
 }
 
 /** One call of a report to the server */
-export interface PlexCall {
+interface PlexCall {
     method: "GET" | "POST"
     path: string
     query: Record<string, string | number | undefined>

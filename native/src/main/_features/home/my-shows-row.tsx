@@ -1,6 +1,5 @@
 // geschrieben nach: home-screen.tsx (Reihen der Startseite), media-card-row.tsx und docs/EIGENER-KERN.md §4t (B3)
 
-import React from "react"
 import { View } from "react-native"
 import type { AL_BaseAnime } from "@/api/types"
 import { useGetMyShows } from "@/api/hooks/other_sources.hooks"

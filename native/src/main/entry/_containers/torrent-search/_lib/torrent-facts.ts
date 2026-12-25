@@ -14,7 +14,7 @@ import { ago } from "@/main/entry/_containers/torrent-search/_lib/torrent-search
 
 export type SeedHealth = "unknown" | "none" | "low" | "good"
 
-export type TorrentFacts = {
+type TorrentFacts = {
     /** "SubsPlease"; "" when neither the provider nor the name says */
     group: string
     /** "Ep 5", "Ep 1–12", "Batch", "Movie 1", the year of a release of another show ("2023") or "" */

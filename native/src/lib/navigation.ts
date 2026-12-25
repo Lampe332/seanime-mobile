@@ -2,9 +2,9 @@ import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
 import { usePagePreview } from "@/lib/page-preview"
 import { preloadMediaEntry } from "@/lib/entry-preloader"
 import { __navigationPreloadModeAtom, isNavigationPreloadingEnabled } from "@/lib/navigation-preload-settings"
-import { type Href, useGlobalSearchParams, usePathname as useRouterPathname, useRouter as useExpoRouter } from "expo-router"
+import { type Href, usePathname as useRouterPathname, useRouter as useExpoRouter } from "expo-router"
 import { useAtomValue } from "jotai/react"
-import React, { useMemo } from "react"
+import React from "react"
 
 /**
  * The web app's router wrapper (TanStack Router) on Expo Router, with the same push/replace/back API and the same entry
@@ -63,15 +63,3 @@ export function usePathname() {
     return preview ? preview.pathname : pathname
 }
 
-export function useSearchParams() {
-    const search = useGlobalSearchParams()
-
-    return useMemo(() => {
-        const params = new Map<string, string>()
-        Object.entries(search).forEach(([key, value]) => {
-            if (value === undefined || value === null) return
-            params.set(key, Array.isArray(value) ? value.join(",") : String(value))
-        })
-        return params
-    }, [search])
-}

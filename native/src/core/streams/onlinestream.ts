@@ -27,7 +27,7 @@ import { isStremioProvider, stremioEpisodeList, stremioEpisodeSource, stremioMap
 /** How long the provider's episode list of an anime is kept: new episodes show up within this time */
 export const EPISODES_KEEP_MS = 60 * 60_000
 /** How long the list is kept while the provider has fewer episodes than AniList says are out (it uploads them late) */
-export const EPISODES_BEHIND_KEEP_MS = 10 * 60_000
+const EPISODES_BEHIND_KEEP_MS = 10 * 60_000
 /** How long an episode's sources are kept: the addresses of providers stop working after a while */
 export const SOURCES_KEEP_MS = 10 * 60_000
 
@@ -39,7 +39,7 @@ export type StreamEnvironment = {
 type Json = Record<string, unknown>
 
 /** An episode as the provider gave it; handed back to it unchanged for findEpisodeServer */
-export type ProviderEpisode = Json & { id: string, number: number, url: string, title?: string }
+type ProviderEpisode = Json & { id: string, number: number, url: string, title?: string }
 
 function isRecord(value: unknown): value is Json {
     return typeof value === "object" && value !== null && !Array.isArray(value)

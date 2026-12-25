@@ -28,7 +28,7 @@ export function forgetTrackerSenders() {
 }
 
 /** a sign-in this close to its end is renewed before it is used */
-export const RENEW_AHEAD_MS = 60 * 60 * 1000
+const RENEW_AHEAD_MS = 60 * 60 * 1000
 
 /**
  * Renews the sign-in and keeps the new one. One renewal at a time: Trakt takes each refresh token only once, so a second

@@ -7,9 +7,9 @@ import { cacheDirectory, deleteAsync, documentDirectory } from "expo-file-system
 import { fetch as streamFetch } from "expo/fetch"
 import { type TorrentClient, type TorrentSettings, base64UrlBytes, deviceTorrent, isOutletAddress, plainPath } from "./core-torrent"
 
-export type TorrentStreamPart = { first: number, last: number, sha256: string }
+type TorrentStreamPart = { first: number, last: number, sha256: string }
 
-export type TorrentStreamCheck = {
+type TorrentStreamCheck = {
     /** The `.torrent` file of the test's own file, base64url */
     file: string
     peerHost: string

@@ -18,7 +18,7 @@ export interface SecureStore {
 }
 
 /** Prefix of every stored account key (allowed characters of expo-secure-store: letters, digits, ".", "-", "_") */
-export const ACCOUNT_STORE_PREFIX = "seanime-account."
+const ACCOUNT_STORE_PREFIX = "seanime-account."
 const KEYS = {
     session: `${ACCOUNT_STORE_PREFIX}session`,
     dek: `${ACCOUNT_STORE_PREFIX}dek`,

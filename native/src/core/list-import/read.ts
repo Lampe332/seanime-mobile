@@ -28,7 +28,7 @@ export type ImportItem = {
     completedAt: FuzzyDate | null
 }
 
-export type ImportFile = { kind: ListKind, items: ImportItem[], skipped: number }
+type ImportFile = { kind: ListKind, items: ImportItem[], skipped: number }
 
 /** The file cannot be read as a list export; the message is for the user */
 export class ListImportError extends Error {
@@ -46,10 +46,10 @@ export const GZIP_BROKEN = "This .gz file could not be unpacked."
 export const GZIP_UNSUPPORTED = "This file is gzipped; unpack it first."
 
 /** gunzip in the shape of fflate's gunzipSync; the core uses no package itself, the app hands it in (as account/package.ts) */
-export type Gunzip = (data: Uint8Array) => Uint8Array
+type Gunzip = (data: Uint8Array) => Uint8Array
 
 /** The file's text; gzipped bytes (1f 8b) are unpacked first with the `gunzip` handed in */
-export function exportText(data: Uint8Array | string, gunzip?: Gunzip): string {
+function exportText(data: Uint8Array | string, gunzip?: Gunzip): string {
     if (typeof data === "string") return data
     if (data.length >= 2 && data[0] === 0x1f && data[1] === 0x8b) {
         if (!gunzip) throw new ListImportError(GZIP_UNSUPPORTED)

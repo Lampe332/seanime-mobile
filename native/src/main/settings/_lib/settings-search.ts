@@ -84,7 +84,7 @@ export function normalizeSearch(text: string): string {
     return text.toLowerCase().normalize("NFD").replace(MARKS, "").replace(DIRECTION_MARKS, "").replace(/[ßıłđ]/g, letter => PLAIN_LETTERS[letter]).replace(SEPARATORS, " ").trim()
 }
 
-export const SEARCH_PATH_SEPARATOR = " › "
+const SEARCH_PATH_SEPARATOR = " › "
 
 export function buildSearchDocs(entries: readonly SettingsSearchEntry[], sections: readonly SettingsSearchSection[], t: TranslatePair): SettingsSearchDoc[] {
     const shown = (pair: Pair | undefined) => pair ? t(pair[0], pair[1]) : ""
@@ -180,7 +180,7 @@ const atWordStart = (text: string, word: string) => text.startsWith(word) || tex
 const isShown = (doc: SettingsSearchDoc, conditions: SearchConditions | undefined) =>
     !conditions || !doc.when || doc.when.every(condition => conditions[condition])
 
-export const SEARCH_RESULT_LIMIT = 30
+const SEARCH_RESULT_LIMIT = 30
 
 /**
  * The documents that hold every word of the query, best first: by the weakest word's score, then areas before groups

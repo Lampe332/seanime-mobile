@@ -6,7 +6,7 @@ import { localStore } from "@/lib/storage"
 /** This device's user answered the question or set the switch by hand (a device key, app-backup-keys.ts: never synced) */
 const DECIDED_KEY = "seanime-mobile-auto-progress-decided"
 
-export const autoProgressDecided = (): boolean => localStore.getItem(DECIDED_KEY) === "true"
+const autoProgressDecided = (): boolean => localStore.getItem(DECIDED_KEY) === "true"
 
 export function noteAutoProgressDecided(): void {
     localStore.setItem(DECIDED_KEY, "true")

@@ -12,9 +12,9 @@ import { askTmdb, TMDB_TOKEN_INVALID, TMDB_TOKEN_SECRET, type TmdbClient, tmdbTo
 
 const DAY = 24 * 60 * 60 * 1000
 export const TMDB_FRESH_MS = 7 * DAY
-export const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p"
+const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p"
 
-export type TmdbKind = "tv" | "movie"
+type TmdbKind = "tv" | "movie"
 export type TmdbLanguage = "en-US" | "de-DE" | "es-ES" | "fr-FR" | "ja-JP" | "ko-KR" | "pt-BR" | "ru-RU" | "zh-CN"
     | "it-IT" | "pl-PL" | "tr-TR" | "id-ID" | "vi-VN" | "th-TH" | "ar-SA"
 
@@ -37,7 +37,7 @@ export type TmdbImage = { path: string, width: number, height: number, language:
 export type TmdbImages = { backdrops: TmdbImage[], logos: TmdbImage[], posters: TmdbImage[] }
 export type TmdbEpisode = { number: number, name: string, overview: string, stillPath: string | null, airDate: string | null }
 export type TmdbSeason = { number: number, episodes: TmdbEpisode[] }
-export type TmdbExternalIds = { imdbId: string | null, tvdbId: number | null }
+type TmdbExternalIds = { imdbId: string | null, tvdbId: number | null }
 
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "sleep">
 
@@ -63,12 +63,12 @@ function imagesOf(value: unknown): TmdbImage[] {
     }))
 }
 
-export function tmdbImagesOf(answer: unknown): TmdbImages | null {
+function tmdbImagesOf(answer: unknown): TmdbImages | null {
     if (!isRecord(answer)) return null
     return { backdrops: imagesOf(answer.backdrops), logos: imagesOf(answer.logos), posters: imagesOf(answer.posters) }
 }
 
-export function tmdbSeasonOf(answer: unknown): TmdbSeason | null {
+function tmdbSeasonOf(answer: unknown): TmdbSeason | null {
     if (!isRecord(answer) || !Array.isArray(answer.episodes)) return null
     return {
         number: count(answer.season_number),
@@ -82,7 +82,7 @@ export function tmdbSeasonOf(answer: unknown): TmdbSeason | null {
     }
 }
 
-export function tmdbExternalIdsOf(answer: unknown): TmdbExternalIds | null {
+function tmdbExternalIdsOf(answer: unknown): TmdbExternalIds | null {
     if (!isRecord(answer)) return null
     const imdbId = textOrNull(answer.imdb_id)
     const tvdbId = count(answer.tvdb_id)
@@ -125,9 +125,9 @@ export async function tmdbSeason(id: number, season: number, language: TmdbLangu
     return keptOrAsked(environment, `tmdb/tv/${id}/season/${season}/${language}`, `/tv/${id}/season/${season}?language=${language}`, tmdbSeasonOf)
 }
 
-export type TmdbMovie = { title: string, originalTitle: string, overview: string, backdropPath: string | null, releaseDate: string | null }
+type TmdbMovie = { title: string, originalTitle: string, overview: string, backdropPath: string | null, releaseDate: string | null }
 
-export function tmdbMovieOf(answer: unknown): TmdbMovie | null {
+function tmdbMovieOf(answer: unknown): TmdbMovie | null {
     if (!isRecord(answer) || !isId(count(answer.id))) return null
     return { title: text(answer.title), originalTitle: text(answer.original_title), overview: text(answer.overview), backdropPath: textOrNull(answer.backdrop_path), releaseDate: textOrNull(answer.release_date) }
 }
@@ -145,7 +145,7 @@ export async function tmdbExternalIds(kind: TmdbKind, id: number, environment: E
 }
 
 /** What the settings page shows; never the token */
-export type TmdbStatus = { enabled: boolean }
+type TmdbStatus = { enabled: boolean }
 
 /** GET /api/v1/tmdb/status */
 export async function tmdbStatus(environment: Pick<CoreEnvironment, "secret">): Promise<TmdbStatus> {

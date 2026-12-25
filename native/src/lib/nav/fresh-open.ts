@@ -11,12 +11,12 @@ import { navPillOpenAt, navPillScrolled } from "@/lib/nav/nav-pill"
 type NavState = { history?: readonly unknown[], routes?: readonly unknown[] } | undefined
 
 /** The tab navigator's history length; its routes when it keeps none */
-export function navHistoryLength(state: NavState): number {
+function navHistoryLength(state: NavState): number {
     return state?.history?.length ?? state?.routes?.length ?? 0
 }
 
 /** `left`: the history's length when the page went to the back; `now`: when it came to the front again */
-export function openedAnew(left: number | null, now: number): boolean {
+function openedAnew(left: number | null, now: number): boolean {
     return left !== null && now >= left
 }
 

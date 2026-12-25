@@ -7,7 +7,6 @@ import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleStartDebridStream } from "@/main/entry/_containers/debrid-stream/_lib/handle-debrid-stream"
 import { useHandleStartTorrentStream } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import { animeTorrentOfStremio } from "@/main/onlinestream/_lib/onlinestream-source"
-import React from "react"
 import { View } from "react-native"
 
 /** The torrents an addon found for the episode: played through the debrid or torrent stream of the entry page */

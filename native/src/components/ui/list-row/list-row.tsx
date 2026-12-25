@@ -17,7 +17,7 @@ export function ListGroup({ children, className }: { children: React.ReactNode, 
     return <View className={cn("gap-0.5 overflow-hidden rounded-surface", className)}>{children}</View>
 }
 
-export type ListRowProps = {
+type ListRowProps = {
     title: string
     meta?: string
     /** a cover (2:3, 44dp wide) or an icon */

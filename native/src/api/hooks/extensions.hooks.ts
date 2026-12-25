@@ -105,7 +105,7 @@ export function useCheckExternalExtension() {
     return useCoreMutation<CheckAnswer, CheckBody>(EXTENSIONS.CheckExternalExtension, { onError: () => undefined })
 }
 
-export type RepositoryInstallAnswer = ExtensionRepo_RepositoryInstallResponse & { failed?: { name: string, reason: string }[] }
+type RepositoryInstallAnswer = ExtensionRepo_RepositoryInstallResponse & { failed?: { name: string, reason: string }[] }
 
 export function useInstallExternalExtensionRepository() {
     return useCoreMutation<RepositoryInstallAnswer, InstallExternalExtensionRepository_Variables>(EXTENSIONS.InstallExternalExtensionRepository)

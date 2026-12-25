@@ -10,7 +10,7 @@ import type { PartVariant } from "@/lib/theme/ui-settings"
 
 /** The hero shows at most 5 pages: up to 2 from your list first, then what is trending */
 export const HERO_PAGES = 5
-export const HERO_FROM_LIST = 2
+const HERO_FROM_LIST = 2
 
 export type HeroPage = { media: AL_BaseAnime, kind: "list" | "trending", episode?: number, resume?: Anime_Episode }
 
@@ -44,7 +44,7 @@ export function heroPages(continueWatching: Anime_Episode[] | undefined, trendin
 }
 
 /** The words are gone over this many dp of scrolling */
-export const HERO_WORDS_FADE = 32
+const HERO_WORDS_FADE = 32
 
 /**
  * How visible a line of the hero is while Home scrolls: it fades out as its top reaches the floating head's row (`headEnd`),
@@ -71,7 +71,7 @@ export function heroFade(page: string | RGB, light: boolean, height?: number): s
 }
 
 /** Below a Classic head the hero's picture comes up out of the page over this many dp (O1); eased like the banner's fade */
-export const HERO_HEAD_FADE: readonly (readonly [number, number])[] = [[1, 0], [0.86, 10], [0.5, 30], [0.16, 52], [0, 72]]
+const HERO_HEAD_FADE: readonly (readonly [number, number])[] = [[1, 0], [0.86, 10], [0.5, 30], [0.16, 52], [0, 72]]
 
 /** The fade at the hero's top edge, from the ground right above it to clear: without it the picture starts with a hard edge */
 export function heroHeadFade(ground: RGB | readonly number[]): string {

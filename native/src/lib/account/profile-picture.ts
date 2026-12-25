@@ -16,7 +16,7 @@ export const PROFILE_PICTURE_KEY = "seanime-mobile-profile-picture"
 export const PROFILE_PICTURE_FILE_START = "profile-picture-"
 
 /** The file name of the own picture, "" without one */
-export const profilePictureAtom = atomWithStorage<string>(PROFILE_PICTURE_KEY, "")
+const profilePictureAtom = atomWithStorage<string>(PROFILE_PICTURE_KEY, "")
 
 /** The uri of an own picture in this device's documents folder, or undefined when it is not there */
 export function profilePictureFileUri(name: string): string | undefined {

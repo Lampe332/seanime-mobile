@@ -3,7 +3,7 @@
  * Closing bumps a generation; "open-and-await" remembers the generation it started in; "watch" only opens the player
  * when no close happened since. A "watch" without a pending request (a file, a direct start) always opens.
  */
-export type PlayerOpenGate = { generation: number, requestedAt: number | null }
+type PlayerOpenGate = { generation: number, requestedAt: number | null }
 
 export function createPlayerOpenGate(): PlayerOpenGate {
     return { generation: 0, requestedAt: null }

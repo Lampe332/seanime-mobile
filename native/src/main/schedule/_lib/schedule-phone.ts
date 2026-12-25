@@ -16,7 +16,7 @@ import { startOfWeek } from "date-fns/startOfWeek"
 
 /** Pure parts of the phone calendar (schedule-calendar.tsx + schedule-phone.tsx): events per day, the month grid. */
 
-export type StatusFilter = { value: AL_MediaListStatus, en: string, de: string }
+type StatusFilter = { value: AL_MediaListStatus, en: string, de: string }
 
 export const STATUS_FILTERS: StatusFilter[] = [
     { value: "CURRENT", en: "Watching", de: "Schaue ich" }, { value: "PLANNING", en: "Planning", de: "Geplant" },

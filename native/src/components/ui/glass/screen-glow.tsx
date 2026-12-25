@@ -1,7 +1,6 @@
 import { useGlass } from "@/components/ui/glass/glass-surface"
 import { usePalette } from "@/lib/theme/appearance"
 import { glowStops } from "@/lib/theme/glass-rules"
-import React from "react"
 import { StyleSheet, View } from "react-native"
 
 /*

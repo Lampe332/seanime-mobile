@@ -4,7 +4,7 @@ export type TorrentLanguage = "de" | "en" | "fr" | "es" | "it" | "pt" | "ru" | "
 export type TorrentCodec = "hevc" | "avc" | "av1"
 export type TorrentSource = "bluray" | "web"
 
-export type TorrentFilters = {
+type TorrentFilters = {
     /** "2160", "1080", "720", … or "" for any */
     resolution: string
     /** Whole seasons (batches) only */
@@ -108,7 +108,7 @@ export function matchesResolution(torrent: Pick<HibikeTorrent_AnimeTorrent, "nam
     return new RegExp(wanted === "2160" ? "\\b(?:2160p?|4k|uhd)\\b" : `\\b${wanted}p?\\b`, "i").test(torrent.name)
 }
 
-export function matchesText(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "releaseGroup">, text = "") {
+function matchesText(torrent: Pick<HibikeTorrent_AnimeTorrent, "name" | "releaseGroup">, text = "") {
     const haystack = `${torrent.name} ${torrent.releaseGroup ?? ""}`.toLowerCase()
     return text.toLowerCase().split(/\s+/).filter(Boolean).every(word => word.startsWith("-") && word.length > 1
         ? !haystack.includes(word.slice(1))

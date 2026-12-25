@@ -7,7 +7,7 @@ import { DEFAULT_HOME_ITEMS, HOME_ITEM_IDS, HOME_ITEMS, isAnimeLibraryItemsOnly 
  */
 
 /** Continue watching and its banner are one kind of section: Android draws the banner as the row (resolveHomeItems). */
-export function sectionKind(type: string): string {
+function sectionKind(type: string): string {
     return type === "anime-continue-watching-header" ? "anime-continue-watching" : type
 }
 
@@ -17,7 +17,7 @@ export function sectionKind(type: string): string {
  * - a banner (kind "header") only shows as the first section, so it is moved there. Only one can be first: the Discover
  *   banner. With it on Home, the Continue watching banner becomes the Continue watching row where it stands.
  */
-export function arrangeHomeItems(items: Models_HomeItem[]): Models_HomeItem[] {
+function arrangeHomeItems(items: Models_HomeItem[]): Models_HomeItem[] {
     const kinds = new Set<string>()
     let arranged = items.filter(item => !kinds.has(sectionKind(item.type)) && !!kinds.add(sectionKind(item.type)))
     const discover = arranged.find(item => item.type === "discover-header")

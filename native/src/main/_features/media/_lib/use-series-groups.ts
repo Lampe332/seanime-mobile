@@ -110,7 +110,7 @@ function askMissing(ids: readonly number[], online = false) {
     void ask(missing)
 }
 
-export type SeriesGroupsState<E extends SeriesEntry> = {
+type SeriesGroupsState<E extends SeriesEntry> = {
     /** Groups and single entries; all single while the setting is off or the relations load for the first time */
     items: SeriesItem<E>[]
     /** True once the items are grouped */

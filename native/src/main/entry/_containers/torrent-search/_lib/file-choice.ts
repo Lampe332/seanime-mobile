@@ -69,7 +69,7 @@ export function chosenBytes(rows: FileRow[], chosen: Set<number>): number {
     return rows.reduce((sum, row) => sum + (chosen.has(row.index) ? row.size : 0), 0)
 }
 
-export type SpaceState = "unknown" | "fits" | "full"
+type SpaceState = "unknown" | "fits" | "full"
 
 /** Whether the chosen files fit into the free storage (`free` null: the phone cannot say) */
 export function spaceStateOf(bytes: number, free: number | null): SpaceState {

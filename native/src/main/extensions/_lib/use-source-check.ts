@@ -13,7 +13,7 @@ import { type CheckInput, type CheckView, type ListedMedia, checkKindOf, checkLi
 /** The address of the source being checked now: one check at a time, the others' buttons are locked */
 const checkingAtom = atom<string | null>(null)
 
-export type SourceCheckSource = { type: string, manifestURI: string }
+type SourceCheckSource = { type: string, manifestURI: string }
 
 export type SourceCheck = CheckView & {
     /** can be checked at all (not a plugin or a custom source) */

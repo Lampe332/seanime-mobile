@@ -9,10 +9,10 @@ import type { Translate } from "@/lib/app-language"
  * twentieth tap, after which the count starts over.
  */
 
-export const SECRET_TAPS = 10
-export const HINT_FROM_TAP = 7
-export const STAR_TAPS = 20
-export const STAR_NUDGE_TAP = 12
+const SECRET_TAPS = 10
+const HINT_FROM_TAP = 7
+const STAR_TAPS = 20
+const STAR_NUDGE_TAP = 12
 export const TAP_RESET_MS = 2000
 
 export type TapState = { count: number, lastAt: number }
@@ -206,7 +206,7 @@ export function branchSway(t: number): number {
 }
 
 /** `wide` and `tall`: how much of its width and height one sees while it tumbles (1 = straight at you) */
-export type PetalPose = { x: number, y: number, rotate: number, wide: number, tall: number, opacity: number }
+type PetalPose = { x: number, y: number, rotate: number, wide: number, tall: number, opacity: number }
 
 /**
  * Where a petal is at `t` ms: it falls, sways and tumbles, and the gust carries it left and lifts it for a moment. One that

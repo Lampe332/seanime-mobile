@@ -7,16 +7,16 @@
  * from where to continue, and whether another try is worth it.
  */
 
-export const LOADER_FAILURE_KINDS = ["CONNECTION", "STORAGE_FULL", "SOURCE_REFUSED", "CANCELLED", "UNKNOWN"] as const
+const LOADER_FAILURE_KINDS = ["CONNECTION", "STORAGE_FULL", "SOURCE_REFUSED", "CANCELLED", "UNKNOWN"] as const
 /**
  * CONNECTION: no answer or the transfer broke, also after the loader's own tries. STORAGE_FULL: no room for the file.
  * SOURCE_REFUSED: the source answered with a status that is not the file (httpStatus). CANCELLED: the download
  * was stopped outside the app (Android's STOP_REASON_USER, which is no sure sign of the user's wish); cancel() of the
  * app sends no event. UNKNOWN: anything else.
  */
-export type LoaderFailureKind = typeof LOADER_FAILURE_KINDS[number]
+type LoaderFailureKind = typeof LOADER_FAILURE_KINDS[number]
 
-export const LOADER_STATES = ["queued", "running", "done", "failed", "cancelled", "interrupted"] as const
+const LOADER_STATES = ["queued", "running", "done", "failed", "cancelled", "interrupted"] as const
 /** interrupted: it was on its way when the app was ended, nothing works on it any more */
 export type LoaderState = typeof LOADER_STATES[number]
 

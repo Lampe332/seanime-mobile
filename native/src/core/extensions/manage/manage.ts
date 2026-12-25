@@ -29,9 +29,9 @@ export type ManageEnvironment = {
     now: () => number
 }
 
-export type SavedUserConfig = { version: number, values: Record<string, string> }
+type SavedUserConfig = { version: number, values: Record<string, string> }
 
-export type UpdateData = { extensionID: string, manifestURI: string, version: string, payload: string }
+type UpdateData = { extensionID: string, manifestURI: string, version: string, payload: string }
 
 type State = {
     loader: ExtensionLoader
@@ -63,7 +63,7 @@ function stateOf(environment: ManageEnvironment): State {
 }
 
 /** The limits of the sandboxes: the row of `extension_sandbox_settings`, else the defaults */
-export async function sandboxSettings(database: () => Promise<CoreDatabase>): Promise<LoaderSettings> {
+async function sandboxSettings(database: () => Promise<CoreDatabase>): Promise<LoaderSettings> {
     const row = (await (await database()).select().from(extensionSandboxSettings))[0]
     return { memoryMb: row?.memoryMb ?? DEFAULT_EXTENSION_MEMORY_MB, idleSeconds: row?.idleSeconds ?? DEFAULT_EXTENSION_IDLE_SECONDS }
 }
@@ -244,7 +244,7 @@ export async function allExtensions(environment: ManageEnvironment, body: unknow
 }
 
 /** For each installed extension with a manifest on the web: a newer version there, with its code */
-export async function checkForUpdates(environment: ManageEnvironment, extensions?: ExtensionManifest[]): Promise<UpdateData[]> {
+async function checkForUpdates(environment: ManageEnvironment, extensions?: ExtensionManifest[]): Promise<UpdateData[]> {
     const list = extensions ?? (await installedOf(environment)).extensions
     const external = list.filter(extension => /^https?:\/\//.test(extension.manifestURI))
     const found = await Promise.all(external.map(async installed => {
@@ -391,7 +391,7 @@ export async function marketplaceExtensions(environment: ManageEnvironment, quer
 }
 
 /** An entry of the marketplace's list; `markedBroken` only where the marketplace marks it, so an unmarked list reads as before */
-export type MarketplaceEntry = ExtensionManifest & { markedBroken?: boolean }
+type MarketplaceEntry = ExtensionManifest & { markedBroken?: boolean }
 
 /**
  * The marketplace's own "not working" mark: `brokenTag` or `deprecatedTag` set to true. Anything else (false, null,

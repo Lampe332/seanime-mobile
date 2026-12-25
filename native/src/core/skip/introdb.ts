@@ -20,11 +20,11 @@ export const INTRODB_URL = "https://api.introdb.app/segments"
 const INTRODB_TIMEOUT_MS = 8_000
 const DAY = 24 * 60 * 60 * 1000
 /** A kept answer with times is not asked again for 7 days, one without for a day */
-export const INTRODB_FOUND_FRESH_MS = 7 * DAY
-export const INTRODB_EMPTY_FRESH_MS = DAY
+const INTRODB_FOUND_FRESH_MS = 7 * DAY
+const INTRODB_EMPTY_FRESH_MS = DAY
 
-export type IntroDbPart = { start: number, end: number }
-export type IntroDbSegments = { intro: IntroDbPart | null, recap: IntroDbPart | null, outro: IntroDbPart | null }
+type IntroDbPart = { start: number, end: number }
+type IntroDbSegments = { intro: IntroDbPart | null, recap: IntroDbPart | null, outro: IntroDbPart | null }
 
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
@@ -40,7 +40,7 @@ function partOf(raw: unknown): IntroDbPart | null {
 }
 
 /** The answer of introdb.app in the app's form */
-export function introDbSegmentsOf(raw: unknown): IntroDbSegments | null {
+function introDbSegmentsOf(raw: unknown): IntroDbSegments | null {
     if (!isRecord(raw)) return null
     return { intro: partOf(raw.intro), recap: partOf(raw.recap), outro: partOf(raw.outro) }
 }

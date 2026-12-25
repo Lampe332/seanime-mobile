@@ -98,7 +98,7 @@ const HOME_ITEM_ICONS: Record<string, IconType> = {
     "my-lists": ListTodo,
 }
 
-export function homeSectionName(type: string, t: Translate) {
+function homeSectionName(type: string, t: Translate) {
     const info = HOME_SECTION_INFO[type]
     return info ? t(info.name[0], info.name[1]) : HOME_ITEMS[type]?.name || type
 }

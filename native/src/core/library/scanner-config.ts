@@ -16,11 +16,11 @@ type Json = Record<string, unknown>
 export const MAX_RULES = 200
 export const MAX_PATTERN = 500
 
-export type FileMeta = { episode: number, anidbEpisode: string, type: string }
-export type MatchingRule = { pattern: RegExp, mediaId: number }
-export type HydrationFile = { name: string, regex: RegExp | null, episode: string, aniDbEpisode: string, type: string }
-export type HydrationRule = { pattern: RegExp, mediaId: number, files: HydrationFile[] }
-export type ScannerConfig = { matching: MatchingRule[], hydration: HydrationRule[], problems: string[] }
+type FileMeta = { episode: number, anidbEpisode: string, type: string }
+type MatchingRule = { pattern: RegExp, mediaId: number }
+type HydrationFile = { name: string, regex: RegExp | null, episode: string, aniDbEpisode: string, type: string }
+type HydrationRule = { pattern: RegExp, mediaId: number, files: HydrationFile[] }
+type ScannerConfig = { matching: MatchingRule[], hydration: HydrationRule[], problems: string[] }
 
 const TYPES = new Set(["main", "special", "nc"])
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)

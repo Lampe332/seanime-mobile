@@ -15,7 +15,7 @@ import { PLURAL_CATEGORIES, pluralCategory, type PluralCategory } from "@/lib/i1
  * `{ "one": "{0} серия", "few": "{0} серии", "many": "{0} серий" }`. The form follows the number in the key's first
  * placeholder that holds one, or in the placeholder named by `"count": "{1}"`.
  */
-export type PluralValue = Partial<Record<PluralCategory, string>> & { count?: string }
+type PluralValue = Partial<Record<PluralCategory, string>> & { count?: string }
 export type CatalogValue = string | PluralValue
 export type CatalogJSON = Record<string, CatalogValue>
 

@@ -11,7 +11,7 @@ import { format } from "date-fns/format"
  * password is, the approval number in two groups, which approval requests still wait.
  */
 
-export type AccountPhase = "loading" | "signed-out" | "needs-key" | "import" | "ready"
+type AccountPhase = "loading" | "signed-out" | "needs-key" | "import" | "ready"
 
 /** The state the screens follow; the last sync's answer decides between "import" and "ready" */
 export function accountPhase(input: { loaded: boolean, signedIn: boolean, hasKey: boolean, lastResult: Pick<SyncResult, "state"> | null }): AccountPhase {
@@ -183,7 +183,7 @@ export function importFailureText(t: Translate, result: Pick<SyncResult, "state"
 
 export const CODE_LENGTH = 6
 /** How long "Send a new code" waits after a code was sent */
-export const CODE_RESEND_SECONDS = 60
+const CODE_RESEND_SECONDS = 60
 
 export type CodeEdit = { digits: string[], focus: number }
 

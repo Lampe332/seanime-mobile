@@ -1,6 +1,6 @@
 /** Order and search helpers of the phone chapter list. The provider returns chapters oldest first. */
 
-export type ChapterListOrder = "newest" | "oldest"
+type ChapterListOrder = "newest" | "oldest"
 
 /**
  * Each view remembers its own order under the web app's keys: All starts with the newest chapter, Unread with the next one

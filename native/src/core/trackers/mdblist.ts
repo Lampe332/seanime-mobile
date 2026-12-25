@@ -16,24 +16,24 @@ import { saveAccount, sessionOf } from "./store"
  * Without a key or without an IMDb number nothing is asked. A failed rating or list question is silent (empty).
  */
 
-export const MDBLIST_API = "https://api.mdblist.com"
+const MDBLIST_API = "https://api.mdblist.com"
 export const MDBLIST_KEY_INVALID = "The MDBList key is not valid"
 /** found ratings are asked again after 7 days, an empty answer after a day */
 export const MDBLIST_RATINGS_FRESH_MS = 7 * 24 * 60 * 60 * 1000
-export const MDBLIST_EMPTY_FRESH_MS = 24 * 60 * 60 * 1000
+const MDBLIST_EMPTY_FRESH_MS = 24 * 60 * 60 * 1000
 /** the lists change rarely: asked again after an hour */
-export const MDBLIST_LISTS_FRESH_MS = 60 * 60 * 1000
+const MDBLIST_LISTS_FRESH_MS = 60 * 60 * 1000
 const TIMEOUT_MS = 10_000
 
 type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now" | "secret"> & Partial<Pick<CoreEnvironment, "keepSecret" | "sleep">>
 type Json = Record<string, unknown>
 
-export type MdblistLimits = { requests: number, used: number }
+type MdblistLimits = { requests: number, used: number }
 /** valid: null when MDBList could not be asked */
-export type MdblistKeyStatus = { hasKey: boolean, valid: boolean | null, limits: MdblistLimits | null }
-export type MdblistRating = { source: string, value: number, votes: number | null, url: string | null }
-export type MdblistList = { id: number, name: string, slug: string | null, mediatype: string | null, items: number }
-export type MdblistListItem = { id: number, rank: number | null, title: string, imdbId: string | null, mediatype: string | null, year: number | null }
+type MdblistKeyStatus = { hasKey: boolean, valid: boolean | null, limits: MdblistLimits | null }
+type MdblistRating = { source: string, value: number, votes: number | null, url: string | null }
+type MdblistList = { id: number, name: string, slug: string | null, mediatype: string | null, items: number }
+type MdblistListItem = { id: number, rank: number | null, title: string, imdbId: string | null, mediatype: string | null, year: number | null }
 
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const isImdbId = (value: unknown): value is string => typeof value === "string" && /^tt\d+$/.test(value)
@@ -71,13 +71,13 @@ async function askMdblist(path: string, key: string, environment: Pick<CoreEnvir
 }
 
 /** The kept key, or null: MDBList is off */
-export async function mdblistKey(environment: Pick<CoreEnvironment, "secret">): Promise<string | null> {
+async function mdblistKey(environment: Pick<CoreEnvironment, "secret">): Promise<string | null> {
     const session = await sessionOf("mdblist", environment as CoreEnvironment).catch(() => null)
     const key = session?.access.trim()
     return key ? key : null
 }
 
-export function mdblistLimitsOf(raw: unknown): MdblistLimits | null {
+function mdblistLimitsOf(raw: unknown): MdblistLimits | null {
     if (!isRecord(raw)) return null
     const requests = numberOf(raw.api_requests)
     const used = numberOf(raw.api_requests_count)
@@ -114,7 +114,7 @@ export async function saveMdblistKey(body: unknown, environment: Environment): P
     return { hasKey: true, valid: true, limits }
 }
 
-export function mdblistRatingsOf(raw: unknown): MdblistRating[] {
+function mdblistRatingsOf(raw: unknown): MdblistRating[] {
     const list: unknown[] = isRecord(raw) && Array.isArray(raw.ratings) ? raw.ratings : []
     return list.flatMap(entry => {
         if (!isRecord(entry)) return []
@@ -147,7 +147,7 @@ async function imdbOf(environment: Environment, mediaId: number): Promise<{ imdb
 }
 
 /** The ratings of one title by its IMDb number, kept 7 days (an empty answer one day); [] on any failure */
-export async function mdblistRatingsByImdb(kind: Kind, imdbId: string, environment: Environment): Promise<MdblistRating[]> {
+async function mdblistRatingsByImdb(kind: Kind, imdbId: string, environment: Environment): Promise<MdblistRating[]> {
     const key = await mdblistKey(environment)
     if (!key || !isImdbId(imdbId)) return []
     const database = await environment.database()
@@ -175,7 +175,7 @@ export async function mdblistRatings(value: unknown, environment: Environment): 
     return { ratings: await mdblistRatingsByImdb(found.kind, found.imdbId, environment).catch(() => []) }
 }
 
-export function mdblistListsOf(raw: unknown): MdblistList[] {
+function mdblistListsOf(raw: unknown): MdblistList[] {
     return (Array.isArray(raw) ? raw as unknown[] : []).flatMap(entry => {
         if (!isRecord(entry)) return []
         const id = numberOf(entry.id)
@@ -185,7 +185,7 @@ export function mdblistListsOf(raw: unknown): MdblistList[] {
     })
 }
 
-export function mdblistListItemsOf(raw: unknown): MdblistListItem[] {
+function mdblistListItemsOf(raw: unknown): MdblistListItem[] {
     if (!isRecord(raw)) return []
     const all: unknown[] = [...(Array.isArray(raw.movies) ? raw.movies : []), ...(Array.isArray(raw.shows) ? raw.shows : [])]
     const items = all.flatMap(entry => {

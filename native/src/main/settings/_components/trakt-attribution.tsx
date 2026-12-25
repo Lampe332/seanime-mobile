@@ -1,6 +1,5 @@
 import { type Translate } from "@/lib/app-language"
 import { InfoRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
-import React from "react"
 import { traktClientId } from "@/core/trackers/config"
 
 /** The notice Trakt's API Use Policy asks for (developer.trakt.tv, Production access): its wording, word for word */

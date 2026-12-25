@@ -58,15 +58,10 @@ import { formatDate } from "@/lib/i18n/format"
  */
 
 export const nakamaModalOpenAtom = atom(false)
-export const nakamaStatusAtom = atom<Nakama_NakamaStatus | null | undefined>(undefined)
+const nakamaStatusAtom = atom<Nakama_NakamaStatus | null | undefined>(undefined)
 
 export function useNakamaStatus() {
     return useAtomValue(nakamaStatusAtom)
-}
-
-export function useNakamaWatchParty() {
-    const status = useAtomValue(nakamaStatusAtom)
-    return { watchPartySession: status?.currentWatchPartySession, ...watchPartyMembership(status) }
 }
 
 /** Once in the main layout: keeps the status and owns the sheet. */

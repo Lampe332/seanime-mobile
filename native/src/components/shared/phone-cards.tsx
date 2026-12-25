@@ -109,7 +109,7 @@ export function useOfflineAware() {
     return React.useCallback((plain: [string, string], whenOffline: [string, string]) => offline ? t(...whenOffline) : t(...plain), [offline, t])
 }
 
-export type CoverCardProps = {
+type CoverCardProps = {
     media: Media
     type: "anime" | "manga"
     width: number
@@ -325,7 +325,7 @@ const DUB_TEXT = "text-[10px] font-bold leading-[12px] text-white"
 const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
 
 /** Whether the cover shows DUB: a dub streamed online or listed by MAL-Dubs */
-export function useCoverDub(media: Pick<Media, "id" | "idMal">, anime: boolean) {
+function useCoverDub(media: Pick<Media, "id" | "idMal">, anime: boolean) {
     const counts = useAtomValue(__onlinestream_subDubCountsAtom)
     const englishDub = useEnglishDub(anime ? media.idMal : null)
     return anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
@@ -473,7 +473,7 @@ function CoverChips({ look, fit, size, corners, compact, fontScale, BadgeIcon }:
 }
 
 /** The progress as a thin line just under the cover, in the gap over the title: nothing on the cover runs into it */
-export function CoverProgressLine({ percent }: { percent: number }) {
+function CoverProgressLine({ percent }: { percent: number }) {
     return <View pointerEvents="none" style={{ top: "100%", marginTop: 2 }} className="absolute left-0 right-0 h-[3px] overflow-hidden rounded-full bg-sm-surface-control">
         <View style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} className="h-full rounded-full bg-sm-accent-strong" />
     </View>
@@ -618,7 +618,7 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
 }
 
 /** A colour at alpha 0 ("#rgb", "#rrggbb", "#rrggbbaa", "rgb()" or "rgba()"), for a fade into the ground */
-export function clearOf(color: string): string {
+function clearOf(color: string): string {
     const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(color)?.[1]
     if (hex) {
         const full = hex.length === 3 ? hex.split("").map(c => c + c).join("") : hex.slice(0, 6)

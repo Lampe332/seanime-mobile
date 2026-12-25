@@ -107,7 +107,7 @@ const __manga_chapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.all.k
 const __manga_unreadChapterListOrderAtom = atomWithStorage(CHAPTER_ORDER_STORAGE.unread.key, CHAPTER_ORDER_STORAGE.unread.initial as "newest" | "oldest")
 
 /** The chapter list publishes its read action (start / continue / resume) for the page header (mobile-anime-header.tsx). */
-export type MangaReadAction = { label: string, detail?: string, onPress: () => void }
+type MangaReadAction = { label: string, detail?: string, onPress: () => void }
 export const mangaReadActionAtom = atom<MangaReadAction | null>(null)
 
 export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading, onJumpTo }: {

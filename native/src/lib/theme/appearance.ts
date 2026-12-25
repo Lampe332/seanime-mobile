@@ -63,7 +63,7 @@ function resolveColorMode(mode: unknown, system?: string | null): ColorScheme {
  * updateCSSVariables notifies the styles), the script colours of tokens.ts follow through their getters and every
  * useThemeColors() renders again. Nothing remounts.
  */
-export function applyAppearance(accent: unknown, amoled: unknown, scheme: ColorScheme = "dark") {
+function applyAppearance(accent: unknown, amoled: unknown, scheme: ColorScheme = "dark") {
     const next = buildPalette(isAccentId(accent) ? accent : DEFAULT_ACCENT, amoled === true, scheme)
     const prev = currentPalette()
     if (prev.mode === next.mode && JSON.stringify(prev.css) === JSON.stringify(next.css)) return

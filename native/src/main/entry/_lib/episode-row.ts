@@ -3,7 +3,7 @@
  * keeps its hairline rows; New draws each episode as a card: the picture with its number and progress, "Episode 8 · 24 min"
  * (and "Up next" for the next one) over the title, the watched mark on the right.
  */
-export type EpisodeListSlots = {
+type EpisodeListSlots = {
     /** the New card rows instead of the Classic hairline rows */
     fresh: boolean
 }
@@ -12,7 +12,7 @@ export function episodeListSlots(variant: "classic" | "new"): EpisodeListSlots {
     return { fresh: variant === "new" }
 }
 
-export type EpisodeRowLine = {
+type EpisodeRowLine = {
     /** "Episode 8" */
     label: string
     /** the episode's own title, null when it only repeats the label (ownEpisodeTitle) */

@@ -53,8 +53,6 @@ type Json = Record<string, unknown>
 /** The recorded error of the server when AniList failed and nothing was kept (GetAnilistStudioDetails.unknown-id) */
 export const NOTHING_KEPT = "no cached data available"
 
-export { withoutEmpty }
-
 /** The statistics keep their empty lists (recorded: "genres": []); only null goes */
 function withoutNull(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(withoutNull)

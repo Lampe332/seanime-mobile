@@ -5,7 +5,7 @@
  * a 16dp thumb. From 560dp (phone landscape) the CSS's middle tier: .875rem sides, .625rem over the top row, .375rem
  * under the time bar, 14dp time text, a 4px track with a 14dp thumb. Below that the portrait values (3px, 12dp).
  */
-export type ControlSizes = {
+type ControlSizes = {
     button: number
     icon: number
     play: number
@@ -24,7 +24,7 @@ export type ControlSizes = {
     thumb: number
 }
 
-export const TABLET_CONTROLS_MIN_WIDTH = 1000
+const TABLET_CONTROLS_MIN_WIDTH = 1000
 
 export function controlSizes(width: number): ControlSizes {
     if (width >= TABLET_CONTROLS_MIN_WIDTH) {
@@ -86,7 +86,7 @@ export function boxControlSizes(width: number, height: number): ControlSizes {
 export const BOX_BAR_FADE = 8
 
 /** The bottom row's least height: the time, the time bar and the size button in one line */
-export const TIME_BAR_ROW = 44
+const TIME_BAR_ROW = 44
 
 /** The bottom bar in every size: its one row and the room under it */
 export function barsHeight(width: number, fillsScreen: boolean, insetBottom: number) {
@@ -105,7 +105,7 @@ export const SUB_MARGIN_Y = 34
 const SUB_HEIGHT_STEP = 14.4
 
 /** The picture inside the player's frame, in dp: its height as mpv counts the subtitles' 720 lines, and the black strip under it */
-export type PictureArea = { height: number, strip: number }
+type PictureArea = { height: number, strip: number }
 
 /**
  * `cover` ("Zoom"): mpv sets the subtitles into the visible screen (sub-use-margins), sizes counted by the picture as it

@@ -114,10 +114,10 @@ export function useEnglishDub(idMal: number | null | undefined): boolean {
  * (new episodes, unread) in one tab with the progress, the aired episode or "Releasing" (only without progress), lower
  * right DUB where a dub is known. The user's own score goes to the line under the cover.
  */
-export type CoverCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
+type CoverCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
 export type CoverMark = "library" | "score" | "season" | "badge" | "episode" | "progress" | "status" | "dub" | "userScore"
 export type CoverMarks = Partial<Record<CoverMark, boolean>>
-export type CoverLayout = {
+type CoverLayout = {
     /** each corner's one tab, as the marks it shows side by side */
     corners: Partial<Record<CoverCorner, CoverMark[]>>
     /** marks in the line under the cover */
@@ -169,7 +169,7 @@ export type BadgeEdge = { relationType?: string | null, node?: { id?: number | n
 /** what the cover's top right tab needs of an anime: its format, its title and (when known) its AniList relations */
 export type BadgeMedia = { id: number, format?: string | null, episodes?: number | null, title?: BadgeTitle, relations?: { edges?: readonly BadgeEdge[] | null } | null }
 /** the prequel chain so far: the seasons counted, whether it reached the first series, else the id whose data is missing */
-export type SeasonChain = { season: number, complete: boolean, missing: number | null }
+type SeasonChain = { season: number, complete: boolean, missing: number | null }
 
 const SERIES = new Set(["TV", "TV_SHORT", "ONA"])
 const FORMAT_TAB: Record<string, string> = { MOVIE: "MOV", SPECIAL: "SPC", OVA: "OVA", MUSIC: "MV" }

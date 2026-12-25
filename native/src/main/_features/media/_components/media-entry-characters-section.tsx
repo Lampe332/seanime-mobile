@@ -53,7 +53,7 @@ export function MediaEntryCharactersSection({ details, loading }: {
 }
 
 /** Bones while the details load (MediaEntryDetailsSkeleton): a heading and two rows of characters */
-export function DetailsSkeleton() {
+function DetailsSkeleton() {
     return <View className="mt-5 gap-4">
         <View className="h-6 w-32 rounded-full bg-sm-surface-raised" />
         <View className="flex-row flex-wrap gap-2">

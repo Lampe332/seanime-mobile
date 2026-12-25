@@ -50,8 +50,6 @@ export type DebridProvider = {
     remove: (id: string) => Promise<void>
 }
 
-export const DEBRID_PROVIDER_IDS = ["torbox", "realdebrid", "alldebrid", "premiumize", "offcloud"] as const
-
 const ASK_TIMEOUT_MS = 30_000
 /** Who asks, as AllDebrid wants to know (`agent`) */
 const AGENT = "seanime-mobile"
@@ -189,7 +187,7 @@ function torboxItem(raw: unknown): DebridItem {
     })
 }
 
-export function torbox(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
+function torbox(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
     const call = (url: string, init?: Parameters<typeof ask>[4]) => ask(environment, "TorBox", key, url, init)
     const dataOf = (answer: unknown) => (isRecord(answer) ? answer.data : null)
     return {
@@ -249,7 +247,7 @@ function realDebridItem(raw: unknown): DebridItem & { links: string[], chosen: s
     }
 }
 
-export function realDebrid(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
+function realDebrid(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
     const call = (url: string, init?: Parameters<typeof ask>[4]) => ask(environment, "Real-Debrid", key, url, init)
     const strip = ({ links: _links, chosen: _chosen, ...item }: ReturnType<typeof realDebridItem>): DebridItem => item
     return {
@@ -321,7 +319,7 @@ function allDebridItem(raw: unknown, files?: DebridFile[]): DebridItem {
     })
 }
 
-export function allDebrid(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
+function allDebrid(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
     const call = (path: string, fields: [string, string][]) => ask(environment, "AllDebrid", key, `${ALLDEBRID}${path}?agent=${AGENT}`, { form: fields })
     const dataOf = (answer: unknown): Json => (isRecord(answer) && isRecord(answer.data) ? answer.data : {})
     const filesOf = async (id: string) => {
@@ -382,7 +380,7 @@ function premiumizeStatus(status: string): DebridStatus {
     }
 }
 
-export function premiumize(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
+function premiumize(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
     const call = (url: string, init?: Parameters<typeof ask>[4]) => ask(environment, "Premiumize", key, url, init)
     const transfers = async () => {
         const answer = await call(`${PREMIUMIZE}/transfer/list`)

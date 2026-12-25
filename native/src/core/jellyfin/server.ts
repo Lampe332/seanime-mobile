@@ -163,7 +163,7 @@ function playable(session: JellyfinSession, episode: JellyfinEpisode, now: numbe
 
 /* ── Reports ──────────────────────────────────────────────────────────── */
 
-export interface ServerCall {
+interface ServerCall {
     path: string
     query?: Record<string, string>
     body?: Json

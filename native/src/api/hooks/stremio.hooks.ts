@@ -19,7 +19,7 @@ export const STREMIO_ENDPOINTS = {
 }
 
 /** The online streaming provider id of an addon starts with this (core/stremio/addons.ts) */
-export const STREMIO_PROVIDER_PREFIX = "stremio-addon:"
+const STREMIO_PROVIDER_PREFIX = "stremio-addon:"
 
 export const STREMIO_ADDONS_MAX = 10
 
@@ -33,9 +33,9 @@ export type StremioAddon = { id: string, name: string, version: string, host: st
 /** A torrent an addon found for an episode (core/stremio/streams.ts `StremioTorrent`) */
 export type StremioTorrent = { infoHash: string, fileIndex: number | null, name: string, title: string, trackers: string[] }
 
-export type AddStremioAddon_Variables = { url: string }
-export type UpdateStremioAddon_Variables = { id: string, enabled?: boolean, index?: number }
-export type RemoveStremioAddon_Variables = { id: string }
+type AddStremioAddon_Variables = { url: string }
+type UpdateStremioAddon_Variables = { id: string, enabled?: boolean, index?: number }
+type RemoveStremioAddon_Variables = { id: string }
 
 /** Before the addon's own error text (core/stremio/provider.ts ADDON_SAYS) */
 const ADDON_SAYS = "The addon says: "

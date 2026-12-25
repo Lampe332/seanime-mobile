@@ -57,7 +57,7 @@ export async function runCoreCastCheck(): Promise<void> {
 }
 
 /** A share's address with its token hidden, for the log */
-export const withoutToken = (address: string) => address.replace(/\/[0-9a-f]{64}\//, "/<token>/")
+const withoutToken = (address: string) => address.replace(/\/[0-9a-f]{64}\//, "/<token>/")
 
 /**
  * The outlet into the network for the core's area `cast` (phase 7b): the second port of the torrent module's outlet. A
@@ -85,8 +85,8 @@ export function castOutletFor(watch?: BlockingWatch): CastOutlet {
 }
 
 /** The check file: lines of 32 bytes, `<10-digit number> seanime outlet check\n`, 4 MiB, then `end\n` */
-export const OUTLET_CHECK_LINES = 131_072
-export function outletCheckText(): string {
+const OUTLET_CHECK_LINES = 131_072
+function outletCheckText(): string {
     const lines: string[] = []
     for (let line = 0; line < OUTLET_CHECK_LINES; line++) lines.push(`${String(line).padStart(10, "0")} seanime outlet check\n`)
     return `${lines.join("")}end\n`

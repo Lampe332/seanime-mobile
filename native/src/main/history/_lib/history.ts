@@ -45,7 +45,7 @@ export function historyEntries(anime: HistoryEntry[], manga: HistoryEntry[]): Hi
     return [...anime, ...manga].sort((a, b) => b.at - a.at)
 }
 
-export type HistoryDay = { key: string, label: string, entries: HistoryEntry[] }
+type HistoryDay = { key: string, label: string, entries: HistoryEntry[] }
 
 const dayKey = (time: number) => {
     const date = new Date(time)

@@ -32,7 +32,7 @@ function networkOf(state: NetworkLike): OfflineNetwork {
 type EndedItem = Parameters<NonNullable<OfflineDevice["notify"]>>[0]
 
 /** Title and text as the app's JavaScript posted them (download-notifications.ts), in the app's language */
-export function endNoticeOf(item: EndedItem, outcome: "finished" | "failed"): { title: string, text: string } {
+function endNoticeOf(item: EndedItem, outcome: "finished" | "failed"): { title: string, text: string } {
     const name = noticeName(item as unknown as MobileOffline_Item, tr)
     if (outcome === "finished") return { title: tr("Download finished", "Download fertig"), text: name }
     return { title: tr("Download failed", "Download fehlgeschlagen"), text: `${name}
@@ -103,7 +103,7 @@ export function offlineDeviceFor(watch: BlockingWatch): Promise<OfflineDevice> {
     return device
 }
 
-export type OfflineCheck = {
+type OfflineCheck = {
     /** The address of a file or playlist to save as the player would; "": the provider is asked (media, provider, episode) */
     url: string
     type: "m3u8" | "mp4"

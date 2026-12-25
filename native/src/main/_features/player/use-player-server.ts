@@ -33,10 +33,10 @@ export type PlayerCommands = {
  * How the server should file a playback that did not come through its native player channel: an online stream is
  * "onlinestream" with its params (web VideoCore onlinestreamParams; continuity is kept as kind "onlinestream").
  */
-export type PlayerServerOrigin = { playbackType: "onlinestream", onlinestreamParams: OnlinestreamParams }
+type PlayerServerOrigin = { playbackType: "onlinestream", onlinestreamParams: OnlinestreamParams }
 
 /** The VideoCore playback info the server expects from the native player (web native-player.tsx `ps`). */
-export function toVideoCorePlaybackInfo(info: NativePlayer_PlaybackInfo, origin?: PlayerServerOrigin) {
+function toVideoCorePlaybackInfo(info: NativePlayer_PlaybackInfo, origin?: PlayerServerOrigin) {
     return {
         id: info.id,
         playbackType: origin?.playbackType ?? info.streamType,

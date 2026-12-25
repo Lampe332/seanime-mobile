@@ -31,9 +31,9 @@ import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone 
  * pick sources from it, since the app ships without any. Texts follow the app language; button names are written
  * as the screen shows them. It opens the marketplace itself; its targets are registered there and by its sheets.
  */
-export const mobileTutorialSeenAtom = atomWithStorage<boolean>("sea-mobile-tutorial-seen", false)
+const mobileTutorialSeenAtom = atomWithStorage<boolean>("sea-mobile-tutorial-seen", false)
 /** The account card was shown, in the setup tour or on its own after the update to 4.2.0 (accountTourAction) */
-export const accountTourSeenAtom = atomWithStorage<boolean>("sea-account-tour-seen", false)
+const accountTourSeenAtom = atomWithStorage<boolean>("sea-account-tour-seen", false)
 
 const TUTORIAL_ID = "mobile-tutorial"
 /** The tour was put off ("Later", Back). Stored: it does not start by itself again, Home offers it (setupCardShown) */
@@ -142,7 +142,7 @@ function accountStep(): TourStep {
 }
 
 /** The account card on its own, for users who knew the setup tour before it had that card (accountTourAction) */
-export function getAccountTourSteps(): TourStep[] {
+function getAccountTourSteps(): TourStep[] {
     return [{ ...accountStep(), hero: "intro" }]
 }
 
@@ -169,7 +169,7 @@ function GetLinkStepText() {
     </View>
 }
 
-export function getMobileTutorialSteps({ tablet = false, ...run }: TutorialRun & { tablet?: boolean } = {}): TourStep[] {
+function getMobileTutorialSteps({ tablet = false, ...run }: TutorialRun & { tablet?: boolean } = {}): TourStep[] {
     const steps: TourStep[] = [
         {
             id: "welcome",

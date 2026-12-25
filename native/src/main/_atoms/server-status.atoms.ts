@@ -2,7 +2,7 @@ import { Status } from "@/api/types"
 import { atom } from "jotai"
 import { atomWithStorage } from "@/lib/storage"
 
-export const SERVER_AUTH_TOKEN_STORAGE_KEY = "sea-server-auth-token"
+const SERVER_AUTH_TOKEN_STORAGE_KEY = "sea-server-auth-token"
 
 export const serverStatusAtom = atom<Status | undefined>(undefined)
 

@@ -64,7 +64,7 @@ export const DEFAULT_ACCENT: AccentId = "violet"
 
 const CUSTOM = /^custom:(#[0-9a-f]{6})$/i
 
-export function isPresetId(value: unknown): value is PresetId {
+function isPresetId(value: unknown): value is PresetId {
     return typeof value === "string" && Object.hasOwn(ACCENT_PRESETS, value)
 }
 
@@ -212,7 +212,7 @@ const NEUTRAL_VARS = {
     smShadow: ["--color-sm-shadow", "rgba"], smShadowStrong: ["--color-sm-shadow-strong", "rgba"],
 } as const satisfies Record<string, readonly [string, "hex" | "rgb" | "rgba"]>
 
-export type NeutralKey = keyof typeof NEUTRAL_VARS
+type NeutralKey = keyof typeof NEUTRAL_VARS
 
 /** Dark: the values of global.css. Light: black alpha for white alpha, dark text, deeper status colours (all ≥ 4.5:1) */
 export const NEUTRALS: Record<ColorScheme, Record<NeutralKey, Shade>> = {
@@ -457,7 +457,7 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
 }
 
 /** A gradient's colour as one flat value (the stops' average), for classes and plain backgrounds */
-export function glassFlat(stops: readonly GlassStop[]): Rgba {
+function glassFlat(stops: readonly GlassStop[]): Rgba {
     const n = stops.length
     const sum = stops.reduce((acc, s) => acc.map((v, i) => v + s[i]), [0, 0, 0, 0])
     return [Math.round(sum[0] / n), Math.round(sum[1] / n), Math.round(sum[2] / n), Math.round(sum[3] / n * 100) / 100]

@@ -33,7 +33,7 @@ export function continueEntries(episodes: readonly Anime_Episode[], limit = MAX_
     return result
 }
 
-export const MAX_ROWS = 4
+const MAX_ROWS = 4
 const PADDING = 12
 const HEADER = 30
 export const ROW = 56

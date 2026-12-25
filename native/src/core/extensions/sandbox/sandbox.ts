@@ -31,7 +31,7 @@ export const DEFAULT_SANDBOX_LIMITS: SandboxLimits = { memoryBytes: 64 * 1024 * 
  * - stack: the code went deeper than the stack allows
  * - closed: the sandbox is closed
  */
-export type SandboxErrorKind = "thrown" | "time" | "memory" | "stack" | "closed"
+type SandboxErrorKind = "thrown" | "time" | "memory" | "stack" | "closed"
 
 export class SandboxError extends Error {
     readonly kind: SandboxErrorKind

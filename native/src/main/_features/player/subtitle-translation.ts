@@ -12,10 +12,10 @@ import { mpvIdToMkvNumber, type PlayerTrack } from "./player-logic"
  * track, rewritten and reloaded after every batch so the lines around the playing position come first.
  */
 
-export type SubtitleFormat = "ass" | "srt" | "vtt"
+type SubtitleFormat = "ass" | "srt" | "vtt"
 
 /** One line to translate. `line` is where its text sits in the file, `count` how many file lines it spans (SRT/VTT). */
-export type SubtitleCue = {
+type SubtitleCue = {
     start: number
     end: number
     text: string
@@ -25,10 +25,10 @@ export type SubtitleCue = {
     prefix: string
 }
 
-export type SubtitleDocument = { format: SubtitleFormat, lines: string[], cues: SubtitleCue[] }
+type SubtitleDocument = { format: SubtitleFormat, lines: string[], cues: SubtitleCue[] }
 
 /** Lines per request: the first batch shows quickly, a whole episode still needs only a dozen requests. */
-export const TRANSLATE_BATCH_SIZE = 25
+const TRANSLATE_BATCH_SIZE = 25
 
 /* ── Parsing ───────────────────────────────────────────────────────────── */
 
@@ -267,7 +267,7 @@ export type TranslationState = {
     running?: string
 }
 
-export type TranslationStep =
+type TranslationStep =
     | { do: "keep" }
     | { do: "show", id: number }
     | { do: "unreadable" }

@@ -95,7 +95,7 @@ async function repositoryUrls(environment: ManageEnvironment, repositoryUri: str
 }
 
 /** An extension of a repository that could not be installed: its name (or its manifest link) and why */
-export type RepositoryInstallFailure = { name: string, reason: string }
+type RepositoryInstallFailure = { name: string, reason: string }
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 

@@ -115,7 +115,7 @@ export function shouldHoldSplash({ alreadyRan, enabled }: { alreadyRan: boolean,
 }
 
 export type IntroPhase = "waiting" | "playing" | "leaving" | "done"
-export type IntroEvent = "drawn" | "skip" | "noFrame" | "faded"
+type IntroEvent = "drawn" | "skip" | "noFrame" | "faded"
 
 /**
  * waiting (the cover on screen, the video loading below it, paused and silent) → playing → done; a tap goes through
@@ -214,7 +214,7 @@ export const INTRO_REVEAL = {
     appDrawnAt: 0.5,
 } as const
 
-export type RevealFrame = { filmOpacity: number, filmScale: number, appOpacity: number, appScale: number }
+type RevealFrame = { filmOpacity: number, filmScale: number, appOpacity: number, appScale: number }
 
 export function revealFrame(progress: number, reducedMotion: boolean): RevealFrame {
     "worklet"
@@ -236,13 +236,13 @@ export const fadedVolume = (volume: number, k: number, steps: number) => Math.ma
  * query is loading any more, for readyQuiet in a row (the page below mounts and asks for its data a frame after the
  * status). A failed query (no network, no account, an error) is not loading, nor is one that waits for the network.
  */
-export type ReadyInput = { statusSettled: boolean, fetching: number, home?: boolean | null }
+type ReadyInput = { statusSettled: boolean, fetching: number, home?: boolean | null }
 
 /*
  * When the first page is Home, "ready" is Home's own data instead: the library collection and the home items it shows
  * its skeleton for (home-screen.tsx). Other queries may go on loading below (Home then already shows its content).
  */
-export type HomeQueryState = { active: boolean, status: string, fetchStatus: string }
+type HomeQueryState = { active: boolean, status: string, fetchStatus: string }
 
 /** Home's queries are done (true), still loading (false), or Home is not shown or they are switched off (null) */
 export function homeQueriesDone(queries: readonly (HomeQueryState | undefined)[]): boolean | null {

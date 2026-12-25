@@ -30,7 +30,3 @@ export function useCast(): { state: CastState, cast: typeof castController } {
     return { state, cast: castController }
 }
 
-/** No picture-in-picture while a TV plays (PiPManager.kt, E3). */
-export function isCasting(): boolean {
-    return castController.casting
-}

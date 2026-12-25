@@ -20,7 +20,7 @@ export function mediaPage<T>(data: MediaPageAnswer<T>): T[] | undefined {
     return [...titles.filter(m => !withoutCover(m)), ...titles.filter(withoutCover)]
 }
 
-export type ListRowState = "loading" | "error" | "empty" | "items"
+type ListRowState = "loading" | "error" | "empty" | "items"
 
 /** Which state a row shows: a failed request or a broken answer is an error, only a whole answer without titles is empty. */
 export function listRowState(query: { data: unknown, isError: boolean, isFetching: boolean }, items: unknown[] | undefined): ListRowState {

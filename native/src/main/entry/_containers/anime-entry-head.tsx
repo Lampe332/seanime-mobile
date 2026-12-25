@@ -42,7 +42,6 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated"
 import { ENTRY_COLUMN_VEIL, footScrim } from "@/main/_features/home/home-hero-model"
 
-type Media = NonNullable<Anime_Entry["media"]>
 /** R18 (V4): Classic's phone head row (the manga page uses it too), Back on the left and the page's More on the right, in More's round buttons */
 export function ClassicTopRow({ onBack, more }: { onBack: () => void, more?: React.ReactNode }) {
     const colors = useThemeColors()

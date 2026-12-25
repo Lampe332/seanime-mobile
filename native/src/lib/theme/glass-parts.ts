@@ -33,12 +33,12 @@ export type GlassPart = keyof typeof PARTS
 /** A block's classes: its base alone while glass is on, base and its off-only classes while it is off */
 export const partClass = (on: boolean, part: GlassPart) => surfaceClass(on, PARTS[part].base, PARTS[part].off)
 
-export type PartStyle = { backgroundColor?: string, experimental_backgroundImage?: string, boxShadow?: string }
+type PartStyle = { backgroundColor?: string, experimental_backgroundImage?: string, boxShadow?: string }
 
 const hair = (c: Rgba, w = 1) => `inset 0px 0px 0px ${w}px ${rgbaText(c)}`
 
 /** iOS 27's chosen segment (Kritik 6): dark a white .22 film with a light 1 px rim, light a near-white plate with a soft shadow */
-export const CHOSEN_GLASS = {
+const CHOSEN_GLASS = {
     dark: { backgroundColor: "rgba(255,255,255,0.22)", boxShadow: "inset 0px 0px 0px 1px rgba(255,255,255,0.28)" },
     light: { backgroundColor: "rgba(255,255,255,0.94)", boxShadow: "0px 2px 6px 0px rgba(0,0,0,0.12), inset 0px 0px 0px 1px rgba(255,255,255,0.8)" },
 } as const satisfies Record<"dark" | "light", PartStyle>

@@ -9,7 +9,7 @@ import * as Sharing from "expo-sharing"
  * exports the file is written to the app's cache and handed to Android's share sheet (save to Files/Drive, send).
  * The 25 MiB limit of the old export bridge stays.
  */
-export const MAX_EXPORT_BYTES = 25 * 1024 * 1024
+const MAX_EXPORT_BYTES = 25 * 1024 * 1024
 
 /**
  * Last path segment, at most 180 characters, never empty (askSave) and never "." or "..": as a file name those are the
@@ -20,7 +20,7 @@ export function exportFileName(filename: string): string {
     return name && name !== "." && name !== ".." ? name : "seanime-export"
 }
 
-export type PickedFile = { uri: string, name: string, mimeType?: string, size?: number }
+type PickedFile = { uri: string, name: string, mimeType?: string, size?: number }
 
 /** Lets the user pick files to import; [] when cancelled. type: MIME type(s), e.g. "application/json". */
 export async function pickFiles({ type = "*/*", multiple = false }: { type?: string | string[], multiple?: boolean } = {}): Promise<PickedFile[]> {
@@ -83,22 +83,3 @@ export function saveExport(data: string | Uint8Array, filename: string, mime: st
     })
 }
 
-/** Exports a file the server offers for download (http/https only), e.g. logs. */
-export function saveExportFromUrl(url: string, filename: string, mime: string = "application/octet-stream", headers?: Record<string, string>) {
-    if (!/^https?:\/\//i.test(url)) return Promise.resolve()
-    return once(async () => {
-        try {
-            const file = exportFile(filename)
-            await File.downloadFileAsync(url, file, { headers, idempotent: true })
-            if ((file.size ?? 0) > MAX_EXPORT_BYTES) {
-                file.delete()
-                toast.error(tr("The export failed or is larger than the 25 MiB limit.", "Der Export ist fehlgeschlagen oder größer als 25 MiB."))
-                return
-            }
-            await share(file, mime || "application/octet-stream")
-        }
-        catch {
-            toast.error(tr("Download failed. Try again.", "Download fehlgeschlagen. Versuch es noch einmal."))
-        }
-    })
-}

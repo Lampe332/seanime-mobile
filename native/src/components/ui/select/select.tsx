@@ -25,7 +25,7 @@ const LIST_PADDING = 6
  * --sm-surface-raised, a chevron on the right. The list opens like the phone menus (`.ps-menu`): raised surface, 48dp
  * rows, the chosen row marked with the accent check.
  */
-export type SelectOption = { value: string, label: string }
+type SelectOption = { value: string, label: string }
 
 function Chevron() {
     const colors = useThemeColors()

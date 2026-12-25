@@ -17,7 +17,7 @@ import type { HttpFetch } from "../anilist/client"
 
 type Json = Record<string, unknown>
 
-export const JELLYFIN_CLIENT = "Seanime Mobile"
+const JELLYFIN_CLIENT = "Seanime Mobile"
 const JELLYFIN_TIMEOUT_MS = 10_000
 /** The lists of a big library or a very long series, also from a disk that has to wake up */
 const LIBRARY_TIMEOUT_MS = 30_000
@@ -148,7 +148,7 @@ export function serverHeaders(identity: JellyfinIdentity, token?: string, userId
 }
 
 /** The base all paths hang off: the address itself, for Emby `<address>/emby` (an address already ending in /emby is kept) */
-export function serverBase(url: string, dialect: ServerDialect = "jellyfin"): string {
+function serverBase(url: string, dialect: ServerDialect = "jellyfin"): string {
     const base = url.replace(/\/+$/, "")
     return dialect === "emby" && !/\/emby$/i.test(base) ? `${base}/emby` : base
 }
@@ -226,7 +226,7 @@ export function seriesOf(serverId: string, raw: Json): JellyfinSeries {
     }
 }
 
-export function seasonOfItem(raw: Json): JellyfinSeason {
+function seasonOfItem(raw: Json): JellyfinSeason {
     return {
         id: text(raw.Id),
         seriesId: text(raw.SeriesId),

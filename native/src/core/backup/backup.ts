@@ -117,7 +117,7 @@ const SECRET_NAME = /password|passwd|passcode|passphrase|token|secret|api[-_]?ke
 /** A text that looks like a signed token (JWT, as AniList's) */
 const TOKEN_TEXT = /^eyJ[\w-]+\.[\w-]+\./
 
-export function isSecretName(name: string): boolean {
+function isSecretName(name: string): boolean {
     return SECRET_NAME.test(name)
 }
 

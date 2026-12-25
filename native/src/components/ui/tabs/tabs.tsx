@@ -16,7 +16,7 @@ import { type LayoutChangeEvent, ScrollView, View } from "react-native"
  */
 export type TabItem = { value: string, label: string, count?: number, /** a setup-tour target name (tour-targets.ts) */ tourTarget?: string }
 
-export type TabsProps = {
+type TabsProps = {
     value: string
     onValueChange: (value: string) => void
     items: TabItem[]

@@ -29,7 +29,7 @@ const RETRIES = 2
 /** Longer than this a request does not wait; the kept answer is better */
 const LONGEST_WAIT_MS = 15_000
 
-export type TvmazeRateLimit = { sent: number[], blockedUntil: number }
+type TvmazeRateLimit = { sent: number[], blockedUntil: number }
 
 export function newTvmazeRateLimit(): TvmazeRateLimit {
     return { sent: [], blockedUntil: 0 }
@@ -38,7 +38,7 @@ export function newTvmazeRateLimit(): TvmazeRateLimit {
 /** One for the app */
 const shared = newTvmazeRateLimit()
 
-export type TvmazeClient = {
+type TvmazeClient = {
     fetch: HttpFetch
     now: () => number
     sleep?: (milliseconds: number) => Promise<void>
@@ -52,7 +52,7 @@ export function tvmazeClientFor(environment: Pick<CoreEnvironment, "fetch" | "no
 const sleepFor = (milliseconds: number) => new Promise<void>(resolve => setTimeout(resolve, milliseconds))
 
 /** How long to wait before the next request may go out; 0 when it may go now */
-export function tvmazeWait(rateLimit: TvmazeRateLimit, now: number): number {
+function tvmazeWait(rateLimit: TvmazeRateLimit, now: number): number {
     rateLimit.sent = rateLimit.sent.filter(time => now - time < WINDOW_MS)
     let wait = Math.max(0, rateLimit.blockedUntil - now)
     if (rateLimit.sent.length >= LIMIT) wait = Math.max(wait, rateLimit.sent[rateLimit.sent.length - LIMIT] + WINDOW_MS - now)

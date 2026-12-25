@@ -24,7 +24,7 @@ import { winterSeason } from "./winter-season"
  */
 
 /** The emergency brake: false hides the whole special */
-export const GIFT_READY: boolean = true
+const GIFT_READY: boolean = true
 
 export type GiftKind = "ANIME" | "MANGA"
 export type GiftMedia = AL_BaseAnime | AL_BaseManga
@@ -199,7 +199,7 @@ function current(state: GiftState | null, seasonId: string): GiftState | null {
     return state?.season === seasonId && Array.isArray(state.shown) ? state : null
 }
 
-export type GiftView =
+type GiftView =
     /** Swiped away, or the opened title was marked private since */
     | { phase: "none" }
     | { phase: "loading" }
@@ -294,7 +294,7 @@ export function giftDismissed(stored: GiftState | null, seasonId: string): GiftS
 
 /* ---- What the page says ---- */
 
-export type GiftHint = { type: "genre", genre: string } | { type: "year", year: number } | { type: "episodes", count: number }
+type GiftHint = { type: "genre", genre: string } | { type: "year", year: number } | { type: "episodes", count: number }
 
 /** The notes that fall out while shaking, in this order; what is unknown is left out. */
 export function giftHints(media: GiftMedia | null): GiftHint[] {

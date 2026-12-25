@@ -1,7 +1,6 @@
 // The widget is rendered outside React (react-native-android-widget calls the function itself): the React Compiler's
 // memo hooks make that an "Invalid Hook Call" and the widget stays empty (device run 06.11., tablet). Keep it uncompiled.
 "use no memo"
-import React from "react"
 import { FlexWidget, ImageWidget, ListWidget, SvgWidget, TextWidget } from "react-native-android-widget"
 import { entryLink } from "@/lib/app-links"
 import { countdown, WidgetEntry } from "./widget-cache"
@@ -17,7 +16,7 @@ export const REFRESH_ACTION = "REFRESH"
 // android.R.drawable.ic_popup_sync: two circling arrows, light grey
 const SYNC_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="#BBBBBB" d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>`
 
-export type UpcomingWidgetProps = {
+type UpcomingWidgetProps = {
     title: string
     /** text above the list: loading, an error, "As of 14:05" for an outdated list, or nothing */
     note: string | null

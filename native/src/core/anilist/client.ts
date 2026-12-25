@@ -36,7 +36,7 @@ export class AnilistFailure extends Error {
 }
 
 /** AniList no longer takes the user's token (it expired or was revoked): the user has to sign in again */
-export const SIGN_IN_REJECTED = "AniList did not accept the sign-in"
+const SIGN_IN_REJECTED = "AniList did not accept the sign-in"
 
 /** AniList turns a token away with 401, or with 400 and "Invalid token" (a mutation without a valid one: "Unauthorized.") */
 export function rejectsSignIn(status: number, message: string): boolean {

@@ -7,7 +7,7 @@ import type { Translate } from "@/lib/app-language"
  * the process is held in the background (core/torrent/client.ts `hold`) for loading and queued torrents, not for seeding.
  */
 
-export type TorrentState = "downloading" | "preparing" | "waiting" | "paused" | "seeding" | "done" | "failed"
+type TorrentState = "downloading" | "preparing" | "waiting" | "paused" | "seeding" | "done" | "failed"
 
 export function torrentStateOf(torrent: Pick<TorrentClient_Torrent, "status" | "progress">): TorrentState {
     if (torrent.status === "error") return "failed"
@@ -18,7 +18,7 @@ export function torrentStateOf(torrent: Pick<TorrentClient_Torrent, "status" | "
     return "preparing"
 }
 
-export type TorrentStateText = {
+type TorrentStateText = {
     /** Head of the sheet */
     title: string
     /** One sentence under the head: what happens now */

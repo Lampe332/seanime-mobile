@@ -6,7 +6,7 @@ import { type AppLanguage, languageForLocale } from "@/lib/app-language"
  * differ from them, the user picked a language in Android's settings and the app takes it; otherwise the app's choice
  * goes to Android.
  */
-export type AndroidLanguageState = {
+type AndroidLanguageState = {
     /** Android's setting as language tags, "" while the app follows the phone */
     android: string
     /** The language picked in the app (stored), undefined while it follows the phone */
@@ -17,7 +17,7 @@ export type AndroidLanguageState = {
     restarted: boolean
 }
 
-export type AndroidLanguageStep =
+type AndroidLanguageStep =
     /** Take Android's language into the app, undefined: follow the phone again */
     | { kind: "adopt", language: AppLanguage | undefined }
     /** Give the app's choice to Android, "": follow the phone */

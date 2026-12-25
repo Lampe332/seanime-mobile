@@ -12,8 +12,6 @@ import { atom, useAtom, useAtomValue, useStore } from "jotai"
 import React from "react"
 import { activeMangaProvider, activeMangaProviders, defaultMangaProvider, getActiveMangaFilters, MangaEntryFilters } from "./manga-preferences"
 
-export type { MangaEntryFilters }
-
 type Sources = ExtensionRepo_MangaProviderExtensionItem[] | undefined
 type MangaId = Nullish<string | number>
 

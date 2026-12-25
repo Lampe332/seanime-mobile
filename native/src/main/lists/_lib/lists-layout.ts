@@ -7,7 +7,7 @@
 /** The tile's inset around the cover, dp */
 export const LIST_TILE_PAD = 6
 
-export type ListsSlots = {
+type ListsSlots = {
     fresh: boolean
     /** inset of the tile around each cover; 0 draws no tile */
     tilePad: number

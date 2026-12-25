@@ -14,7 +14,7 @@ import { isTvmazeId, tvmazeMedia } from "./tvmaze"
 
 type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "database" | "now">
-export type OwnShow = { progress: number, listed: boolean }
+type OwnShow = { progress: number, listed: boolean }
 
 export async function ownShowOf(environment: Pick<CoreEnvironment, "database">, id: number): Promise<OwnShow | null> {
     const database = await environment.database()

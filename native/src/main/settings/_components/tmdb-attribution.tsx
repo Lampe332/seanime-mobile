@@ -1,7 +1,6 @@
 import { type Translate } from "@/lib/app-language"
 import { InfoRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { TMDB_LOGO_SVG } from "@/main/settings/_lib/tmdb-logo"
-import React from "react"
 import { View } from "react-native"
 import { SvgXml } from "react-native-svg"
 

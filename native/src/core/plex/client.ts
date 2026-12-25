@@ -15,7 +15,7 @@ import type { JellyfinIdentity } from "../jellyfin/client"
 type Json = Record<string, unknown>
 
 export const PLEX_PRODUCT = "Seanime Mobile"
-export const PLEX_TIMEOUT_MS = 10_000
+const PLEX_TIMEOUT_MS = 10_000
 
 /** Who asks: the app on this device (`deviceId` is the Plex client identifier) */
 export type PlexIdentity = Pick<JellyfinIdentity, "device" | "deviceId" | "version">
@@ -59,7 +59,7 @@ export function plexUrl(base: string, path: string, query: Record<string, string
     return base.replace(/\/+$/, "") + path + (pairs.length ? `?${pairs.join("&")}` : "")
 }
 
-export interface PlexAsk {
+interface PlexAsk {
     method?: string
     token?: string
     timeoutMs?: number

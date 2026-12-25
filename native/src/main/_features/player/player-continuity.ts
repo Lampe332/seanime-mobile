@@ -16,7 +16,7 @@ import React from "react"
  * opened (loadfile start=…), so the native player hands over the source only once the answer asked for this playback
  * has arrived (or failed). After that the source stays, whatever the query does later.
  */
-export type ContinuityStartState = {
+type ContinuityStartState = {
     /** continuity is on and the playback belongs to an anime (otherwise nothing is waited for, as in the web) */
     enabled: boolean
     /** the refetch this playback asked for has settled (done, failed or replaced by a newer one) */

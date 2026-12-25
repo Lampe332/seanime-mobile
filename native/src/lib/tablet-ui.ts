@@ -7,19 +7,19 @@
  * The web app decided once per page load and reloaded the page when a foldable changed class. The native app re-renders
  * instead: use-tablet-ui.ts follows React Native's dimension changes. This file holds the pure rules (tested).
  */
-export const TABLET_MIN_SIDE_DP = 600
+const TABLET_MIN_SIDE_DP = 600
 
 /** Phone width the tablet layout lays out against, so every breakpoint picks the phone layout. */
-export const PHONE_LAYOUT_WIDTH = 430
+const PHONE_LAYOUT_WIDTH = 430
 
 /** Width from which the tablet layout shows a list and its open item side by side (app/tablet.css 720px). */
-export const TWO_PANES_MIN_WIDTH = 720
+const TWO_PANES_MIN_WIDTH = 720
 
 /** Width from which entry pages show two columns and side sheets (app/tablet.css 1000px). */
 export const WIDE_MIN_WIDTH = 1000
 
 /** Height below which the rail drops the app mark and gets shorter items (tablet.css `max-height: 640px`). */
-export const SHORT_RAIL_MAX_HEIGHT = 640
+const SHORT_RAIL_MAX_HEIGHT = 640
 
 export type Size = { width: number, height: number }
 
@@ -81,7 +81,7 @@ export const TABLET_SEGMENT_WIDTH = 416
 export const TABLET_SEARCH_MAX_WIDTH = 480
 
 /** Narrowest search field worth putting beside the segment; below it the field keeps its own row. */
-export const TABLET_SEARCH_MIN_WIDTH = 320
+const TABLET_SEARCH_MIN_WIDTH = 320
 
 /**
  * Whether My lists and Search put the search field beside Anime | Manga instead of under it (r16, Nick 10.11.): only

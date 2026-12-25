@@ -4,7 +4,7 @@
  * gets an en dash, and text that is no age stays as it is without "years old".
  */
 
-export type CharacterAge = { text: string, years: boolean }
+type CharacterAge = { text: string, years: boolean }
 
 export function formatCharacterAge(age: string | null | undefined): CharacterAge | null {
     const raw = age?.trim()

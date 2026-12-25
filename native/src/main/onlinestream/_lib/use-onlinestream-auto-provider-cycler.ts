@@ -65,7 +65,7 @@ type CyclerProps = {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** One run through the sources: which provider of the list is tried, and which of its servers */
-export type ProviderRun = { providers: string[], provider: number, server: number }
+type ProviderRun = { providers: string[], provider: number, server: number }
 
 /** The servers a source names, each once, in its order */
 export function serversOf(source: Onlinestream_EpisodeSource | undefined): string[] {
@@ -93,7 +93,7 @@ export function firstRun({ available, provider, servers, server, failed }: {
     return nextProviderOf(run) ?? run
 }
 
-export function nextProviderOf(run: ProviderRun): ProviderRun | null {
+function nextProviderOf(run: ProviderRun): ProviderRun | null {
     return run.provider + 1 < run.providers.length ? { ...run, provider: run.provider + 1, server: 0 } : null
 }
 
@@ -113,7 +113,7 @@ type Course = {
     reloading: boolean
 }
 
-export type CyclerStep =
+type CyclerStep =
     | { kind: "wait" }
     | { kind: "provider", value: string }
     | { kind: "nextProvider" }

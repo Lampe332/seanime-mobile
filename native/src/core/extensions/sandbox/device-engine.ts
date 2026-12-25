@@ -34,7 +34,7 @@ export type SandboxNativeModule = {
 }
 
 /** Characters of a kept script handed over at once (§4l): about 2 ms on the app's thread on the S22 */
-export const KEEP_PART = 24 * 1024
+const KEEP_PART = 24 * 1024
 
 /** The module rejects with a text that carries one of these codes (HybridCoreSandboxBox.hpp), wherever a layer between puts it */
 const CODED = /(ERR_SANDBOX(?:_TIME|_CLOSED)?): ([\s\S]*)$/

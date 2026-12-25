@@ -49,7 +49,7 @@ export function sheetScrim(level: GlassLevel, scrim: Rgba, light = false): { cla
 export const surfaceClass = (on: boolean, base: string, offOnly: string) => on ? base : `${base} ${offOnly}`.trim()
 
 /** The one light of a screen, at this part of the window's width along the top; every sheen sits under it */
-export const LIGHT_X = 0.7
+const LIGHT_X = 0.7
 
 /** Where a surface's sheen starts (0 to 1 of its width): under the light, kept inside the surface */
 export function sheenLeft(x: number, width: number, windowWidth: number, sheenWidth: number) {
@@ -106,7 +106,7 @@ export function glowTone(rgb: readonly number[], light: boolean): [number, numbe
 }
 
 /** Glass level C (package 13a): the liquid glass is an AGSL RuntimeShader, which Android has from 13 (API 33) */
-export const LIQUID_MIN_API = 33
+const LIQUID_MIN_API = 33
 
 /**
  * Package 13b/13d: the liquid glass body's luminance bound below its rim (WCAG relative luminance). The shader darkens (dark

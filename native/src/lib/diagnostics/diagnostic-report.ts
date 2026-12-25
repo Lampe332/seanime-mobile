@@ -6,7 +6,7 @@
  * so the filter is proven in Node (diagnostic-report.test.ts); collect-diagnostics.ts gathers the facts on the phone.
  */
 
-export type DiagnosticFacts = {
+type DiagnosticFacts = {
     /** "Seanime Mobile 4.3.0 (40300)" */
     app: string
     /** app-variants.json: test, release, scratch */

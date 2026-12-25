@@ -35,7 +35,7 @@ export type StreamMedia = {
 }
 
 /** Below this likeness no result is taken: the user then chooses by hand */
-export const LEAST_LIKENESS = 0.6
+const LEAST_LIKENESS = 0.6
 
 const ORDINAL = /\b(\d+)(?:st|nd|rd|th)\s+season\b/g
 const SEASON = /\bseason\s+(\d+)\b/g
@@ -86,14 +86,14 @@ function numbersIn(title: string): string[] {
 }
 
 /** The anime's titles, the main ones first */
-export function titlesOf(media: StreamMedia): { title: string, weight: number }[] {
+function titlesOf(media: StreamMedia): { title: string, weight: number }[] {
     const main = [media.romajiTitle, media.englishTitle].filter((title): title is string => !!title && title.trim() !== "")
     const synonyms = media.synonyms.filter(title => title.trim() !== "" && !main.includes(title))
     return [...main.map(title => ({ title, weight: 1 })), ...synonyms.map(title => ({ title, weight: 0.95 }))]
 }
 
 /** How well one result fits the anime (rules 2 and 3) */
-export function scoreOf(media: StreamMedia, found: Found): number {
+function scoreOf(media: StreamMedia, found: Found): number {
     const titles = titlesOf(media)
     let best = 0
     for (const { title, weight } of titles) best = Math.max(best, likeness(found.title, title) * weight)

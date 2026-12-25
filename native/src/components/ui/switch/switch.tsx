@@ -6,7 +6,6 @@ import { haptic } from "@/lib/feedback"
 import { DURATION, MOTION_EASE_OUT } from "@/lib/motion"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import * as SwitchPrimitive from "@rn-primitives/switch"
-import React from "react"
 import { Pressable, View } from "react-native"
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useDerivedValue, withTiming } from "react-native-reanimated"
 
@@ -22,7 +21,7 @@ const LIGHT_KNOB_SHADOW = "0px 2px 4px 0px rgba(0,0,0,0.18), 0px 0px 1px 0px rgb
 const KNOB_TRAVEL = 20
 const TOGGLE_EASING = Easing.bezier(...MOTION_EASE_OUT)
 
-export type SwitchProps = {
+type SwitchProps = {
     checked: boolean
     onCheckedChange: (checked: boolean) => void
     disabled?: boolean

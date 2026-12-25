@@ -4,7 +4,7 @@
  * - `numbers`: the episode numbers of the other audio's list, `null` when that list could not be loaded
  * - `current`: the episode on screen, null when none is chosen yet (then any list will do)
  */
-export type AudioSwitchDecision = "switch" | "episode-missing" | "list-failed"
+type AudioSwitchDecision = "switch" | "episode-missing" | "list-failed"
 
 export function audioSwitchDecision(current: number | null, numbers: number[] | null): AudioSwitchDecision {
     if (numbers === null) return "list-failed"

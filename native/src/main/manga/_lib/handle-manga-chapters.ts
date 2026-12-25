@@ -12,7 +12,7 @@ type Option = { value: string, label: string }
 const distinct = (values: (string | undefined)[]) => [...new Set(values.filter((value): value is string => !!value))]
 
 /** The chapters the filters leave, and what each filter can still be set to given the other one */
-export function chapterChoices(
+function chapterChoices(
     chapters: HibikeManga_ChapterDetails[] | undefined,
     source: ExtensionRepo_MangaProviderExtensionItem | undefined,
     filters: MangaEntryFilters,

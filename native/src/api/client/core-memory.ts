@@ -15,7 +15,7 @@ function megabytes(bytes: number | undefined): string {
 }
 
 /** The read answers kept by the screens, as JSON text length per first key part, largest first */
-export function queryCacheSizes(queries: { queryKey: readonly unknown[], state: { data: unknown } }[]): { count: number, bytes: number, largest: [string, number][] } {
+function queryCacheSizes(queries: { queryKey: readonly unknown[], state: { data: unknown } }[]): { count: number, bytes: number, largest: [string, number][] } {
     const byKey = new Map<string, number>()
     let bytes = 0
     for (const query of queries) {

@@ -4,7 +4,7 @@ import type { GlassFlavor, GlassLevelName, GlassSet } from "./palette"
 import { effectiveGlassLevel, glassLevelAtom, type GlassLevel } from "./ui-settings"
 import { thisDeviceGlassLevel, usePart } from "./use-ui-settings"
 
-export interface GlassTokens<L extends GlassLevelName> {
+interface GlassTokens<L extends GlassLevelName> {
     /** The glass level that shows (the setting, capped by the device); "off" means no glass */
     level: GlassLevel
     /** Level A: no blur, the denser fallback tints are the ones to draw */

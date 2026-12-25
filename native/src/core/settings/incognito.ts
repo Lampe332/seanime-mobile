@@ -22,7 +22,7 @@ import type { CoreEnvironment, CoreRequest } from "../registry"
  * offline/prefetch.ts.
  */
 
-export type AppSwitches = { incognitoMode: boolean, deleteWatchedEpisodes: DeleteWatchedMode, prefetchEpisodes: PrefetchCount }
+type AppSwitches = { incognitoMode: boolean, deleteWatchedEpisodes: DeleteWatchedMode, prefetchEpisodes: PrefetchCount }
 
 const SECTION = "appSwitches"
 

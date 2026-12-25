@@ -41,9 +41,9 @@ const JUMP_FRAMES = 30
  * Scrolling the page from a drag on the box: begin, move by the dragged distance (dp, down = positive), end with the speed
  * (dp/s, down = positive). `jump` puts the page at an offset at once.
  */
-export type BoxScroller = { begin: () => void, move: (dragged: number) => void, end: (velocity: number) => void, jump: (y: number) => void }
+type BoxScroller = { begin: () => void, move: (dragged: number) => void, end: (velocity: number) => void, jump: (y: number) => void }
 
-export type BoxSlot = {
+type BoxSlot = {
     owner: string
     geometry: BoxGeometry
     scroller: BoxScroller

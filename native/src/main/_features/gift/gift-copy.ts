@@ -86,7 +86,7 @@ export function giftLink(kind: GiftKind, mediaId: number): string | null {
 
 /* ---- Where it stands ---- */
 
-export const BUTTON_HEIGHT = 52
+const BUTTON_HEIGHT = 52
 export const BUTTON_GAP = 10
 const CLOSE_ROW = 56
 const buttonsHeight = (rows: number) => rows * BUTTON_HEIGHT + (rows - 1) * BUTTON_GAP

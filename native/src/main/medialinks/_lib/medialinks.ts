@@ -4,7 +4,7 @@ import { utf8ToBase64 } from "@/lib/helpers/base64"
 
 /* The external player's page (web medialinks/page.tsx + medialinks-phone.tsx) without the screen. */
 
-export type EpisodeGroup = { key: "main" | "special" | "nc", title: string, episodes: Anime_Episode[] }
+type EpisodeGroup = { key: "main" | "special" | "nc", title: string, episodes: Anime_Episode[] }
 
 /** The anime's downloaded episodes: main episodes first, then specials and openings/endings; empty groups left out */
 export function downloadedEpisodeGroups(entry: Anime_Entry | undefined, t: Translate): EpisodeGroup[] {

@@ -59,7 +59,7 @@ export const USER_WITHOUT_ACCOUNT: Json = { viewer: { name: "Guest" }, token: ""
  * The user as the status carries it, from the account the move or a login brought, or null: no account, or no token in
  * the secured storage. The token itself is not part of the answer; no screen reads it from the status.
  */
-export async function ownUser(database: CoreDatabase, environment: Partial<Pick<CoreEnvironment, "secret">>): Promise<Json | null> {
+async function ownUser(database: CoreDatabase, environment: Partial<Pick<CoreEnvironment, "secret">>): Promise<Json | null> {
     const row = (await inOrder(database, () => database.select().from(account)))[0]
     if (!row?.viewer) return null
     let viewer: unknown

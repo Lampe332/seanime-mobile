@@ -4,7 +4,7 @@
 import type { CheckAnswer, CheckMedia, CheckOutcome } from "@/core/extensions/manage/check"
 
 /** What the source is for: its test titles are anime or manga */
-export type CheckKind = "anime" | "manga"
+type CheckKind = "anime" | "manga"
 
 export type CheckState = "idle" | "checking" | "offline" | CheckOutcome
 

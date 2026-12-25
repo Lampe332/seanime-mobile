@@ -20,7 +20,7 @@ import React from "react"
  */
 export type CoverLook = { opacity?: number, ground?: string, position?: ImageContentPosition }
 
-export type CoverFlight = {
+type CoverFlight = {
     direction: "in" | "out"
     id: number
     /** the picture that flies: the one already on screen where the flight starts */
@@ -44,12 +44,12 @@ export type CoverFlight = {
  * The card a flight came from: it is measured again for the way back. `measure` gives null once the card shows another
  * title (a recycled list cell), so the way back never lands in a wrong cover.
  */
-export type CoverOrigin = { id: number, token: string, uri: string, look: CoverLook, measure: () => Promise<Box | null>, arrived: boolean }
+type CoverOrigin = { id: number, token: string, uri: string, look: CoverLook, measure: () => Promise<Box | null>, arrived: boolean }
 
 /** The page header's cover, measured for the way back */
-export type PageCover = { id: number, uri: string, measure: () => Promise<Box | null> }
+type PageCover = { id: number, uri: string, measure: () => Promise<Box | null> }
 
-export type CoverFlightState = {
+type CoverFlightState = {
     flight: CoverFlight | null
     origin: CoverOrigin | null
     /** the origins of the pages the way back still passes through, the newest last */

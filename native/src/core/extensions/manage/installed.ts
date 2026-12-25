@@ -90,7 +90,7 @@ export type InvalidExtension = {
     code: "invalid_manifest" | "invalid_payload" | "user_config_error"
 }
 
-export type InstalledExtensions = {
+type InstalledExtensions = {
     /** Valid and not switched off, by file name (the server's built-in local manga source left with the server) */
     extensions: ExtensionManifest[]
     disabled: ExtensionManifest[]

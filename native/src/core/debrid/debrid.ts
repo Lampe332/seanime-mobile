@@ -26,7 +26,7 @@ export const DEBRID_KEY_SECRET = "seanime-core-debrid-api-key"
 const SETTINGS_KEY = "debrid-settings"
 
 /** The settings as the screens know them (`Models_DebridSettings`), before the user saved any */
-export const DEBRID_SETTINGS: Json = {
+const DEBRID_SETTINGS: Json = {
     enabled: false, provider: "", apiKey: "", includeDebridStreamInLibrary: false, streamAutoSelect: false, streamPreferredResolution: "",
 }
 
@@ -112,7 +112,7 @@ export async function withDebridSettings(status: unknown, environment: CoreEnvir
 }
 
 /** The service of the saved settings with its key; a clear error, at once, when there is none */
-export async function debridProviderOf(environment: CoreEnvironment): Promise<{ provider: DebridProvider, settings: Json }> {
+async function debridProviderOf(environment: CoreEnvironment): Promise<{ provider: DebridProvider, settings: Json }> {
     const settings = await keptSettings(environment)
     const id = typeof settings?.provider === "string" ? settings.provider : ""
     if (!settings || settings.enabled !== true || !id) throw new CoreError("debrid: Provider not set", 500)

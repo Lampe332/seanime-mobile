@@ -1,7 +1,7 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { DlnaCast_Current } from "@/api/types"
-import type { DlnaCastDevice, DlnaCastErrorCode, DlnaCastEvent } from "@/api/hooks/dlna_cast.helpers"
+import type { DlnaCastDevice, DlnaCastEvent } from "@/api/hooks/dlna_cast.helpers"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { isAxiosError } from "axios"
 import { getDefaultStore } from "jotai"
@@ -535,4 +535,3 @@ function withTimeout<T>(ms: number, promise: Promise<T>): Promise<T> {
 
 export const castController = new CastController()
 
-export type { DlnaCastErrorCode }

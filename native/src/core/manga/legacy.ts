@@ -7,7 +7,7 @@ export const OLD_MANGA_FOLDER = "manga"
 export type OldChapterFolder = { folder: string, files: string[], registry: string | null }
 
 /** A chapter the server saved completely, in the core's words; `folder` is the folder's name under the server's manga folder */
-export type OldChapter = {
+type OldChapter = {
     provider: string
     mediaId: number
     chapterId: string
@@ -24,7 +24,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * `<provider>_<mediaId>_<chapterId>_<chapterNumber>`: the provider is everything before the first `_<digits>_`, the
  * number everything after the last `_`, the chapter's id what lies between (it may hold `_` itself).
  */
-export function oldFolderParts(folder: string): Omit<OldChapter, "folder" | "pages"> | null {
+function oldFolderParts(folder: string): Omit<OldChapter, "folder" | "pages"> | null {
     const match = /^(.+?)_(\d+)_(.+)_([^_]+)$/.exec(folder)
     if (!match) return null
     const mediaId = Number(match[2])

@@ -29,7 +29,7 @@ function splitPair(pair: Uint8Array, privateBytes = 32): SodiumKeyPair {
     return keys
 }
 
-export type DeviceSodium = Sodium & {
+type DeviceSodium = Sodium & {
     /** crypto_pwhash off the JS thread (about a second for Argon2id with 64 MiB) */
     crypto_pwhash_async(keyLength: number, password: string | Uint8Array, salt: Uint8Array, opsLimit: number, memLimit: number, algorithm: number): Promise<Uint8Array>
     crypto_box_seed_keypair(seed: Uint8Array): SodiumKeyPair

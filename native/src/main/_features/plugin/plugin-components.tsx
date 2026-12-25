@@ -26,7 +26,7 @@ import { formatDate } from "@/lib/i18n/format"
  * their values. A plugin's `className` is web CSS and does not apply here; its inline style is taken as far as a native
  * view can (toNativeStyle); its `css` component has nothing to style (docs §9).
  */
-export type PluginComponent = { type: string, props?: Record<string, unknown>, id?: string, key?: string }
+type PluginComponent = { type: string, props?: Record<string, unknown>, id?: string, key?: string }
 
 type PluginScope = { extensionId: string, extensionName: string }
 export const PluginScopeContext = React.createContext<PluginScope>({ extensionId: "", extensionName: "" })

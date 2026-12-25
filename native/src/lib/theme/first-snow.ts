@@ -3,7 +3,7 @@ import { atomWithStorage } from "@/lib/storage"
 import type { AccentId } from "@/lib/theme/palette"
 
 /** Set once the snow on Home's bar was stirred up for the first time; the color stays from then on */
-export const FIRST_SNOW_KEY = "seanime-mobile-first-snow"
+const FIRST_SNOW_KEY = "seanime-mobile-first-snow"
 
 /** Ice blue. An own color like any other, so it syncs and an older app draws it too. */
 export const FIRST_SNOW_ACCENT: AccentId = "custom:#8ad8ff"

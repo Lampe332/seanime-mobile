@@ -17,7 +17,7 @@ export function addressOf(route: CoreRoute, id: Nullish<string | number>): strin
 }
 
 /** `id` fills {id} in the address and is the key's second part; `key` names further parts */
-export type CoreQueryOptions<R> = Omit<UseQueryOptions<R | undefined, SeaError, R | undefined>, "queryKey" | "queryFn"> & {
+type CoreQueryOptions<R> = Omit<UseQueryOptions<R | undefined, SeaError, R | undefined>, "queryKey" | "queryFn"> & {
     id?: Nullish<string | number>
     key?: readonly unknown[]
     data?: unknown
@@ -46,7 +46,7 @@ export function useReload() {
  * After a success first `reload` is read again and waited for, then the toast says `message`. A hook with another order
  * brings its own `onSuccess` instead. An `onError` replaces the usual toast, and only when there is one.
  */
-export type CoreMutationOptions<R, V> = UseMutationOptions<R | undefined, SeaError, V, unknown> & {
+type CoreMutationOptions<R, V> = UseMutationOptions<R | undefined, SeaError, V, unknown> & {
     key?: readonly unknown[]
     timeLimit?: TimeLimit
     reload?: CoreRoute[]

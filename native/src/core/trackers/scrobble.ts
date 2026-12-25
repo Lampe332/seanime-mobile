@@ -27,7 +27,7 @@ type Sent = typeof SENT[number]
 
 export type ScrobbleEvent = "loaded" | "status" | "paused" | "completed" | "closed"
 
-export type HeardPlayback = { id: string, mediaId: number, episodeNumber: number, currentTime: number, duration: number }
+type HeardPlayback = { id: string, mediaId: number, episodeNumber: number, currentTime: number, duration: number }
 
 type State = "playing" | "paused" | "stopped"
 
@@ -35,7 +35,7 @@ const states = new Map<string, State>()
 const chains = new Map<string, Promise<void>>()
 
 /** SIMKL's lock per user between two scrobbles */
-export const SCROBBLE_GAP_MS = 20_000
+const SCROBBLE_GAP_MS = 20_000
 let lastScrobbleAt: number | null = null
 let held: { timer: ReturnType<typeof setTimeout>, run: () => Promise<void> } | null = null
 
@@ -81,7 +81,7 @@ async function queueWatched(service: Sent, key: string, item: TrackerItem, envir
 }
 
 /** 80 or more marks the episode as watched on SIMKL and Trakt */
-export const WATCHED_PERCENT = 80
+const WATCHED_PERCENT = 80
 
 async function trackerMediaOf(mediaId: number, environment: CoreEnvironment): Promise<TrackerMedia> {
     const database = await environment.database()

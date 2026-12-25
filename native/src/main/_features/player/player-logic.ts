@@ -23,10 +23,10 @@ export const DOUBLE_TAP_MS = 280
 export const LONG_PRESS_MS = 450
 export const HIDE_DELAY_MS = 5000
 export const BOOST_RATE = 2
-export const SEEKBAR_SLOP_PX = 10
+const SEEKBAR_SLOP_PX = 10
 export const AUTO_NEXT_SECONDS = 5
 export const COMPLETION_RATIO = 0.8
-export const PIP_MAX_RATIO = 2.39
+const PIP_MAX_RATIO = 2.39
 
 export type Side = "left" | "right"
 
@@ -163,9 +163,9 @@ export function shouldSendCompleted(alreadySent: boolean, position: number, dura
 }
 
 /** Progress ticks every 500 ms; even at 4× speed a played step stays below this. */
-export const MAX_PLAYED_STEP_S = 5
+const MAX_PLAYED_STEP_S = 5
 /** An end more than this before the duration that playback never got near is a broken stream, not a finished episode. */
-export const EARLY_END_S = 30
+const EARLY_END_S = 30
 
 /**
  * The position playback really reached. mpv keeps a stream open at its end (keep-open) when the demuxer gives up on it
@@ -191,9 +191,9 @@ export function endedEarly(played: number, duration: number) {
 
 /* ── Auto next and sleep timer ──────────────────────────────────────────── */
 
-export type SleepTimer = number | "episode" | null
+type SleepTimer = number | "episode" | null
 
-export type EndAction = "stop-sleep" | "countdown" | "play-next" | "none"
+type EndAction = "stop-sleep" | "countdown" | "play-next" | "none"
 
 /**
  * What happens when an episode ends. The sleep timer "end of episode" wins and stops; with auto next the next episode
@@ -252,7 +252,7 @@ export function stillEnded(ended: boolean, state: string): boolean {
 }
 
 /** mpv keeps a finished file open at its last frame, where Play does nothing: Play there starts the episode again */
-export const PLAY_AGAIN_SLACK_S = 0.5
+const PLAY_AGAIN_SLACK_S = 0.5
 
 export function playsFromStart(paused: boolean, currentTime: number, duration: number): boolean {
     return paused && duration > 0 && currentTime >= duration - PLAY_AGAIN_SLACK_S
@@ -291,7 +291,7 @@ export function sleepTimerChoice(timer: SleepTimer, pick: SleepPick | null): num
 
 export type SkipSegment = { start: number, end: number, label: string }
 
-export type AniSkipLike = {
+type AniSkipLike = {
     op?: { interval?: { startTime: number, endTime: number } | null } | null
     ed?: { interval?: { startTime: number, endTime: number } | null } | null
 } | undefined | null
@@ -318,7 +318,7 @@ export function aniSkipSegments(data: AniSkipLike, duration: number): SkipSegmen
 
 type IntroDbPartLike = { start: number, end: number } | null | undefined
 
-export type IntroDbLike = { intro?: IntroDbPartLike, recap?: IntroDbPartLike, outro?: IntroDbPartLike } | undefined | null
+type IntroDbLike = { intro?: IntroDbPartLike, recap?: IntroDbPartLike, outro?: IntroDbPartLike } | undefined | null
 
 /** Intro, recap and outro from IntroDB, clamped to the duration; a part that starts at or past the end is left out. */
 export function introDbSegmentsOf(data: IntroDbLike, duration: number): SkipSegment[] {
@@ -529,7 +529,7 @@ export function sourceMpvOptions(info: unknown): [string, string][] {
  * What each option of the list above is when a source does not set it (mpv's own defaults): set with every stream, so
  * the options of one source never stay for the next quality/server in the same mpv view
  */
-export const MPV_SOURCE_OPTION_DEFAULTS: Readonly<Record<string, string>> = {
+const MPV_SOURCE_OPTION_DEFAULTS: Readonly<Record<string, string>> = {
     "user-agent": "libmpv",
     "referrer": "",
     "network-timeout": "60",

@@ -4,7 +4,6 @@ import type { ListKind } from "@/core/anilist/store"
 import { type ApplyOptions, type ApplyResult, applyImport } from "@/core/list-import/apply"
 import { type ImportPlan, buildImportPlan } from "@/core/list-import/plan"
 import type { ImportItem } from "@/core/list-import/read"
-import { aniZipMetadata } from "@/core/library/metadata"
 import { forgetPasswordForOtherHost } from "@/core/nakama/guest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { NEEDS_THE_SERVER } from "@/lib/server/without-server"
@@ -97,10 +96,6 @@ export function cutCoreFromAnilist(cut: boolean) {
     anilistCut = cut
 }
 
-export function coreCutFromAnilist(): boolean {
-    return anilistCut
-}
-
 /** For the sync hint (anilist-sync.tsx): changes waiting for AniList, whether AniList answers and takes the sign-in */
 export async function coreAnilistSyncState(): Promise<Awaited<ReturnType<typeof anilistSyncState>>> {
     return anilistSyncState(coreEnvironment())
@@ -145,11 +140,6 @@ export async function coreRestoreBackup(file: BackupFile, mode: RestoreMode, cur
 /** The core's side of the account sync (core/account/package.ts): the same database, secrets and extensions as the backup */
 export function corePackageEnvironment(): PackageEnvironment {
     return coreEnvironment()
-}
-
-/** ani.zip's episode metadata of an anime as the anime page keeps it, without TMDB (the cover cards' season, cover-season.ts) */
-export function coreAniZipMetadata(anilistId: number) {
-    return aniZipMetadata(coreEnvironment(), anilistId)
 }
 
 /**
@@ -258,27 +248,6 @@ function ownDatabase(): Promise<CoreDatabase> {
         throw error
     })
     return database
-}
-
-/**
- * Waiting for the database through the watch: once it is open, the wait ends at once, and without it the piece stayed
- * open over everything the caller ran next in the same tick (the link switching an area reads every query again) and
- * counted it as the core's (39 ms in 2b, docs/EIGENER-KERN.md §4f).
- */
-const openedDatabase = watch.waiting(ownDatabase, "database open")
-
-/** An area was switched on: the database is opened now (and the move runs if it has not yet), not at the first request. */
-export async function prepareCore(): Promise<void> {
-    watch.enter("first use of the core")
-    try {
-        await openedDatabase()
-    }
-    catch {
-        logger("Core").warning("the core's database could not be opened")
-    }
-    finally {
-        watch.leave()
-    }
 }
 
 /** Test and scratch app only (a link, app-links.ts): runs the move again. Parts the core has data for are kept. */

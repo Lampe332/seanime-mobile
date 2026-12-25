@@ -17,7 +17,7 @@ export type Source = Onlinestream_VideoSource & VideoSourceExtras
 /** A source of the episode, told apart by what the player shows */
 export type SourceName = { server: string, quality: string }
 /** A source and the language to hear in it (audioSource) */
-export type HeardSource = { source: Source, language: string | null }
+type HeardSource = { source: Source, language: string | null }
 
 /** The language of the running episode and the source that gives it */
 export type LanguagePin = {

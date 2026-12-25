@@ -14,21 +14,21 @@ export type SavedAnilistAccount = { id?: number, name: string, avatar: string | 
 /** An account as AniList's Viewer gives it for a token */
 export type AnilistIdentity = { id?: number, name: string, avatar: string | null }
 
-export type SecretStore = {
+type SecretStore = {
     read: (name: string) => Promise<string | null>
     write: (name: string, value: string) => Promise<void>
     forget: (name: string) => Promise<void>
 }
 
-export type PlainStore = {
+type PlainStore = {
     getItem: (key: string) => string | null
     setItem: (key: string, value: string) => void
 }
 
 /** What the core's login answered for a saved token: the viewer it signed in, or why not */
-export type SwitchLogin = (token: string) => Promise<AnilistIdentity | "invalid" | "failed">
+type SwitchLogin = (token: string) => Promise<AnilistIdentity | "invalid" | "failed">
 
-export type SwitchResult = "ok" | "invalid" | "failed" | "missing"
+type SwitchResult = "ok" | "invalid" | "failed" | "missing"
 
 export const ACCOUNTS_KEY = "sea-anilist-accounts"
 
@@ -189,10 +189,8 @@ export function createAnilistAccounts(secrets: SecretStore, plain: PlainStore) {
     }
 }
 
-export type AnilistAccounts = ReturnType<typeof createAnilistAccounts>
-
 /** The core's queue of AniList changes as an account change sees it (core-switch.ts) */
-export type WaitingAnilistChanges = { send: () => Promise<void>, waiting: () => Promise<number> }
+type WaitingAnilistChanges = { send: () => Promise<void>, waiting: () => Promise<number> }
 
 /**
  * Before another AniList account signs in (a switch, "Add another account", a new sign-in): the active account's changes

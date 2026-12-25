@@ -1,4 +1,3 @@
-import { HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { atom } from "jotai"
 
 // The web app defined these next to its drawer/container components (torrent-search-drawer.tsx,
@@ -13,4 +12,3 @@ export type TorrentSelectionType =
     | "debridstream-select-file"
     | "download"
 
-export const __torrentSearch_selectedTorrentsAtom = atom<HibikeTorrent_AnimeTorrent[]>([])

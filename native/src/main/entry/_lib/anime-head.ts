@@ -7,7 +7,7 @@ import { formatAverageScore } from "@/lib/helpers/score"
  * the tappable source row, the progress row, score and rank in one line, the short synopsis and the floating glass buttons
  * instead of a head bar.
  */
-export type AnimeHeadSlots = {
+type AnimeHeadSlots = {
     /** the New head instead of the Classic one */
     fresh: boolean
     /** the floating back and More buttons over the page */
@@ -48,7 +48,7 @@ export function continuesWatching(progress: number, nextProgressNumber: number):
     return progress > 0 && nextProgressNumber > progress
 }
 
-export type PrimaryAction =
+type PrimaryAction =
     | { kind: "library", continues: boolean }
     | { kind: "stream", number: number }
     | { kind: "wait", number: number }

@@ -8,7 +8,7 @@
  * handle-onlinestream-providers.ts does for the stored choice.
  */
 
-export type ProviderByMedia = Record<string, string>
+type ProviderByMedia = Record<string, string>
 
 export function providerForMedia(byMedia: ProviderByMedia, mediaId: number | string, fallback: string | null, installed: string[]): string | null {
     const own = byMedia[String(mediaId)]

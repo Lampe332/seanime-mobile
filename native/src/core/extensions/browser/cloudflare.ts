@@ -20,10 +20,10 @@ import { type BrowserDesk, type BrowserDeskParts, type HiddenBrowser, BrowserErr
  * - needs-user: the check asks for a person, or did not pass on its own in time
  * - failed: the page of the check could not be opened
  */
-export type CloudflareErrorKind = "needs-user" | "failed"
+type CloudflareErrorKind = "needs-user" | "failed"
 
 /** The start of the message the sandbox's fetch knows a check that needs the user by */
-export const NEEDS_USER_MARK = "cloudflare needs the user: "
+const NEEDS_USER_MARK = "cloudflare needs the user: "
 
 export class CloudflareError extends Error {
     readonly kind: CloudflareErrorKind
@@ -53,7 +53,7 @@ export type CloudflarePass = {
 }
 
 /** Longest time the hidden page gets for one check */
-export const CLOUDFLARE_PASS_MS = 30_000
+const CLOUDFLARE_PASS_MS = 30_000
 const LOOK_AGAIN_MS = 500
 
 /** Whether an answer is Cloudflare's check instead of the site's own answer */
@@ -81,7 +81,7 @@ const PAGE_STATE = `(function () {
 
 type PageState = { check: boolean, type: string, loaded: boolean, agent: string }
 
-export function createCloudflarePass(desk: BrowserDesk, parts: { now?: () => number, report?: (event: CloudflareEvent) => void, timeoutMs?: number } = {}): CloudflarePass {
+function createCloudflarePass(desk: BrowserDesk, parts: { now?: () => number, report?: (event: CloudflareEvent) => void, timeoutMs?: number } = {}): CloudflarePass {
     const now = parts.now ?? (() => Date.now())
     const timeoutMs = parts.timeoutMs ?? CLOUDFLARE_PASS_MS
     const agents = new Map<string, string>()

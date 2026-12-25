@@ -538,7 +538,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     ...REMOVED_ROUTES,
 ]
 
-export type MatchedCoreRoute = { route: CoreRoute, path: Record<string, string> }
+type MatchedCoreRoute = { route: CoreRoute, path: Record<string, string> }
 
 function decode(part: string): string {
     try {

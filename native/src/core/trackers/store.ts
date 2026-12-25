@@ -103,7 +103,7 @@ export async function disconnectTracker(value: unknown, environment: CoreEnviron
     return trackerOverview(environment)
 }
 
-export type TrackerQueueItem = { kind: TrackerQueueKind, item: string, payload: unknown, watchedAt: number }
+type TrackerQueueItem = { kind: TrackerQueueKind, item: string, payload: unknown, watchedAt: number }
 
 /** false when the service has no account or the same entry was queued within 12 h */
 export async function enqueueTracker(service: TrackerServiceId, entry: TrackerQueueItem, environment: CoreEnvironment): Promise<boolean> {

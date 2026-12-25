@@ -5,14 +5,6 @@ import { Platform } from "react-native"
 import DeviceFacts from "../../modules/core-download"
 import { hapticType, type HapticKind, soundAllowed } from "./feedback-policy"
 
-/*
- * Touch feedback (Feedback.kt), kept for moments that deserve it: a switch, a long press, a jump, an error, and one quiet
- * sound for success moments. expo-haptics' performAndroidHapticsAsync goes through the window like the old app did,
- * follows Android's touch-feedback setting and needs no vibrate permission. Both have a switch in Settings → App →
- * Feedback (E2 2.12); the sound stays off while the phone is silent or anything plays audio (a video, music).
- */
-export type { HapticKind } from "./feedback-policy"
-
 const HAPTICS_KEY = "seanime-mobile-feedback-haptics"
 const SOUNDS_KEY = "seanime-mobile-feedback-sounds"
 const VOLUME = 0.45

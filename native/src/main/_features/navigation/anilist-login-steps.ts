@@ -7,7 +7,7 @@
  * - `found`: a token is there, one button connects;
  * - `manual`: the small second way, the token pasted or typed by hand.
  */
-export type AnilistLoginStep = "start" | "waiting" | "found" | "manual"
+type AnilistLoginStep = "start" | "waiting" | "found" | "manual"
 
 export function anilistLoginStep({ opened, token, manual }: { opened: boolean, token: string | null, manual: boolean }): AnilistLoginStep {
     if (manual) return "manual"

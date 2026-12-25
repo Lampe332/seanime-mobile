@@ -9,8 +9,6 @@ type Track = Flags<"default" | "forced" | "enabled"> & Partial<Texts<"name" | "l
     audio?: {}
 }
 
-export type NativePlayer_ServerEvent = "open-and-await" | "abort-open" | "watch" | "subtitle-event" | "set-tracks" | "error"
-
 export type NativePlayer_PlaybackInfo = Texts<"id" | "streamPath" | "mimeType" | "streamUrl"> & {
     streamType: "torrent" | "localfile" | "debrid" | "url" | "nakama"
     contentLength: number

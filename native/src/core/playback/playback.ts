@@ -31,7 +31,7 @@ import { tellUnsavedEpisode } from "./progress-question"
 type Json = Record<string, unknown>
 type Environment = CoreEnvironment
 
-export const CONTINUITY_KINDS = ["onlinestream", "mediastream", "external_player"] as const
+const CONTINUITY_KINDS = ["onlinestream", "mediastream", "external_player"] as const
 type Kind = (typeof CONTINUITY_KINDS)[number]
 
 /** A position is written at most this often while playing; a pause, seek, the 80 % mark and closing write at once. */

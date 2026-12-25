@@ -76,7 +76,7 @@ const SEARCH_SORTS: SortOption[] = [
     { value: "CHAPTERS_DESC", en: "Most chapters", de: "Meiste Kapitel", for: "manga" },
 ]
 
-export function searchSorts(type: SearchType) {
+function searchSorts(type: SearchType) {
     return SEARCH_SORTS.filter(sort => !sort.for || sort.for === type)
 }
 
@@ -485,15 +485,15 @@ export function removeSearchFilter(state: SearchPhoneState, id: string): SearchP
 
 /* ------------------------------------------------ Result cards ------------------------------------------------ */
 
-export type CardListData = { status?: AL_MediaListStatus, progress?: number, score?: number }
+type CardListData = { status?: AL_MediaListStatus, progress?: number, score?: number }
 
-export type MangaChapterData = {
+type MangaChapterData = {
     latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]>
     storedProviders: Record<string, string>
     storedFilters: Record<string, MangaEntryFilters>
 }
 
-export type ResultCardFacts = {
+type ResultCardFacts = {
     /** Under the title: list status and year in the accent when the title is on a list (as on Discover), else when and in what form */
     meta: string
     onList: boolean

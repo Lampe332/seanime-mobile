@@ -12,14 +12,14 @@ import type { ExtensionPlace } from "../extensions/manage/installed"
  * table stays as it was.
  */
 
-export type MappingEnvironment = {
+type MappingEnvironment = {
     database: () => Promise<CoreDatabase>
     place: ExtensionPlace
     now: () => number
 }
 
 /** Takes the server's mappings over, once; returns how many were taken (0 when it ran before) */
-export async function moveServerMappings(environment: MappingEnvironment): Promise<number> {
+async function moveServerMappings(environment: MappingEnvironment): Promise<number> {
     const database = await environment.database()
     if ((await database.select().from(mangaMappingMove)).length > 0) return 0
     const rows = (await environment.place.serverMangaMappings?.()) ?? []

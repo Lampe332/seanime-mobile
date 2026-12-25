@@ -97,7 +97,7 @@ const searchPhoneAtom = atom<StoredSearch>({ state: SEARCH_DEFAULTS, applied: nu
 /** The last searches on this device (recent-searches.ts), kept across starts */
 const recentSearchesAtom = atomWithStorage<string[]>("sea-search-recent", [])
 
-export type SearchLinkParams = Record<string, string | string[] | undefined>
+type SearchLinkParams = Record<string, string | string[] | undefined>
 
 /*
  * Android phone Search tab (search-phone.tsx + search-phone.css) in the Home / Manga language: the type, the search field,

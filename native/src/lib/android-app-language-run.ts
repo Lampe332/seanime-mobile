@@ -12,12 +12,12 @@ import { APP_LANGUAGE_KEY, type AppLanguage, asAppLanguage } from "./app-languag
 import { readStoredJSON, storage, writeStoredValues } from "./storage"
 
 /** The tags the app and Android agreed on last; a key of this device (app-backup-keys.ts) */
-export const ANDROID_LANGUAGE_SYNCED_KEY = "seanime-mobile-language-android"
+const ANDROID_LANGUAGE_SYNCED_KEY = "seanime-mobile-language-android"
 
 /** Android's count of the phone's starts at the last sync, a key of this device too */
-export const ANDROID_LANGUAGE_BOOT_KEY = "seanime-mobile-language-android-boot"
+const ANDROID_LANGUAGE_BOOT_KEY = "seanime-mobile-language-android-boot"
 
-export function syncAndroidAppLanguage(): void {
+function syncAndroidAppLanguage(): void {
     if (Platform.OS !== "android") return
     let android: string | null
     let boot: number

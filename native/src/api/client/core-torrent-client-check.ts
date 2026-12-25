@@ -17,7 +17,7 @@ import { type TorrentSettings, TorrentError, base64UrlBytes, deviceTorrent, plai
  * &hash=…` · `hash&hash=…` (SHA-256 and size of the loaded file, by the download module).
  */
 
-export type TorrentClientCheck = {
+type TorrentClientCheck = {
     step: "start" | "add" | "peer" | "list" | "pause" | "resume" | "remove" | "remove-keep-files" | "hash"
     hash: string
     file: string
@@ -44,7 +44,7 @@ export function queueCoreTorrentClientCheck(check: TorrentClientCheck): Promise<
         log(`client check ${check.step}${check.hash ? ` ${short(check.hash)}` : ""} received${ahead > 0 ? `, waits for ${ahead} before it` : ""}`))
 }
 
-export async function runCoreTorrentClientCheck(check: TorrentClientCheck): Promise<void> {
+async function runCoreTorrentClientCheck(check: TorrentClientCheck): Promise<void> {
     const since = Date.now()
     try {
         const torrent = await deviceTorrent()

@@ -112,7 +112,7 @@ export function searchPhoneLists(lists: PhoneList[], search: string): PhoneList[
     return lists.map(list => ({ ...list, entries: filterEntriesByTitle(list.entries, search) }))
 }
 
-export type StatusTab = { value: string, label: [string, string], count: number, custom: boolean }
+type StatusTab = { value: string, label: [string, string], count: number, custom: boolean }
 
 /** One tab per list that holds entries; `count` comes from the filtered lists, so a filter can empty a tab without hiding it. */
 export function getStatusTabs(type: ListType, lists: PhoneList[], filtered: PhoneList[]): StatusTab[] {
@@ -158,7 +158,7 @@ function nextAiring(media: AL_BaseAnime | null | undefined, now: number): { epis
 
 /** Media ids at and above 2^31 are custom-source entries the server merges into the list (customsource.IsExtensionId). */
 const CUSTOM_SOURCE_ID_FROM = 2 ** 31
-export const isCustomSourceId = (id: number) => id >= CUSTOM_SOURCE_ID_FROM
+const isCustomSourceId = (id: number) => id >= CUSTOM_SOURCE_ID_FROM
 
 /**
  * Header facts: titles on the list (custom lists included, each title once), the watching / reading list, and the watched
@@ -512,7 +512,7 @@ export function getStatsView(type: ListType, stats: UserStats, thisYear: number,
 export type StatsView = ReturnType<typeof getStatsView>
 
 /** Where the user's list lives: the guest's on this device, else the list service chosen in Tracking services */
-export type ListSource = "device" | "anilist" | "mal"
+type ListSource = "device" | "anilist" | "mal"
 
 /** The empty list's text, naming where the titles come from */
 export function emptyListText(t: Translate, type: "anime" | "manga", source: ListSource): string {

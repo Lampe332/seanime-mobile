@@ -7,7 +7,7 @@ import type { TrayIcon } from "./plugin-events"
  */
 
 /** Items in plugin order (web sortItems: extension ID, numbers by value) */
-export function sortByExtension<T extends { extensionId: string }>(items: T[]) {
+function sortByExtension<T extends { extensionId: string }>(items: T[]) {
     return [...items].sort((a, b) => a.extensionId.localeCompare(b.extensionId, undefined, { numeric: true }))
 }
 
@@ -227,7 +227,7 @@ export function buildWebviewHtml(userHtml: string, token: string, webviewId: str
     return tag + userHtml
 }
 
-export type WebviewMessage =
+type WebviewMessage =
     | { type: typeof WebviewMessageType.Trigger, event: string, payload: unknown }
     | { type: typeof WebviewMessageType.Resize, width: number, height: number }
     | { type: typeof WebviewMessageType.RequestContainerWidth }

@@ -19,10 +19,10 @@ import { type ListEntryContent, type MalChangeFields, type MalListStatus, type M
 
 type Json = Record<string, unknown>
 /** A title's entry on MAL in AniList's form (null: not in the user's list), with MAL's totals (0: unknown) */
-export type MalEntry = { malId: number, entry: ListEntryContent | null, total: number, totalVolumes: number }
+type MalEntry = { malId: number, entry: ListEntryContent | null, total: number, totalVolumes: number }
 /** What MAL answered to a row: the entry as it stands now, null after a removal or an answer without it */
-export type SentEntry = { malId: number, entry: ListEntryContent | null }
-export type MalRow = { kind: ListKind, mediaId: number, action: "save" | "delete", fields: MalChangeFields }
+type SentEntry = { malId: number, entry: ListEntryContent | null }
+type MalRow = { kind: ListKind, mediaId: number, action: "save" | "delete", fields: MalChangeFields }
 
 /** Told when MAL no longer knows a title of the lists (404 on a change) */
 export const GONE_FROM_MAL = "This title is no longer on MyAnimeList"

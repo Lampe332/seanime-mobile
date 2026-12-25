@@ -77,7 +77,7 @@ export function isWebOs(name: string): boolean {
     return name.includes("[LG]") || name.toLowerCase().includes("webos")
 }
 
-export type GoogleCastDeviceLike = { deviceId: string, friendlyName: string, modelName?: string }
+type GoogleCastDeviceLike = { deviceId: string, friendlyName: string, modelName?: string }
 
 export const GOOGLE_PREFIX = "cast:"
 

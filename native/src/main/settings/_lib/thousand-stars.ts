@@ -27,7 +27,7 @@ export const GATHER_EASE = [0.77, 0, 0.175, 1] as const
 export const WAVES = 10
 /** The room for the number; longer numbers get smaller digits in it. */
 export const VIEW = { width: 164, height: 70 } as const
-export const STAR_GOLD = ["#f7c948", "#fde68a"] as const
+const STAR_GOLD = ["#f7c948", "#fde68a"] as const
 /** One warm white to gold tone per wave: the waves are shuffled, so neighbouring dots differ. */
 export const LIGHT_TONES = ["#fffaf0", "#ffe7b0", "#ffd772", "#fff3d6", "#f9cc55", "#ffe3a0", "#fffaf0", "#fbd066", "#ffeec6", "#ffdd8a"] as const
 
@@ -169,7 +169,7 @@ function lightStrings(tubes: Tube[], thickness: number, rows: number, gap: numbe
     return dots
 }
 
-export type Dot = { x: number, y: number }
+type Dot = { x: number, y: number }
 
 /** One light per download in the shape of the number, shuffled (Fisher-Yates) and split into ten waves, and how big a light is. */
 export function thousandDots(downloads: number = DOWNLOADS, random: () => number = seeded(1000)): { waves: Dot[][], size: number } {
@@ -425,7 +425,7 @@ export function shootAt(clock: number): number {
     return clock > 0 && u < 1 ? 1 - (1 - u) * (1 - u) : 0
 }
 
-export type CardSpark = { left: number, top: number, size: number, opacity: number }
+type CardSpark = { left: number, top: number, size: number, opacity: number }
 
 /** The sparks in the gold field of the Stardust card, place in percent. */
 export function cardSparks(random: () => number = seeded(7)): CardSpark[] {
@@ -437,7 +437,7 @@ export function cardSparks(random: () => number = seeded(7)): CardSpark[] {
     }))
 }
 
-export type StageEvent = { at: number, kind: "wave", count: number } | { at: number, kind: "peak" } | { at: number, kind: "crowned" }
+type StageEvent = { at: number, kind: "wave", count: number } | { at: number, kind: "peak" } | { at: number, kind: "crowned" }
 
 /** What the JS side does and when: haptic ticks and the counter per wave, the sound at the peak, the last star landing. */
 export function stageEvents(reduceMotion: boolean): StageEvent[] {

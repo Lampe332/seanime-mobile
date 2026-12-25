@@ -44,10 +44,10 @@ import type { Sodium } from "./sodium"
 
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000
 /** Back in the app: a change just made on the website is wanted now, not at the next tick; only a quick look away asks nothing */
-export const SYNC_RETURN_MS = 30 * 1000
+const SYNC_RETURN_MS = 30 * 1000
 const MAX_UPLOAD_ATTEMPTS = 3
 /** How long a step that ends the account on this device (sign-out, …) waits for a running sync before it gives it up */
-export const EXCLUSIVE_PATIENCE_MS = 5000
+const EXCLUSIVE_PATIENCE_MS = 5000
 
 export type SyncTrigger = "interval" | "start" | "return" | "leave" | "manual"
 
@@ -81,7 +81,7 @@ const NO_FLAGS: SyncFlags = { rotationRequired: false, rewrapNeeded: false, reco
  * This device's data, as a package and back (package.ts does the work; the app adds its preferences and safety backup).
  * `account` is the signed-in account's id: the change times a device keeps belong to one account.
  */
-export interface LocalData {
+interface LocalData {
     make(account: string): Promise<SyncPackage>
     /** `ahead` (after a merge): the device holds something the package does not, so its state is worth an upload */
     apply(pkg: SyncPackage, mode: RestoreMode, account: string): Promise<{ ahead: boolean }>
@@ -184,7 +184,7 @@ export function coreLocalData(environment: PackageEnvironment, app: {
 }
 
 /** One text the device keeps (the ledger of its parts' change times) */
-export interface LedgerStore {
+interface LedgerStore {
     read(): string | null | Promise<string | null>
     write(text: string): void | Promise<void>
 }

@@ -1,5 +1,4 @@
 import definitions from "./mobile-icons/icons.json"
-import React from "react"
 import { SvgXml } from "react-native-svg"
 
 /**
@@ -7,14 +6,6 @@ import { SvgXml } from "react-native-svg"
  * 24×24 outline icons, stroke 1.8, coloured by `color` (currentColor).
  */
 export type MobileIconName = keyof typeof definitions.paths
-
-export function mobileIconFor(item: { id?: string, href?: string | null, name?: string }): MobileIconName | undefined {
-    const routes = definitions.routes as Record<string, MobileIconName>
-    const actions = definitions.actions as Record<string, MobileIconName>
-    const ids = definitions.ids as Record<string, MobileIconName>
-    if (item.href?.includes("id=seanime-download-notifier")) return "notifier"
-    return ids[item.id || ""] || routes[item.href?.split("?")[0] || ""] || actions[item.name || ""]
-}
 
 const xmlCache = new Map<MobileIconName, string>()
 

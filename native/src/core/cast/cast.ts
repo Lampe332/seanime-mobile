@@ -46,7 +46,7 @@ type Kind = "webos" | "dlna"
 type ErrorCode = "gone" | "no-wifi" | "tv-off" | "no-answer" | "rejected" | "control-failed" | "seek-failed" | "track-failed" | "not-connected" | "invalid-stream"
 
 /** How long the search listens, as the server did (the app closes its list after three times this) */
-export const SEARCH_MS = 3000
+const SEARCH_MS = 3000
 /** LG answers Play only once the video is open (cast-controller.ts) */
 const PLAY_WAIT_MS = 50_000
 /** How long the jump to the phone's position may wait for the TV to show the video */
@@ -224,7 +224,7 @@ export async function discover(environment: CastEnvironment): Promise<boolean> {
 type Sharing = Pick<CastEnvironment, "castOutlet">
 
 /** Where the TV gets the video from: a source of the network as it is, or something of the device to share */
-export type CastSource = { kind: "network", url: string } | { kind: "file", path: string } | { kind: "torrent", infoHash: string, index: number }
+type CastSource = { kind: "network", url: string } | { kind: "file", path: string } | { kind: "torrent", infoHash: string, index: number }
 
 /** The torrent area's outlet for the app's player (phase 6b-2): `http://127.0.0.1:<port>/<token>/<info hash>/<index>/<name>` */
 const TORRENT_OUTLET = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[0-9a-f]{32}\/([0-9a-f]{40})\/(\d+)\/[^/?#]+$/

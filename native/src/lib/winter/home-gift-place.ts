@@ -49,7 +49,7 @@ export function fallWait({ first, greetingFrom, now }: { first: boolean, greetin
 
 export const FALL_MS = 600
 /** The snow it throws up hangs in the air a little longer than the fall */
-export const FALL_DUST_MS = 900
+const FALL_DUST_MS = 900
 export const FALL_TOTAL_MS = FALL_MS + FALL_DUST_MS
 const DROP = 320
 /** It goes this much deeper into the snow than it stands, then comes back up to its place */

@@ -180,9 +180,6 @@ export function saveEntryMutation(kind: "ANIME" | "MANGA"): string {
 
 export const DELETE_ENTRY = "mutation DeleteEntry($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }"
 
-/** One anime as lists show it, for the online streams' search (§4m) and the media of their episode list */
-export const ANIME_BASE = `query AnimeBase($id: Int) { Media(id: $id, type: ANIME) { ${animeFields} } }`
-
 /** An anime as its page in the library carries it (phase 5a-1): the fields of the lists and the next episode to air */
 export const ENTRY_MEDIA = `query EntryMedia($id: Int) { Media(id: $id, type: ANIME) { ${animeFields} ${nextEpisode} } }`
 

@@ -108,7 +108,7 @@ export function resumeEpisodeNumber(row: { episodeNumber: number, positionSecond
 }
 
 /** Whether one of the "streaming titles in your anime lists" switches is on (rules above) */
-export async function streamingInLists(environment: Environment): Promise<boolean> {
+async function streamingInLists(environment: Environment): Promise<boolean> {
     await environment.pause("library: stream switches")
     const settings = (await ownSettingsAndLook(await environment.database())).settings
     if (isRecord(settings) && isRecord(settings.library) && settings.library.includeOnlineStreamingInLibrary === true) return true

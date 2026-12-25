@@ -76,7 +76,7 @@ export function getMangaContinueReading(entries: Manga_CollectionEntry[] | undef
         .slice(0, options.limit ?? 12)
 }
 
-export type MangaContinueIntent = { mediaId: number, at: number }
+type MangaContinueIntent = { mediaId: number, at: number }
 
 /** An intent older than this is dropped, so a slow source never opens the reader by surprise later. */
 export const MANGA_CONTINUE_INTENT_MAX_AGE_MS = 30_000

@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // same format the server accepts (account-server/src/schemas.ts PingBody)
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(?:[-+][0-9A-Za-z.-]{1,20})?$/
 
-export type UsagePingResult = "sent" | "skipped" | "failed"
+type UsagePingResult = "sent" | "skipped" | "failed"
 
 export interface UsagePingDeps {
     get(key: string): string | undefined
@@ -28,7 +28,7 @@ export interface UsagePingDeps {
     send(body: { id: string; version: string }): Promise<{ status: number }>
 }
 
-export const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
 export function createUsagePing(deps: UsagePingDeps): () => Promise<UsagePingResult> {
     let running = false

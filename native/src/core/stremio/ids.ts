@@ -12,7 +12,7 @@ import type { StreamResource } from "./manifest"
 
 type Json = Record<string, unknown>
 
-export type IdCandidate = { type: "series" | "movie", id: string }
+type IdCandidate = { type: "series" | "movie", id: string }
 
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 

@@ -104,7 +104,7 @@ export type Translate = (en: string, de: string) => string
  */
 const CONTEXT = /^\[[a-z]+\] /
 
-export function withoutContext(en: string): string {
+function withoutContext(en: string): string {
     return en.startsWith("[") ? en.replace(CONTEXT, "") : en
 }
 

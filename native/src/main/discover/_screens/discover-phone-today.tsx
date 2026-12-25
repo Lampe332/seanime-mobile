@@ -10,7 +10,6 @@ import { scheduleAllAnimeHref, todayEpisodesLabel } from "@/main/discover/_lib/d
 import { useGlobalScheduleDay } from "@/main/schedule/_lib/use-global-schedule"
 import { parseISO } from "date-fns/parseISO"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
-import React from "react"
 import { Pressable, View } from "react-native"
 
 /**

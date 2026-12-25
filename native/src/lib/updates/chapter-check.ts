@@ -37,9 +37,9 @@ const ENTRY_PROVIDER_KEY = "sea-manga-entry-provider"
 
 const CHANNEL = "new_chapters"
 /** The background check runs at most this often */
-export const BACKGROUND_EVERY_MS = 4 * 60 * 60 * 1000
+const BACKGROUND_EVERY_MS = 4 * 60 * 60 * 1000
 /** Manga per background run */
-export const BACKGROUND_MAX = 8
+const BACKGROUND_MAX = 8
 /** Manga per check from the Updates page; a manga checked within PAGE_MIN_AGE_MS is not asked again */
 export const PAGE_MAX = 20
 export const PAGE_MIN_AGE_MS = 60 * 60 * 1000

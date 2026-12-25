@@ -51,7 +51,7 @@ const ButtonAnatomy = {
 
 const SPINNER_COLOR = { primary: "onBrand", secondary: "smText", danger: "smOnDanger", icon: "smTextMuted" } as const satisfies Record<string, keyof ThemeColors>
 
-export type ButtonProps = Omit<PressableProps, "children"> & VariantProps<typeof ButtonAnatomy.root> & {
+type ButtonProps = Omit<PressableProps, "children"> & VariantProps<typeof ButtonAnatomy.root> & {
     className?: string
     /** classes of the outer (scaling) view, e.g. flex-1 in a row of actions */
     wrapperClassName?: string

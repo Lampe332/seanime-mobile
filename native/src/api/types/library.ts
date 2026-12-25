@@ -32,7 +32,6 @@ export type LibraryExplorer_FileTreeJSON = {
     localFiles?: Record<string, Anime_LocalFile>
 }
 
-export type DirectorySelectorResponse = { exists: boolean } & Partial<Record<"suggestions" | "content", { folderName: string }[]>>
 export type MobileStorage_Access = { path: string } & Flags<"exists" | "readable" | "allFilesAccess">
 
 export type Summary_ScanSummaryFile = {

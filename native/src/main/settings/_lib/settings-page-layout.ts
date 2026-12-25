@@ -4,7 +4,7 @@
  */
 
 /** The phone's column: at the reading width (832) a switch sat ~750dp from its label */
-export const SETTINGS_COLUMN_WIDTH = 640
+const SETTINGS_COLUMN_WIDTH = 640
 /** A tablet's column fills its room up to this width and is centred beyond it (Pixel Tablet: "rechts ist noch Platz") */
 export const SETTINGS_WIDE_COLUMN_WIDTH = 960
 
@@ -13,13 +13,13 @@ export function settingsColumnMaxWidth(tablet: boolean): number {
 }
 
 /** A group counts as the current one once its top is this far under the top edge of the rows (a jump puts it 4dp under) */
-export const JUMP_ACTIVE_LINE = 32
+const JUMP_ACTIVE_LINE = 32
 
 /**
  * How close to the end of the rows counts as the end: the offset a fling settles on is a fraction of a pixel short of
  * the content's end on a 3.5x screen (S22: "Matching" stayed unlit at the bottom)
  */
-export const JUMP_END_SLACK = 2
+const JUMP_END_SLACK = 2
 
 /**
  * The index of the group shown at the top: the last one whose top passed the line. The last groups of a page cannot
@@ -116,7 +116,7 @@ export function miniCardRightPad({ frameX, frameWidth, maxWidth, windowWidth, ca
 }
 
 /** The sheet of all options is as tall as its options, at most this share of the screen; past it its options scroll */
-export const PICKER_MAX_SHARE = 0.85
+const PICKER_MAX_SHARE = 0.85
 
 /**
  * The most the options may take: the share less the sheet's own parts (sheet.tsx: 20dp on top, the 25dp title, about two

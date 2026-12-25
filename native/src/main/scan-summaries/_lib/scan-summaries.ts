@@ -3,7 +3,7 @@ import type { Translate } from "@/lib/app-language"
 
 /* Logic of the scan summaries screen (web scan-summaries-phone.tsx) without the screen. */
 
-export type FileLevel = "error" | "warning" | undefined
+type FileLevel = "error" | "warning" | undefined
 
 /** The worst note the scanner left on a file */
 export function levelOf(file: Summary_ScanSummaryFile): FileLevel {

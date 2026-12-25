@@ -35,7 +35,7 @@ export function rememberFile(sha256: string, installation?: string) {
 }
 
 /** The app's own APK among the files Android mapped into this process; null when it is not exactly one base.apk */
-export function ownApkPath(maps: string, applicationId: string): string | null {
+function ownApkPath(maps: string, applicationId: string): string | null {
     const mapped = new Set([...maps.matchAll(/ (\/\S+\.apk)$/gm)].map(line => line[1]))
     const own = [...mapped].filter(path => {
         const folder = /^(?:\/data|\/mnt\/expand\/[^/]+)\/app\/(?:~~[^/]+\/)?([^/]+)\/[^/]+\.apk$/.exec(path)?.[1]
@@ -52,7 +52,7 @@ const MAX_BLOCK = 1024 * 1024
  * The certificate of the APK's only signer, from the APK Signing Block before the ZIP's central directory
  * (source.android.com/docs/security/features/apksigning/v2). Android checked the signature itself at the installation.
  */
-export function signingCertificate(size: number, read: (offset: number, length: number) => Uint8Array): Uint8Array | null {
+function signingCertificate(size: number, read: (offset: number, length: number) => Uint8Array): Uint8Array | null {
     const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     const end = view(read(size - 22, 22))
     if (end.getUint32(0, true) !== 0x06054b50) return null

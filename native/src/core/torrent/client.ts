@@ -286,7 +286,7 @@ export function clientStatusOf(status: TorrentDeviceStatus): string {
 }
 
 /** One torrent in the form of TorrentClient_Torrent */
-export function clientTorrentOf(row: ClientRow, status: TorrentDeviceStatus | null): Json {
+function clientTorrentOf(row: ClientRow, status: TorrentDeviceStatus | null): Json {
     const name = status?.name || row.name || row.hash
     return {
         name,

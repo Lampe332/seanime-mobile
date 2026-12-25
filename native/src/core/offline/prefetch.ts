@@ -23,7 +23,7 @@ export function prefetchCountOf(value: unknown): PrefetchCount {
 /** No episode is queued ahead with less free storage than this */
 export const MIN_FREE_BYTES = 2 * 1024 ** 3
 
-export type PrefetchBlock = "" | "off" | "incognito" | "wifi" | "storage"
+type PrefetchBlock = "" | "off" | "incognito" | "wifi" | "storage"
 
 /** Why nothing may be queued ahead now ("" : it may). `freeBytes` null: the device cannot say, nothing is held back for it */
 export function prefetchBlock(state: { count: number, incognito: boolean, network: { known: boolean, connected: boolean, metered: boolean }, freeBytes: number | null }): PrefetchBlock {

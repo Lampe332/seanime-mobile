@@ -6,11 +6,11 @@ import appVariants from "../../app-variants.json"
  * versionCode: app.config.js reads it for the native side,
  * this module for the JS side. scripts/build-android.ps1 -Release switches `current` in its staged copy only.
  */
-export type AppVariantName = keyof typeof appVariants.variants
+type AppVariantName = keyof typeof appVariants.variants
 
-export type AppVariant = (typeof appVariants.variants)[AppVariantName]
+type AppVariant = (typeof appVariants.variants)[AppVariantName]
 
-export function variantNamed(name: string): AppVariant {
+function variantNamed(name: string): AppVariant {
     const variant = (appVariants.variants as Record<string, AppVariant | undefined>)[name]
     if (!variant) throw new Error(`app-variants.json: unknown variant "${name}"`)
     return variant

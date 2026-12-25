@@ -67,14 +67,14 @@ export function isInsecureAddress(value: string | undefined) {
     return /^http:\/\//i.test((value ?? "").trim())
 }
 
-export const ALL_TYPES = { type: "all", tabName: "All Types", chipEn: "All", chipDe: "Alle" }
+const ALL_TYPES = { type: "all", tabName: "All Types", chipEn: "All", chipDe: "Alle" }
 
 /** Rows per type in the overview; "Show all" opens the type's full list. */
 export const OVERVIEW_ROWS = 4
 
-export type MarketplaceFilterState = { type: string, language: string, search: string }
+type MarketplaceFilterState = { type: string, language: string, search: string }
 
-export type MarketplaceView = {
+type MarketplaceView = {
     usable: Extension_Extension[]
     languages: string[]
     /** chips: all + each phone type, with counts that follow language and search */
@@ -113,7 +113,7 @@ export function marketplaceView(data: Extension_Extension[] | undefined, filters
     }
 }
 
-export type DiffLine = { kind: "same" | "add" | "del", text: string }
+type DiffLine = { kind: "same" | "add" | "del", text: string }
 
 /** The editor's normalisation before a diff (extension-code.tsx normalizeDiffCode): no BOM, LF line ends. */
 export function normalizeDiffCode(code: string) {

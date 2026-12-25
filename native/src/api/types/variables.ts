@@ -61,8 +61,6 @@ export type UpdateLocalFileData_Variables = Pick<Anime_LocalFile, "path" | "meta
 export type UpdateLocalFiles_Variables = { paths: string[]; action: string; mediaId?: number }
 export type DeleteLocalFiles_Variables = { paths: string[] }
 export type ScanLocalFiles_Variables = Flags<"enhanced" | "enhanceWithOfflineDatabase" | "skipLockedFiles" | "skipIgnoredFiles">
-export type DirectorySelector_Variables = { input: string }
-export type OpenInExplorer_Variables = ByPath
 export type MobileStorageAccess_Variables = ByPath
 
 type PlaylistContent = Required<Pick<Anime_Playlist, "name" | "episodes">>
@@ -73,12 +71,10 @@ export type DeletePlaylist_Variables = { dbId: number }
 
 // Playback
 
-export type PlaybackPlayVideo_Variables = ByPath
 export type DirectstreamPlayLocalFile_Variables = ByPath & { clientId: string }
 export type NakamaPlayVideo_Variables = ByPath & OfMedia & Texts<"anidbEpisode" | "clientId"> & { forcePlaybackMethod?: string }
 export type NakamaCreateWatchParty_Variables = Pick<Nakama_WatchPartySession, "settings">
 export type NakamaJoinWatchParty_Variables = { clientId: string }
-export type VideoCoreSaveScreenshot_Variables = Texts<"dir" | "filename">
 
 export type DlnaCastLoad_Variables = Texts<"url" | "title" | "artworkUrl"> & { positionMs: number }
 export type DlnaCastStart_Variables = DlnaCastLoad_Variables & { deviceId: string }
@@ -110,7 +106,6 @@ export type RemoveOnlinestreamMapping_Variables = AtProvider
 
 type Download = { destination: string; media?: AL_BaseAnime }
 
-export type DownloadTorrentFile_Variables = Download & { clientId: string }
 export type DebridAddTorrents_Variables = Download & { torrents: HibikeTorrent_AnimeTorrent[] }
 export type TorrentClientDownload_Variables = DebridAddTorrents_Variables & {
     smartSelect: { enabled: boolean; missingEpisodeNumbers: number[] }
@@ -192,6 +187,3 @@ export type SaveAutoSelectProfile_Variables = { profile?: Anime_AutoSelectProfil
 export type UpdateHomeItems_Variables = { items: Models_HomeItem[] }
 export type UpdateTheme_Variables = { theme: Models_Theme }
 export type RemoveFileCacheBucket_Variables = { bucket: string }
-export type SaveIssueReport_Variables = { description: string } & Numbers<"viewportWidth" | "viewportHeight"> & {
-    screenshots: (Texts<"data" | "pageUrl"> & Partial<Texts<"caption" | "timestamp">>)[]
-}

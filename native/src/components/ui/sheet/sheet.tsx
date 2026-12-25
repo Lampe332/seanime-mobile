@@ -140,7 +140,7 @@ function Backdrop({ children }: { children: React.ReactNode }) {
 }
 
 /** Scrolls the sheet's body to a row of it (a settings search hit that stands in a sheet) */
-export type SheetScroll = (row: React.RefObject<React.ComponentRef<typeof View> | null>) => void
+type SheetScroll = (row: React.RefObject<React.ComponentRef<typeof View> | null>) => void
 const SheetScrollContext = React.createContext<SheetScroll | null>(null)
 /** The body scroll of the sheet around this view; null outside a sheet */
 export function useSheetScroll() {

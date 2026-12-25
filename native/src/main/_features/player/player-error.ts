@@ -6,7 +6,7 @@ import { noConnectionText } from "./player-connection"
 import { isMediaServerEpisode, mediaServerStreamError } from "@/main/entry/_lib/media-server-play"
 
 /** What plays, for the player's error text: a saved episode, a file of the device, a media server's episode or a stream */
-export type PlayingKind = "saved" | "file" | "mediaServer" | "stream"
+type PlayingKind = "saved" | "file" | "mediaServer" | "stream"
 
 export function playingKind(info: NativePlayer_PlaybackInfo | null, saved: boolean, online: boolean): PlayingKind {
     if (saved) return "saved"

@@ -14,7 +14,7 @@ const APART_MS = 80
 const PAUSE_MS = 650
 
 /** The times of the first jolt and of the last shake, null: none */
-export type ShakeState = { joltAt: number | null, shakenAt: number | null }
+type ShakeState = { joltAt: number | null, shakenAt: number | null }
 
 export const SHAKE_REST: ShakeState = { joltAt: null, shakenAt: null }
 

@@ -4,7 +4,7 @@
  */
 export type HapticKind = "tick" | "long" | "confirm" | "reject"
 
-export type AndroidHapticType = "clock-tick" | "long-press" | "confirm" | "reject" | "virtual-key"
+type AndroidHapticType = "clock-tick" | "long-press" | "confirm" | "reject" | "virtual-key"
 
 /** Android 11 (API 30) brought CONFIRM and REJECT. */
 const ANDROID_R = 30

@@ -40,7 +40,7 @@ export const TOAST_TOP_UNDER_HEAD = 64
 /** Room between the toasts and the mini player under them (tablet) */
 export const TOAST_ABOVE_MINI = 12
 
-export type ToasterFrame = { edge: "top" | "bottom", top?: number, bottom?: number, left?: number, right: number, width?: number }
+type ToasterFrame = { edge: "top" | "bottom", top?: number, bottom?: number, left?: number, right: number, width?: number }
 
 /**
  * Where the toaster sits. Phone (sonner 2.0.7, `position="top-right"`): up to 600dp wide (its `max-width: 600px` rule)

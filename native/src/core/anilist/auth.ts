@@ -21,7 +21,7 @@ import { listsChanged } from "./store"
 
 type Json = Record<string, unknown>
 
-export const LOGIN_VIEWER = "query LoginViewer { Viewer { id name avatar { large medium } isBlocked options { displayAdultContent airingNotifications profileColor } } }"
+const LOGIN_VIEWER = "query LoginViewer { Viewer { id name avatar { large medium } isBlocked options { displayAdultContent airingNotifications profileColor } } }"
 export const OTHER_ACCOUNT_REFUSED = "this app may only sign in its test account on AniList"
 
 function tokenOf(body: unknown): string {

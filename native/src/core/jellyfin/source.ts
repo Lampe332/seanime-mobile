@@ -17,7 +17,7 @@ import { JellyfinFailure, type JellyfinSession, providerId } from "./client"
 import { type AnilistTitle, type EpisodeMatch, type MatchRule, type ServerShow, matchLibrary, matchS1 } from "./match"
 import { REQUESTS_AT_ONCE, atMost } from "./server"
 
-export { REQUESTS_AT_ONCE, type ServerSubtitleTrack, serverStreamAddress, serverSubtitleTracks } from "./server"
+export { serverStreamAddress, serverSubtitleTracks } from "./server"
 
 /*
  * The media server as a source of the library. Own rules:
@@ -44,8 +44,8 @@ type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now"
 
 export const MEDIASERVER_TOKEN_SECRET = "seanime-mediaserver-token"
 /** The server the token was given for, kept beside it: a backup file or another device changes the settings, never where the token goes */
-export const MEDIASERVER_HOME_SECRET = "seanime-mediaserver-token-home"
-export const MEDIASERVER_SECTION = "mediaserver"
+const MEDIASERVER_HOME_SECRET = "seanime-mediaserver-token-home"
+const MEDIASERVER_SECTION = "mediaserver"
 export const SERIES_FRESH_MS = 6 * 60 * 60 * 1000
 export const RETRY_PAUSE_MS = 5 * 60 * 1000
 /** The numbers by which rules S2 and S3 find a series (match.ts `showByIds`) */
@@ -77,9 +77,9 @@ export interface ServerSettings {
     sendProgress: boolean
 }
 
-export type ServerMatchRule = MatchRule | "manual"
+type ServerMatchRule = MatchRule | "manual"
 
-export interface ServerMatch {
+interface ServerMatch {
     anilistId: number
     serverId: string
     seriesId: string
@@ -89,7 +89,7 @@ export interface ServerMatch {
 }
 
 /** A series of the server that is not in the library, with the uncertain match it has, if any */
-export interface UnassignedShow {
+interface UnassignedShow {
     serverId: string
     seriesId: string
     name: string
@@ -247,7 +247,7 @@ async function metadataNeeded(environment: Environment, shows: ServerShow[]): Pr
 }
 
 /** Reads every series of the server with its seasons and episodes and keeps them in place of the ones kept before */
-export async function refreshServerShows(environment: Environment, session: JellyfinSession): Promise<ServerShow[]> {
+async function refreshServerShows(environment: Environment, session: JellyfinSession): Promise<ServerShow[]> {
     const signedIn = signIns
     const database = await environment.database()
     const rows = await database.select().from(mediaserverSeries).where(eq(mediaserverSeries.serverId, session.serverId))
@@ -428,7 +428,7 @@ async function libraryState(environment: Environment, session: JellyfinSession):
 /* ── Library and anime page ───────────────────────────────────────────── */
 
 /** The path a server episode has as a file of the library */
-export function serverFilePath(serverId: string, episodeId: string): string {
+function serverFilePath(serverId: string, episodeId: string): string {
     return `${FILE_SCHEME}${encodeURIComponent(serverId)}/${encodeURIComponent(episodeId)}`
 }
 
@@ -655,7 +655,7 @@ export async function unassignedServerShows(environment: Environment): Promise<U
 }
 
 /** What the anime page's dialog shows of a title: the server series it has now, how, and the hand-made rows for it */
-export interface ServerTitleMatch {
+interface ServerTitleMatch {
     anilistId: number
     serverId: string
     seriesId: string

@@ -18,7 +18,7 @@ export type MoreProfileInput = {
     now: number
 }
 
-export type MoreProfile = {
+type MoreProfile = {
     /** the AniList name, or the invitation to sign in */
     title: string
     /** AniList's avatar; null shows the neutral one */

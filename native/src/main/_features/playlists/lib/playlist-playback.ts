@@ -22,7 +22,7 @@ type StreamChoice = { autoSelect: boolean, autoSelectFile: boolean }
 type PickedTorrent = { entry: Anime_Entry, torrent: HibikeTorrent_AnimeTorrent, batchFiles?: HibikeTorrent_BatchEpisodeFiles }
 type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string }
 
-export type PlaylistStart =
+type PlaylistStart =
     | { how: "none" }
     | { how: "file", file: { path: string, mediaId: number, episode: Anime_Episode } }
     | { how: "auto", source: "torrent" | "debrid", episode: StreamEpisode }

@@ -12,7 +12,7 @@ export const MANGA_PHONE_STATUSES = [
 
 export type MangaPhoneStatus = typeof MANGA_PHONE_STATUSES[number]["value"]
 
-export type MangaStatusTab = typeof MANGA_PHONE_STATUSES[number] & { count: number }
+type MangaStatusTab = typeof MANGA_PHONE_STATUSES[number] & { count: number }
 
 /** The collection without its 18+ titles while they are turned off, as My lists hides them, so both pages count alike */
 export function withoutAdultManga(collection: Manga_Collection | undefined, showAdult: boolean): Manga_Collection | undefined {

@@ -76,7 +76,7 @@ export function carouselVariables(options: CarouselOptions, type: "anime" | "man
 
 const DAY_MS = 86_400_000
 /** An episode counts as new for a week, until the next one is due */
-export const FRESH_DAYS = 7
+const FRESH_DAYS = 7
 
 type FreshEpisodeLike = {
     episodeNumber: number
@@ -130,7 +130,7 @@ export function pairShortLists(counts: readonly number[], perHalf: number): numb
     return lines
 }
 
-export type HomeBone = "banner" | "resume" | "covers"
+type HomeBone = "banner" | "resume" | "covers"
 
 /** What stands in for the first sections while Home loads, in the shape of the sections that will be there */
 export function homeBones(items: readonly HomeItemLike[]): HomeBone[] {

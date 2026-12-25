@@ -12,8 +12,8 @@ export const INTRODB_ENDPOINTS = {
     GetIntroDbSkip: { key: "SKIP-get-introdb", methods: ["GET"] as const, endpoint: "/api/v1/skip/introdb" },
 }
 
-export type IntroDbPart = { start: number, end: number }
-export type IntroDbSkip = { intro: IntroDbPart | null, recap: IntroDbPart | null, outro: IntroDbPart | null }
+type IntroDbPart = { start: number, end: number }
+type IntroDbSkip = { intro: IntroDbPart | null, recap: IntroDbPart | null, outro: IntroDbPart | null }
 
 /** "Skip times from IntroDB" (settings, Playback): on by default, only on this device */
 export const vc_introDbSkipAtom = atomWithStorage<boolean>("sea-video-core-introdb-skip", true)

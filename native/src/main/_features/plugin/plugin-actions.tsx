@@ -23,7 +23,7 @@ import { animeButtonSymbol, backgroundImageUrl, forMediaKind, mangaButtonSymbol,
  * with its whole list (`…:updated`), which replaces its old one. One listener (PluginActionsListener, main layout) keeps
  * the lists, so a list of cards does not listen once per card. A tap sends `action:clicked` with the media or episode.
  */
-export type PluginAction = {
+type PluginAction = {
     extensionId: string
     id: string
     label?: string
@@ -48,7 +48,7 @@ const KINDS = {
     episodeCardItems: [PluginClientEvents.ActionRenderEpisodeCardContextMenuItems, "items"],
     episodeGridItems: [PluginClientEvents.ActionRenderEpisodeGridItemMenuItems, "items"],
 } as const
-export type PluginActionKind = keyof typeof KINDS
+type PluginActionKind = keyof typeof KINDS
 
 const __plugin_actionsAtom = atom<Partial<Record<PluginActionKind, PluginAction[]>>>({})
 const store = getDefaultStore()
@@ -82,7 +82,7 @@ export function PluginActionsListener() {
     return null
 }
 
-export { forEpisodeType, forMediaKind } from "./plugin-logic"
+export { forEpisodeType } from "./plugin-logic"
 
 // a list of episodes or cards asks once, not once per row
 const lastAsked: Partial<Record<PluginActionKind, number>> = {}
@@ -120,7 +120,7 @@ export function usePluginCardMenuItems(type: "anime" | "manga", media: unknown):
 }
 
 /** The plugin's name for an item or button */
-export const pluginActionName = (item: PluginAction) => item.tooltipText || item.label || "Plugin"
+const pluginActionName = (item: PluginAction) => item.tooltipText || item.label || "Plugin"
 
 /**
  * The plugins' round buttons beside More on the anime and manga pages: the same calm round icons as the page's own; the

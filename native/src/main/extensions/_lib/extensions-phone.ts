@@ -4,7 +4,7 @@ import type { Translate } from "@/lib/app-language"
 import orderBy from "lodash/orderBy"
 
 /** Extension types the phone app can use. */
-export type PhoneExtensionType = "onlinestream-provider" | "manga-provider" | "anime-torrent-provider" | "plugin" | "custom-source"
+type PhoneExtensionType = "onlinestream-provider" | "manga-provider" | "anime-torrent-provider" | "plugin" | "custom-source"
 
 /** Content sources first: on a phone they are what extensions are installed for. */
 export const PHONE_EXTENSION_TYPES: {
@@ -25,7 +25,7 @@ export const PHONE_EXTENSION_TYPES: {
 
 const phoneTypes = new Set<string>(PHONE_EXTENSION_TYPES.map(item => item.type))
 
-export function isPhoneExtension(extension: Extension_Extension | undefined) {
+function isPhoneExtension(extension: Extension_Extension | undefined) {
     return !!extension && phoneTypes.has(extension.type)
 }
 
@@ -71,7 +71,7 @@ export function invalidReasonLabel(code: string | undefined, t: Translate) {
     }
 }
 
-export type PermissionLine = { kind: "item", label: string, value: string } | { kind: "warning" | "text", text: string }
+type PermissionLine = { kind: "item", label: string, value: string } | { kind: "warning" | "text", text: string }
 
 /** The server's permission text: "• Name: detail" lines are permissions, "* ..." lines are warnings. */
 export function parsePermissionDescription(text: string | undefined): PermissionLine[] {
@@ -106,9 +106,9 @@ export function sortExtensions<T extends Extension_Extension>(extensions: T[]) {
     return orderBy(extensions, [extension => extension.name?.toLowerCase(), "id"])
 }
 
-export type InstalledGroup = { key: PhoneExtensionType | "disabled", en: string, de: string, items: Extension_Extension[] }
+type InstalledGroup = { key: PhoneExtensionType | "disabled", en: string, de: string, items: Extension_Extension[] }
 
-export type InstalledOverview = {
+type InstalledOverview = {
     /** Plugins waiting for the user to grant their permissions */
     permissions: Extension_InvalidExtension[]
     /** Extensions that failed to load */
@@ -158,7 +158,7 @@ export function getInstalledOverview(all: ExtensionRepo_AllExtensions | undefine
     }
 }
 
-export type MarketplaceFilters = { type: string, language: string, search: string }
+type MarketplaceFilters = { type: string, language: string, search: string }
 
 /**
  * Marketplace entries the phone can use, narrowed by type, content language and search. Extensions in the app's

@@ -49,7 +49,7 @@ export function listEntryDirty(form: ListEntryForm, repeat: number | null, listD
 }
 
 /** Highest progress without a known total: no anime runs past 9999 episodes, no manga past 99999 chapters */
-export const PROGRESS_CEILING = { anime: 9999, manga: 99999 } as const
+const PROGRESS_CEILING = { anime: 9999, manga: 99999 } as const
 
 /** Highest progress: the last aired episode of a running anime, else its episode count; a manga's chapters; else the ceiling */
 export function progressMaxFor(media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga", now: number = Date.now()): number {

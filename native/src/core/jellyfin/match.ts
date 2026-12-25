@@ -29,7 +29,7 @@ export type MatchRule = "S1" | "S2" | "S3" | "S4"
 const RULES: MatchRule[] = ["S1", "S2", "S3", "S4"]
 
 /** S4 lowest score worth an uncertain match (the "near" bound of `bestMatch`) */
-export const TITLE_ONLY_AT = 0.5
+const TITLE_ONLY_AT = 0.5
 
 /** One series of the server with its seasons and the episodes that have a file */
 export interface ServerShow {
@@ -127,7 +127,7 @@ export function matchS1(title: AnilistTitle, shows: ServerShow[]): TitleMatch | 
 }
 
 /** The series found by the title's AniDB, Tvdb or Tmdb number (in that order) */
-export function showByIds(title: AnilistTitle, shows: ServerShow[]): ServerShow | null {
+function showByIds(title: AnilistTitle, shows: ServerShow[]): ServerShow | null {
     const mappings = title.metadata && isRecord(title.metadata.mappings) ? title.metadata.mappings : {}
     for (const [ours, key] of [["anidbId", "AniDB"], ["thetvdbId", "Tvdb"], ["themoviedbId", "Tmdb"]] as const) {
         const value = mappings[ours]
@@ -138,7 +138,7 @@ export function showByIds(title: AnilistTitle, shows: ServerShow[]): ServerShow 
     return null
 }
 
-export function matchS2(title: AnilistTitle, show: ServerShow | null): TitleMatch | null {
+function matchS2(title: AnilistTitle, show: ServerShow | null): TitleMatch | null {
     if (!show) return null
     const pairs: EpisodeMatch[] = []
     for (const ani of aniEpisodes(title.metadata)) {
@@ -149,14 +149,14 @@ export function matchS2(title: AnilistTitle, show: ServerShow | null): TitleMatc
     return matchOf(title, show, "S2", pairs)
 }
 
-export function matchS3(title: AnilistTitle, show: ServerShow | null): TitleMatch | null {
+function matchS3(title: AnilistTitle, show: ServerShow | null): TitleMatch | null {
     if (!show || regularSeasons(show).length !== 1) return null
     const byAbsolute = new Map<number, number>()
     for (const ani of aniEpisodes(title.metadata)) if (ani.absolute !== null && ani.absolute >= 1) byAbsolute.set(ani.absolute, ani.episode)
     return matchOf(title, show, "S3", byIndexInOneSeason(show, index => byAbsolute.get(index) ?? null))
 }
 
-export function matchS4(title: AnilistTitle, shows: ServerShow[]): TitleMatch | null {
+function matchS4(title: AnilistTitle, shows: ServerShow[]): TitleMatch | null {
     let best: { show: ServerShow, season: number | null, score: number } | null = null
     for (const show of shows) {
         const seasons = regularSeasons(show)

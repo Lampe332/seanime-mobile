@@ -15,7 +15,7 @@ import { launchImageLibraryAsync } from "expo-image-picker"
  */
 
 /** Removes the own profile pictures on this device, except `keep` */
-export function removeProfilePictures(keep?: string) {
+function removeProfilePictures(keep?: string) {
     try {
         for (const entry of new Directory(Paths.document).list()) {
             if (entry instanceof File && entry.name.startsWith(PROFILE_PICTURE_FILE_START) && entry.name !== keep) entry.delete()

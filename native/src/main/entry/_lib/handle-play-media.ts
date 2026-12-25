@@ -75,7 +75,7 @@ export function useForcePlaybackMethod() {
 }
 
 /** Whether a library file goes to another app: the forced method decides, else the device's setting */
-export function opensInOtherApp(forced: ForcePlaybackMethod | undefined, downloadedMediaPlayback: string): boolean {
+function opensInOtherApp(forced: ForcePlaybackMethod | undefined, downloadedMediaPlayback: string): boolean {
     return forced ? forced === "externalPlayerLink" : !usesAndroidBuiltInPlayer(downloadedMediaPlayback)
 }
 

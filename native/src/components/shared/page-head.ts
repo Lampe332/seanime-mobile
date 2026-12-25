@@ -19,7 +19,7 @@ export const HEAD_ACTIONS_STYLE = { marginVertical: -HEAD_ACTION_OVERHANG }
  * facts line) in the scroll view, under a free row of HEAD_ACTION_SIZE, and floats the buttons over the page outside the
  * scroll view as single round glass buttons (avatar, actions, search): no glass bar across the top (Nick 04.12.).
  */
-export type HeadSlots = { floating: boolean }
+type HeadSlots = { floating: boolean }
 
 /** The one decision of the part: what a page head shows for its variant */
 export function headSlots(variant: "classic" | "new"): HeadSlots {

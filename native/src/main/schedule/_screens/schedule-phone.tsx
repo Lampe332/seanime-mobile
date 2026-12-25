@@ -65,8 +65,8 @@ import Animated from "react-native-reanimated"
 
 const phoneViewAtom = atomWithStorage<"week" | "month">("sea-calendar-phone-view", "week")
 const calendarSourceAtom = atomWithStorage<"list" | "all">("sea-calendar-source", "list")
-export const weekStartsOnAtom = atomWithStorage("sea-calendar-week-starts-on", 1)
-export const calendarParamsAtom = atomWithStorage<CalendarParams>("sea-release-calendar-params", DEFAULT_CALENDAR_PARAMS)
+const weekStartsOnAtom = atomWithStorage("sea-calendar-week-starts-on", 1)
+const calendarParamsAtom = atomWithStorage<CalendarParams>("sea-release-calendar-params", DEFAULT_CALENDAR_PARAMS)
 
 /**
  * The schedule page and Home's "Schedule calendar" (My AniList): the phone calendar with its own head.
@@ -396,7 +396,7 @@ function DayStrip({ week, selectedDate, onSelect, counts, episodes }: { week: Da
 }
 
 /** `counts` replaces the per-day events for All anime, which loads only the chosen day's episodes; null: not counted (yet). */
-export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { days: CalendarDayItem[], selected: string, weekStartsOn: number, counts?: Record<string, number> | null, onSelect: (date: string) => void }) {
+function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { days: CalendarDayItem[], selected: string, weekStartsOn: number, counts?: Record<string, number> | null, onSelect: (date: string) => void }) {
     const t = useTr()
     const { language, date } = useDateLocale()
     return (
@@ -429,7 +429,7 @@ export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { 
     )
 }
 
-export function DayList({ title, today, events, indicateWatched, episodes, showEmpty }: {
+function DayList({ title, today, events, indicateWatched, episodes, showEmpty }: {
     title: string, today?: boolean, events: CalendarEvent[], indicateWatched: boolean, episodes: (n: number) => string, showEmpty?: boolean
 }) {
     const t = useTr()

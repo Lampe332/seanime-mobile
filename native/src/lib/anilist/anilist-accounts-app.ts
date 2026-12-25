@@ -20,7 +20,7 @@ export const anilistAccounts = createAnilistAccounts(
 /** The account sheet (AnilistAccountsSheet, mounted once in the main layout) */
 export const anilistAccountsOpenAtom = atom(false)
 
-export type Viewer = { id?: number, name?: string, avatar?: { large?: string, medium?: string } | null } | null | undefined
+type Viewer = { id?: number, name?: string, avatar?: { large?: string, medium?: string } | null } | null | undefined
 
 /** The viewer as a saved account; null without a name */
 export function identityOf(viewer: Viewer): AnilistIdentity | null {

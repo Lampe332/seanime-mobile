@@ -37,7 +37,7 @@ import { Platform } from "react-native"
  * talks to a server.
  */
 
-export const ACCOUNT_API = accountApiBase(APP_VARIANT_NAME, (APP_VARIANT as { accountApi?: string }).accountApi)
+const ACCOUNT_API = accountApiBase(APP_VARIANT_NAME, (APP_VARIANT as { accountApi?: string }).accountApi)
 
 // The request signing key lives in the Android Keystore (N-8); keystore-signer.ts falls back to libsodium only without one
 const session = new AccountSession(SecureStore, accountSodium, keystoreSignerStore(SecureStore, accountSodium))
@@ -77,14 +77,14 @@ const engine = new SyncEngine({
 })
 
 /** "Galaxy S22" style name the other devices and the account list show */
-export function deviceName(): string {
+function deviceName(): string {
     const model = (Platform.constants as { Model?: string }).Model
     return model?.trim() || "Android device"
 }
 
 /* ---- What the screens read ---- */
 
-export type AccountSnapshot = {
+type AccountSnapshot = {
     loaded: boolean
     signedIn: boolean
     hasKey: boolean
@@ -158,7 +158,7 @@ async function refreshInfoAfter(change: Pick<AccountInfo, "codeOnly" | "webEdit"
 }
 
 /** One sync run; the answer goes to lastSyncAtom ("skipped" ticks change nothing) */
-export async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> {
+async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> {
     if (!store.get(accountAtom).signedIn) return null
     store.set(syncingAtom, true)
     try {
@@ -197,7 +197,7 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> 
 }
 
 /** Requests of new devices waiting for this one (when the app opens and with every tick) */
-export async function checkApprovalRequests(): Promise<void> {
+async function checkApprovalRequests(): Promise<void> {
     const account = store.get(accountAtom)
     if (!account.signedIn || !account.hasKey) return
     store.set(approvalRequestsAtom, waitingRequests(await openRequests(deps), Date.now()))

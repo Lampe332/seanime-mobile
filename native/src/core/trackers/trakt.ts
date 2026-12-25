@@ -11,20 +11,20 @@ import type { DeviceCheck, DeviceCode, SendAnswer, TrackerAdapter, TrackerEntry,
  * line, only paths and statuses do.
  */
 
-export const TRAKT_API = "https://api.trakt.tv"
-export const TRAKT_APP_NAME = "seanime-mobile"
-export const TRAKT_REDIRECT = "urn:ietf:wg:oauth:2.0:oob"
+const TRAKT_API = "https://api.trakt.tv"
+const TRAKT_APP_NAME = "seanime-mobile"
+const TRAKT_REDIRECT = "urn:ietf:wg:oauth:2.0:oob"
 /** Trakt's access token lives 24 hours since March 2025; expires_in wins when given */
-export const TRAKT_ACCESS_MS = 24 * 60 * 60 * 1000
+const TRAKT_ACCESS_MS = 24 * 60 * 60 * 1000
 const TIMEOUT_MS = 15_000
 /** history entries per request */
-export const TRAKT_BATCH = 50
+const TRAKT_BATCH = 50
 
-export type TraktScrobbleAction = "start" | "pause" | "stop"
+type TraktScrobbleAction = "start" | "pause" | "stop"
 /** what the queue keeps for a watched episode */
-export type TraktHistoryPayload = { item: TrackerItem, watchedAt: number }
+type TraktHistoryPayload = { item: TrackerItem, watchedAt: number }
 
-export function traktVersionOf(environment: TrackerEnvironment): string {
+function traktVersionOf(environment: TrackerEnvironment): string {
     const build = (environment.appBuild?.() ?? "").trim()
     return /^\d[\w.+-]*/.exec(build)?.[0] ?? "unknown"
 }
@@ -130,10 +130,10 @@ async function username(session: TrackerSession, environment: TrackerEnvironment
 }
 
 type TvdbIds = { tvdb: number }
-export type TraktEpisodeRef = { episode: { ids: TvdbIds } } | { show: { ids: TvdbIds }, episode: { season: number, number: number } }
+type TraktEpisodeRef = { episode: { ids: TvdbIds } } | { show: { ids: TvdbIds }, episode: { season: number, number: number } }
 
 /** the episode by its own TVDB id, else the show by its TVDB id with season and number; movies are not sent */
-export function traktEpisodeOf(item: TrackerItem): TraktEpisodeRef | null {
+function traktEpisodeOf(item: TrackerItem): TraktEpisodeRef | null {
     if (item.kind !== "show") return null
     if (item.episode.tvdb) return { episode: { ids: { tvdb: item.episode.tvdb } } }
     if (item.ids.tvdb && item.episode.season) return { show: { ids: { tvdb: item.ids.tvdb } }, episode: { season: item.episode.season, number: item.episode.number } }
@@ -146,7 +146,7 @@ function isPayload(value: unknown): value is TraktHistoryPayload {
 }
 
 type Watched = { number: number, watched_at: string }
-export type TraktHistoryBody = {
+type TraktHistoryBody = {
     episodes?: { ids: TvdbIds, watched_at: string }[]
     shows?: { ids: TvdbIds, seasons: { number: number, episodes: Watched[] }[] }[]
 }

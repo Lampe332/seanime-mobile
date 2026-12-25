@@ -1,6 +1,6 @@
 import type { Translate } from "@/lib/app-language"
 
-export type DownloadSample = { bytes: number, at: number, rate: number }
+type DownloadSample = { bytes: number, at: number, rate: number }
 
 /**
  * Seconds until the file is complete. The server reports the downloaded bytes and the percentage about once a second;

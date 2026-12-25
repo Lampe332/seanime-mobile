@@ -26,23 +26,23 @@ export const scrimIn = FadeIn.duration(DURATION.revealFade).reduceMotion(ReduceM
 export const scrimOut = FadeOut.duration(DURATION.popoverOut + 40).reduceMotion(ReduceMotion.System)
 
 /** Phone bottom sheet: rises 2rem from the bottom edge on the phone curve in 320 ms (motion.css), leaves quicker (160 ms) */
-export const sheetInPhone = new Keyframe({
+const sheetInPhone = new Keyframe({
     0: { opacity: 0, transform: [{ translateY: 32 }] },
     100: { opacity: 1, transform: [{ translateY: 0 }], easing: phoneEase },
 }).duration(DURATION.sheetPhone).reduceMotion(ReduceMotion.System)
 
-export const sheetOutPhone = new Keyframe({
+const sheetOutPhone = new Keyframe({
     0: { opacity: 1, transform: [{ translateY: 0 }] },
     100: { opacity: 0, transform: [{ translateY: 24 }], easing: outEase },
 }).duration(160).reduceMotion(ReduceMotion.System)
 
 /** Tablet side sheet: 2rem in from the right edge on the drawer curve in 260 ms (tablet.css), out in 170 ms */
-export const sheetInSide = new Keyframe({
+const sheetInSide = new Keyframe({
     0: { opacity: 0, transform: [{ translateX: 32 }] },
     100: { opacity: 1, transform: [{ translateX: 0 }], easing: drawerEase },
 }).duration(260).reduceMotion(ReduceMotion.System)
 
-export const sheetOutSide = new Keyframe({
+const sheetOutSide = new Keyframe({
     0: { opacity: 1, transform: [{ translateX: 0 }] },
     100: { opacity: 0, transform: [{ translateX: 32 }], easing: outEase },
 }).duration(170).reduceMotion(ReduceMotion.System)
@@ -103,19 +103,6 @@ export const popoverOut = new Keyframe({
     100: { opacity: 0, transform: [{ scale: SCALE.popoverExit }], easing: outEase },
 }).duration(DURATION.popoverOut).reduceMotion(ReduceMotion.System)
 
-/** The bar's menu panel unfolds from the menu button: 18dp below and 94 % (UIBottomNav.kt seanime-menu-in) */
-export function menuIn(isTablet: boolean) {
-    return new Keyframe({
-        0: { opacity: 0, transform: [{ translateY: DISTANCE.menuRise }, { scale: SCALE.menuEnter }] },
-        100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], easing: isTablet ? drawerEase : phoneEase },
-    }).duration(isTablet ? DURATION.menuInTablet : DURATION.menuInPhone).reduceMotion(ReduceMotion.System)
-}
-
-export const menuOut = new Keyframe({
-    0: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
-    100: { opacity: 0, transform: [{ translateY: 8 }, { scale: 0.98 }], easing: outEase },
-}).duration(160).reduceMotion(ReduceMotion.System)
-
 /*
  * A toast moves like sonner 2.0.7's (styles.css): it comes down from one toast height above (up from below at the
  * bottom) and fades in with the CSS transition `transform 400ms, opacity 400ms` (timing `ease`). Removed, the front one
@@ -141,13 +128,13 @@ function toastEntry(values: EntryAnimationsValues, edge: "top" | "bottom"): Layo
     }
 }
 
-export function toastIn(values: EntryAnimationsValues): LayoutAnimation {
+function toastIn(values: EntryAnimationsValues): LayoutAnimation {
     "worklet"
     return toastEntry(values, "top")
 }
 
 /** The tablet's toasts at the bottom right: the same move, up from one toast height below */
-export function toastInFromBottom(values: EntryAnimationsValues): LayoutAnimation {
+function toastInFromBottom(values: EntryAnimationsValues): LayoutAnimation {
     "worklet"
     return toastEntry(values, "bottom")
 }

@@ -7,7 +7,7 @@ import {
 } from "@/lib/server/settings"
 
 /** The two switches of the Android first start (getting-started-mobile.tsx) */
-export type GettingStartedFeatures = {
+type GettingStartedFeatures = {
     enableOnlinestream: boolean
     enableManga: boolean
 }

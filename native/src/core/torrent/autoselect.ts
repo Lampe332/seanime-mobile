@@ -36,8 +36,6 @@ import type { CoreEnvironment, CoreRequest } from "../registry"
 
 type Json = Record<string, unknown>
 
-export type AutoSelectPreference = "neutral" | "prefer" | "avoid" | "only" | "never"
-
 export type AutoSelectProfile = {
     dbId: number
     providers: string[] | null
@@ -144,7 +142,7 @@ export type FoundTorrent = Json & {
  * `format`: the anime's AniList format; any but "MOVIE" rules films out, "" or left out: unknown, nothing ruled out.
  */
 /** `season`: the anime's own season (seasonOfAnime); a torrent that names only other seasons is no match. 0 or missing: unknown */
-export type AutoSelectWanted = { episodeNumber: number, preferredResolution: string, startYear?: number, format?: string, season?: number }
+type AutoSelectWanted = { episodeNumber: number, preferredResolution: string, startYear?: number, format?: string, season?: number }
 
 const lower = (text: unknown) => (typeof text === "string" ? text.toLowerCase() : "")
 const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.map(lower).filter(Boolean) : typeof value === "string" && value ? [value.toLowerCase()] : [])
@@ -239,7 +237,7 @@ export function yearsIn(name: string, episodes: number[] = []): number[] {
  * Whether the name is dated for another show than the anime that began in `startYear` (see the head of this file, step
  * 1). The wanted episode is no year either: the parser reads "Detective Conan - 2001" as a year, not as episode 2001.
  */
-export function namesOtherYear(read: Pick<ReadTorrent, "torrent" | "episodes" | "seasons">, startYear: number, episodeNumber = 0): boolean {
+function namesOtherYear(read: Pick<ReadTorrent, "torrent" | "episodes" | "seasons">, startYear: number, episodeNumber = 0): boolean {
     if (!(startYear > 0)) return false
     const years = yearsIn(read.torrent.name ?? "", [...read.episodes, episodeNumber])
     if (years.length === 0 || years.some(year => Math.abs(year - startYear) <= 1)) return false
@@ -268,7 +266,7 @@ export function seasonOfAnime(titles: readonly unknown[], absoluteOffset = 0): n
 }
 
 /** Whether the name numbers seasons and none is the anime's (`season` 0: unknown, never) */
-export function namesOtherSeason(read: Pick<ReadTorrent, "seasons">, season = 0): boolean {
+function namesOtherSeason(read: Pick<ReadTorrent, "seasons">, season = 0): boolean {
     return season > 0 && read.seasons.length > 0 && !read.seasons.includes(season)
 }
 

@@ -24,8 +24,8 @@ export const RESOLUTIONS = ["2160", "1080", "720", "480"]
 export const SIZES = [500, 1000, 2000, 5000].map(mb => mb * 1_000_000)
 
 /** The German switch of earlier versions ("true" under this key) becomes the German language */
-export const LEGACY_GERMAN_KEY = "sea-torrent-search-phone-german"
-export const LANGUAGES_KEY = "sea-torrent-search-phone-languages"
+const LEGACY_GERMAN_KEY = "sea-torrent-search-phone-german"
+const LANGUAGES_KEY = "sea-torrent-search-phone-languages"
 
 /** The stored languages, or German for someone who had the old German switch on and never chose languages since */
 export function initialTorrentLanguages(legacyGerman: string | undefined, stored: TorrentLanguage[] | undefined): TorrentLanguage[] {
@@ -40,7 +40,7 @@ export const __torrentSearchPhone_languagesAtom = atomWithStorage<TorrentLanguag
 /** 4.2.0 (A2): whether the search and its filters are open above the results; closed at first, so the cards come first */
 export const __torrentSearchPhone_filtersOpenAtom = atomWithStorage<boolean>("sea-torrent-search-phone-filters-open", false)
 
-export type ActiveFilters = { resolution: string, flags: string[], languages: string[], codecs: string[], sources: string[], maxSize: number }
+type ActiveFilters = { resolution: string, flags: string[], languages: string[], codecs: string[], sources: string[], maxSize: number }
 
 /**
  * The filters that are on, in the order the open filters show them, each as `label` names it; the length is the count on

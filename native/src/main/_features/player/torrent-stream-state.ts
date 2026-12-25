@@ -28,7 +28,7 @@ export function heardStreamState(payload: unknown, now: number): HeardStreamStat
     return { state, status: status as TorrentStreamState["status"], at: now }
 }
 
-export type StreamStateLines = {
+type StreamStateLines = {
     /** "Finding peers", "Getting file list", "Buffering", "Waiting for peers" */
     stage: string
     /** The numbers: loaded percent, ↓ speed, peers, seeders (mid-stream stalled: the speed only) */

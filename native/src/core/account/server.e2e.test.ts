@@ -23,7 +23,6 @@ import {
 import { DEBRID_KEY_SECRET } from "../debrid/debrid"
 import { APPEARANCE_APP_ONLY, APPEARANCE_FIRST_START, APPEARANCE_SHAPE, type Fields, SETTINGS_SECTIONS, SETTINGS_SHAPE } from "../settings/shape"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
-import { createHmac } from "node:crypto"
 import { AccountClient, type HttpFetch, MailConfirmationError, RateLimitedError, type RequestSigner, UnauthorizedError } from "./client"
 import {
     AccountCryptoError, DEFAULT_KDF, type Kdf, UnsafeKdfError, UntrustedDevicesError, UntrustedKeyChangeError, approvalTranscript, boxDek, chainMac, dekProof,

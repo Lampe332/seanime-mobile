@@ -28,7 +28,7 @@ import { DownloadsEmpty, ProgressLine } from "./downloads-parts"
 const stateText = (torrent: TorrentClient_Torrent, t: Translate) => torrentStateText(torrentStateOf(torrent), t)
 
 /** The server's English "3 hours left" / "1 minutes left" / "No ETA" as a short phrase in the app language. */
-export function etaLabel(eta: string, t: Translate, withLeft = true) {
+function etaLabel(eta: string, t: Translate, withLeft = true) {
     const m = eta.match(/^(\d+) (hour|minute|second)s? left$/)
     if (!m) return ""
     const n = Number(m[1])

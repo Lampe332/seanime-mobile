@@ -39,7 +39,7 @@ export type SecretStore = {
 export const ACCOUNT_TOKEN_SECRET = "seanime-core.account-token"
 
 export const MOVE_PARTS = ["account", "settings", "appearance", "homeItems", "watchHistory"] as const
-export type MovePart = (typeof MOVE_PARTS)[number]
+type MovePart = (typeof MOVE_PARTS)[number]
 
 /**
  * - `moved`: taken over, `count` pieces
@@ -48,9 +48,9 @@ export type MovePart = (typeof MOVE_PARTS)[number]
  * - `missing`: the file the part is read from is not there
  * - `failed`: the file is there but could not be read; `reason` says why
  */
-export type MoveOutcome = "moved" | "empty" | "kept" | "missing" | "failed"
+type MoveOutcome = "moved" | "empty" | "kept" | "missing" | "failed"
 
-export type MoveResult = {
+type MoveResult = {
     part: MovePart
     outcome: MoveOutcome
     /** Rows written: sections of the settings, home items, watch positions; 1 for account and look */

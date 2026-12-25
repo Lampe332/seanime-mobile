@@ -283,7 +283,7 @@ const PATH_STYLE = { ...VALUE_STYLE, maxWidth: "40%" } as const
 const WRAPPED_VALUE_STYLE = { flexShrink: 0, maxWidth: "42%" } as const
 
 /** Where a setting lives: only on this device, or carried to the user's other devices by the account's sync */
-export type SettingScope = "device" | "synced"
+type SettingScope = "device" | "synced"
 
 function scopeText(t: Translate, scope: SettingScope | undefined) {
     if (!scope) return undefined
@@ -419,7 +419,7 @@ export function LocalSwitch({ label, note, checked, onCheckedChange, sub, disabl
 }
 
 /** A colour circle: its name for the screen reader, the colour it shows */
-export type SwatchOption = { value: string, color: string, label: string }
+type SwatchOption = { value: string, color: string, label: string }
 
 /**
  * A row of colour circles: name and note above, the circles below (48dp to tap, the colour 36dp inside). The current one

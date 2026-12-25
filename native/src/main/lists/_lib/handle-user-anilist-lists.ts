@@ -9,7 +9,7 @@ import React from "react"
 
 type UserList = AL_AnimeCollection_MediaListCollection_Lists
 
-export const __myLists_selectedTypeAtom = atomWithImmer<"anime" | "manga" | "stats">("anime")
+const __myLists_selectedTypeAtom = atomWithImmer<"anime" | "manga" | "stats">("anime")
 
 /** The user's AniList lists, best score first, split by status */
 export function useHandleUserAnilistLists(debouncedSearchInput: string, type?: "anime" | "manga") {

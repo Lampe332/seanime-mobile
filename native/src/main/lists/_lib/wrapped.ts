@@ -16,7 +16,7 @@ import {
 export type WrappedAnime = AL_BaseAnime & { studios?: Nullish<{ nodes?: Nullish<Nullish<{ id?: number, name?: string, isAnimationStudio?: Nullish<boolean> }>[]> }> }
 export type WrappedAnimeList = AL_AnimeCollection_MediaListCollection_Lists
 export type WrappedMangaList = AL_MangaCollection_MediaListCollection_Lists
-export type WrappedOptions = { showAdult: boolean, titleOf?: (media: WrappedAnime) => string }
+type WrappedOptions = { showAdult: boolean, titleOf?: (media: WrappedAnime) => string }
 
 /** score 0..100, 0 = not rated; completed = ISO date YYYY-MM-DD; private = a private list entry, adult = an adult title (both never named in the shared image) */
 export type WrappedTitle = {

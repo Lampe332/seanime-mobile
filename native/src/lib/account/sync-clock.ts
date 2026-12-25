@@ -12,7 +12,7 @@ import { SYNC_INTERVAL_MS, type SyncTrigger } from "@/core/account/sync"
 
 export const CLOCK_TICK_MS = 60 * 1000
 
-export type ClockDeps = {
+type ClockDeps = {
     sync: (trigger: SyncTrigger) => Promise<unknown>
     checkRequests: () => Promise<unknown>
     now: () => number

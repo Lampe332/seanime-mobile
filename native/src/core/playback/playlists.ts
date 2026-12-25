@@ -79,7 +79,7 @@ let moving: Promise<void> | null = null
  * their order. Any row in `playlist_move` means it has run: `moved` (count), `empty`, `missing` (no database of the
  * server here), `failed` (reason). A playlist whose episodes cannot be read comes along without episodes (`reason`).
  */
-export function moveServerPlaylists(environment: Environment): Promise<void> {
+function moveServerPlaylists(environment: Environment): Promise<void> {
     moving ??= (async () => {
         const database = await environment.database()
         const [done] = await inOrder(database, () => database.select({ id: playlistMove.id }).from(playlistMove).limit(1))

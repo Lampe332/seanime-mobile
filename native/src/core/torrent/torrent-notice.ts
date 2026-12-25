@@ -127,7 +127,7 @@ export function noticeThrottle(send: (notice: OngoingNotice) => Promise<boolean>
     }
 }
 
-export type TorrentEnd = { hash: string, name: string, kind: "finished" | "failed", error: string }
+type TorrentEnd = { hash: string, name: string, kind: "finished" | "failed", error: string }
 
 type Phase = "open" | "finished" | "failed"
 

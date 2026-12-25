@@ -86,7 +86,7 @@ async function translateLines(lines: string[]) {
 /** mpv takes a plain path */
 const localPath = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ""))
 
-export type SubtitleTranslationOptions = {
+type SubtitleTranslationOptions = {
     mpv: React.RefObject<ExpoMpvViewRef | null>
     /** one playback in one mpv view; a new one forgets everything */
     sessionKey: string | null

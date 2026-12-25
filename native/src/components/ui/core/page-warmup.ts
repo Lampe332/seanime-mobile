@@ -7,7 +7,7 @@
  * nor for a while after (a scroll goes on after the finger: its start cancels the JS touch, so a cancel waits longer).
  */
 export const WARM_DATA = "page-data"
-export const WARM_PAGES = [WARM_DATA] as const
+const WARM_PAGES = [WARM_DATA] as const
 /** after the start: past Home's first loads and its carousels' first frames */
 export const WARM_START_MS = 2500
 /** between two steps */
@@ -17,13 +17,13 @@ export const WARM_QUIET_MS = 1200
 /** after a touch taken over by a scroll (touchcancel): the drag and its fling */
 export const WARM_SCROLL_QUIET_MS = 3000
 
-export type WarmupClock = {
+type WarmupClock = {
     now: () => number
     after: (ms: number, run: () => void) => void
     idle: (run: () => void) => void
 }
 
-export type TouchPhase = "down" | "up" | "scroll"
+type TouchPhase = "down" | "up" | "scroll"
 
 export function createPageWarmup(clock: WarmupClock, pages: readonly string[] = WARM_PAGES) {
     const warm = new Set<string>()

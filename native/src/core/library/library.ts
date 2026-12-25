@@ -152,7 +152,7 @@ async function askMedia(environment: Environment, id: number): Promise<Json> {
 }
 
 /** The next episode of the copy has its air time behind it: the copy is older than that episode */
-export function nextEpisodeAired(media: Json, now: number): boolean {
+function nextEpisodeAired(media: Json, now: number): boolean {
     const next = isRecord(media.nextAiringEpisode) ? media.nextAiringEpisode : null
     return !!next && typeof next.airingAt === "number" && next.airingAt * 1000 <= now
 }

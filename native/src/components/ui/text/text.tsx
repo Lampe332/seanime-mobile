@@ -1,9 +1,8 @@
 import { cn } from "@/components/ui/core/styling"
 import { useAppLanguage } from "@/lib/app-language"
-import React from "react"
 import { Text as RNText, type TextProps as RNTextProps } from "react-native"
 
-export type TextProps = RNTextProps & { className?: string }
+type TextProps = RNTextProps & { className?: string }
 
 /**
  * Text in the app's face (Inter) and the phone kit's text colour (--sm-text). React Native does not inherit fonts or

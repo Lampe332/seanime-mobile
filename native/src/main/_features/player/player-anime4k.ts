@@ -8,7 +8,7 @@
 
 export type Anime4kMode = "off" | "fast" | "quality"
 
-export const ANIME4K_MODES: readonly Anime4kMode[] = ["off", "fast", "quality"]
+const ANIME4K_MODES: readonly Anime4kMode[] = ["off", "fast", "quality"]
 export const ANIME4K_DEFAULT_MODE: Anime4kMode = "off"
 
 export const ANIME4K_CHAINS = {
@@ -34,7 +34,7 @@ export type Anime4kShader = (typeof ANIME4K_CHAINS)[keyof typeof ANIME4K_CHAINS]
  * (mpv manual "String list and path list options"; Anime4K GLSL_Instructions.md: "for Unix based OSes, ';' separators
  * must be replaced with ':'").
  */
-export const MPV_PATH_LIST_SEPARATOR = ":"
+const MPV_PATH_LIST_SEPARATOR = ":"
 
 /** A stored value as a mode; anything unknown is off */
 export function anime4kModeOf(value: unknown): Anime4kMode {

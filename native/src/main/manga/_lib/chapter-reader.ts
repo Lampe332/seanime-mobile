@@ -305,7 +305,7 @@ type PageSizeInput = {
 }
 
 /** The column a tablet reads a long strip's Whole page in (tablet.css, `width: min(100%, 48rem); height: auto`) */
-export const TABLET_STRIP_COLUMN = 768
+const TABLET_STRIP_COLUMN = 768
 
 /**
  * A page's size in the long strip (chapter-vertical-reader.tsx): Whole page fits the screen height (less 60dp), Fit width

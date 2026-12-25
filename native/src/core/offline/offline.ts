@@ -32,7 +32,7 @@ export const OFFLINE_EVENT = "mobile-offline-updated"
 export const OFFLINE_FAILURES = ["SOURCE_REFUSED", "CONNECTION", "STORAGE_FULL", "SOURCE_UNAVAILABLE", "UNKNOWN"] as const
 export type OfflineFailure = typeof OFFLINE_FAILURES[number]
 
-export const OFFLINE_STATES = ["queued", "resolving", "downloading", "paused", "failed", "ready"] as const
+const OFFLINE_STATES = ["queued", "resolving", "downloading", "paused", "failed", "ready"] as const
 export type OfflineStatus = typeof OFFLINE_STATES[number]
 
 export type OfflineNetwork = { known: boolean, connected: boolean, metered: boolean }
@@ -94,7 +94,7 @@ export type OfflineItem = {
     wifiOnly?: boolean
 }
 
-export type OfflineSnapshot = { items: OfflineItem[], wifiOnly: boolean, network: OfflineNetwork, waiting: "" | "wifi" | "internet" }
+type OfflineSnapshot = { items: OfflineItem[], wifiOnly: boolean, network: OfflineNetwork, waiting: "" | "wifi" | "internet" }
 
 /** What the device gives the downloads: its loader, the folder of the files and the state of the network */
 export type OfflineDevice = {
@@ -178,7 +178,7 @@ export const RETRY_PAUSES_MS = [15_000, 60_000, 5 * 60_000]
 /** A run that brought new data for this long was no failed try: the tries count anew */
 const GOOD_RUN_MS = 60_000
 /** The snapshot goes out at most this often while only the progress changes */
-export const PROGRESS_EVERY_MS = 1_000
+const PROGRESS_EVERY_MS = 1_000
 /** A playlist that does not answer for this long counts as a broken connection */
 const PLAYLIST_PATIENCE_MS = 30_000
 /** The longest wait of a source (Retry-After) the queue keeps to before a new try */

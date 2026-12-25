@@ -4,10 +4,8 @@
  */
 
 export type Rect = { top: number, left: number, width: number, height: number }
-export type Viewport = { width: number, height: number }
+type Viewport = { width: number, height: number }
 export type TourStepPlacement = "top" | "bottom" | "left" | "right"
-
-export const EMPTY_RECT: Rect = { top: 0, left: 0, width: 0, height: 0 }
 
 /** The cards' width: 440 for a centred card, 340 next to a target (tour-overlay.tsx popoverWidth), always 32 short of the window */
 export function cardWidth(isModal: boolean, viewport: Viewport, popoverWidth?: number | string) {
@@ -91,7 +89,7 @@ export function cardCoversAnchor(top: number, height: number, anchor: Rect, plac
 }
 
 /** Rounded-rect cutout (counter-clockwise against the outer rect, for the even-odd fill) */
-export function holePath(r: Rect, radius: number) {
+function holePath(r: Rect, radius: number) {
     "worklet"
     if (r.width <= 0 || r.height <= 0) return ""
     const q = Math.min(radius, r.width / 2, r.height / 2)
@@ -149,7 +147,7 @@ export function dimStrips(hole: Rect, viewport: Viewport): Rect[] {
 }
 
 /** A step as the order of the tour sees it */
-export type TourStepShape = { id: string, target?: string, disableBack?: boolean }
+type TourStepShape = { id: string, target?: string, disableBack?: boolean }
 
 /** Next: the following step, or null for the end of the tour */
 export function nextIndex(steps: TourStepShape[], at: number): number | null {

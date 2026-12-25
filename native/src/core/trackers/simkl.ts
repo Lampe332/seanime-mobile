@@ -11,12 +11,12 @@ import type { DeviceCheck, DeviceCode, SendAnswer, TrackerAdapter, TrackerEntry,
  * into a log line, only paths and statuses do.
  */
 
-export const SIMKL_API = "https://api.simkl.com"
-export const SIMKL_APP_NAME = "seanime-mobile"
+const SIMKL_API = "https://api.simkl.com"
+const SIMKL_APP_NAME = "seanime-mobile"
 export const SIMKL_BATCH = 50
-export const SIMKL_SCOPE = "media:read media:write"
+const SIMKL_SCOPE = "media:read media:write"
 /** SIMKL's access token lives 7 days (the refresh token 180, sliding) */
-export const SIMKL_ACCESS_MS = 7 * 24 * 60 * 60 * 1000
+const SIMKL_ACCESS_MS = 7 * 24 * 60 * 60 * 1000
 const TIMEOUT_MS = 15_000
 
 export type SimklScrobbleAction = "start" | "pause" | "stop"
@@ -24,13 +24,13 @@ export type SimklScrobbleAction = "start" | "pause" | "stop"
 /** what the queue keeps for one watched episode or movie */
 export type SimklHistoryPayload = { item: TrackerItem, watchedAt: number }
 
-export function simklVersionOf(environment: TrackerEnvironment): string {
+function simklVersionOf(environment: TrackerEnvironment): string {
     const build = (environment.appBuild?.() ?? "").trim()
     const version = /^\d[\w.+-]*/.exec(build)?.[0]
     return version ?? "unknown"
 }
 
-export function simklUrl(path: string, environment: TrackerEnvironment): string {
+function simklUrl(path: string, environment: TrackerEnvironment): string {
     const query = new URLSearchParams({ "client_id": simklClientId(), "app-name": SIMKL_APP_NAME, "app-version": simklVersionOf(environment) })
     return `${SIMKL_API}${path}?${query.toString()}`
 }
@@ -138,10 +138,10 @@ async function username(session: TrackerSession, environment: TrackerEnvironment
     return user && typeof user === "object" ? text((user as Record<string, unknown>).name) : null
 }
 
-export type SimklIds = { anilist?: string, mal?: string, anidb?: string }
+type SimklIds = { anilist?: string, mal?: string, anidb?: string }
 
 /** anime-native ids only (episode number without season): AniList and MAL together when there, AniDB only without both */
-export function simklIdsOf(ids: TrackerIds): SimklIds | null {
+function simklIdsOf(ids: TrackerIds): SimklIds | null {
     const own: SimklIds = {}
     if (ids.anilist) own.anilist = String(ids.anilist)
     if (ids.mal) own.mal = String(ids.mal)
@@ -154,10 +154,10 @@ function isPayload(value: unknown): value is SimklHistoryPayload {
     return !!payload && typeof payload === "object" && !!payload.item && typeof payload.watchedAt === "number"
 }
 
-export type SimklHistoryBody = { anime: { ids: SimklIds, episodes: { number: number, watched_at: string }[] }[], movies?: { ids: SimklIds, watched_at: string }[] }
+type SimklHistoryBody = { anime: { ids: SimklIds, episodes: { number: number, watched_at: string }[] }[], movies?: { ids: SimklIds, watched_at: string }[] }
 
 /** POST /sync/history, plural: one "anime" item per title with all its episodes (number only, no season) */
-export function simklHistoryBody(entries: TrackerEntry[]): SimklHistoryBody {
+function simklHistoryBody(entries: TrackerEntry[]): SimklHistoryBody {
     const movies: { ids: SimklIds, watched_at: string }[] = []
     const shows = new Map<string, SimklHistoryBody["anime"][number]>()
     for (const entry of entries) {
@@ -189,7 +189,7 @@ async function send(entries: TrackerEntry[], session: TrackerSession, environmen
     return { status: answer.status, retryAfterSeconds: retryAfterSecondsOf(answer.retryAfter, environment.now()) }
 }
 
-export function simklScrobbleBody(item: TrackerItem, progress: number): Record<string, unknown> | null {
+function simklScrobbleBody(item: TrackerItem, progress: number): Record<string, unknown> | null {
     const ids = simklIdsOf(item.ids)
     if (!ids) return null
     // 0..100 with at most two decimals

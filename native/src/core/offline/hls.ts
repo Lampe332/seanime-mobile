@@ -20,11 +20,11 @@ export class HlsUnavailable extends Error {
     }
 }
 
-export type HlsVariant = { url: string, height: number, bandwidth: number, audio: string }
-export type HlsRendition = { group: string, url: string, name: string, language: string, isDefault: boolean }
-export type HlsMaster = { variants: HlsVariant[], audio: HlsRendition[] }
+type HlsVariant = { url: string, height: number, bandwidth: number, audio: string }
+type HlsRendition = { group: string, url: string, name: string, language: string, isDefault: boolean }
+type HlsMaster = { variants: HlsVariant[], audio: HlsRendition[] }
 /** hasMap: the parts start with an initialization section (fragmented MP4), the joined file is an MP4 then */
-export type HlsMedia = { parts: LoaderPart[], hasMap: boolean }
+type HlsMedia = { parts: LoaderPart[], hasMap: boolean }
 
 /** `reference` as an absolute address, seen from `base` (RFC 3986 §5.2); only http and https matter here */
 export function resolveAddress(base: string, reference: string): string {
@@ -133,7 +133,7 @@ export function readMaster(text: string, base: string): HlsMaster {
 }
 
 /** The height a quality stands for ("1080p", "720"); anything without a number is "Auto" */
-export const AUTO_HEIGHT = 1080
+const AUTO_HEIGHT = 1080
 
 export function wantedHeight(quality: string): number {
     const number = heightOf(quality) || Number(/(\d{3,4})/.exec(quality)?.[1] ?? 0)

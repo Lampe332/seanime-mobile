@@ -49,8 +49,8 @@ export type MediaServerMapping = {
  * A series or season given by hand. `mediaId` 0: it belongs to no title. The title's episode is the server's number
  * minus `episodeOffset` (-12: server episodes 1..12 become 13..24).
  */
-export type SaveMediaServerMapping_Variables = { itemId: string, mediaId: number, episodeOffset?: number }
-export type RemoveMediaServerMapping_Variables = { itemId: string }
+type SaveMediaServerMapping_Variables = { itemId: string, mediaId: number, episodeOffset?: number }
+type RemoveMediaServerMapping_Variables = { itemId: string }
 
 /** One report of a playing server episode to its server (core/jellyfin/playback.ts `PlaybackReport`) */
 export type MediaServerPlayback_Variables = {
@@ -64,7 +64,7 @@ export type MediaServerPlayback_Variables = {
 }
 
 /** A server episode by its file path (`mediaserver://<server>/<episode>`) */
-export type MediaServerPlay_Variables = { path: string, mediaId: number }
+type MediaServerPlay_Variables = { path: string, mediaId: number }
 
 /**
  * The kind of server: Silo is reached through its Jellyfin compatible API; Emby speaks its own dialect (headers, /emby base);
@@ -73,9 +73,9 @@ export type MediaServerPlay_Variables = { path: string, mediaId: number }
 export type MediaServerKind = "jellyfin" | "silo" | "emby" | "plex"
 
 /** "Sign in with Plex", step 1: the PIN and the page that confirms it (core/plex/sign-in.ts) */
-export type PlexPinStart = { pinId: number, authUrl: string }
+type PlexPinStart = { pinId: number, authUrl: string }
 /** Step 2, asked every 2 s: still waiting, or the account's servers */
-export type PlexPinCheck = { state: "waiting" } | { state: "servers", servers: { id: string, name: string }[] }
+type PlexPinCheck = { state: "waiting" } | { state: "servers", servers: { id: string, name: string }[] }
 
 /** What the settings page shows (core/jellyfin/source.ts `ServerOverview`); never carries token or password */
 export type MediaServerStatus = {
@@ -99,7 +99,7 @@ export type MediaServerStatus = {
     problem: string
 }
 
-export type MediaServerLogin_Variables = { kind: MediaServerKind, url: string, username: string, password: string }
+type MediaServerLogin_Variables = { kind: MediaServerKind, url: string, username: string, password: string }
 
 const E = MEDIASERVER_ENDPOINTS
 
@@ -185,7 +185,7 @@ export function useSaveMediaServerSettings() {
 }
 
 /** The queries a match made or taken back by hand changes: the status, the matches, the library and the anime pages */
-export function forgetMatchedQueries(queryClient: QueryClient): void {
+function forgetMatchedQueries(queryClient: QueryClient): void {
     for (const key of [E.GetMediaServerStatus.key, E.GetMediaServerMapping.key, API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key, API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key]) {
         void queryClient.invalidateQueries({ queryKey: [key] })
     }

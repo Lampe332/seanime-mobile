@@ -1,6 +1,5 @@
 import { getAppLanguage, tr } from "@/lib/app-language"
 import { storage } from "@/lib/storage"
-import React from "react"
 import { requestWidgetUpdate, type WidgetTaskHandlerProps } from "react-native-android-widget"
 import { anilist, listMedia, NoAniListUserError, resolveUser, serverUser, UPCOMING_QUERY, UpcomingFetch, userId } from "../airing/anilist-public"
 import { CONTINUE_WIDGET_NAME } from "./continue-widget"

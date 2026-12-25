@@ -3,7 +3,7 @@ import { SEASON_LABELS, seasonWithYear } from "@/main/_features/media/_lib/media
 
 /* The anime page's facts under the title (anime-entry-page.tsx EntryHeader): the airing period and the ranking badges. */
 
-export type Season = "WINTER" | "SPRING" | "SUMMER" | "FALL"
+type Season = "WINTER" | "SPRING" | "SUMMER" | "FALL"
 
 /** AniList's quarters as the app names them: Winter Jan–Mar, Spring Apr–Jun, Summer Jul–Sep, Fall Oct–Dec */
 export function seasonOfMonth(month?: number | null): Season | null {
@@ -99,11 +99,11 @@ export type Ranking = {
     season?: string | null
     year?: number | null
 }
-export type RankingBadge = { type: "POPULAR" | "RATED", rank: number, allTime: boolean, season: Season | null, year: number | null }
+type RankingBadge = { type: "POPULAR" | "RATED", rank: number, allTime: boolean, season: Season | null, year: number | null }
 
 /** All-time places count up to #100, places of a season or year up to #10 */
-export const ALL_TIME_MAX = 100
-export const PERIOD_MAX = 10
+const ALL_TIME_MAX = 100
+const PERIOD_MAX = 10
 
 function best(rankings: Ranking[]) {
     return rankings.reduce<Ranking | null>((top, r) => !top || r.rank < top.rank ? r : top, null)

@@ -14,7 +14,7 @@ import { PermissionsAndroid, Platform } from "react-native"
  * the system screen for it and checks again on return, then opens the folder picker and turns the tree URI into a path.
  */
 
-export type FolderPickResult = { path: string } | { problem: FolderPickProblem }
+type FolderPickResult = { path: string } | { problem: FolderPickProblem }
 
 const needsAllFiles = () => Platform.OS === "android" && Number(Platform.Version) >= 30
 

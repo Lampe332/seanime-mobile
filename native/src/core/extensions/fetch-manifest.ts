@@ -13,7 +13,7 @@ import { CoreError, errorText } from "../errors"
  * runtime (network and JSON faults) only the fixed beginning is kept and the detail is this code's own.
  */
 
-export type ExtensionConfigField = {
+type ExtensionConfigField = {
     type: string
     name: string
     label: string

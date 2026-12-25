@@ -9,12 +9,12 @@ import { type PlexIdentity, PLEX_PRODUCT, PlexFailure, askPlex, count, isRecord,
  * checks; the caller asks again every 2 s.
  */
 
-export const PLEX_TV = "https://plex.tv"
-export const PLEX_CLIENTS = "https://clients.plex.tv"
-export const PLEX_AUTH_APP = "https://app.plex.tv/auth"
-export const CONNECTION_TIMEOUT_MS = 5_000
+const PLEX_TV = "https://plex.tv"
+const PLEX_CLIENTS = "https://clients.plex.tv"
+const PLEX_AUTH_APP = "https://app.plex.tv/auth"
+const CONNECTION_TIMEOUT_MS = 5_000
 
-export interface PlexPin {
+interface PlexPin {
     id: number
     code: string
     /** When plex.tv drops the PIN (ms since 1970), 0 when it names no time */
@@ -23,16 +23,16 @@ export interface PlexPin {
     authUrl: string
 }
 
-export type PinState = { state: "waiting" } | { state: "token", token: string } | { state: "expired" }
+type PinState = { state: "waiting" } | { state: "token", token: string } | { state: "expired" }
 
-export interface PlexConnection {
+interface PlexConnection {
     uri: string
     local: boolean
     relay: boolean
     protocol: string
 }
 
-export interface PlexServer {
+interface PlexServer {
     /** `clientIdentifier` */
     id: string
     name: string
@@ -40,7 +40,7 @@ export interface PlexServer {
     connections: PlexConnection[]
 }
 
-export interface PlexAccount {
+interface PlexAccount {
     id: string
     username: string
 }
@@ -51,7 +51,7 @@ const timeOf = (value: unknown) => {
 }
 
 /** The page that confirms a PIN */
-export function pinAuthUrl(identity: PlexIdentity, code: string): string {
+function pinAuthUrl(identity: PlexIdentity, code: string): string {
     return `${PLEX_AUTH_APP}#?clientID=${encodeURIComponent(identity.deviceId)}&code=${encodeURIComponent(code)}`
         + `&context%5Bdevice%5D%5Bproduct%5D=${encodeURIComponent(PLEX_PRODUCT)}`
 }

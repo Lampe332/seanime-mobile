@@ -9,7 +9,7 @@ import type { DeviceCheck, DeviceCode, TrackerAdapter, TrackerEnvironment, Track
 
 /* The device code sign-in: the app shows a code, the person enters it on the service's page, the core asks until it is done. */
 
-export type DeviceStep = { state: "waiting", nextCheckInMs: number } | { state: "done", session: TrackerSession } | { state: "expired" } | { state: "denied" } | { state: "cancelled" }
+type DeviceStep = { state: "waiting", nextCheckInMs: number } | { state: "done", session: TrackerSession } | { state: "expired" } | { state: "denied" } | { state: "cancelled" }
 
 export class DeviceFlow {
     readonly adapter: TrackerAdapter
@@ -73,9 +73,9 @@ export async function runDeviceFlow(flow: DeviceFlow, environment: CoreEnvironme
 }
 
 /** never holds the device code, which stays in the core */
-export type TrackerDeviceStart = { userCode: string, verificationUrl: string, expiresIn: number, interval: number }
+type TrackerDeviceStart = { userCode: string, verificationUrl: string, expiresIn: number, interval: number }
 
-export type TrackerDevicePoll = { state: "waiting" | "expired" | "denied" | "cancelled" } | { state: "connected", overview: TrackerOverview }
+type TrackerDevicePoll = { state: "waiting" | "expired" | "denied" | "cancelled" } | { state: "connected", overview: TrackerOverview }
 
 const flows = new Map<TrackerServiceId, DeviceFlow>()
 

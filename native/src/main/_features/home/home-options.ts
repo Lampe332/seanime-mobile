@@ -79,7 +79,7 @@ export function isPlausibleYear(year: number | undefined, now: Date = new Date()
     return year === undefined || (Number.isInteger(year) && year >= YEAR_MIN && year <= yearMax(now))
 }
 
-export type HomeOptionWarning = { kind: "genres", count: number } | { kind: "custom-list" }
+type HomeOptionWarning = { kind: "genres", count: number } | { kind: "custom-list" }
 
 /** Option combinations that will likely show little or nothing, said before saving. */
 export function homeOptionWarnings(sectionType: string, form: Nullish<HomeOptions>): HomeOptionWarning[] {

@@ -34,9 +34,9 @@ export type MalStatus = {
 
 export type MalUnmatchedTitle = { malId: number, kind: "ANIME" | "MANGA", title: string | null }
 
-export type MalLoginAnswer = { state: string, code: string | null, error: string | null }
+type MalLoginAnswer = { state: string, code: string | null, error: string | null }
 
-export type ListService_Variables = { service: ListService, discardWaiting?: boolean }
+type ListService_Variables = { service: ListService, discardWaiting?: boolean }
 
 export function keepMalStatus(queryClient: QueryClient, status: MalStatus | undefined) {
     if (!status) return

@@ -25,7 +25,7 @@ export function searchMessage(target: string = MEDIA_RENDERER, mx: number = 2): 
     ].join("\r\n")
 }
 
-export type SearchReply = { location: string, target: string, usn: string, server: string }
+type SearchReply = { location: string, target: string, usn: string, server: string }
 
 /** One answer to the search (an HTTP response over UDP); null when it is not a usable "200 OK" with a LOCATION */
 export function readSearchReply(text: string): SearchReply | null {
@@ -124,7 +124,7 @@ export function soapRequest(serviceType: string, action: string, args: [string, 
     return { body, headers: { "Content-Type": "text/xml; charset=\"utf-8\"", "SOAPAction": `"${serviceType}#${action}"` } }
 }
 
-export type SoapAnswer = { ok: true, values: Record<string, string> } | { ok: false, code: number, description: string }
+type SoapAnswer = { ok: true, values: Record<string, string> } | { ok: false, code: number, description: string }
 
 /** The answer to a control request (Device Architecture 1.0, 3.2.2): the action's out values, or the UPnP error */
 export function readSoapAnswer(xml: string, action: string): SoapAnswer {

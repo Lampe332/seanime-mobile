@@ -97,7 +97,7 @@ export function playbackTimedOut({ startedAt, playbackTime, streamReady }: { sta
     return playbackTime <= startedAt && !streamReady
 }
 
-export type TrialServerStep = { kind: "exhausted" } | { kind: "keep" } | { kind: "select", server: string }
+type TrialServerStep = { kind: "exhausted" } | { kind: "keep" } | { kind: "select", server: string }
 
 /**
  * "Try all providers": what the trial does once the candidate's source is in. Choosing another server clears the

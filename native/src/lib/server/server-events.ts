@@ -11,7 +11,7 @@ import { copyWebsocketPayload, decodeWebsocketMessage } from "@/lib/server/webso
  */
 
 /** The part of the socket the listeners use; null while there is no connection */
-export type EventSocket = Pick<WebSocket, "addEventListener" | "removeEventListener"> | null
+type EventSocket = Pick<WebSocket, "addEventListener" | "removeEventListener"> | null
 
 /** Hears one message of either source; the socket's is still text and is decoded once for all its listeners. */
 function listenToBoth(socket: EventSocket, onEvent: (event: SeaWebsocketEvent<unknown>) => void, failed: () => void): () => void {

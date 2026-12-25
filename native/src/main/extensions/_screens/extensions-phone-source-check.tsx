@@ -2,7 +2,6 @@ import type { Extension_Extension } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { plural, type Translate } from "@/lib/app-language"
-import React from "react"
 import type { CheckTone, CheckView } from "../_lib/source-check"
 import { type SourceCheck, useSourceCheck } from "../_lib/use-source-check"
 
@@ -11,7 +10,7 @@ import { type SourceCheck, useSourceCheck } from "../_lib/use-source-check"
  * reader when the check ends. The test title comes from AniList at run time.
  */
 
-export const SOURCE_CHECK_TONE_CLASS: Record<CheckTone, string> = {
+const SOURCE_CHECK_TONE_CLASS: Record<CheckTone, string> = {
     accent: "text-sm-accent",
     warning: "text-sm-warning",
     danger: "text-sm-danger",
@@ -19,7 +18,7 @@ export const SOURCE_CHECK_TONE_CLASS: Record<CheckTone, string> = {
 }
 
 /** The sentence for a check's state; null before the first check */
-export function sourceCheckLine(view: CheckView, type: string | undefined, t: Translate): string | null {
+function sourceCheckLine(view: CheckView, type: string | undefined, t: Translate): string | null {
     const answer = view.answer
     const title = answer?.found || answer?.query || ""
     const manga = type === "manga-provider"

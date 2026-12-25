@@ -20,7 +20,7 @@ export const logger = (prefix: string, silence?: boolean) => {
  * The last lines the app and its core wrote to Logcat, kept in memory only for the diagnostic report (settings → Logs
  * & cache, lib/diagnostics). Never stored; the report filters private data out when it is made (diagnostic-report.ts).
  */
-export const LOG_LINES = 300
+const LOG_LINES = 300
 const LINE_CHARS = 400
 const logLines: string[] = []
 

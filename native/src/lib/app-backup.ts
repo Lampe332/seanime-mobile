@@ -61,7 +61,7 @@ function discard(file: File) {
     }
 }
 
-export async function makeBackupFile(): Promise<BackupFile> {
+async function makeBackupFile(): Promise<BackupFile> {
     return coreMakeBackup({ appVersion: Application.nativeApplicationVersion ?? "", preferences: appPreferences() })
 }
 

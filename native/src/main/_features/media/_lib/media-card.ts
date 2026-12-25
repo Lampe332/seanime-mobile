@@ -69,7 +69,7 @@ export function coverMarkHeight(base: number, line: number, fontScale = 1) {
  */
 type MarkSize = { pads: readonly number[], font: number, star: number, icon: number, gap: number, dubFont: number, dubPad: number, border: number, between: number }
 /** Classic: tabs out of the corners; `narrow` a card about three across, `compact` four across (compactCard) */
-export const COVER_TAB = {
+const COVER_TAB = {
     wide: { pads: [8], font: 11, star: 11, icon: 12, gap: 4, dubFont: 10, dubPad: 7, border: 0, between: 2 },
     narrow: { pads: [6], font: 11, star: 11, icon: 12, gap: 4, dubFont: 10, dubPad: 5, border: 0, between: 2 },
     compact: { pads: [5], font: 10, star: 9, icon: 10, gap: 3, dubFont: 10, dubPad: 4, border: 0, between: 2 },
