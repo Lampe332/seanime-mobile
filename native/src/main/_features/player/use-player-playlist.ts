@@ -1,6 +1,6 @@
-import type { Anime_Episode, NativePlayer_PlaybackInfo } from "@/api/types"
 import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
+import type { Anime_Episode, NativePlayer_PlaybackInfo } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
@@ -18,149 +18,139 @@ import {
 } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { useAtomValue, useSetAtom } from "jotai"
-import React from "react"
+import { useMemo } from "react"
 import { askPlayOnLoad, dropPlayOnLoad, playEpisodeKey } from "./player-chrome"
 import { episodesAround } from "./player-logic"
 import type { StreamStart } from "./player-restart"
 import { player_miniAtom } from "./player.atoms"
 
-/*
- * Previous/next episode of what plays (web video-core-playlist.tsx, useVideoCorePlaylistSetup + useVideoCorePlaylist):
- * library files and Nakama files start through playMediaFile, torrent and debrid streams through their start hooks
- * (session auto select, else the remembered batch torrent, else the torrent sheet on the anime page). While a global
- * playlist (Playlists, 2.14) runs, the player screen asks the playlist instead (playlistNavigation); watch parties
- * (Nakama, 2.13) are not part of this.
- */
-export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
+type StreamKind = StreamStart["kind"]
+type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string }
+
+function refuse(message: string) {
+    dropPlayOnLoad()
+    toast.error(message)
+}
+
+/** Opens the torrent sheet on the anime's page, the player shrinks meanwhile */
+function useChooseTorrent() {
     const router = useRouter()
-    const mediaId = info?.media?.id
-    const type = info?.streamType
-    const { data: animeEntry } = useGetAnimeEntry(mediaId)
-    const { data: episodeCollection } = useGetAnimeEpisodeCollection(mediaId)
-
-    const episodes = React.useMemo<Anime_Episode[]>(() => {
-        if (type === "localfile" || type === "nakama") return animeEntry?.episodes?.filter(ep => ep.type === "main") ?? []
-        return episodeCollection?.episodes ?? []
-    }, [type, animeEntry?.episodes, episodeCollection?.episodes])
-
-    const current = info?.episode
-    const { previous: previousEpisode, next: nextEpisode } = React.useMemo(() => episodesAround(episodes, current), [episodes, current])
-
-    const { playMediaFile } = useHandlePlayMedia()
-    const torrent = useHandleStartTorrentStream()
-    const debrid = useHandleStartDebridStream()
-    const { autoPlayTorrent, setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
-    const setAutoplayInfo = useSetTorrentstreamAutoplayInfo()
-    const torrentSessionAuto = useAtomValue(__torrentStream_currentSessionAutoSelectAtom)
-    const debridSessionAuto = useAtomValue(__debridStream_currentSessionAutoSelectAtom)
-    const torrentAutoFile = useAtomValue(__torrentStream_autoSelectFileAtom)
-    const debridAutoFile = useAtomValue(__debridStream_autoSelectFileAtom)
-    const setTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
-    const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
+    const setSelection = useSetAtom(__torrentSearch_selectionAtom)
+    const setSelectionEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
     const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
     const setMini = useSetAtom(player_miniAtom)
+    const picksFile = {
+        torrent: useAtomValue(__torrentStream_autoSelectFileAtom),
+        debrid: useAtomValue(__debridStream_autoSelectFileAtom),
+    }
 
-    function updateAutoplayInfo(episode: Anime_Episode) {
-        if (!animeEntry) return
-        const following = episodesAround(episodes, episode).next
+    return (kind: StreamKind, mediaId: number, episode: Anime_Episode) => {
+        // bound to this episode: closed without a choice, no other one starts by itself later
+        askPlayOnLoad(playEpisodeKey(mediaId, episode.progressNumber))
+        setSelectionEpisode(episode.episodeNumber)
+        setTorrentSearchStreamEpisode(episode)
+        setSelection(picksFile[kind] ? `${kind}stream-select` : `${kind}stream-select-file`)
+        setMini(true)
+        router.push(`/entry?id=${mediaId}`)
+    }
+}
+
+/** The episodes before and after the running one. A global playlist and watch parties are the player screen's own business */
+export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
+    const mediaId = info?.media?.id
+    const type = info?.streamType
+    const isFile = type === "localfile" || type === "nakama"
+
+    const { data: entry } = useGetAnimeEntry(mediaId)
+    const { data: collection } = useGetAnimeEpisodeCollection(mediaId)
+    const episodes = useMemo<Anime_Episode[]>(
+        () => (isFile ? entry?.episodes?.filter(episode => episode.type === "main") : collection?.episodes) ?? [],
+        [isFile, entry, collection],
+    )
+    const around = episodesAround(episodes, info?.episode)
+
+    const { playMediaFile } = useHandlePlayMedia()
+    const torrentStream = useHandleStartTorrentStream()
+    const debridStream = useHandleStartDebridStream()
+    const picksItself = {
+        torrent: useAtomValue(__torrentStream_currentSessionAutoSelectAtom),
+        debrid: useAtomValue(__debridStream_currentSessionAutoSelectAtom),
+    }
+    const { autoPlayTorrent, setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
+    const setAutoplayInfo = useSetTorrentstreamAutoplayInfo()
+    const chooseTorrent = useChooseTorrent()
+
+    const autoSelect = (kind: StreamKind, stream: StreamEpisode) =>
+        (kind === "torrent" ? torrentStream : debridStream).handleAutoSelectStream(stream)
+
+    /** What follows once the episode that starts now is over */
+    function planNext(started: Anime_Episode) {
+        if (!entry) return
+        const following = episodesAround(episodes, started).next
         setAutoplayInfo(following?.aniDBEpisode ? {
             allEpisodes: episodes,
-            entry: animeEntry,
+            entry,
             episodeNumber: following.episodeNumber,
             aniDBEpisode: following.aniDBEpisode,
             type: "torrentstream",
         } : null)
     }
 
-    function startStream(episode: Anime_Episode) {
-        if (!animeEntry) return
-        if (!episode.aniDBEpisode) {
-            dropPlayOnLoad()
-            toast.error(tr("This episode can't be streamed", "Diese Folge lässt sich nicht streamen"))
+    function playFromBatch(kind: StreamKind, stream: StreamEpisode, episode: Anime_Episode, picked: NonNullable<typeof autoPlayTorrent>) {
+        const { torrent } = picked
+        const { fileIndex, batchEpisodeFiles } = getBatchSelectionParams(picked.batchFiles, stream.episodeNumber, stream.aniDBEpisode)
+        if (kind === "debrid") {
+            const known = fileIndex !== undefined
+            debridStream.handleStreamSelection({
+                ...stream,
+                torrent,
+                chosenFileId: known ? String(fileIndex) : "",
+                batchEpisodeFiles: known ? batchEpisodeFiles : undefined,
+            })
             return
         }
-        const base = { mediaId: animeEntry.mediaId, episodeNumber: episode.episodeNumber, aniDBEpisode: episode.aniDBEpisode }
-        if (type === "torrent" && torrentSessionAuto) {
-            torrent.handleAutoSelectStream(base)
-            updateAutoplayInfo(episode)
-            return
-        }
-        if (type === "debrid" && debridSessionAuto) {
-            debrid.handleAutoSelectStream(base)
-            return
-        }
-        if (autoPlayTorrent?.torrent?.isBatch && autoPlayTorrent.entry?.mediaId === animeEntry.mediaId) {
-            const batch = getBatchSelectionParams(autoPlayTorrent.batchFiles, episode.episodeNumber, episode.aniDBEpisode)
-            if (type === "torrent") {
-                torrent.handleStreamSelection({
-                    ...base,
-                    torrent: autoPlayTorrent.torrent,
-                    chosenFileIndex: batch.fileIndex,
-                    batchEpisodeFiles: batch.batchEpisodeFiles,
-                })
-                if (batch.batchEpisodeFiles) setAutoPlayTorrent(autoPlayTorrent.torrent, animeEntry, batch.batchEpisodeFiles)
-                updateAutoplayInfo(episode)
-            } else {
-                debrid.handleStreamSelection({
-                    ...base,
-                    torrent: autoPlayTorrent.torrent,
-                    chosenFileId: batch.fileIndex !== undefined ? String(batch.fileIndex) : "",
-                    batchEpisodeFiles: batch.fileIndex !== undefined ? batch.batchEpisodeFiles : undefined,
-                })
-            }
-            return
-        }
-        // No torrent to continue with: the torrent sheet on the anime page picks one (web opened its drawer over the player);
-        // closed without a pick, another episode opened instead does not start by itself
-        askPlayOnLoad(playEpisodeKey(animeEntry.mediaId, episode.progressNumber))
-        setTorrentSearchEpisode(episode.episodeNumber)
-        setTorrentSearchStreamEpisode(episode)
-        if (type === "torrent") setTorrentSearch(torrentAutoFile ? "torrentstream-select" : "torrentstream-select-file")
-        else setTorrentSearch(debridAutoFile ? "debridstream-select" : "debridstream-select-file")
-        setMini(true)
-        router.push(`/entry?id=${animeEntry.mediaId}`)
+        torrentStream.handleStreamSelection({ ...stream, torrent, chosenFileIndex: fileIndex, batchEpisodeFiles })
+        if (batchEpisodeFiles) setAutoPlayTorrent(torrent, picked.entry, batchEpisodeFiles)
+        planNext(episode)
     }
 
-    /** "Try again" after a failed start: the same request once more */
-    function restart({ kind, request }: StreamStart) {
-        const base = { mediaId: request.mediaId, episodeNumber: request.episodeNumber, aniDBEpisode: request.aniDBEpisode }
-        if (request.autoSelect || !request.torrent) {
-            (kind === "torrent" ? torrent : debrid).handleAutoSelectStream(base)
-            return
+    function streamEpisode(kind: StreamKind, animeId: number, episode: Anime_Episode) {
+        const { episodeNumber, aniDBEpisode } = episode
+        if (!aniDBEpisode) return refuse(tr("This episode can't be streamed", "Diese Folge lässt sich nicht streamen"))
+        const stream = { mediaId: animeId, episodeNumber, aniDBEpisode }
+        if (picksItself[kind]) {
+            autoSelect(kind, stream)
+            if (kind === "torrent") planNext(episode)
+        } else if (autoPlayTorrent?.torrent.isBatch && autoPlayTorrent.entry.mediaId === animeId) {
+            playFromBatch(kind, stream, episode, autoPlayTorrent)
+        } else {
+            chooseTorrent(kind, animeId, episode)
         }
-        const picked = { ...base, torrent: request.torrent, batchEpisodeFiles: request.batchEpisodeFiles }
-        if (kind === "torrent") torrent.handleStreamSelection({ ...picked, chosenFileIndex: request.fileIndex })
-        else debrid.handleStreamSelection({ ...picked, chosenFileId: request.fileId })
     }
 
     function playEpisode(which: "previous" | "next") {
-        const episode = which === "next" ? nextEpisode : previousEpisode
-        if (!episode || !animeEntry) {
-            dropPlayOnLoad()
-            return
-        }
-        switch (type) {
-            case "localfile":
-            case "nakama":
-                if (!episode.localFile?.path) {
-                    dropPlayOnLoad()
-                    toast.error(tr("Local file not found", "Lokale Datei nicht gefunden"))
-                    return
-                }
-                playMediaFile({ path: episode.localFile.path, episode, mediaId: animeEntry.mediaId })
-                return
-            case "torrent":
-            case "debrid":
-                startStream(episode)
-                return
+        const episode = around[which]
+        if (!episode || !entry) return dropPlayOnLoad()
+        if (isFile) {
+            const path = episode.localFile?.path
+            if (!path) return refuse(tr("Local file not found", "Lokale Datei nicht gefunden"))
+            playMediaFile({ path, episode, mediaId: entry.mediaId })
+        } else if (type === "torrent" || type === "debrid") {
+            streamEpisode(type, entry.mediaId, episode)
         }
     }
 
-    return {
-        hasNextEpisode: !!nextEpisode,
-        hasPreviousEpisode: !!previousEpisode,
-        nextEpisode,
-        playEpisode,
-        restart,
+    /** Starts a stream that failed once more, the way it was started */
+    function restart(start: StreamStart) {
+        const { mediaId, episodeNumber, aniDBEpisode, torrent, batchEpisodeFiles } = start.request
+        const stream = { mediaId, episodeNumber, aniDBEpisode }
+        if (start.request.autoSelect || !torrent) return autoSelect(start.kind, stream)
+        if (start.kind === "torrent") {
+            torrentStream.handleStreamSelection({ ...stream, torrent, batchEpisodeFiles, chosenFileIndex: start.request.fileIndex })
+        } else {
+            debridStream.handleStreamSelection({ ...stream, torrent, batchEpisodeFiles, chosenFileId: start.request.fileId })
+        }
     }
+
+    return { hasNextEpisode: !!around.next, hasPreviousEpisode: !!around.previous, playEpisode, restart }
 }

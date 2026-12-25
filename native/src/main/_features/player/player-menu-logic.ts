@@ -1,438 +1,405 @@
+import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import type { Translate } from "@/lib/app-language"
 import { isTabletScreen, type Size } from "@/lib/tablet-ui"
-import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { assSubtitlePos, SUB_MARGIN_Y } from "./control-sizes"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
 import { trackDisplayName, trackLanguage, trackLanguageName } from "./track-names"
 
-/*
- * Values and mappings of the 2.0.32 player settings (video-core-settings-menu.tsx) for the native player: the option
- * lists, their summaries, and how the subtitle styles, "Stronger colours" and the chapter bar become mpv properties.
- */
+// --- languages
 
-/** Phone language choices; codes match the defaults and the matching of the track pick (PHONE_LANGUAGES). */
-export const PHONE_LANGUAGES = [
+export const PHONE_LANGUAGES: { en: string, de: string, codes: string }[] = [
     { en: "Japanese", de: "Japanisch", codes: "jpn,jp,jap,japanese" },
     { en: "German", de: "Deutsch", codes: "de,ger,deu,german" },
     { en: "English", de: "Englisch", codes: "en,eng,english" },
 ]
 
-/**
- * The language list a tapped track is remembered as for the next episodes (the player settings' own format: codes, then
- * the English name); null when there is no language to remember. A translated subtitle is not one the next stream offers.
- */
-export function rememberedCodes(track: PlayerTrack) {
+/** The language list a tapped track is remembered as for the next episodes */
+export function rememberedCodes(track: PlayerTrack): string | null {
     const language = trackLanguage(track)
-    if (!language || (track.external && track.title.endsWith(" (translated)"))) return null
-    const choice = PHONE_LANGUAGES.find(entry => entry.en === language.en)
-    if (choice) return choice.codes
-    return [...new Set([track.lang.trim().toLowerCase(), ...language.codes, language.en.toLowerCase()])].filter(Boolean).join(",")
+    // the next stream does not offer a track this app translated
+    if (!language || (track.external && track.title?.endsWith(" (translated)"))) return null
+    const own = PHONE_LANGUAGES.find(({ en }) => en === language.en)
+    if (own) return own.codes
+    const codes = [(track.lang ?? "").trim().toLowerCase(), ...language.codes, language.en.toLowerCase()]
+    return [...new Set(codes)].filter(Boolean).join(",")
 }
 
-/**
- * The running stream's track for a language of the player settings, null when the stream has none. Unlike pickTrack
- * it knows no remembered track and no fallback: the choice is explicit. A playing track of that language stays, and a
- * blacklisted subtitle is only taken when the language has no other. The title counts for tracks without a language code.
- */
-export function languageTrack(tracks: PlayerTrack[], type: "audio" | "sub", codes: string, currentId: number, blacklist = "") {
-    const languages = languageList(codes)
-    const names = languages.filter(l => l.length > 3)
+/** The track of an explicitly chosen language: no fallback to another language */
+export function languageTrack(tracks: PlayerTrack[], type: "audio" | "sub", codes: string, currentId: number, blacklist = ""): PlayerTrack | null {
+    const wanted = languageList(codes)
+    const names = wanted.filter(entry => entry.length > 3)
+    const blocked = type === "sub" ? languageList(blacklist) : []
+    const titleHas = (track: PlayerTrack, words: string[]) => {
+        const title = (track.title ?? "").toLowerCase()
+        return words.some(word => title.includes(word))
+    }
     const matches = tracks.filter(track => {
         if (track.type !== type) return false
-        // "ja" and "en-US" are not in the code lists, their language's name is
-        const name = trackLanguageName(track.lang, en => en).toLowerCase()
-        if (!name) return names.some(n => track.title.toLowerCase().includes(n))
-        return languages.includes(track.lang.toLowerCase()) || names.some(n => name.includes(n))
+        const lang = track.lang ?? ""
+        const name = trackLanguageName(lang, en => en)?.toLowerCase()
+        if (!name) return titleHas(track, names)
+        return wanted.includes(lang.toLowerCase()) || names.some(word => name.includes(word))
     })
-    const blocked = type === "sub" ? languageList(blacklist) : []
     return matches.find(track => track.id === currentId)
-        ?? matches.find(track => !blocked.some(entry => track.title.toLowerCase().includes(entry)))
-        ?? matches[0] ?? null
+        ?? matches.find(track => !titleHas(track, blocked))
+        ?? matches[0]
+        ?? null
 }
 
-/** How many entries a comma-separated list holds, "None" when empty (phoneListSummary) */
-export function listSummary(value: string, t: Translate) {
+export function listSummary(value: string, t: Translate): string {
     const count = value.split(",").filter(entry => entry.trim()).length
     return count ? String(count) : t("None", "Keine")
 }
 
-/* ── Speed ─────────────────────────────────────────────────────────────── */
+// --- speed
 
 export const SPEED_MIN = 0.25
 export const SPEED_MAX = 2
 export const SPEED_STEP = 0.05
 export const SPEED_PRESETS = [0.5, 1, 1.2, 1.5, 2]
 
-/** − / + on the speed page: 0.05 steps between 0.25x and 2x, without float dust */
-export function stepSpeed(rate: number, delta: number) {
+export function stepSpeed(rate: number, delta: number): number {
     return Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round((rate + delta) * 100) / 100))
 }
 
-/* ── Subtitle and caption styles ───────────────────────────────────────── */
+// --- choices
 
-/** A choice of a menu page: its name in the app's language (`en`/`de`, through t), or a `label` that needs none (100%). */
 export type MenuOption<T> = { value: T, label: string } | { value: T, en: string, de: string }
 
-export function optionText<T>(option: MenuOption<T>, t: Translate) {
+export function optionText<T>(option: MenuOption<T>, t: Translate): string {
     return "label" in option ? option.label : t(option.en, option.de)
 }
 
 export const SUBTITLE_FONT_SIZES: MenuOption<number>[] = [
-    { en: "Small", de: "Klein", value: 54 },
-    { en: "Medium", de: "Mittel", value: 62 },
-    { en: "Large", de: "Groß", value: 72 },
-    { en: "Extra large", de: "Sehr groß", value: 82 },
-    // the steps grow by ~15 %; Maximum still fits about 30 characters per line in landscape
-    { en: "Huge", de: "Riesig", value: 96 },
-    { en: "Maximum", de: "Maximum", value: 112 },
+    { value: 54, en: "Small", de: "Klein" },
+    { value: 62, en: "Medium", de: "Mittel" },
+    { value: 72, en: "Large", de: "Groß" },
+    { value: 82, en: "Extra large", de: "Sehr groß" },
+    { value: 96, en: "Huge", de: "Riesig" },
+    { value: 112, en: "Maximum", de: "Maximum" },
 ]
+
 export const STYLE_COLORS: MenuOption<string>[] = [
-    { en: "White", de: "Weiß", value: "#FFFFFF" },
-    { en: "Black", de: "Schwarz", value: "#000000" },
-    { en: "Gray", de: "Grau", value: "#808080" },
-    { en: "Yellow", de: "Gelb", value: "#FFD700" },
-    { en: "Cyan", de: "Cyan", value: "#00FFFF" },
-    { en: "Pink", de: "Rosa", value: "#FF69B4" },
-    { en: "Purple", de: "Lila", value: "#9370DB" },
-    { en: "Lime", de: "Hellgrün", value: "#00FF00" },
+    { value: "#FFFFFF", en: "White", de: "Weiß" },
+    { value: "#000000", en: "Black", de: "Schwarz" },
+    { value: "#808080", en: "Gray", de: "Grau" },
+    { value: "#FFD700", en: "Yellow", de: "Gelb" },
+    { value: "#00FFFF", en: "Cyan", de: "Cyan" },
+    { value: "#FF69B4", en: "Pink", de: "Rosa" },
+    { value: "#9370DB", en: "Purple", de: "Lila" },
+    { value: "#00FF00", en: "Lime", de: "Hellgrün" },
 ]
+
 export const SUBTITLE_OUTLINES: MenuOption<number>[] = [
-    { en: "None", de: "Keine", value: 0 },
-    { en: "Small", de: "Klein", value: 2 },
-    { en: "Medium", de: "Mittel", value: 3 },
-    { en: "Large", de: "Groß", value: 4 },
+    { value: 0, en: "None", de: "Keine" },
+    { value: 2, en: "Small", de: "Klein" },
+    { value: 3, en: "Medium", de: "Mittel" },
+    { value: 4, en: "Large", de: "Groß" },
 ]
+
 export const SUBTITLE_SHADOWS: MenuOption<number>[] = [
-    { en: "None", de: "Keine", value: 0 },
-    { en: "Small", de: "Klein", value: 1 },
-    { en: "Medium", de: "Mittel", value: 2 },
-    { en: "Large", de: "Groß", value: 3 },
+    { value: 0, en: "None", de: "Keine" },
+    { value: 1, en: "Small", de: "Klein" },
+    { value: 2, en: "Medium", de: "Mittel" },
+    { value: 3, en: "Large", de: "Groß" },
 ]
-/** ASS alpha: 0 = opaque ("100%"), 255 = invisible */
+
+/** ASS alpha: 0 is solid */
 export const SUBTITLE_SHADOW_OPACITIES: MenuOption<number>[] = [
-    { label: "100%", value: 0 },
-    { label: "80%", value: 64 },
-    { label: "70%", value: 77 },
-    { label: "50%", value: 150 },
-    { label: "25%", value: 200 },
-    { label: "0%", value: 255 },
+    { value: 0, label: "100%" },
+    { value: 64, label: "80%" },
+    { value: 77, label: "70%" },
+    { value: 150, label: "50%" },
+    { value: 200, label: "25%" },
+    { value: 255, label: "0%" },
 ]
+
 export const CAPTION_FONT_SIZES: MenuOption<number>[] = [
-    { en: "Small", de: "Klein", value: 4 },
-    { en: "Medium", de: "Mittel", value: 5 },
-    { en: "Large", de: "Groß", value: 5.7 },
-    // captionDefaultFontSize; a tablet has "Medium"
-    { en: "Phone default", de: "Standard am Handy", value: 6 },
-    { en: "Larger", de: "Größer", value: 6.1 },
-    { en: "Extra large", de: "Sehr groß", value: 7 },
-    // % of the video height: 7.5 ≈ 54 px and 9 ≈ 65 px at mpv's 720p, for viewing from a distance
-    { en: "Huge", de: "Riesig", value: 7.5 },
-    { en: "Maximum", de: "Maximum", value: 9 },
+    { value: 4, en: "Small", de: "Klein" },
+    { value: 5, en: "Medium", de: "Mittel" },
+    { value: 5.7, en: "Large", de: "Groß" },
+    { value: 6, en: "Phone default", de: "Standard am Handy" },
+    { value: 6.1, en: "Larger", de: "Größer" },
+    { value: 7, en: "Extra large", de: "Sehr groß" },
+    { value: 7.5, en: "Huge", de: "Riesig" },
+    { value: 9, en: "Maximum", de: "Maximum" },
 ]
+
 export const CAPTION_SHADOWS: MenuOption<number>[] = [
-    { en: "None", de: "Keine", value: 0 },
-    { en: "Small", de: "Klein", value: 2 },
-    { en: "Medium", de: "Mittel", value: 4 },
-    { en: "Large", de: "Groß", value: 6 },
+    { value: 0, en: "None", de: "Keine" },
+    { value: 2, en: "Small", de: "Klein" },
+    { value: 4, en: "Medium", de: "Mittel" },
+    { value: 6, en: "Large", de: "Groß" },
 ]
+
 export const CAPTION_BACKGROUND_OPACITIES: MenuOption<number>[] = [
-    { label: "0 %", value: 0 },
-    { label: "25 %", value: 0.25 },
-    { label: "50 %", value: 0.5 },
-    { label: "70 %", value: 0.7 },
-    { label: "80 %", value: 0.8 },
-    { label: "100 %", value: 1 },
+    { value: 0, label: "0 %" },
+    { value: 0.25, label: "25 %" },
+    { value: 0.5, label: "50 %" },
+    { value: 0.7, label: "70 %" },
+    { value: 0.8, label: "80 %" },
+    { value: 1, label: "100 %" },
 ]
 
-type SubtitleLook = Required<Omit<VideoCoreSettings["subtitleCustomization"], "fontName">>
-type CaptionLook = Required<VideoCoreSettings["captionCustomization"]>
+// --- subtitle look
 
-/** vc_subtitleStylesDefaults */
-export const SUBTITLE_LOOK_DEFAULTS: SubtitleLook = {
-    enabled: false, fontSize: 62, primaryColor: "#FFFFFF", outlineColor: "#000000", backColor: "#000000", backColorOpacity: 0, outline: 3, shadow: 0, bold: false,
+type SubtitleCustomization = VideoCoreSettings["subtitleCustomization"]
+type CaptionCustomization = VideoCoreSettings["captionCustomization"]
+
+export const SUBTITLE_LOOK_DEFAULTS: Required<Omit<SubtitleCustomization, "fontName">> = {
+    enabled: false,
+    fontSize: 62,
+    primaryColor: "#FFFFFF",
+    outlineColor: "#000000",
+    backColor: "#000000",
+    backColorOpacity: 0,
+    outline: 3,
+    shadow: 0,
+    bold: false,
 }
-/** vc_captionsStylesDefaults; the font size depends on the screen (captionDefaultFontSize) */
-export const CAPTION_LOOK_DEFAULTS: Omit<CaptionLook, "fontSize"> = {
-    textColor: "#FFFFFF", backgroundColor: "#000000", textShadow: 4, textShadowColor: "#000000", backgroundOpacity: 0, bold: false,
+
+export const CAPTION_LOOK_DEFAULTS: Required<Omit<CaptionCustomization, "fontSize">> = {
+    textColor: "#FFFFFF",
+    backgroundColor: "#000000",
+    textShadow: 4,
+    textShadowColor: "#000000",
+    backgroundOpacity: 0,
+    bold: false,
 }
+
 export const CAPTION_FONT_SIZE_PHONE = 6
-/** a phone's picture of 210 to 299dp (the card, fullscreen upright): 6 % would be too small to read there */
-export const CAPTION_FONT_SIZE_LOW_PICTURE = 7
 export const CAPTION_FONT_SIZE_TABLET = 5
+const CAPTION_FONT_SIZE_LOW = 7
 
-/**
- * The caption size while the user never chose one: 5 (the web's) on a tablet, 6 on a phone (shortest side under 600dp),
- * 7 where the phone's picture (`pictureHeight` in dp, null = not known) is only 210 to 299dp high. Without a screen
- * (Node) the phone size.
- */
-export function captionDefaultFontSize(screen: Size | null, pictureHeight: number | null = null) {
+export function captionDefaultFontSize(screen: Size | null, pictureHeight: number | null = null): number {
     if (screen && isTabletScreen(screen)) return CAPTION_FONT_SIZE_TABLET
-    return pictureHeight !== null && pictureHeight >= 210 && pictureHeight < 300 ? CAPTION_FONT_SIZE_LOW_PICTURE : CAPTION_FONT_SIZE_PHONE
+    // 6 % of such a low picture cannot be read
+    const low = pictureHeight !== null && pictureHeight >= 210 && pictureHeight < 300
+    return low ? CAPTION_FONT_SIZE_LOW : CAPTION_FONT_SIZE_PHONE
 }
 
-export function subtitleLook(settings: VideoCoreSettings): SubtitleLook {
-    const own = Object.fromEntries(Object.entries(settings.subtitleCustomization ?? {}).filter(([, v]) => v !== undefined))
-    return { ...SUBTITLE_LOOK_DEFAULTS, ...own }
+/** `defaults` with every field that `chosen` really sets */
+function filled<D extends object, C extends object>(defaults: D, chosen: C | undefined): D & C {
+    const set = Object.entries(chosen ?? {}).filter(([, value]) => value !== undefined)
+    return { ...defaults, ...Object.fromEntries(set) } as D & C
 }
 
-/** The caption look in effect: what the user set, the defaults for the rest (the size for this screen) */
-export function captionLook(settings: VideoCoreSettings, screen: Size | null = deviceScreen()): CaptionLook {
-    const own = Object.fromEntries(Object.entries(settings.captionCustomization ?? {}).filter(([, v]) => v !== undefined))
-    return { ...CAPTION_LOOK_DEFAULTS, fontSize: captionDefaultFontSize(screen), ...own }
+export function subtitleLook(settings: VideoCoreSettings) {
+    return filled(SUBTITLE_LOOK_DEFAULTS, settings.subtitleCustomization)
 }
 
-/**
- * Settings with a changed caption look, for the player menu and Settings > Playback alike (both write vc_settings).
- * Only the changed fields are stored, so a size never chosen keeps following the screen.
- */
-export function withCaptionLook(settings: VideoCoreSettings, patch: Partial<CaptionLook>): VideoCoreSettings {
+export function captionLook(settings: VideoCoreSettings, screen: Size | null = deviceScreen()) {
+    return filled({ ...CAPTION_LOOK_DEFAULTS, fontSize: captionDefaultFontSize(screen) }, settings.captionCustomization)
+}
+
+/** Stores only what was changed: a size nobody chose keeps following the screen */
+export function withCaptionLook(settings: VideoCoreSettings, patch: Partial<CaptionCustomization>): VideoCoreSettings {
     return { ...settings, captionCustomization: { ...settings.captionCustomization, ...patch } }
 }
 
-/**
- * Settings with a changed ASS style override (player menu and Settings > Playback). A change that also turns the override
- * on starts from the defaults: old values that were off must not come back with it. Only turning it on keeps them.
- */
-export function withSubtitleLook(settings: VideoCoreSettings, patch: Partial<SubtitleLook>): VideoCoreSettings {
-    const now = subtitleLook(settings)
-    const fresh = !now.enabled && patch.enabled === true && Object.keys(patch).length > 1
-    return { ...settings, subtitleCustomization: { ...(fresh ? SUBTITLE_LOOK_DEFAULTS : now), ...patch } }
+export function withSubtitleLook(settings: VideoCoreSettings, patch: Partial<SubtitleCustomization>): VideoCoreSettings {
+    const look = subtitleLook(settings)
+    // a first change must not bring back values that were switched off long ago
+    const startsFresh = !look.enabled && patch.enabled === true && Object.keys(patch).length > 1
+    return { ...settings, subtitleCustomization: { ...(startsFresh ? SUBTITLE_LOOK_DEFAULTS : look), ...patch } }
 }
 
-/** The name of a value in one of the option lists (in the app's language), "" for a value the list does not have */
-export function optionLabel<T>(options: MenuOption<T>[], value: T, t: Translate) {
-    const option = options.find(o => o.value === value)
-    return option ? optionText(option, t) : ""
-}
+// --- mpv subtitles
 
-/** "ass" for styled subtitles, "text" for plain ones (SRT, WebVTT, mov_text); null for picture subtitles (PGS, DVD) */
 export type SubtitleKind = "ass" | "text"
 
-export function subtitleKind(codec: string | undefined | null): SubtitleKind | null {
-    const c = (codec ?? "").toLowerCase()
-    if (c === "ass" || c === "ssa") return "ass"
-    if (["subrip", "srt", "webvtt", "vtt", "mov_text", "text", "microdvd", "subviewer", "sami", "realtext", "jacosub", "mpl2", "pjs", "vplayer", "stl"].includes(c)) return "text"
-    return null
+const CODECS: Record<SubtitleKind, string[]> = {
+    ass: ["ass", "ssa"],
+    text: ["subrip", "srt", "webvtt", "vtt", "mov_text", "text", "microdvd", "subviewer", "sami", "realtext", "jacosub", "mpl2", "pjs", "vplayer", "stl"],
 }
 
-/** Styles in an ASS header (the MKV track's CodecPrivate); 0 when unknown (an online or external file) */
-export function assStyleCount(codecPrivate: string | undefined | null) {
-    return (codecPrivate ?? "").match(/^Style:/gm)?.length ?? 0
+/** null for picture subtitles (PGS, DVD) and without a codec */
+export function subtitleKind(codec: string | null | undefined): SubtitleKind | null {
+    const name = (codec ?? "").toLowerCase()
+    if (CODECS.ass.includes(name)) return "ass"
+    return CODECS.text.includes(name) ? "text" : null
 }
 
-/** #RRGGBB with an opacity → mpv's #AARRGGBB */
-export function mpvColor(hex: string, opacity = 1) {
-    const alpha = Math.round(Math.min(1, Math.max(0, opacity)) * 255).toString(16).padStart(2, "0")
-    return `#${alpha}${hex.replace("#", "")}`.toUpperCase()
+export function assStyleCount(codecPrivate: string | null | undefined): number {
+    return codecPrivate?.match(/^Style:/gm)?.length ?? 0
 }
 
-const round1 = (value: number) => Math.round(value * 10) / 10
+/** "#AARRGGBB" */
+export function mpvColor(hex: string, opacity = 1): string {
+    const alpha = Math.round(Math.min(1, Math.max(0, opacity)) * 255)
+    return `#${alpha.toString(16).padStart(2, "0")}${hex.replace("#", "")}`.toUpperCase()
+}
 
-/**
- * mpv properties for the subtitle look of the track that plays (2.0.32 "Subtitle styles" / "Caption style"):
- *   ass   the styles override the track's own only when they are switched on and the track has at most one style
- *         (ASS/SSA tracks with several styles keep their look, like the web player's libass); font sizes are the web's
- *         ASS sizes at 1080p, mpv counts at 720p
- *   text  the caption look: size in % of the video height, an outline and shadow, a box behind the text only when the
- *         user chose a background opacity
- * Every kind keeps the subtitles on the video and scaled with it (plain subtitles otherwise sat in the black bars of a
- * portrait phone and scaled with the window, S22). marginY is their place (control-sizes restingSubtitleMargin): the
- * margin of plain text; an ASS track moves by sub-pos and grows by sub-scale (the setting "Size"), which both leave
- * signs with their own position alone. posShare: control-sizes assSubtitlePos.
- */
-export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number, marginY = SUB_MARGIN_Y,
-    screen: Size | null = deviceScreen(), pictureHeight: number | null = null, posShare = 1): [string, string][] {
+type MpvProperties = [string, string][]
+
+const yesNo = (on: boolean) => on ? "yes" : "no"
+const oneDecimal = (value: number) => String(Math.round(value * 10) / 10)
+
+/** Keeps subtitles on the video, scaling with it, instead of in the black bars. Signs with a place of their own stay there: ASS moves by sub-pos */
+function placeProperties(kind: SubtitleKind | null, scale: number, marginY: number, posShare: number): MpvProperties {
     const ass = kind === "ass"
-    const base: [string, string][] = [
-        ["sub-use-margins", "no"], ["sub-scale-with-window", "no"],
+    return [
+        ["sub-use-margins", "no"],
+        ["sub-scale-with-window", "no"],
         ["sub-margin-y", String(kind === "text" ? Math.round(marginY) : SUB_MARGIN_Y)],
         ["sub-pos", String(ass ? assSubtitlePos(marginY, posShare) : 100)],
-        ["sub-scale", String(ass ? settings.subtitleScale ?? 1 : 1)],
+        ["sub-scale", String(ass ? scale : 1)],
     ]
+}
+
+function textProperties(look: ReturnType<typeof captionLook>, grow: number): MpvProperties {
+    const box = look.backgroundOpacity > 0
+    return [
+        ["sub-ass-override", "scale"],
+        ["sub-font-size", oneDecimal(look.fontSize * grow * 7.2)],
+        ["sub-color", mpvColor(look.textColor)],
+        ["sub-bold", yesNo(look.bold)],
+        ["sub-border-style", box ? "background-box" : "outline-and-shadow"],
+        ["sub-back-color", mpvColor(look.backgroundColor, look.backgroundOpacity)],
+        ["sub-border-size", box ? "3" : "2.6"],
+        ["sub-border-color", mpvColor(look.textShadowColor, box ? 1 : 0.93)],
+        ["sub-blur", box ? "0" : "0.6"],
+        ["sub-shadow-offset", String(look.textShadow / 4)],
+        ["sub-shadow-color", mpvColor(look.textShadowColor, 0.8)],
+    ]
+}
+
+function assProperties(look: ReturnType<typeof subtitleLook>): MpvProperties {
+    return [
+        ["sub-ass-override", "force"],
+        // ASS sizes are meant for 1080 lines, mpv counts in 720
+        ["sub-font-size", oneDecimal(look.fontSize * 0.75)],
+        ["sub-color", mpvColor(look.primaryColor)],
+        ["sub-bold", yesNo(look.bold)],
+        ["sub-border-style", "outline-and-shadow"],
+        ["sub-border-color", mpvColor(look.outlineColor)],
+        ["sub-border-size", String(look.outline)],
+        ["sub-blur", "0"],
+        ["sub-shadow-offset", String(look.shadow)],
+        ["sub-shadow-color", mpvColor(look.backColor, 1 - look.backColorOpacity / 255)],
+    ]
+}
+
+export function subtitleLookProperties(
+    settings: VideoCoreSettings,
+    kind: SubtitleKind | null,
+    assStyles: number,
+    marginY = SUB_MARGIN_Y,
+    screen: Size | null = deviceScreen(),
+    pictureHeight: number | null = null,
+    posShare = 1,
+): MpvProperties {
+    const place = placeProperties(kind, settings.subtitleScale ?? 1, marginY, posShare)
     if (kind === "text") {
-        const c = captionLook(settings, screen)
-        // a chosen size grows with the automatic one of a low picture, so "110 %" is never smaller than no choice
-        const fontSize = c.fontSize * captionDefaultFontSize(screen, pictureHeight) / captionDefaultFontSize(screen)
-        const box = c.backgroundOpacity > 0
-        return [
-            ...base,
-            ["sub-ass-override", "scale"],
-            ["sub-font-size", String(round1(fontSize * 7.2))],
-            ["sub-color", mpvColor(c.textColor)],
-            ["sub-bold", c.bold ? "yes" : "no"],
-            ["sub-border-style", box ? "background-box" : "outline-and-shadow"],
-            ["sub-back-color", mpvColor(c.backgroundColor, c.backgroundOpacity)],
-            // in the box the size is its padding; without a box a thin, slightly soft outline in the shadow colour keeps the
-            // text readable on bright scenes
-            ["sub-border-size", box ? "3" : "2.6"],
-            ["sub-border-color", mpvColor(c.textShadowColor, box ? 1 : 0.93)],
-            ["sub-blur", box ? "0" : "0.6"],
-            ["sub-shadow-offset", String(c.textShadow / 4)],
-            ["sub-shadow-color", mpvColor(c.textShadowColor, 0.8)],
-        ]
+        // a chosen size grows on a low picture like the default does
+        const grow = captionDefaultFontSize(screen, pictureHeight) / captionDefaultFontSize(screen)
+        return [...place, ...textProperties(captionLook(settings, screen), grow)]
     }
-    const s = subtitleLook(settings)
-    if (ass && s.enabled && assStyles <= 1) {
-        return [
-            ...base,
-            ["sub-ass-override", "force"],
-            ["sub-font-size", String(round1(s.fontSize * 0.75))],
-            ["sub-color", mpvColor(s.primaryColor)],
-            ["sub-bold", s.bold ? "yes" : "no"],
-            ["sub-border-style", "outline-and-shadow"],
-            ["sub-border-color", mpvColor(s.outlineColor)],
-            ["sub-border-size", String(s.outline)],
-            ["sub-blur", "0"],
-            ["sub-shadow-offset", String(s.shadow)],
-            ["sub-shadow-color", mpvColor(s.backColor, 1 - s.backColorOpacity / 255)],
-        ]
-    }
-    return [...base, ["sub-ass-override", "scale"]]
+    const look = subtitleLook(settings)
+    // several styles tell speakers and signs apart, they keep their look
+    if (kind === "ass" && look.enabled && assStyles <= 1) return [...place, ...assProperties(look)]
+    return [...place, ["sub-ass-override", "scale"]]
 }
 
-/* ── Player appearance ─────────────────────────────────────────────────── */
+// --- picture and time bar
 
-/**
- * "Stronger colours": the web's CSS filter contrast/saturate/brightness (videoEnhancement, 1.05 / 1.1 / 1.02) as mpv's
- * video equalizer (−100…100, 0 = unchanged).
- */
-export function colourProperties(on: boolean, enhancement: VideoCoreSettings["videoEnhancement"]): [string, string][] {
-    const level = (factor: number) => String(on && enhancement.enabled ? Math.round((factor - 1) * 100) : 0)
-    return [["contrast", level(enhancement.contrast)], ["saturation", level(enhancement.saturation)], ["brightness", level(enhancement.brightness)]]
+export function colourProperties(on: boolean, enhancement: VideoCoreSettings["videoEnhancement"]): MpvProperties {
+    const names = ["contrast", "saturation", "brightness"] as const
+    return names.map(name => [name, on && enhancement.enabled ? String(Math.round((enhancement[name] - 1) * 100)) : "0"])
 }
 
-/**
- * The time bar's pieces (media-core-control-bar MediaCoreTimeRangeSegment): one per chapter, cut at the chapter starts
- * of the file or else at the skip segments; `skip` marks a piece that is an opening/ending (highlighted in amber).
- */
 export type TimeBarPiece = { start: number, end: number, skip: boolean }
+
+/** Seconds two times may differ and still count as the same */
+const SAME_TIME = 0.5
 
 export function timeBarPieces(duration: number, chapterStarts: number[], segments: SkipSegment[]): TimeBarPiece[] {
     if (duration <= 0) return [{ start: 0, end: 0, skip: false }]
-    const cuts = chapterStarts.length ? chapterStarts : segments.flatMap(s => [s.start, s.end])
-    const inside = cuts.filter(c => c > 0.5 && c < duration - 0.5).sort((a, b) => a - b)
-    const bounds = [0, ...inside.filter((c, i) => i === 0 || c - inside[i - 1] > 0.5), duration]
-    return bounds.slice(0, -1).map((start, i) => {
-        const end = bounds[i + 1]
-        return { start, end, skip: segments.some(s => start >= s.start - 0.5 && end <= s.end + 0.5) }
+    const cuts = (chapterStarts.length ? chapterStarts : segments.flatMap(({ start, end }) => [start, end]))
+        .filter(cut => cut > SAME_TIME && cut < duration - SAME_TIME)
+        .sort((a, b) => a - b)
+        .filter((cut, i, sorted) => i === 0 || cut - sorted[i - 1]! > SAME_TIME)
+    return [0, ...cuts].map((start, i) => {
+        const end = cuts[i] ?? duration
+        return { start, end, skip: segments.some(s => start >= s.start - SAME_TIME && end <= s.end + SAME_TIME) }
     })
 }
 
-/* ── Translate subtitles (2.0.x video-core-settings-menu.tsx "Subtitle Translation") ── */
+// --- translated subtitles
 
-/** Translation providers; Google needs no key */
-export const TRANSLATE_PROVIDERS = [
+export const TRANSLATE_PROVIDERS: { value: string, label: string }[] = [
     { value: "google", label: "Google Free" },
     { value: "deepl", label: "DeepL" },
     { value: "openai", label: "OpenAI" },
     { value: "openai-compatible", label: "OpenAI Compatible" },
 ]
 
-/** Target languages, the old menu's list and order (DeepL's first, then the ones DeepL lacks) */
-export const TRANSLATE_LANGUAGES = [
-    { value: "en-US", label: "English (US)" },
-    { value: "en-GB", label: "English (UK)" },
-    { value: "es", label: "Spanish" },
-    { value: "fr", label: "French" },
-    { value: "de", label: "German" },
-    { value: "it", label: "Italian" },
-    { value: "pt-BR", label: "Portuguese (BR)" },
-    { value: "pt-PT", label: "Portuguese (PT)" },
-    { value: "ru", label: "Russian" },
-    { value: "ja", label: "Japanese" },
-    { value: "ko", label: "Korean" },
-    { value: "zh-hans", label: "Chinese (Simplified)" },
-    { value: "zh-hant", label: "Chinese (Traditional)" },
-    { value: "ar", label: "Arabic" },
-    { value: "tr", label: "Turkish" },
-    { value: "pl", label: "Polish" },
-    { value: "nl", label: "Dutch" },
-    { value: "sv", label: "Swedish" },
-    { value: "nb", label: "Norwegian" },
-    { value: "da", label: "Danish" },
-    { value: "fi", label: "Finnish" },
-    { value: "el", label: "Greek" },
-    { value: "cs", label: "Czech" },
-    { value: "hu", label: "Hungarian" },
-    { value: "ro", label: "Romanian" },
-    { value: "id", label: "Indonesian" },
-    { value: "uk", label: "Ukrainian" },
-    { value: "bg", label: "Bulgarian" },
-    { value: "sk", label: "Slovak" },
-    { value: "sl", label: "Slovenian" },
-    { value: "et", label: "Estonian" },
-    { value: "lv", label: "Latvian" },
-    { value: "lt", label: "Lithuanian" },
-    { value: "hi", label: "Hindi" },
-    { value: "bn", label: "Bengali" },
-    { value: "ta", label: "Tamil" },
-    { value: "te", label: "Telugu" },
-    { value: "mr", label: "Marathi" },
-    { value: "kn", label: "Kannada" },
-    { value: "ml", label: "Malayalam" },
-    { value: "pa", label: "Punjabi" },
-    { value: "fa", label: "Persian" },
-    { value: "ur", label: "Urdu" },
-    { value: "sw", label: "Swahili" },
-    { value: "af", label: "Afrikaans" },
-    { value: "ms", label: "Malay" },
-    { value: "hr", label: "Croatian" },
-    { value: "sr", label: "Serbian" },
-    { value: "he", label: "Hebrew" },
-    { value: "th", label: "Thai" },
-    { value: "vi", label: "Vietnamese" },
-]
+export const TRANSLATE_LANGUAGES: { value: string, label: string }[] = Object.entries({
+    "en-US": "English (US)", "en-GB": "English (UK)", es: "Spanish", fr: "French", de: "German", it: "Italian",
+    "pt-BR": "Portuguese (BR)", "pt-PT": "Portuguese (PT)", ru: "Russian", ja: "Japanese", ko: "Korean",
+    "zh-hans": "Chinese (Simplified)", "zh-hant": "Chinese (Traditional)", ar: "Arabic", tr: "Turkish", pl: "Polish",
+    nl: "Dutch", sv: "Swedish", nb: "Norwegian", da: "Danish", fi: "Finnish", el: "Greek", cs: "Czech", hu: "Hungarian",
+    ro: "Romanian", id: "Indonesian", uk: "Ukrainian", bg: "Bulgarian", sk: "Slovak", sl: "Slovenian", et: "Estonian",
+    lv: "Latvian", lt: "Lithuanian", hi: "Hindi", bn: "Bengali", ta: "Tamil", te: "Telugu", mr: "Marathi", kn: "Kannada",
+    ml: "Malayalam", pa: "Punjabi", fa: "Persian", ur: "Urdu", sw: "Swahili", af: "Afrikaans", ms: "Malay", hr: "Croatian",
+    sr: "Serbian", he: "Hebrew", th: "Thai", vi: "Vietnamese",
+}).map(([value, label]) => ({ value, label }))
 
-/** A target language in the app's language, named like the tracks; the stored code when nobody knows it. */
-export function translateLanguageLabel(value: string, t: Translate) {
-    const track = { id: 0, lang: value, title: "" }
-    const language = trackLanguage(track)
-    // the same in both: a language without a name of ours, the list's English one is tidier than the code table's
-    if (language && language.en !== language.de) return trackDisplayName(track, t)
-    return TRANSLATE_LANGUAGES.find(l => l.value === value)?.label ?? value
+export function translateLanguageLabel(value: string, t: Translate): string {
+    const track: PlayerTrack = { id: 0, type: "sub", lang: value, title: "" }
+    const known = trackLanguage(track)
+    if (known && known.en !== known.de) return trackDisplayName(track, t)
+    return TRANSLATE_LANGUAGES.find(language => language.value === value)?.label ?? value
 }
 
-/** phoneShort: a long URL or model name in a row value */
-export function shortValue(value: string) {
+export function shortValue(value: string): string {
     return value.length > 20 ? `${value.slice(0, 19)}…` : value
 }
 
-/** The translation settings as the menu shows them; empty values fall back to these defaults (2.0.x). */
-export function translateSettings(media: {
+type TranslateMedia = {
     vcTranslate?: boolean
     vcTranslateProvider?: string
     vcTranslateTargetLanguage?: string
     vcTranslateApiKey?: string
     vcTranslateBaseUrl?: string
     vcTranslateModel?: string
-} | null | undefined) {
+}
+
+const OPENAI_MODEL = "gpt-4o-mini"
+const LOCAL_MODEL = "local-model"
+const LOCAL_URL = "http://localhost:1234/v1"
+
+export function translateSettings(media: TranslateMedia | null | undefined) {
     const provider = media?.vcTranslateProvider || "google"
+    const apiKey = media?.vcTranslateApiKey || ""
     return {
         enabled: media?.vcTranslate ?? false,
         provider,
         target: media?.vcTranslateTargetLanguage || "en",
-        hasKey: !!media?.vcTranslateApiKey,
-        apiKey: media?.vcTranslateApiKey || "",
-        baseUrl: media?.vcTranslateBaseUrl || "http://localhost:1234/v1",
-        model: media?.vcTranslateModel || (provider === "openai" ? "gpt-4o-mini" : "local-model"),
+        hasKey: !!apiKey,
+        apiKey,
+        baseUrl: media?.vcTranslateBaseUrl || LOCAL_URL,
+        model: media?.vcTranslateModel || (provider === "openai" ? OPENAI_MODEL : LOCAL_MODEL),
         usesOpenAI: provider === "openai" || provider === "openai-compatible",
     }
 }
 
-/** What a provider change stores along with it (handleTranslateProviderChange) */
-export function translateProviderChanges(provider: string, media: { vcTranslateModel?: string, vcTranslateBaseUrl?: string } | null | undefined): [string, string][] {
+/** What to store when `provider` is picked: the provider and the defaults it needs */
+export function translateProviderChanges(
+    provider: string,
+    media: Pick<TranslateMedia, "vcTranslateModel" | "vcTranslateBaseUrl"> | null | undefined,
+): [string, string][] {
     const changes: [string, string][] = [["vcTranslateProvider", provider]]
-    const storedModel = media?.vcTranslateModel || ""
-    if (provider === "openai" && (!storedModel || storedModel === "local-model")) changes.push(["vcTranslateModel", "gpt-4o-mini"])
+    const model = media?.vcTranslateModel ?? ""
+    if (translateModelValue(provider, model) !== model) changes.push(["vcTranslateModel", OPENAI_MODEL])
     if (provider === "openai-compatible") {
-        if (!media?.vcTranslateBaseUrl) changes.push(["vcTranslateBaseUrl", "http://localhost:1234/v1"])
-        if (!storedModel) changes.push(["vcTranslateModel", "local-model"])
+        if (!media?.vcTranslateBaseUrl) changes.push(["vcTranslateBaseUrl", LOCAL_URL])
+        if (!model) changes.push(["vcTranslateModel", LOCAL_MODEL])
     }
     return changes
 }
 
-/** handleTranslateModelChange: OpenAI never keeps the local default */
-export function translateModelValue(provider: string, model: string) {
-    return provider === "openai" && (!model || model === "local-model") ? "gpt-4o-mini" : model
+export function translateModelValue(provider: string, model: string): string {
+    return provider === "openai" && (!model || model === LOCAL_MODEL) ? OPENAI_MODEL : model
 }

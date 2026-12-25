@@ -1,5 +1,5 @@
+import type { Anime_Playlist, Anime_PlaylistEpisode } from "@/api/types"
 import { coreHearPlaylist } from "@/api/client/core-switch"
-import type { Anime_Entry, Anime_Playlist, Anime_PlaylistEpisode, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Button } from "@/components/ui/button/button"
@@ -7,27 +7,37 @@ import { cn } from "@/components/ui/core/styling"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr, useTr } from "@/lib/app-language"
-import { logger } from "@/lib/helpers/debug"
+import { useTr } from "@/lib/app-language"
+import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { usePathname, useRouter } from "@/lib/navigation"
 import { WSEvents } from "@/lib/server/ws-events"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { useCurrentDevicePlaybackSettings, usesAndroidBuiltInPlayer } from "@/main/_atoms/playback.atoms"
+import { usesAndroidBuiltInPlayer, useCurrentDevicePlaybackSettings } from "@/main/_atoms/playback.atoms"
 import { useAutoPlaySelectedTorrent } from "@/main/_features/autoplay/autoplay.atoms"
-import { getBatchSelectionParams } from "@/main/_features/autoplay/batches"
 import { nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
-import { player_miniAtom } from "@/main/_features/player/player.atoms"
 import { player_boxSlotAtom, player_nowAtom } from "@/main/_features/player/player-box"
 import { miniFrame, miniPlayerShown, playlistButtonBottom } from "@/main/_features/player/player-chrome"
+import { player_miniAtom } from "@/main/_features/player/player.atoms"
+import { playingEpisodeText, playlistEpisodeKey, samePlaylistEpisode } from "@/main/_features/playlists/lib/mobile-playlist-state"
+import {
+    type PlaylistDirection,
+    playlistFileMethod,
+    playlistNeighbours,
+    playlistSourceText,
+    playlistStart,
+} from "@/main/_features/playlists/lib/playlist-playback"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleStartDebridStream } from "@/main/entry/_containers/debrid-stream/_lib/handle-debrid-stream"
-import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { TorrentSearchPhone } from "@/main/entry/_containers/torrent-search/torrent-search-phone"
+import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { useHandleStartTorrentStream } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import {
-    __debridStream_autoSelectFileAtom, __torrentStream_autoSelectFileAtom, useTorrentSearchSelectedStreamEpisode,
+    __debridStream_autoSelectFileAtom,
+    __torrentStream_autoSelectFileAtom,
+    useTorrentSearchSelectedStreamEpisode,
 } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { useMediastreamActiveOnDevice } from "@/main/mediastream/_lib/mediastream.atoms"
@@ -40,277 +50,354 @@ import SkipBack from "lucide-react-native/icons/skip-back"
 import SkipForward from "lucide-react-native/icons/skip-forward"
 import X from "lucide-react-native/icons/x"
 import React from "react"
-import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { Pressable, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { playlistEpisodeKey, samePlaylistEpisode, playingEpisodeText } from "../lib/mobile-playlist-state"
-
-/*
- * The playing playlist (web playlists/_containers/global-playlist-manager.tsx + global-playlist-popup.tsx): the server
- * owns the playlist and says which episode plays next ("playlist" websocket events); this starts it the way the episode
- * is watched (local file / Nakama in the app's player, torrent or debrid stream with the auto-selection or the torrent
- * sheet, online on the anime page's online tab). While a playlist runs and the player is closed, a round button over the
- * bottom bar opens the playlist with previous / reopen / stop / next; skipping an unfinished episode asks first whether
- * its progress counts.
- */
 
 const log = logger("PLAYLIST MANAGER")
 
-type ServerEvents = "current-playlist" | "play-episode" | "playing-episode"
+const playlistAtom = atom<Anime_Playlist | null>(null)
+const runningEpisodeAtom = atom<Anime_PlaylistEpisode | null>(null)
+/** The direction waiting for "update the progress?" */
+const progressQuestionAtom = atom<PlaylistDirection | null>(null)
+const requestPendingAtom = atom(false)
 
-const pm_currentPlaylist = atom<Anime_Playlist | null>(null)
-const pm_currentPlaylistEpisode = atom<Anime_PlaylistEpisode | null>(null)
-const pm_confirmProgressUpdateModalOpen = atom<"next" | "previous" | null>(null)
-const pm_playEpisodeRequestPending = atom(false)
-const playlistEpisodeRequestCooldownMs = 2500
+/** The core needs a moment to change the episode; a second tap in that time would skip one */
+const REQUEST_LOCK_MS = 2500
+let unlockTimer: ReturnType<typeof setTimeout> | undefined
 
-/** The `playlist` channel, heard by the core (core/playback/playlists.ts) */
-function usePlaylistSender() {
-    return coreHearPlaylist
-}
+const requestEpisodeAtom = atom(null, (_get, set, which: PlaylistDirection, isCurrentCompleted: boolean) => {
+    clearTimeout(unlockTimer)
+    set(requestPendingAtom, true)
+    unlockTimer = setTimeout(() => set(requestPendingAtom, false), REQUEST_LOCK_MS)
+    coreHearPlaylist({ type: "play-episode", payload: { which, isCurrentCompleted } })
+})
 
+const stopPlaylistAtom = atom(null, (_get, set) => {
+    clearTimeout(unlockTimer)
+    set(requestPendingAtom, false)
+    coreHearPlaylist({ type: "stop-playlist" })
+})
+
+/** The running playlist, for the pages and the player that go on in it */
 export function usePlaylistManager() {
-    const sendPlaylist = usePlaylistSender()
+    const t = useTr()
+    const currentPlaylist = useAtomValue(playlistAtom)
+    const running = useAtomValue(runningEpisodeAtom)
+    const pending = useAtomValue(requestPendingAtom)
     const clientId = useAtomValue(clientIdAtom)
-    const currentPlaylist = useAtomValue(pm_currentPlaylist)
-    const currentPlaylistEpisode = useAtomValue(pm_currentPlaylistEpisode)
-    const [confirmOpen, setConfirmOpen] = useAtom(pm_confirmProgressUpdateModalOpen)
-    const [playEpisodeRequestPending, setPlayEpisodeRequestPending] = useAtom(pm_playEpisodeRequestPending)
+    const setQuestion = useSetAtom(progressQuestionAtom)
+    const requestEpisode = useSetAtom(requestEpisodeAtom)
     const { downloadedMediaPlayback, torrentStreamingPlayback } = useCurrentDevicePlaybackSettings()
     const { activeOnDevice } = useMediastreamActiveOnDevice()
+    const { next, previous } = playlistNeighbours(currentPlaylist, running)
 
-    function startPlaylist(playlist: Anime_Playlist) {
-        toast.info(tr("Starting playlist…", "Playlist wird gestartet …"))
-        sendPlaylist({
-            type: "start-playlist",
-            payload: {
-                clientId,
-                dbId: playlist.dbId,
-                localFilePlaybackMethod: usesAndroidBuiltInPlayer(downloadedMediaPlayback) ? "nativePlayer" : activeOnDevice ? "transcode" : downloadedMediaPlayback,
-                streamPlaybackMethod: torrentStreamingPlayback,
-            },
-        })
-    }
-
-    function stopPlaylist() {
-        setPlayEpisodeRequestPending(false)
-        sendPlaylist({ type: "stop-playlist" })
-    }
-
-    function reopenEpisode() {
-        sendPlaylist({ type: "reopen-episode" })
-    }
-
-    function requestEpisode(which: "next" | "previous", isCurrentCompleted: boolean) {
-        setPlayEpisodeRequestPending(true)
-        setTimeout(() => setPlayEpisodeRequestPending(false), playlistEpisodeRequestCooldownMs)
-        sendPlaylist({ type: "play-episode", payload: { which, isCurrentCompleted } })
-    }
-
-    function playEpisode(which: "next" | "previous", isCurrentCompleted: boolean) {
-        if (playEpisodeRequestPending) return
-        // A finished episode moves on at once (the server does not need to update progress); else ask first
-        if (isCurrentCompleted) requestEpisode(which, false)
-        else setConfirmOpen(which)
-    }
-
-    function onConfirmedProgress(shouldUpdate: boolean) {
-        if (!confirmOpen) return
-        setConfirmOpen(null)
-        if (playEpisodeRequestPending) return
-        log.info("Sending play episode event", confirmOpen, shouldUpdate)
-        requestEpisode(confirmOpen, shouldUpdate)
-    }
-
-    const index = currentPlaylist?.episodes?.findIndex(n => samePlaylistEpisode(n, currentPlaylistEpisode)) ?? -1
     return {
         currentPlaylist,
-        startPlaylist,
-        stopPlaylist,
-        reopenEpisode,
-        playEpisode,
-        nextPlaylistEpisode: currentPlaylist?.episodes?.[index + 1],
-        prevPlaylistEpisode: index > 0 ? currentPlaylist?.episodes?.[index - 1] : undefined,
-        onConfirmedProgress,
-        playEpisodeRequestPending,
+        nextPlaylistEpisode: next,
+        prevPlaylistEpisode: previous,
+        startPlaylist: (playlist: Anime_Playlist) => {
+            toast.info(t("Starting playlist…", "Playlist wird gestartet …"))
+            coreHearPlaylist({
+                type: "start-playlist",
+                payload: {
+                    clientId,
+                    dbId: playlist.dbId,
+                    localFilePlaybackMethod: playlistFileMethod(downloadedMediaPlayback, {
+                        builtIn: usesAndroidBuiltInPlayer(downloadedMediaPlayback),
+                        mediastream: !!activeOnDevice,
+                    }),
+                    streamPlaybackMethod: torrentStreamingPlayback,
+                },
+            })
+        },
+        playEpisode: (which: PlaylistDirection, isCurrentCompleted: boolean) => {
+            if (pending) return
+            // a completed episode leaves the core no progress to set
+            if (isCurrentCompleted) requestEpisode(which, false)
+            else setQuestion(which)
+        },
     }
 }
 
-function sameTorrent(autoPlayTorrent: { entry: Anime_Entry, torrent: HibikeTorrent_AnimeTorrent } | null, episode: Anime_PlaylistEpisode) {
-    return !!autoPlayTorrent && autoPlayTorrent.entry.mediaId === episode.episode?.baseAnime?.id
+/** Starts what the core names next, the way the episode is watched */
+function useStartPlaylistEpisode() {
+    const t = useTr()
+    const router = useRouter()
+    const serverStatus = useServerStatus()
+    const torrentFile = useAtomValue(__torrentStream_autoSelectFileAtom)
+    const debridFile = useAtomValue(__debridStream_autoSelectFileAtom)
+    const setSearchSelection = useSetAtom(__torrentSearch_selectionAtom)
+    const setSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
+    const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
+    const { autoPlayTorrent, setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
+    const { playMediaFile } = useHandlePlayMedia()
+    const torrentStream = useHandleStartTorrentStream()
+    const debridStream = useHandleStartDebridStream()
+
+    return (playlistEpisode: Anime_PlaylistEpisode) => {
+        const start = playlistStart(playlistEpisode, {
+            torrent: { autoSelect: !!serverStatus?.torrentstreamSettings?.autoSelect, autoSelectFile: torrentFile },
+            debrid: { autoSelect: !!serverStatus?.debridSettings?.streamAutoSelect, autoSelectFile: debridFile },
+            picked: autoPlayTorrent,
+        })
+        switch (start.how) {
+            case "file":
+                playMediaFile(start.file)
+                break
+            case "auto":
+                (start.source === "torrent" ? torrentStream : debridStream).handleAutoSelectStream(start.episode)
+                break
+            case "batch": {
+                const { episode, picked: { torrent, entry }, fileIndex, batchEpisodeFiles } = start
+                if (start.source === "debrid") {
+                    debridStream.handleStreamSelection({ ...episode, torrent, chosenFileId: "", batchEpisodeFiles: undefined })
+                    break
+                }
+                torrentStream.handleStreamSelection({ ...episode, torrent, chosenFileIndex: fileIndex, batchEpisodeFiles })
+                if (batchEpisodeFiles) setAutoPlayTorrent(torrent, entry, batchEpisodeFiles)
+                break
+            }
+            case "sheet":
+                setSearchEpisode(start.episodeNumber)
+                setTorrentSearchStreamEpisode(start.episode)
+                setSearchSelection(start.selection)
+                break
+            case "online":
+                router.push(start.href)
+                break
+            case "none":
+                toast.error(t(
+                    "This episode has no source. Choose another one in the playlist or remove the episode.",
+                    "Diese Folge hat keine Quelle. Wähle in der Playlist eine andere oder entferne die Folge.",
+                ))
+        }
+    }
 }
 
-/** Once in the main layout */
+type PlaylistEvent =
+    | { type: "current-playlist", payload?: { playlist?: Anime_Playlist | null, playlistEpisode?: Anime_PlaylistEpisode | null } }
+    | { type: "playing-episode" }
+    | { type: "play-episode", payload?: { playlistEpisode?: Anime_PlaylistEpisode | null } }
+
+/** Follows the playlist the core runs and shows its button and sheet. Once, over all pages. */
 export function GlobalPlaylistManager() {
-    const colors = useThemeColors()
     const t = useTr()
-    const sendPlaylist = usePlaylistSender()
-    const websocketConnected = useAtomValue(websocketConnectedAtom)
-    const serverStatus = useServerStatus()
-    const router = useRouter()
-    const pathname = usePathname()
-    const nativePlayerState = useAtomValue(nativePlayer_stateAtom)
-    const manager = usePlaylistManager()
-    const [currentPlaylist, setCurrentPlaylist] = useAtom(pm_currentPlaylist)
-    const setCurrentPlaylistEpisode = useSetAtom(pm_currentPlaylistEpisode)
-    const [confirmProgress, setConfirmProgress] = useAtom(pm_confirmProgressUpdateModalOpen)
-    const [open, setOpen] = React.useState(false)
+    const connected = useAtomValue(websocketConnectedAtom)
+    const [playlist, setPlaylist] = useAtom(playlistAtom)
+    const setRunning = useSetAtom(runningEpisodeAtom)
+    const setSearchSelection = useSetAtom(__torrentSearch_selectionAtom)
+    const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
+    const startEpisode = useStartPlaylistEpisode()
 
     React.useEffect(() => {
-        sendPlaylist({ type: "current-playlist" })
-    }, [websocketConnected, sendPlaylist])
+        coreHearPlaylist({ type: "current-playlist" })
+    }, [connected])
 
-    const { handleStreamSelection: handleTorrentstreamSelection, handleAutoSelectStream: handleTorrentstreamAutoSelect } = useHandleStartTorrentStream()
-    const { handleStreamSelection: handleDebridstreamSelection, handleAutoSelectStream: handleDebridstreamAutoSelect } = useHandleStartDebridStream()
-    const { playMediaFile } = useHandlePlayMedia()
-    const torrentAutoSelect = serverStatus?.torrentstreamSettings?.autoSelect
-    const debridAutoSelect = serverStatus?.debridSettings?.streamAutoSelect
-    const torrentAutoSelectFile = useAtomValue(__torrentStream_autoSelectFileAtom)
-    const debridAutoSelectFile = useAtomValue(__debridStream_autoSelectFileAtom)
-    const { torrentSearchStreamEpisode, setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
-    const setTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
-    const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
-    const { data: animeEntry } = useGetAnimeEntry(torrentSearchStreamEpisode?.baseAnime?.id)
-    const { autoPlayTorrent, setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
-
-    const openTorrentSearch = (episode: Anime_PlaylistEpisode, selection: "torrentstream-select" | "torrentstream-select-file" | "debridstream-select" | "debridstream-select-file") => {
-        setTorrentSearchEpisode(episode.episode?.episodeNumber)
-        setTorrentSearchStreamEpisode(episode.episode!)
-        setTorrentSearch(selection)
-    }
-
-    useWebsocketMessageListener<{ type: ServerEvents, payload: unknown }>({
-        type: WSEvents.PLAYLIST,
-        onMessage: data => {
-            if (data.type === "current-playlist") {
-                const payload = data.payload as { playlist: Anime_Playlist | null, playlistEpisode: Anime_PlaylistEpisode | null }
-                setCurrentPlaylist(payload.playlist ?? null)
-                setCurrentPlaylistEpisode(payload.playlistEpisode ?? null)
-                return
-            }
-            if (data.type === "playing-episode") {
+    const onMessage = useLatestFunction((event: PlaylistEvent) => {
+        switch (event.type) {
+            case "current-playlist":
+                setPlaylist(event.payload?.playlist ?? null)
+                setRunning(event.payload?.playlistEpisode ?? null)
+                break
+            case "playing-episode":
                 setTorrentSearchStreamEpisode(null)
-                setTorrentSearch(undefined)
-                return
+                setSearchSelection(undefined)
+                break
+            case "play-episode": {
+                const episode = event.payload?.playlistEpisode
+                if (!episode) return
+                setRunning(episode)
+                toast.info(playingEpisodeText(episode.episode, t))
+                startEpisode(episode)
             }
-            if (data.type !== "play-episode") return
-            const episode = (data.payload as { playlistEpisode: Anime_PlaylistEpisode }).playlistEpisode
-            setCurrentPlaylistEpisode(episode)
-            const mediaId = episode.episode?.baseAnime?.id!
-            const params = { mediaId, episodeNumber: episode.episode?.episodeNumber!, aniDBEpisode: episode.episode?.aniDBEpisode! }
-            // the core sent an episode this device has no way to play: say so instead of doing nothing
-            const noSource = () => toast.error(t("This episode has no source. Choose another one in the playlist or remove the episode.",
-                "Diese Folge hat keine Quelle. Wähle in der Playlist eine andere oder entferne die Folge."))
-            toast.info(playingEpisodeText(episode.episode, t))
-
-            switch (episode.watchType) {
-                case "nakama":
-                case "localfile":
-                    if (episode.episode?.localFile?.path) playMediaFile({ path: episode.episode.localFile.path, mediaId, episode: episode.episode })
-                    else noSource()
-                    break
-                case "torrent":
-                    if (torrentAutoSelect) handleTorrentstreamAutoSelect(params)
-                    else if (autoPlayTorrent?.torrent?.isBatch && torrentAutoSelectFile && sameTorrent(autoPlayTorrent, episode)) {
-                        // the batch picked for the last episode has this one too
-                        const batch = getBatchSelectionParams(autoPlayTorrent.batchFiles, params.episodeNumber, params.aniDBEpisode)
-                        handleTorrentstreamSelection({ ...params, torrent: autoPlayTorrent.torrent, chosenFileIndex: batch.fileIndex, batchEpisodeFiles: batch.batchEpisodeFiles })
-                        if (batch.batchEpisodeFiles) setAutoPlayTorrent(autoPlayTorrent.torrent, autoPlayTorrent.entry, batch.batchEpisodeFiles)
-                    } else openTorrentSearch(episode, torrentAutoSelectFile ? "torrentstream-select" : "torrentstream-select-file")
-                    break
-                case "debrid":
-                    if (debridAutoSelect) handleDebridstreamAutoSelect(params)
-                    else if (autoPlayTorrent?.torrent?.isBatch && debridAutoSelectFile && sameTorrent(autoPlayTorrent, episode)) {
-                        handleDebridstreamSelection({ ...params, torrent: autoPlayTorrent.torrent, chosenFileId: "", batchEpisodeFiles: undefined })
-                    } else openTorrentSearch(episode, debridAutoSelectFile ? "debridstream-select" : "debridstream-select-file")
-                    break
-                case "online":
-                    router.push(`/entry?id=${mediaId}&tab=onlinestream&episode=${params.episodeNumber}`)
-                    break
-                default:
-                    noSource()
-            }
-        },
+        }
     })
+    useWebsocketMessageListener<PlaylistEvent>({ type: WSEvents.PLAYLIST, onMessage })
 
-    if (!currentPlaylist) return null
-    // The anime page has its own torrent sheet on the same atoms; this one is for the other pages
-    const ownTorrentSheet = !!animeEntry && pathname !== "/entry"
-
-    return <>
-        {ownTorrentSheet && <TorrentSearchPhone entry={animeEntry} />}
-
-        <Dialog open={confirmProgress !== null} onOpenChange={next => {
-            if (!next) setConfirmProgress(null)
-        }} title={t("Update progress?", "Fortschritt aktualisieren?")}
-            description={t("Do you want to update the progress of the current episode?", "Möchtest du den Fortschritt der aktuellen Folge aktualisieren?")}
-            footer={<>
-                <Button intent="secondary" disabled={manager.playEpisodeRequestPending} onPress={() => manager.onConfirmedProgress(false)}>{t("No", "Nein")}</Button>
-                <Button disabled={manager.playEpisodeRequestPending} onPress={() => manager.onConfirmedProgress(true)}>{t("Yes", "Ja")}</Button>
-            </>} />
-
-        {!nativePlayerState.active && <PlaylistButton open={open} onPress={() => setOpen(o => !o)} />}
-
-        <Sheet open={open && !nativePlayerState.active} onOpenChange={setOpen} title={currentPlaylist.name || t("Playing playlist", "Laufende Playlist")}
-            footer={<View className="flex-1 flex-row items-center">
-                <Button intent="icon" accessibilityLabel={t("Previous episode", "Vorherige Folge")} disabled={!manager.prevPlaylistEpisode || manager.playEpisodeRequestPending}
-                    onPress={() => manager.playEpisode("previous", false)}><SkipBack size={22} color={colors.smText} /></Button>
-                <View className="flex-1" />
-                <Button intent="text" labelClassName="text-sm-danger" onPress={() => {
-                    manager.stopPlaylist()
-                    setOpen(false)
-                }}>{t("Stop playlist", "Playlist stoppen")}</Button>
-                <View className="flex-1" />
-                <Button intent="icon" accessibilityLabel={t("Next episode", "Nächste Folge")} disabled={!manager.nextPlaylistEpisode || manager.playEpisodeRequestPending}
-                    onPress={() => manager.playEpisode("next", false)}><SkipForward size={22} color={colors.smText} /></Button>
-            </View>}>
-            <Button intent="secondary" wrapperClassName="mb-3" leftIcon={<RefreshCw size={18} color={colors.smText} />} disabled={manager.playEpisodeRequestPending}
-                onPress={manager.reopenEpisode}>{t("Reopen episode", "Folge erneut öffnen")}</Button>
-            <View className="gap-2">{currentPlaylist.episodes?.map(ep => <PlayingEpisode key={playlistEpisodeKey(ep)} episode={ep} />)}</View>
-        </Sheet>
-    </>
+    if (!playlist) return null
+    return (
+        <>
+            <PlaylistTorrentSheet />
+            <ProgressQuestion />
+            <PlaylistControls playlist={playlist} />
+        </>
+    )
 }
 
-/** The round button over the bottom bar (global-playlist-popup.tsx, `bottom-24 right-4`); tablet: at the foot beside the rail */
-function PlaylistButton({ open, onPress }: { open: boolean, onPress: () => void }) {
-    const colors = useThemeColors()
+/** Picks the torrent of an episode while no anime page is open; that page has its own sheet on the same state */
+function PlaylistTorrentSheet() {
+    const pathname = usePathname()
+    const { torrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()
+    const { data: entry } = useGetAnimeEntry(torrentSearchStreamEpisode?.baseAnime?.id)
+    return entry && pathname !== "/entry" ? <TorrentSearchPhone entry={entry} /> : null
+}
+
+function ProgressQuestion() {
     const t = useTr()
-    const insets = useSafeAreaInsets()
-    const barHeight = useNavBarHeight()
-    const { rail } = useTabletLayout()
-    const window = useWindowDimensions()
-    const now = useAtomValue(player_nowAtom)
-    const slot = useAtomValue(player_boxSlotAtom)
-    const mini = miniPlayerShown(useAtomValue(player_miniAtom), now, slot?.owner)
-        ? miniFrame({ width: window.width, rail, navBar: barHeight, insets }) : null
+    const [question, setQuestion] = useAtom(progressQuestionAtom)
+    const pending = useAtomValue(requestPendingAtom)
+    const requestEpisode = useSetAtom(requestEpisodeAtom)
+
+    const answer = (completed: boolean) => {
+        if (!question) return
+        setQuestion(null)
+        if (pending) return
+        log.info("Sending play episode event", question, completed)
+        requestEpisode(question, completed)
+    }
+
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={t("Open playing playlist", "Laufende Playlist öffnen")} onPress={onPress}
-            style={{ bottom: playlistButtonBottom({ rail, navBar: barHeight, insetBottom: insets.bottom, mini }), shadowColor: colors.background, shadowOpacity: 0.45, shadowRadius: 14, elevation: 10 }}
-            className="absolute right-4 h-14 w-14 items-center justify-center rounded-full bg-sm-text active:bg-sm-text-muted">
-            {open ? <X size={24} color={colors.background} /> : <ListVideo size={24} color={colors.background} />}
+        <Dialog
+            open={!!question}
+            onOpenChange={open => {
+                if (!open) setQuestion(null)
+            }}
+            title={t("Update progress?", "Fortschritt aktualisieren?")}
+            description={t("Do you want to update the progress of the current episode?", "Möchtest du den Fortschritt der aktuellen Folge aktualisieren?")}
+            footer={<>
+                <Button intent="secondary" disabled={pending} onPress={() => answer(false)}>{t("No", "Nein")}</Button>
+                <Button disabled={pending} onPress={() => answer(true)}>{t("Yes", "Ja")}</Button>
+            </>}
+        />
+    )
+}
+
+function PlaylistControls({ playlist }: { playlist: Anime_Playlist }) {
+    const t = useTr()
+    const colors = useThemeColors()
+    const [open, setOpen] = React.useState(false)
+    const playerActive = useAtomValue(nativePlayer_stateAtom).active
+    const running = useAtomValue(runningEpisodeAtom)
+    const pending = useAtomValue(requestPendingAtom)
+    const stopPlaylist = useSetAtom(stopPlaylistAtom)
+    const { nextPlaylistEpisode, prevPlaylistEpisode, playEpisode } = usePlaylistManager()
+
+    return (
+        <>
+            {!playerActive && <PlaylistButton open={open} onPress={() => setOpen(!open)} />}
+            <Sheet
+                open={open && !playerActive}
+                onOpenChange={setOpen}
+                title={playlist.name || t("Playing playlist", "Laufende Playlist")}
+                footer={
+                    <View className="flex-1 flex-row items-center">
+                        <Button
+                            intent="icon"
+                            accessibilityLabel={t("Previous episode", "Vorherige Folge")}
+                            disabled={!prevPlaylistEpisode || pending}
+                            onPress={() => playEpisode("previous", false)}
+                        >
+                            <SkipBack size={22} color={colors.smText} />
+                        </Button>
+                        <View className="flex-1" />
+                        <Button
+                            intent="text"
+                            labelClassName="text-sm-danger"
+                            onPress={() => {
+                                stopPlaylist()
+                                setOpen(false)
+                            }}
+                        >
+                            {t("Stop playlist", "Playlist stoppen")}
+                        </Button>
+                        <View className="flex-1" />
+                        <Button
+                            intent="icon"
+                            accessibilityLabel={t("Next episode", "Nächste Folge")}
+                            disabled={!nextPlaylistEpisode || pending}
+                            onPress={() => playEpisode("next", false)}
+                        >
+                            <SkipForward size={22} color={colors.smText} />
+                        </Button>
+                    </View>
+                }
+            >
+                <Button
+                    intent="secondary"
+                    wrapperClassName="mb-3"
+                    leftIcon={<RefreshCw size={18} color={colors.smText} />}
+                    disabled={pending}
+                    onPress={() => coreHearPlaylist({ type: "reopen-episode" })}
+                >
+                    {t("Reopen episode", "Folge erneut öffnen")}
+                </Button>
+                <View className="gap-2">
+                    {playlist.episodes?.map(ep => (
+                        <EpisodeRow key={playlistEpisodeKey(ep)} item={ep} running={samePlaylistEpisode(ep, running)} />
+                    ))}
+                </View>
+            </Sheet>
+        </>
+    )
+}
+
+/** Round button over the pages, above the mini player while that shows */
+function PlaylistButton({ open, onPress }: { open: boolean, onPress: () => void }) {
+    const t = useTr()
+    const colors = useThemeColors()
+    const { width } = useWindowDimensions()
+    const insets = useSafeAreaInsets()
+    const { rail } = useTabletLayout()
+    const navBar = useNavBarHeight()
+    const mini = miniPlayerShown(useAtomValue(player_miniAtom), useAtomValue(player_nowAtom), useAtomValue(player_boxSlotAtom)?.owner)
+    const Icon = open ? X : ListVideo
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Open playing playlist", "Laufende Playlist öffnen")}
+            onPress={onPress}
+            className="absolute right-4 h-14 w-14 items-center justify-center rounded-full bg-sm-text active:bg-sm-text-muted"
+            style={{
+                bottom: playlistButtonBottom({
+                    rail,
+                    navBar,
+                    insetBottom: insets.bottom,
+                    mini: mini ? miniFrame({ width, rail, navBar, insets }) : null,
+                }),
+                shadowColor: colors.background,
+                shadowOpacity: 0.45,
+                shadowRadius: 14,
+                elevation: 10,
+            }}
+        >
+            <Icon size={24} color={colors.background} />
         </Pressable>
     )
 }
 
-function PlayingEpisode({ episode }: { episode: Anime_PlaylistEpisode }) {
+function EpisodeRow({ item, running }: { item: Anime_PlaylistEpisode, running: boolean }) {
     const t = useTr()
-    const current = useAtomValue(pm_currentPlaylistEpisode)
-    const playing = samePlaylistEpisode(current, episode)
-    const image = episode.episode?.episodeMetadata?.image
-    // spoiler protection with pictures hidden: an episode not watched yet shows its picture blurred (4.5.1)
-    const ts = useThemeSettings()
-    const blurred = !episode.isCompleted && !!ts.hideAnimeSpoilers && !!ts.hideAnimeSpoilerThumbnails
-    const source = episode.watchType === "torrent" ? t("Torrent streaming", "Torrent-Streaming") : episode.watchType === "debrid" ? t("Debrid streaming", "Debrid-Streaming")
-        : episode.watchType === "online" ? t("Online streaming", "Online-Streaming") : episode.episode?.localFile?.name
+    const { hideAnimeSpoilers, hideAnimeSpoilerThumbnails } = useThemeSettings()
+    const { episode, isCompleted } = item
+    const image = episode?.episodeMetadata?.image
+    const source = playlistSourceText(item, t)
+
     return (
-        <View accessibilityState={{ selected: playing }}
-            className={cn("flex-row gap-3 rounded-surface-sm border px-2.5 py-2", playing ? "border-sm-accent-line bg-sm-accent-soft" : "border-transparent bg-sm-surface-raised")}>
+        <View
+            accessibilityState={{ selected: running }}
+            className={cn(
+                "flex-row gap-3 rounded-surface-sm border px-2.5 py-2",
+                running ? "border-sm-accent-line bg-sm-accent-soft" : "border-transparent bg-sm-surface-raised",
+            )}
+        >
             <View className="h-12 w-12 overflow-hidden rounded-md bg-sm-surface-control">
-                {!!image && <Image source={{ uri: image }} blurRadius={blurred ? 12 : 0} style={{ width: 48, height: 48, opacity: episode.isCompleted ? 0.1 : 1 }} contentFit="cover" />}
+                {!!image && (
+                    <Image
+                        source={{ uri: image }}
+                        contentFit="cover"
+                        blurRadius={!isCompleted && hideAnimeSpoilers && hideAnimeSpoilerThumbnails ? 12 : 0}
+                        style={{ width: 48, height: 48, opacity: isCompleted ? 0.1 : 1 }}
+                    />
+                )}
             </View>
             <View className="min-w-0 flex-1 gap-0.5">
-                <Text numberOfLines={2} className="text-sm text-sm-text-muted">{episode.episode?.baseAnime?.title?.userPreferred}</Text>
-                <Text>{episode.episode?.baseAnime?.format !== "MOVIE" ? t(`Episode ${episode.episode?.episodeNumber}`, `Folge ${episode.episode?.episodeNumber}`) : t("Movie", "Film")}</Text>
+                <Text numberOfLines={2} className="text-sm text-sm-text-muted">{episode?.baseAnime?.title?.userPreferred}</Text>
+                <Text>
+                    {episode?.baseAnime?.format === "MOVIE"
+                        ? t("Movie", "Film")
+                        : t(`Episode ${episode?.episodeNumber}`, `Folge ${episode?.episodeNumber}`)}
+                </Text>
                 {!!source && <Text numberOfLines={1} className="text-xs text-sm-text-muted">{source}</Text>}
             </View>
         </View>
