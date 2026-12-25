@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { type AppLanguage } from "@/lib/app-language"
+import { type AppLanguage } from "@/lib/language/app-language"
 import { coreErrorText, failureText } from "./core-error-text"
 
 const state = vi.hoisted(() => ({ language: "en" }))
 
 // tr() reads the stored app language; the test picks it
-vi.mock("@/lib/app-language", async importActual => {
-    const actual = await importActual<typeof import("@/lib/app-language")>()
+vi.mock("@/lib/language/app-language", async importActual => {
+    const actual = await importActual<typeof import("@/lib/language/app-language")>()
     return { ...actual, tr: (en: string, de: string) => actual.translate(state.language as AppLanguage, en, de) }
 })
 

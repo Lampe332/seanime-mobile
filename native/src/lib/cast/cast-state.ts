@@ -1,8 +1,8 @@
 import { DlnaCastDevice, DlnaCastErrorCode, dlnaCastErrorText } from "@/api/hooks/dlna-cast.helpers"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /*
- * The one cast panel over both ways to a TV (CastController.kt): DLNA (LG webOS and other renderers, in the Go server)
+ * The one cast panel over both ways to a TV: DLNA (LG webOS and other renderers, in the Go server)
  * and Google Cast (Chromecast/Google TV, react-native-google-cast). Same events as before: searching, devices,
  * connecting, started, status, stopped, error. Pure, so it can be unit tested.
  */

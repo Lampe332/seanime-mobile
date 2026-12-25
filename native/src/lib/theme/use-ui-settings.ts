@@ -6,7 +6,7 @@ import { useAtomValue } from "jotai"
 import { Platform } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 
-/** "classic" | "new" for one part: the one read of a part's switch point (4.6.0 plan, one switch point per part) */
+/** "classic" | "new" for one part: the one read of a part's switch point (one per part) */
 export function usePart(part: UiPart): PartVariant {
     return effectivePart(part, useAtomValue(uiPartsAtom))
 }

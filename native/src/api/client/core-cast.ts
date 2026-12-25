@@ -60,7 +60,7 @@ export async function runCoreCastCheck(): Promise<void> {
 const withoutToken = (address: string) => address.replace(/\/[0-9a-f]{64}\//, "/<token>/")
 
 /**
- * The outlet into the network for the core's area `cast` (phase 7b): the second port of the torrent module's outlet. A
+ * The outlet into the network for the core's area `cast`: the second port of the torrent module's outlet. A
  * file needs no torrent session; every call is a wait the watch of the screens' thread sees.
  */
 export function castOutletFor(watch?: BlockingWatch): CastOutlet {

@@ -4,9 +4,9 @@ import { useMiniPlayerFrame } from "@/components/shared/phone-screen"
 import { TOAST_STACK_MOVE, toastInFor, toastOut } from "@/components/ui/core/animations"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { getToasts, stackedToast, subscribeToasts, toast, toasterFrame, type ToastItem, type ToastType, VISIBLE_TOASTS } from "@/components/ui/toast/toast-store"
-import { haptic } from "@/lib/feedback"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { DURATION, POP_EASE, SCALE } from "@/lib/motion"
+import { haptic } from "@/lib/device/feedback"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
+import { DURATION, POP_EASE, SCALE } from "@/lib/theme/motion"
 import { radii, type ThemeColors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import React from "react"
@@ -16,8 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path } from "react-native-svg"
 
 /*
- * The app's toasts as 2.0.32 drew them: sonner 2.0.7 (`<Toaster position="top-right" visibleToasts={4} theme="dark">`,
- * toaster.tsx) with `.sm-toast` (mobile-surface.css). The raised control surface, 16dp corners, the floating shadow,
+ * The app's toasts in sonner's manner (top right, four at once, dark):
+ * the raised control surface, 16dp corners, the floating shadow,
  * 12/16dp padding and 12dp between icon and text; the type shows only in the colour of sonner's filled icon (20dp in its
  * 16dp box, -3/+4dp margins). The text is sonner's own face (system-ui = Roboto on Android): title 14/21 medium, a
  * description 14/19.6 in the muted colour. A success's check pops in once (360 ms, 80 ms late). Newer toasts stack
@@ -101,7 +101,7 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
                 style={[boxStyle, index > 0 && frontHeight > 0 ? { height: frontHeight } : null]}
                 className="rounded-surface bg-sm-surface-control shadow-float"
             >
-                {/* glass (package 4b): level A over the opaque surface, so off nothing changes */}
+                {/* glass: level A over the opaque surface, so off nothing changes */}
                 <GlassFill surface="toast" flat shape={{ borderRadius: radii.sm }} />
                 <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={() => toast.dismiss(item.id)}>
                     <Animated.View style={contentStyle} className="flex-row items-center gap-3 px-4 py-3">
@@ -137,7 +137,7 @@ export function Toaster() {
     const mini = useMiniPlayerFrame()
     const visible = toasts.slice(-VISIBLE_TOASTS)
     const [frontHeight, setFrontHeight] = React.useState(0)
-    // a new error toast gets the "reject" haptic (toaster.tsx of the web app)
+    // a new error toast gets the "reject" haptic
     const seen = React.useRef(new Set<string | number>())
     React.useEffect(() => {
         if (toasts.some(item => item.type === "error" && !seen.current.has(item.id))) haptic("reject")

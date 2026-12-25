@@ -9,10 +9,10 @@ import React from "react"
 import { type LayoutChangeEvent, ScrollView, View } from "react-native"
 
 /*
- * Tabs in the two looks of the phone kit (phone-screen.css):
- *   segment  `.ps-segment`: two or three equal options on a sunken track (Anime / Schedule / Manga); the chosen one on the
+ * Tabs in the two looks of the phone kit:
+ *   segment  two or three equal options on a sunken track (Anime / Schedule / Manga); the chosen one on the
  *            control surface in full text colour
- *   pills    `.ps-tabs`: pills with counts in a row that scrolls sideways on its own; the chosen one in the accent
+ *   pills    pills with counts in a row that scrolls sideways on its own; the chosen one in the accent
  */
 export type TabItem = { value: string, label: string, count?: number, /** a setup-tour target name (tour-targets.ts) */ tourTarget?: string }
 
@@ -25,14 +25,14 @@ type TabsProps = {
     children?: React.ReactNode
     /** a switch built anew for its own choice takes over its old bubble under this name, so it still glides (glide.tsx) */
     glideMemory?: string
-    /** R7b (N1): a narrow row (the anime page's pinned switch in New): each segment as wide as its label plus an even share
+    /** A narrow row (the anime page's pinned switch in New): each segment as wide as its label plus an even share
      *  of the rest, one 13 px size and weight for the whole row, so no label is set smaller than its neighbour */
     fit?: boolean
-    /** H2-6: a label too long for its segment takes a second line instead of being cut */
+    /** A label too long for its segment takes a second line instead of being cut */
     wrap?: boolean
 }
 
-/** The chosen option's bubble; with glass the accent capsule (package 4c) */
+/** The chosen option's bubble; with glass the accent capsule */
 const bubble = (variant: "segment" | "pills", on: boolean) => partClass(on, variant === "segment" ? "segmentBubble" : "pillBubble")
 
 function TabTrigger({ item, selected, variant, onLayout, glide, glass, fit, wrap }: {

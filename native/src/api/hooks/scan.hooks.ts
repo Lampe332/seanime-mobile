@@ -4,7 +4,7 @@ import { API_ENDPOINTS } from "@/api/endpoints"
 import { useReloadLibraryFileTree } from "@/api/hooks/library-explorer.hooks"
 import type { LocalFile } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 const { ANIME_COLLECTION, ANIME_ENTRIES, SCAN } = API_ENDPOINTS
 

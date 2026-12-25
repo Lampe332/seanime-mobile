@@ -4,10 +4,10 @@ import {
 } from "@/components/shared/cover-flight-store"
 import {
     type Box, boxTransform, COVER_FLIGHT, coverGroundWaits, coverLayerOpacity, coverLayerScale, coverOnScreen, coverShapesDiffer, coverWaitOver, LOAD_MAX_WAIT_MS, MAX_WAIT_MS, mixBox, WAIT_MS,
-} from "@/lib/motion"
-import { useRouter } from "@/lib/navigation"
+} from "@/lib/theme/motion"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { Image } from "expo-image"
 import { useFocusEffect, useGlobalSearchParams, usePathname } from "expo-router"
 import React from "react"
@@ -17,7 +17,7 @@ import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { scheduleOnRN } from "react-native-worklets"
 
 /*
- * Cover → page and back (entry-cover-transition.ts, plus the way back the web never had). Tapping a cover (a card on Home,
+ * Cover → page and back. Tapping a cover (a card on Home,
  * My lists, Search, Discover …) opens the anime or manga page out of it: a copy of the cover, laid out where the card's
  * cover is, flies on transform alone to the page header's cover while the page fades in. It waits for the header's picture
  * (coverWaitOver: WAIT_MS from the page being built, at most MAX_WAIT_MS), so it never lands in an empty frame; with none in
@@ -26,7 +26,7 @@ import { scheduleOnRN } from "react-native-worklets"
  *
  * The flying box clips its picture, and the picture is counter-scaled to grow evenly (coverLayerScale): a wide start (a
  * Discover banner, an Upcoming episode still) narrows into the portrait cover instead of being squeezed, and cross-fades
- * into the cover's own picture on the way (coverShapesDiffer), as the web's view transition did with object-fit: cover.
+ * into the cover's own picture on the way (coverShapesDiffer), the picture always filling its frame.
  */
 const ENTRY_PATHS = ["/entry", "/manga/entry"]
 

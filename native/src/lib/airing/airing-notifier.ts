@@ -1,5 +1,5 @@
-import { tr } from "@/lib/app-language"
-import { entryLink } from "@/lib/app-links"
+import { tr } from "@/lib/language/app-language"
+import { entryLink } from "@/lib/nav/app-links"
 import { atomWithStorage, readStoredJSON, storage } from "@/lib/storage"
 import * as BackgroundTask from "expo-background-task"
 import * as Notifications from "expo-notifications"
@@ -12,8 +12,7 @@ import { readBoot } from "./boot-time"
 import { checkChaptersInBackground, isChapterNotifyEnabled } from "@/lib/updates/chapter-check"
 
 /*
- * New-episode notifications for the anime on the watching list (AiringNotifier.kt). The old app woke itself with an
- * alarm shortly after the next episode and posted then. Here every known next episode is handed to Android as a
+ * New-episode notifications for the anime on the watching list. Every known next episode is handed to Android as a
  * scheduled notification (expo-notifications, a few minutes after it airs), so it arrives even when the app is closed;
  * each check (app start, every hour or so in the background via expo-background-task, the switch) fetches AniList again
  * and plans anew. Reads the public AniList list like the widget; the user name comes from the local server.

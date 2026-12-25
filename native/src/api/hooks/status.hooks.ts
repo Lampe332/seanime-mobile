@@ -3,7 +3,7 @@ import type { SaveHomeItemsInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { HomeItem, Status } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { useQueryClient } from "@tanstack/react-query"
 import { homeItemsSaveOptions } from "./home-items-sync"
 

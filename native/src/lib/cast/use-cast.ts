@@ -7,7 +7,7 @@ import { CastState, initialCastState, reduceCast } from "./cast-state"
 
 /**
  * At the app root, once: the Go server's "dlna-cast" WebSocket events go to the shared cast controller,
- * and the player learns whether a TV plays (no picture-in-picture while casting, PiPManager.kt).
+ * and the player learns whether a TV plays (no picture-in-picture while casting).
  */
 export function useCastEventsBridge() {
     useDlnaCastEvents(event => castController.onDlnaEvent(event))
@@ -18,7 +18,7 @@ export function useCastEventsBridge() {
     }, [setCasting])
 }
 
-/** The cast panel's state and actions (player, E3). The state starts fresh per panel; current() restores a running session. */
+/** The cast panel's state and actions (player). The state starts fresh per panel; current() restores a running session. */
 export function useCast(): { state: CastState, cast: typeof castController } {
     const [state, dispatch] = React.useReducer(reduceCast, initialCastState)
     React.useEffect(() => castController.subscribe(dispatch), [])

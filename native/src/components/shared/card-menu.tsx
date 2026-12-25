@@ -1,10 +1,10 @@
 import { GlassFill } from "@/components/ui/glass/glass-surface"
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { actionSheetIn, actionSheetInTablet, popoverOut } from "@/components/ui/core/animations"
 import { Text } from "@/components/ui/text/text"
 import { radii, sizes } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { cardMenuFrame } from "./card-menu-layout"
 import { Portal } from "@rn-primitives/portal"
 import React from "react"
@@ -16,9 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
  * A card's long-press menu (PhoneCardMenu + CoverCardMenuItems in phone-screen.tsx, SeaContextMenu): the card's title as a
  * quiet label, then its items. A tap outside or Back closes it. The items are what exists natively: Preview, the caller's
  * items ("Open in library explorer", My lists' "Continue"), "Add to playlist" (2.14) and the plugins' items (2.17).
- * SeaContextMenu sets `data-phone-menu` on phones and tablets alike (mobile-surface.css): an action sheet at most 32rem
+ * The same on phones and tablets: an action sheet at most 32rem
  * wide, raised surface, 6dp padding, the title on up to two lines, 48dp rows; it rises 1rem. Phone: docked .75rem above
- * the bottom bar with 1rem sides. Tablet (tablet.css): 1rem above the bottom edge, between the rail + 1rem and 1rem from
+ * the bottom bar with 1rem sides. Tablet: 1rem above the bottom edge, between the rail + 1rem and 1rem from
  * the right edge, centred there.
  */
 export type CardMenuItem = { id: string, label: string, icon: React.ComponentType<{ size?: number, color?: string }>, onPress: () => void }

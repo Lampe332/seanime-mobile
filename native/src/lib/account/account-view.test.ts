@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest"
 import type { ApprovalRequest } from "@/core/account/client"
 import { RELEASE_ACCOUNT_API, accountApiBase } from "./account-config"
-import { type Translate, translate } from "@/lib/app-language"
+import { type Translate, translate } from "@/lib/language/app-language"
 import { AccountApiError, MailConfirmationError, RateLimitedError, UnauthorizedError } from "@/core/account/client"
 import { UntrustedEscrowError } from "@/core/account/crypto"
 import type { ApprovalProgress } from "@/core/account/devices"

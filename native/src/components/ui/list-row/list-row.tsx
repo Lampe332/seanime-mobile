@@ -8,9 +8,9 @@ import { Pressable, View } from "react-native"
 import Svg, { Path } from "react-native-svg"
 
 /*
- * List rows (Listenzeile) of the phone kit (phone-screen.css):
- *   ListGroup  `.ps-list`: rows 2dp apart in one block with 16dp corners
- *   ListRow    `.ps-list-row`: one tap target per line, at least 76dp with a cover or 56dp without; leading cover or
+ * List rows of the phone kit:
+ *   ListGroup  rows 2dp apart in one block with 16dp corners
+ *   ListRow    one tap target per line, at least 76dp with a cover or 56dp without; leading cover or
  *              icon, title (2 lines) and meta, a side value or a chevron; pressed it lights up one step
  */
 export function ListGroup({ children, className }: { children: React.ReactNode, className?: string }) {
@@ -22,7 +22,7 @@ type ListRowProps = {
     meta?: string
     /** a cover (2:3, 44dp wide) or an icon */
     leading?: React.ReactNode
-    /** a short value on the right (`.ps-list-side`) */
+    /** a short value on the right */
     side?: string
     /** a chevron when the row opens a page */
     chevron?: boolean
@@ -42,7 +42,7 @@ function ChevronRight() {
 }
 
 export function ListRow({ title, meta, leading, side, chevron, trailing, onPress, disabled, className }: ListRowProps) {
-    // glass (package 4c): each row a quiet carrier
+    // glass: each row a quiet carrier
     const glass = useGlassParts()
     const content = (
         <>
@@ -72,7 +72,7 @@ export function ListRow({ title, meta, leading, side, chevron, trailing, onPress
     )
 }
 
-/** `.ps-list-cover`: a small 2:3 cover slot (expo-image goes inside once the screens show pictures) */
+/** A small 2:3 cover slot (expo-image goes inside once the screens show pictures) */
 export function ListCover({ children }: { children?: React.ReactNode }) {
     return <View className="aspect-[2/3] w-11 overflow-hidden rounded-[8px] bg-sm-surface-control">{children}</View>
 }

@@ -6,7 +6,7 @@ import { deleteAsync, getInfoAsync, readDirectoryAsync } from "expo-file-system/
 /*
  * The device's side of the core's library folders (library/scan.ts, library/folders.ts): one folder of the user's
  * library listed by its path (e.g. /storage/emulated/0/Movies), names and sizes only, an empty folder removed, and one
- * file deleted when the user deletes it (4.3.1; the core checks it is a library file first). Nothing here writes or
+ * file deleted when the user deletes it (the core checks it is a library file first). Nothing here writes or
  * moves a file. Reading and deleting in another app's folders needs the "all files" access the app already asks for
  * (AndroidManifest MANAGE_EXTERNAL_STORAGE).
  *
@@ -46,7 +46,7 @@ async function removeFile(path: string): Promise<boolean> {
     // a folder is never deleted here
     if (file.isDirectory) return false
     // Not the legacy deleteAsync: it checks write access on "<file>/..", which Android does not resolve for a file, so
-    // every library file outside the app's own storage was "isn't deletable" (4.3.1 device test). File#delete checks
+    // every library file outside the app's own storage was "isn't deletable" (device test). File#delete checks
     // the file itself; one file, so being on the screens' thread for it is fine.
     new File(address).delete()
     return !(await getInfoAsync(address)).exists

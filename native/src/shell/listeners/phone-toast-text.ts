@@ -1,12 +1,12 @@
 import { coreErrorText } from "@/api/client/core-error-text"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /** A change AniList or MyAnimeList refused after it had waited (core/anilist/changes.ts), with the reason behind it */
 const REFUSED = /^(AniList|MyAnimeList) did not take a change that waited: ([\s\S]*)$/
 
 /**
  * The server's Nakama messages and the core's list messages in the app's language and in words a phone user can act on; others as they come
- * (web misc-events.listeners.ts phoneToastText, fix cbddc39: the host's toasts in the app's language).
+ *.
  */
 export function phoneToastText(message: string, t: Translate): string {
     switch (message) {

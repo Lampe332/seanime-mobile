@@ -104,7 +104,7 @@ export async function runCoreStreamsCheck(mediaIds: number[], query: string, sea
 }
 
 /*
- * Test and scratch app only, both write (phase 3f-3): installing an extension (link `core?extensions=install&url=<manifest>`)
+ * Test and scratch app only, both write: installing an extension (link `core?extensions=install&url=<manifest>`)
  * and a provider's mapping (link `core?streams=mapping&media=<id>&provider=<id>&query=<words>&entry=<words>`), through
  * the same door the screens use, so that the area's switch decides who answers. The log gets the time, the answer
  * and the longest piece per request; addresses never.

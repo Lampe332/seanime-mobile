@@ -1,6 +1,6 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
-/** WebSocket event of the Go DLNA cast session (backend/internal/dlnacast); replaces the old app's "seanime-cast" events. */
+/** WebSocket event of the Go DLNA cast session (backend/internal/dlnacast). */
 export const DLNA_CAST_EVENT = "dlna-cast"
 
 /** "webos": LG TV (no volume, hide it as a Google Cast device); "dlna": other renderers. */

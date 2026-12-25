@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import capitalize from "lodash/capitalize"
 
 type Titles = Record<string, string | undefined>

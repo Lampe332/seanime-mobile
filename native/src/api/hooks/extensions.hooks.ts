@@ -28,7 +28,7 @@ import type {
 } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { CheckAnswer, CheckBody } from "@/core/extensions/manage/check"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { onlyWithServer } from "@/lib/server/without-server"
 import type { Nullish } from "@/types/common"
 import { useQueryClient } from "@tanstack/react-query"
@@ -83,7 +83,7 @@ export function useMarketplaceExtensions(marketplaceUrl?: string, enabled = true
         enabled,
         // the host was already given the core's whole wait (MARKETPLACE_TIMEOUT_MS)
         retry: false,
-        // the screens explain it themselves (finding S22 4.5.0 R3)
+        // the screens explain it themselves
         muteError: true,
     })
 }
@@ -153,7 +153,7 @@ export function useSaveExtensionUserConfig() {
     const queryClient = useQueryClient()
     return useCoreMutation<boolean, SaveExtensionUserConfigInput>(EXTENSIONS.SaveExtensionUserConfig, {
         onSuccess: (_data, { id, version, values }) => {
-            // the core sends no event after saving: without this the form still counts as changed (finding D3-1, 4.6.1)
+            // the core sends no event after saving: without this the form still counts as changed (finding D3-1)
             queryClient.setQueryData<ExtensionConfig>(
                 [EXTENSIONS.GetExtensionUserConfig.key, id],
                 old => old && { ...old, savedUserConfig: { version, values } },

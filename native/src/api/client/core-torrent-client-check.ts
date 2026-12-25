@@ -3,10 +3,11 @@ import { inTurns } from "@/api/client/check-turns"
 import { buildSeaQuery } from "@/api/client/requests"
 import { logger } from "@/lib/helpers/debug"
 import { documentDirectory, getInfoAsync } from "expo-file-system/legacy"
-import { type TorrentSettings, TorrentError, base64UrlBytes, deviceTorrent, plainPath } from "./core-torrent"
+import { deviceTorrent } from "@/api/client/core-torrent"
+import { type TorrentSettings, TorrentError, base64UrlBytes, plainPath } from "@/api/client/core-torrent-client"
 
 /*
- * Test link of phase 6f (only test and scratch app): `core?torrent=client-check&do=<step>…`, one step per link, so the
+ * Test link of the torrent client (only test and scratch app): `core?torrent=client-check&do=<step>…`, one step per link, so the
  * app can be restarted between them. Every step goes through the core's routes of the torrent client (area `torrent`
  * on); the session is started first with every way of finding peers off (DHT, LSD, trackers, PEX, port mapping, uTP),
  * the one peer is named in the link. Numbers and short hashes only in the log ([CoreTorrent]).
@@ -36,7 +37,7 @@ const list = () => buildSeaQuery<Listed[] | null>({ endpoint: "/api/v1/torrent-c
 const turns = inTurns()
 
 /**
- * The link's way in (4.2.0 E): every link is logged when it arrives and runs after the one before. Five remove links in
+ * The link's way in: every link is logged when it arrives and runs after the one before. Five remove links in
  * a row ran into each other, and only the first torrent went away.
  */
 export function queueCoreTorrentClientCheck(check: TorrentClientCheck): Promise<void> {

@@ -4,8 +4,8 @@ import type { TorrentActionInput, DownloadTorrentsInput } from "@/api/types/vari
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { TorrentResult, ClientTorrent, TorrentFilePreview } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
-import { successFeedback } from "@/lib/feedback"
+import { tr } from "@/lib/language/app-language"
+import { successFeedback } from "@/lib/device/feedback"
 import type { Nullish } from "@/types/common"
 
 const { STATUS, TORRENT_CLIENT, TORRENTSTREAM } = API_ENDPOINTS

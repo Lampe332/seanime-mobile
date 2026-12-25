@@ -11,7 +11,7 @@ config.resolver.assetExts.push('glsl');
 
 // Developer checks that only the test and scratch apps run: the release bundle (app-variants.json "release", set by
 // scripts/build-android.ps1 -Release in its staged copy) gets an empty module in their place.
-const DEVELOPER_ONLY = new Set([path.join(__dirname, 'src', 'lib', 'account-sodium-selftest.ts')]);
+const DEVELOPER_ONLY = new Set([path.join(__dirname, 'src', 'lib', 'account', 'account-sodium-selftest.ts')]);
 // The extension host gate (Aniyomi plan 10.3): a variant without "aniyomi": true gets src/aniyomi/absent.ts wherever
 // src/aniyomi/index.ts would be bundled, so no host code reaches its bundle.
 const hostIncluded = variants[current]?.aniyomi === true;

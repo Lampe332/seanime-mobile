@@ -1,5 +1,5 @@
 // 4.3.0: the app's languages in Android's settings ("App languages", Android 13 and later). Writes
-// res/xml/locales_config.xml with the app's languages (app.json, the same list as APP_LANGUAGES in lib/app-language.ts,
+// res/xml/locales_config.xml with the app's languages (app.json, the same list as APP_LANGUAGES in lib/language/app-language.ts,
 // android-app-language.test.ts checks it), points the application's android:localeConfig at it, and adds locale and
 // layoutDirection to MainActivity's configChanges: a language set from the app (CoreDownloadModule setAppLocales) or in
 // Android's settings then changes the configuration without recreating the screen; lib/android-app-language-run.ts

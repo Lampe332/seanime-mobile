@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams } from "expo-router"
 import { useSetAtom } from "jotai"
 import React from "react"
 
-// Downloads tab at the old app's path "/android-downloads?kind=torrents" / "?anime=media-1" / "?kind=manga&manga=ID"
+// Downloads tab at "/android-downloads?kind=torrents" / "?anime=media-1" / "?kind=manga&manga=ID"
 // (features/android-downloads/downloads-phone.tsx). Its own params only, like the Search tab.
 export default function DownloadsScreen() {
     const { kind, anime, manga } = useLocalSearchParams<{ kind?: string, anime?: string, manga?: string }>()

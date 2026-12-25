@@ -1,7 +1,7 @@
 import Svg, { Path } from "react-native-svg"
 
 /**
- * Icons the old app drew from react-icons and that lucide has no match for, with the same paths (react-icons 5), so the
+ * Icons that lucide has no match for, with the same paths (react-icons 5), so the
  * spots that showed them look the same: Home's Playlists action, the Continue pill of Continue watching, the airing badge.
  */
 type IconProps = { size?: number, color?: string }

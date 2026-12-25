@@ -1,5 +1,5 @@
 /*
- * Anonymous daily count (4.3.2): at most once per UTC day the app sends POST /v1/ping with a random install ID made on
+ * Anonymous daily count: at most once per UTC day the app sends POST /v1/ping with a random install ID made on
  * its first start and the app version. No account, no email; the server stores only the SHA-256 of the ID. Errors are
  * dropped; after a failed try the next one waits an hour, so a phone without network never loops.
  */

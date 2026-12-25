@@ -7,8 +7,8 @@
 import React from "react"
 import { AppState, Platform } from "react-native"
 import DeviceFacts from "../../modules/core-download"
-import { androidLanguageStep } from "./android-app-language"
-import { APP_LANGUAGE_KEY, type AppLanguage, asAppLanguage } from "./app-language"
+import { androidLanguageStep } from "./language/android-app-language"
+import { APP_LANGUAGE_KEY, type AppLanguage, asAppLanguage } from "./language/app-language"
 import { readStoredJSON, storage, writeStoredValues } from "./storage"
 
 /** The tags the app and Android agreed on last; a key of this device (app-backup-keys.ts) */

@@ -2,7 +2,7 @@ import { coreSendWaitingChanges, coreWaitingForAnilistAccount } from "@/api/clie
 import { toast } from "@/components/ui/toast/toast-store"
 import { ACCOUNT_TOKEN_SECRET } from "@/core/move/move"
 import { type AnilistIdentity, changesHoldingAccountChange, createAnilistAccounts } from "@/lib/anilist/anilist-accounts"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { localStore } from "@/lib/storage"
 import * as SecureStore from "expo-secure-store"
 import { atom } from "jotai"

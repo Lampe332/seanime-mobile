@@ -3,7 +3,7 @@ import type { CreatePlaylistInput, DeletePlaylistInput, SavePlaylistInput } from
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { AnimePlaylist, PlaylistEpisode } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import type { Nullish } from "@/types/common"
 import { useQueryClient } from "@tanstack/react-query"
 

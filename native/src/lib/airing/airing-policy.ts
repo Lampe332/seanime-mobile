@@ -1,4 +1,4 @@
-/** Decides which new episodes to announce and when to look again (AiringPolicy.kt). Pure, so it can be unit tested. */
+/** Decides which new episodes to announce and when to look again. Pure, so it can be unit tested. */
 
 /** An anime's next episode as AniList lists it; airingAt in epoch seconds. */
 export type AiringNext = { mediaId: number, title: string, episode: number, airingAt: number }
@@ -39,7 +39,7 @@ export function nextCheck(upcoming: AiringNext[], now: number, delaySeconds: num
     return Math.min(soonest, latest)
 }
 
-/** A few minutes after the episode aired, like the old app's check after the alarm (AiringNotifier.kt). */
+/** A few minutes after the episode aired. */
 export const ANNOUNCE_DELAY_SECONDS = 300
 
 /**

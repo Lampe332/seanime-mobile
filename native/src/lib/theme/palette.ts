@@ -284,12 +284,11 @@ const rgba = (c: RGB, a: number) => `rgba(${c.join(", ")}, ${a})`
 const hexA = (c: RGB, a: number) => hex(c) + Math.round(a * 255).toString(16).padStart(2, "0")
 
 /*
- * 4.6.0 package 4a, Liquid Glass tokens. Dark values 1:1 from the template (vorlagen_generator/lg.css, final rounds;
- * New = Vorlage 2 mint, Classic = Vorlage 3 gold glass), light values are white milk glass on the same recipe.
+ * Liquid Glass tokens. Dark values: New is mint glass, Classic gold glass; light values are white milk glass on the same recipe.
  * Three levels: float (bar/pill, mini player, sheets, toast, menus: tint, silver rim, white-blue sheen, thick bevel,
  * outer shadow), carrier (card and list surfaces: tint and a top hairline), small (chips, buttons, header buttons:
  * tint and a 1 px hairline); plus the accent capsule (active element with glow). Every level has its level A
- * fallback (no blur: denser tint, lg.css "Stufe A"). Nothing reads them until glass is switched on (package 4b).
+ * fallback (no blur: denser tint). Nothing reads them until glass is switched on.
  */
 export type GlassFlavor = "classic" | "new"
 export type GlassLevelName = "float" | "carrier" | "small" | "capsule"
@@ -424,7 +423,7 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
                 : [at([40, 48, 54], 0.78, 0), at([29, 36, 41], 0.85, 0.42), at([22, 28, 32], 0.9, 1)],
             // level A has no blur (glass-rules BLUR_SURFACES): over the ground it covers the page fully, no text reads through
             tintA: classic ? [at([36, 35, 33], 0.97, 0), at([20, 19, 18], 0.98, 1)] : [at([34, 34, 37], 0.97, 0), at([22, 22, 24], 0.98, 1)],
-            // iOS 27 (Kritik 7): a 1 px rim, white .25 at the top to .15 at the bottom
+            // iOS 27: a 1 px rim, white .25 at the top to .15 at the bottom
             rim: [at([255, 255, 255], 0.25, 0), at([255, 255, 255], 0.15, 1)],
             rimWidth: 2.5, rimSide: ca([214, 228, 250], 0.72), rimGlow: ca([190, 214, 255], 0.35),
             sheen: {
@@ -518,7 +517,7 @@ export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: Colo
         "--color-nav-active-bg": hexA(nav.tint, 0.18),
         "--color-nav-active-pressed": hexA(nav.tint, 0.28),
         "--color-menu-border": hexA(nav.tint, 0.22),
-        /* the chosen segment stands off its ground: light a white plate with a line, dark a white .16 film (Kritik 32; no line,
+        /* the chosen segment stands off its ground: light a white plate with a line, dark a white .16 film (no line,
            the line also casts the segment's shadow and would glow) */
         "--color-sm-segment": light ? hex(s.smSurface) : hexA([255, 255, 255], 0.16),
         "--color-sm-segment-line": hexA([0, 0, 0], light ? 0.1 : 0),

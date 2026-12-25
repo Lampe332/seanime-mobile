@@ -4,7 +4,7 @@ import React from "react"
 
 /*
  * The bar's entries as stored, live: the bar, the rail, the Menu and the navigation editor (Settings › App) all read
- * them here, so a change in the editor shows in the bar at once. Same keys as UIBottomNav.kt (NAV_STORAGE_KEYS).
+ * them here, so a change in the editor shows in the bar at once. Keys: NAV_STORAGE_KEYS.
  *
  * The store keeps the resolved list itself and hands it to useSyncExternalStore. It used to hand out a version number
  * and re-read in `useMemo(() => { void version; … }, [version])`; on the S22 the editor's arrows saved the new order, but

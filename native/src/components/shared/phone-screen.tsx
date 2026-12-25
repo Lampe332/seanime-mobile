@@ -1,9 +1,9 @@
 import { cn } from "@/components/ui/core/styling"
 import { Heading, Muted } from "@/components/ui/text/text"
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop } from "@/lib/theme/palette"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { playerBoxSlotAtom, playerNowAtom } from "@/features/player/player-box"
 import { type MiniFrame, miniFrame, miniPlayerShown, pageBottomPad } from "@/features/player/logic/player-chrome"
 import { playerMiniAtom } from "@/features/player/logic/player.atoms"
@@ -28,8 +28,15 @@ export function usePhonePageTint() {
     return accentGlow(PHONE_PAGE_GLOW, 568, usePalette())
 }
 
+/** That glow behind a page that brings its own list, at the top of the page's full-width frame; the tablet's rail layout has none */
+export function PageTint() {
+    const { rail } = useTabletLayout()
+    const tint = usePhonePageTint()
+    return rail ? null : <View pointerEvents="none" className="absolute inset-x-0 top-0 h-[568px]" style={{ backgroundImage: tint }} />
+}
+
 /*
- * The top of every page (page-top.ts): Nick 10.11. dropped 2.0.32's empty 3.5rem navbar over the phone tabs (and the
+ * The top of every page (page-top.ts): no empty 3.5rem navbar over the phone tabs (and none of the
  * tablet's 1.25rem), so each page starts right under the safe-area inset plus one small gap.
  */
 export function usePageTop() {
@@ -55,7 +62,7 @@ export function useMiniPlayerFrame(): MiniFrame | null {
     return miniPlayerShown(small, now, slot?.owner) ? miniFrame({ width, rail, navBar, insets }) : null
 }
 
-/** Stresstest 6 (R21a): the floating pill's scrim reaches above the pill, so a page's end keeps this much more room there */
+/** The floating pill's scrim reaches above the pill, so a page's end keeps this much more room there */
 const PILL_END_ROOM = 16
 
 /** A page's room under its content (`base`), raised above the mini player while that shows (player-chrome pageBottomPad) */
@@ -82,11 +89,11 @@ export function usePullRefresh(onRefresh: (() => Promise<unknown>) | undefined, 
 }
 
 /*
- * The frame of a phone tab (phone-screen.css `[data-phone-screen]`): 16dp side padding, 24dp between blocks, at most
+ * The frame of a phone tab: 16dp side padding, 24dp between blocks, at most
  * 72rem wide, room for the bottom bar under the content, and the page tint of the phone tabs: the brand colour easing
- * out over the top 32rem. On a tablet the shared ground (tablet.css) carries the tint instead, behind rail and page.
- * The head is `.ps-header`: the title (28dp bold) with its facts line under it and the actions on the right.
- * The setup tour can scroll a target of this screen into the middle (the web's `scrollIntoView({ block: "center" })`).
+ * out over the top 32rem. On a tablet the shared ground carries the tint instead, behind rail and page.
+ * The head: the title (28dp bold) with its facts line under it and the actions on the right.
+ * The setup tour can scroll a target of this screen into the middle.
  * With `onRefresh` the page reloads on a pull from the top; the spinner stays until its promise settles.
  * `initialOffset` opens the page at that scroll position (from its first layout, so it never flashes the top); `onOffset`
  * hears every scroll position, so a page that is rebuilt (the settings list after an area) can come back where it was.
@@ -128,7 +135,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
     const tourScroll = React.useMemo<TourScrollHost>(() => ({
         centre: rect => scrollRef.current?.scrollTo({ y: Math.max(0, offset.current + rect.top + rect.height / 2 - height / 2), animated: false }),
     }), [height])
-    // V3: opened anew (not by Back) the page starts at its top, not where the last visit left it
+    // opened anew (not by Back) the page starts at its top, not where the last visit left it
     useOnFreshOpen(() => {
         offset.current = 0
         setTitleUnder(false)

@@ -4,7 +4,7 @@ Stand 15.11.2026 abends, HEAD `61c8d142` (Quellen: `git log d59d183..HEAD`, `doc
 
 **Vor dem Veröffentlichen prüfen:**
 - Asset-Name genau `Seanime-Mobile-4.0.0.apk` (nur diesen Namen bieten die In-App-Updater an), Tag `v4.0.0`, kein Pre-Release, kein Entwurf; GitHub muss eine SHA-256 zum Asset zeigen (ohne lädt 3.0.0 nichts).
-- Bau: `build-android.ps1 -Release` (Paket `com.seanime.app.local`, versionName 4.0.0, versionCode 40000, Zertifikat von 2.0.33/3.0.0, keine `libseanime.so`). Release-APK vom 15.11. abends (HEAD `61c8d142`, ohne die Quelle „Local“): 71 351 444 Bytes (68,0 MiB), SHA-256 `74b38fc93c8664c1682e7399b5f8c2054213ef4aae13c566ca89b19ae032e331`, App-Name „Seanime Mobile“, Zertifikat gleich 3.0.0, 0 `libseanime.so`; Dev-Links (`dev/intro`, `dev/anilist-down`, `dev/check-updates`) nur test/scratch (`native/src/lib/app-links.ts:240`).
+- Bau: `build-android.ps1 -Release` (Paket `com.seanime.app.local`, versionName 4.0.0, versionCode 40000, Zertifikat von 2.0.33/3.0.0, keine `libseanime.so`). Release-APK vom 15.11. abends (HEAD `61c8d142`, ohne die Quelle „Local“): 71 351 444 Bytes (68,0 MiB), SHA-256 `74b38fc93c8664c1682e7399b5f8c2054213ef4aae13c566ca89b19ae032e331`, App-Name „Seanime Mobile“, Zertifikat gleich 3.0.0, 0 `libseanime.so`; Dev-Links (`dev/intro`, `dev/anilist-down`, `dev/check-updates`) nur test/scratch (`native/src/lib/nav/app-links.ts:240`).
 - Ungeprüft am Gerät ohne Server: Untertitelspur beim Cast am TV, Cast-Panel-Änderungen am TV (TV war aus), Watch Party (nicht gebaut). Jede Zeile vor dem Veröffentlichen gegen den Stand prüfen (AGENTS.md).
 - `CHANGELOG.md` hat den Abschnitt 4.0.0 mit denselben Zeilen (Datum beim Veröffentlichen eintragen).
 

@@ -32,7 +32,7 @@ These are observations from the source, listed so that a later audit does not ha
 | Logs | Request errors, playback info and player links are reduced before logging; `token=` values are cut | `src/lib/helpers/log-safe.ts` |
 | Extension code | Runs in its own QuickJS engine (64 MB, 512 KB stack, 60 s), one door to the app (`__host`), host functions looked up with `Object.hasOwn`, arguments passed as JSON, extension ids restricted to `[a-zA-Z0-9-]`, development-mode extensions refused, an update must keep its id | `src/core/extensions/sandbox/sandbox.ts`, `fetch-manifest.ts`, `manage/install.ts` |
 | Hidden WebView (Cloudflare check) | No file access, no downloads (own patch), no new windows, no geolocation or media capture, navigation limited to `http(s)/about/data/blob`, debugging off | `src/lib/hidden-browser/hidden-browser.tsx` |
-| Deep links | Release build accepts only `entry`, `manga`, `open` (allow-listed pages) and the AniList/MyAnimeList anime links; every test link is bound to the `test`/`scratch` variant; no link carries a token or starts a change | `src/lib/app-links.ts` |
+| Deep links | Release build accepts only `entry`, `manga`, `open` (allow-listed pages) and the AniList/MyAnimeList anime links; every test link is bound to the `test`/`scratch` variant; no link carries a token or starts a change | `src/lib/nav/app-links.ts` |
 | Links opened from content | `file`, `content`, `javascript`, `intent`, `data`, `about` are never handed to the system | `src/lib/helpers/browser.ts` |
 | App updater | Installs only an APK whose size and SHA-256 match GitHub's own digest of the release asset; no digest, no install; Android checks signature and version code | `src/lib/app-updates/` |
 | Local stream server | Bound to loopback, random port, 128-bit random token from the OS; files found by key, never by a path from the request; the LAN share for casting uses a separate port and a 256-bit token per file | `modules/core-torrent/cpp/StreamServer.cpp` |
@@ -49,7 +49,7 @@ These are observations from the source, listed so that a later audit does not ha
 ### Fixed on this branch
 
 **F-01 · Medium · A restore wrote device-bound preference keys from the file** — fixed in `db2bef25`
-`native/src/lib/app-backup.ts:82`, new `native/src/lib/app-backup-keys.ts`
+`native/src/lib/backup/app-backup.ts:82`, new `native/src/lib/backup/app-backup-keys.ts`
 The export left out the keys that belong to the device or the install (the updater's record of a checked APK, the client id, the core's own switches, …), but the restore wrote every key the file named. A file that was not made by the app — sent by someone, or changed in a cloud folder — could set, for example, `seanime-mobile-app-update` (file name, hash and version the updater treats as already checked) or `seanime-client-id`. Android's signature check still stood between that and an install, so the practical impact was limited; the state itself must not come from outside. The same list now guards both directions. Backups made by the app never contained these keys, so nothing changes for them. CWE-15 / CWE-20.
 
 **F-02 · Low · Secrets named in a hand-made backup reached the settings** — fixed in `1871872a`

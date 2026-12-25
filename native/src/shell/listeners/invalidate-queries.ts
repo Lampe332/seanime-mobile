@@ -1,7 +1,7 @@
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 
-/** The server names queries that changed (scan, settings, playback …); 1:1 web _listeners/invalidate-queries.listeners.ts. */
+/** The server names queries that changed (scan, settings, playback …). */
 export function useInvalidateQueriesListener() {
     const qc = useQueryClient()
 

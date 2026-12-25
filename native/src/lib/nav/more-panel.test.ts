@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
-import { translate } from "@/lib/app-language"
+import { translate } from "@/lib/language/app-language"
 import { customizeInHomeHead, moreBackdropInsets, moreProfile, type MoreProfileInput, moreSupportRow, profileHeadOpens } from "./more-panel"
 
 const en = (english: string, german: string) => translate("en", english, german)
@@ -59,7 +59,7 @@ describe("Support row at the foot of More", () => {
     })
 
     it("is the panel's last row, after the entries and actions, on the phone and the tablet (one panel for both)", () => {
-        const nav = readFileSync(join(__dirname, "..", "..", "components/navigation/app-navigation.tsx"), "utf8")
+        const nav = readFileSync(join(__dirname, "..", "..", "components/navigation/nav-menu.tsx"), "utf8")
         const actions = nav.indexOf("{actions.map(")
         const support = nav.indexOf("<SupportRow ")
         expect(actions).toBeGreaterThan(0)
@@ -101,8 +101,8 @@ describe("signing in to AniList from More", () => {
         // 4.6.0: the head opens the AniList accounts sheet, whose sign-in row starts AniList's sign-in
         const head = read("components/navigation/more-profile-head.tsx")
         expect(head).toMatch(/onPress=\{onPress\}/)
-        expect(read("components/navigation/app-navigation.tsx")).toMatch(/<MoreProfileHead onPress=\{\(\) => \{\s*onClose\(\)\s*openAccounts\(true\)/)
-        expect(read("features/anilist-accounts/anilist-accounts-sheet.tsx")).toMatch(/<MobileAnilistLogin open=\{signIn\}/)
+        expect(read("components/navigation/nav-menu.tsx")).toMatch(/<MoreProfileHead onPress=\{\(\) => \{\s*onClose\(\)\s*openAccounts\(true\)/)
+        expect(read("features/anilist/anilist-accounts-sheet.tsx")).toMatch(/<MobileAnilistLogin open=\{signIn\}/)
     })
 })
 
@@ -131,7 +131,7 @@ describe("part more", () => {
         const sheet = readFileSync(join(src, "components/navigation/more-sheet.tsx"), "utf8")
         expect(sheet).toContain("TOUR_TARGETS.menuExtensions")
         expect(sheet).toContain("useMoreEntries(barItems)")
-        expect(readFileSync(join(src, "components/navigation/app-navigation.tsx"), "utf8")).toContain("useMoreEntries(barItems)")
+        expect(readFileSync(join(src, "components/navigation/nav-menu.tsx"), "utf8")).toContain("useMoreEntries(barItems)")
     })
 
     it("the New sheet is opaque with glass off and frosted under tinted glass, drawn by plain child views", () => {
@@ -144,7 +144,7 @@ describe("part more", () => {
 })
 
 describe("sheetMotion (Kritik 15, 29)", async () => {
-    const { sheetMotion } = await import("@/lib/motion")
+    const { sheetMotion } = await import("@/lib/theme/motion")
     it("grows from the More button in a spring's time and leaves as a whole quicker", () => {
         const m = sheetMotion("liquid", false, false)
         expect(m).toMatchObject({ scaleIn: 0.9, scaleOut: 0.96, originX: 1, dim: 0.5 })

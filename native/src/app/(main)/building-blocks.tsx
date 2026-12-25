@@ -10,9 +10,9 @@ import { Switch, SwitchRow } from "@/components/ui/switch/switch"
 import { TabPanel, Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, SectionTitle, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { APP_LANGUAGES, appLanguageAtom, asAppLanguage, useTr } from "@/lib/app-language"
-import { MobileIcon } from "@/lib/mobile-icons"
-import { cssBezier, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, POP_EASE, WAIT_MS } from "@/lib/motion"
+import { APP_LANGUAGES, appLanguageAtom, asAppLanguage, useTr } from "@/lib/language/app-language"
+import { MobileIcon } from "@/lib/mobile-icons/mobile-icons"
+import { cssBezier, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, POP_EASE, WAIT_MS } from "@/lib/theme/motion"
 import { colorSwatches, radii, spacingScale } from "@/lib/theme/tokens"
 import { glassLevelAtom, type GlassLevel } from "@/lib/theme/ui-settings"
 import { useAtom } from "jotai"
@@ -36,7 +36,7 @@ function Block({ title, children }: { title: string, children: React.ReactNode }
     )
 }
 
-/* 4.6.0 package 4a: the three glass levels and the accent capsule over a colourful ground with white and black bands */
+/* The three glass levels and the accent capsule over a colourful ground with white and black bands */
 const SAMPLE_GROUND = "linear-gradient(125deg, #ff4d6d 0%, #ffb347 20%, #ffffff 34%, #ffffff 40%, #3ec5ff 54%, #000000 68%, #000000 74%, #7b2ff7 100%)"
 
 function GlassSample({ flavor, fallback, title }: { flavor: GlassFlavor, fallback: boolean, title: string }) {
@@ -110,14 +110,14 @@ export default function BuildingBlocksScreen() {
                     onValueChange={value => setLanguage(asAppLanguage(value) ?? "en")} />
             </Block>
 
-            {/* 4.6.0 package 4b: the real glass setting (Settings > UI), so bar, sheets and menus can be checked from here */}
+            {/* The real glass setting (Settings > UI), so bar, sheets and menus can be checked from here */}
             <Block title={t("Glass", "Glas")}>
                 <SelectField label={t("Glass", "Glas")} placeholder={t("Glass", "Glas")} value={glass}
                     options={[{ value: "off", label: t("Off", "Aus") }, { value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }]}
                     onValueChange={value => setGlass(value as GlassLevel)} />
             </Block>
 
-            {/* 4.6.0 package 4a: the glass tokens of palette.ts, before any surface uses them */}
+            {/* The glass tokens of palette.ts, before any surface uses them */}
             <Block title={t("Glass levels", "Glasstufen")}>
                 <ListGroup>
                     <SwitchRow label={t("Level A fallback", "Rückfall Stufe A")} description={t("No blur, denser tint", "Ohne Unschärfe, dichtere Tönung")} checked={glassFallback} onCheckedChange={setGlassFallback} />

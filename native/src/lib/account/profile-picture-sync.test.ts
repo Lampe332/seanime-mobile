@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { packagePreferences } from "@/core/account/package"
-import { isDeviceKey, isSyncDeviceKey, withoutDeviceKeys } from "../app-backup-keys"
+import { isDeviceKey, isSyncDeviceKey, withoutDeviceKeys } from "@/lib/backup/app-backup-keys"
 import { PROFILE_PICTURE_KEY } from "./profile-picture"
 import {
     type ProfilePictureFiles, type ProfilePictureStore, PROFILE_PICTURE_AT_KEY, PROFILE_PICTURE_MAX_BASE64, PROFILE_PICTURE_QUALITIES, PROFILE_PICTURE_SYNC_KEY,

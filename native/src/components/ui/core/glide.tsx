@@ -1,6 +1,6 @@
-import { type Box, boxTransform, GLIDE, type GlideLeft, glideHandoff, glidePlan, glideStretch, LIQUID, mixBox } from "@/lib/motion"
+import { type Box, boxTransform, GLIDE, type GlideLeft, glideHandoff, glidePlan, glideStretch, LIQUID, mixBox } from "@/lib/theme/motion"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import React from "react"
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type ViewStyle } from "react-native"
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
@@ -11,7 +11,7 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withS
  * (UI thread, so it keeps going while the page the tap opens is built); a second tap mid-glide starts from where the bubble
  * is. Options of another size are reached by scaling from the old size, past GLIDE.maxScale the bubble appears at the new
  * option instead (glidePlan). Layout changes (rotation, a label rewrapping) move it without a glide; reduced motion jumps.
- * Liquid (package 6): the bubble glides on a spring and stretches like a drop on the way (LIQUID.glide, glideStretch).
+ * Liquid: the bubble glides on a spring and stretches like a drop on the way (LIQUID.glide, glideStretch).
  *
  * The bubble is laid out at its target (an outer view whose box changes once per choice) and moved by an inner view's
  * transform only, so no frame of the glide lays anything out.
@@ -45,7 +45,7 @@ export function useGlide(selected: string | null, memory?: string) {
     const progress = useSharedValue(1)
     const appear = useSharedValue(1)
     const stretch = useSharedValue(0)
-    // Kritik 28: a finger on the bar swells the capsule a little (pressGlide, LIQUID.pressScale)
+    // a finger on the bar swells the capsule a little (pressGlide, LIQUID.pressScale)
     const press = useSharedValue(0)
     // the old switch's bubble this one takes over (read once, when it is built); spent by the first placing
     const [handoff] = React.useState(() => memory ? glideHandoff(leftBubbles.get(memory), selected, Date.now()) : null)
@@ -108,7 +108,7 @@ export function useGlide(selected: string | null, memory?: string) {
         if (key === selectedRef.current) place(key)
     }, [place])
 
-    // Kritik 14: the tab bar moves its bubble on the tap itself, before the page it opens is built (the later render of
+    // the tab bar moves its bubble on the tap itself, before the page it opens is built (the later render of
     // the same choice finds it there and leaves it)
     return { onOptionLayout, leave, select: place, state, progress, appear, stretch, press, placed, selected, handoffKey: handoff?.key ?? null }
 }
@@ -157,7 +157,7 @@ export function GlideStandIn({ glide, optionKey, className, style: own }: { glid
     return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, own, style]} className={className} />
 }
 
-/** Kritik 28: the capsule swells to LIQUID.pressScale while a finger is down (Liquid only) and springs back on release */
+/** The capsule swells to LIQUID.pressScale while a finger is down (Liquid only) and springs back on release */
 export function pressGlide(glide: Glide, down: boolean) {
     glide.press.set(down ? withTiming(1, { duration: LIQUID.pressIn, easing: Easing.out(Easing.quad) }) : withSpring(0, { ...LIQUID.release, reduceMotion: ReduceMotion.System }))
 }

@@ -1,5 +1,5 @@
 /**
- * Where a card's long-press action sheet sits (`[data-phone-menu]`, mobile-surface.css + tablet.css): at most 32rem wide,
+ * Where a card's long-press action sheet sits: at most 32rem wide,
  * centred in its room. Phone: 1rem sides, .75rem above the bottom bar. Tablet with the rail: from the rail + 1rem to
  * 1rem before the right edge, 1rem above the bottom edge.
  */

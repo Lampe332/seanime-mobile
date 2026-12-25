@@ -2,7 +2,7 @@ import { storage } from "@/lib/storage"
 
 /*
  * The public AniList list of the logged-in user, read straight from AniList like the old notifier and widget did
- * (AiringNotifier.kt, AnimeListService.kt): they run while the app and its server may be off (background task, widget),
+ * they run while the app and its server may be off (background task, widget),
  * so only the user name comes from the local server, and the last one is remembered.
  */
 
@@ -31,7 +31,7 @@ export function forgetUser() {
 
 /**
  * The AniList user of the core's own status: null when nobody is signed in (the simulated user), undefined when the
- * status could not be read. The core answers it, no HTTP (phase 5c-1).
+ * status could not be read. The core answers it, no HTTP.
  * Until stage 8a-2 this asked the app's own server with several attempts while it booted; it is no longer in the app.
  */
 export async function serverUser(): Promise<string | null | undefined> {

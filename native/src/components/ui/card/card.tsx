@@ -6,12 +6,12 @@ import React from "react"
 import { View, type ViewProps } from "react-native"
 
 /*
- * Cards of the phone kit (phone-screen.css): one lightness step above the page (--sm-surface-raised), 16dp radius.
- *   Card       `.ps-notice`: a block of text with optional actions
- *   EmptyState `.ps-empty`: centred, says what is missing and what to do
+ * Cards of the phone kit: one lightness step above the page (--sm-surface-raised), 16dp radius.
+ *   Card       a block of text with optional actions
+ *   EmptyState centred, says what is missing and what to do
  */
 export function Card({ className, style, ...props }: ViewProps & { className?: string }) {
-    // glass (package 4c): a quiet carrier
+    // glass: a quiet carrier
     const glass = useGlassParts()
     return <View className={cn(partClass(!!glass, "card"), className)} style={[glass?.carrier, style]} {...props} />
 }

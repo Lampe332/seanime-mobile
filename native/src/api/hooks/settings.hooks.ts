@@ -3,7 +3,7 @@ import type { FinishSetupInput, PatchSettingInput, SaveSettingsInput } from "@/a
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { Status } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { anilistPromptPendingAtom } from "@/state/server-status.atoms"
 import { useSetServerStatus } from "@/state/use-server-status"
 import { useQueryClient } from "@tanstack/react-query"

@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { haptic } from "@/lib/feedback"
+import { haptic } from "@/lib/device/feedback"
 import {
     appIsReady, fadedVolume, firstFrame, firstFrameMissed, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introLook, introStep, introVideoSize,
     loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, revealFrame, shouldHoldSplash, shouldPlayIntro,
@@ -360,7 +360,7 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
      * The cover (splash-icon.png over the videos' background) lies above both players until a's first frame.
      * needsOffscreenAlphaCompositing: without it Android hands the fade's opacity down to each child, and the opaque
      * TextureView then replaces what lies below instead of blending: on the way in the 547 dp square stood black over the
-     * page, darkening with the film's alpha, until the last frames (4.5.0 S22 recording). With it the film is composed
+     * page, darkening with the film's alpha, until the last frames (S22 recording). With it the film is composed
      * once and faded as a whole; the offscreen layer exists only while the opacity is below 1 (the way in).
      */
     return (

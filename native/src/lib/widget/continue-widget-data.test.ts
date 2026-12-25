@@ -2,7 +2,7 @@ import type { AnimeEpisode } from "@/api/types"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { type AppLanguage, translate } from "@/lib/app-language"
+import { type AppLanguage, translate } from "@/lib/language/app-language"
 import { continueEntries, continueLayout, continueTexts, createContinueStore } from "./continue-widget-data"
 
 const episode = (id: number | undefined, number: number, extra: Partial<AnimeEpisode> = {}): AnimeEpisode => ({

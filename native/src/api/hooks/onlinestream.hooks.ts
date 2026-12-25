@@ -16,7 +16,7 @@ import type {
     StreamMatchAnswer,
 } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { EPISODE_LIST_LIMIT_MS } from "@/features/onlinestream/logic/onlinestream-episode-wait"
 import { providerTimeoutMs } from "@/features/onlinestream/logic/onlinestream-provider-trial"
 import type { Nullish } from "@/types/common"

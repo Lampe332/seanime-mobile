@@ -3,7 +3,7 @@ import type { DeleteMetadataParentInput, SaveMetadataParentInput } from "@/api/t
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { MetadataParent } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 const { ANIME, ANIME_ENTRIES, METADATA } = API_ENDPOINTS
 

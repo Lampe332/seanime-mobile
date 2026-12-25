@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { files } from "../../../test/expo-file-system"
-import { isDeviceKey, isSyncDeviceKey } from "../app-backup-keys"
+import { isDeviceKey, isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
 import { PROFILE_PICTURE_KEY, profilePictureFileUri, resolveProfileAvatar } from "./profile-picture"
 
 const ANILIST = "https://s4.anilist.co/file/avatar.png"

@@ -12,9 +12,9 @@ const source = (path: string) => readFileSync(join(__dirname, path), "utf8")
 
 describe("legacy preferences of Seanime Mobile 2.0.33", () => {
     it("the target keys are the ones the new app's atoms read", () => {
-        expect(source("app-language.ts")).toContain(`const STORAGE_KEY = "${LEGACY_TARGET_KEYS.language}"`)
-        expect(source("feedback.ts")).toContain(`const HAPTICS_KEY = "${LEGACY_TARGET_KEYS.feedbackHaptics}"`)
-        expect(source("feedback.ts")).toContain(`const SOUNDS_KEY = "${LEGACY_TARGET_KEYS.feedbackSounds}"`)
+        expect(source("language/app-language.ts")).toContain(`const STORAGE_KEY = "${LEGACY_TARGET_KEYS.language}"`)
+        expect(source("device/feedback.ts")).toContain(`const HAPTICS_KEY = "${LEGACY_TARGET_KEYS.feedbackHaptics}"`)
+        expect(source("device/feedback.ts")).toContain(`const SOUNDS_KEY = "${LEGACY_TARGET_KEYS.feedbackSounds}"`)
         expect(source("airing/airing-notifier.ts")).toContain(`const ENABLED_KEY = "${LEGACY_TARGET_KEYS.airingEnabled}"`)
         expect(source("airing/airing-notifier.ts")).toContain(`const ANNOUNCED_KEY = "${LEGACY_TARGET_KEYS.airingAnnounced}"`)
     })

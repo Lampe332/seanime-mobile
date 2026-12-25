@@ -3,7 +3,7 @@
 import type { AccountEvent, ApprovalRequest } from "@/core/account/client"
 import type { ApprovalProgress } from "@/core/account/devices"
 import type { SyncResult } from "@/core/account/sync"
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 import { format } from "date-fns/format"
 
 /*

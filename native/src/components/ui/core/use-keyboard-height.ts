@@ -1,7 +1,7 @@
 import React from "react"
 import { Keyboard } from "react-native"
 
-/** The open keyboard's height in dp, 0 while it is closed (lib/keyboard-room.ts uses it). */
+/** The open keyboard's height in dp, 0 while it is closed (lib/device/keyboard-room.ts uses it). */
 export function useKeyboardHeight(): number {
     const [height, setHeight] = React.useState(0)
     React.useEffect(() => {

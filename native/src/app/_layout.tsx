@@ -1,14 +1,14 @@
 import '../global.css';
 
 import { AppServices } from '@/shell/app-services';
-import { PathnameTracker } from '@/lib/navigation';
+import { PathnameTracker } from '@/lib/nav/navigation';
 import { ClientProviders } from '@/shell/client-providers';
 import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { HiddenBrowserHost } from '@/lib/hidden-browser/hidden-browser';
 import { IntroStage, StartIntro } from '@/components/shared/start-intro';
-import { applySystemBars, systemBarsHidden } from '@/lib/system-bars';
-import { showNavigationBarAtom, showStatusBarAtom } from '@/lib/status-bar-setting';
+import { applySystemBars, systemBarsHidden } from '@/lib/device/system-bars';
+import { showNavigationBarAtom, showStatusBarAtom } from '@/lib/device/status-bar-setting';
 import { playerFullscreenAtom } from '@/features/player/logic/player.atoms';
 import { releaseLeftoverOrientation } from '@/features/player/logic/player-system';
 import { useAtomValue } from 'jotai';
@@ -26,10 +26,9 @@ applyStoredAppearance();
 startDiagnostics();
 
 /*
- * The old app hid the bars again on every resume, window focus and fullscreen change (MainActivity.hideSystemBars at
- * :408/646/656/693/741). The components below only act when they mount or change, so a bar that came back (another app,
+ * The bars hide again on every resume, window focus and fullscreen change. The components below only act when they mount or change, so a bar that came back (another app,
  * the lock screen, PiP, a turn, a window that took the focus) stayed visible over the page. Window focus is AppState's
- * Android-only "focus" event; applySystemBars bypasses RN's StatusBar record (lib/system-bars.ts). "Show status bar" and
+ * Android-only "focus" event; applySystemBars bypasses RN's StatusBar record (lib/device/system-bars.ts). "Show status bar" and
  * "Show navigation bar" (settings → Appearance) keep their bar out of this, except in the fullscreen player; a shown
  * navigation bar is set visible again at the same moments and when the switch changes.
  */
@@ -63,9 +62,9 @@ export default function RootLayout() {
       <HiddenBrowserHost />
       <ClientProviders>
         <AppServices />
-        {/* the path for "?" links, kept here so a navigation re-renders no page (lib/navigation.ts) */}
+        {/* the path for "?" links, kept here so a navigation re-renders no page (lib/nav/navigation.ts) */}
         <PathnameTracker />
-        {/* Full screen like the old app (MainActivity.hideSystemBars): status and navigation bar hidden, a swipe from the
+        {/* Full screen: status and navigation bar hidden, a swipe from the
             edge shows them for a moment. app.json hides them already at start (expo-status-bar/-navigation-bar plugins).
             Either bar can be shown outside the fullscreen player (settings → Appearance). */}
         <StatusBar style={statusBarStyle} hidden={hidden.statusBar} />

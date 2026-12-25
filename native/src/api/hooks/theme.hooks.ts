@@ -4,7 +4,7 @@ import { API_ENDPOINTS } from "@/api/endpoints"
 import { ThemeSettings } from "@/api/types"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 export function useSaveThemeSettings() {
     const queryClient = useQueryClient()

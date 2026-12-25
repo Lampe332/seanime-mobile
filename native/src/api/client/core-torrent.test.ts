@@ -1,7 +1,9 @@
 // geschrieben nach: docs/EIGENER-KERN.md §4q (Phase 6b-1); prüft die Hülle des Torrent-Moduls, die Form der Status-Ereignisse und den Prüf-Link
-import { appLinkTarget } from "@/lib/app-links"
+import { appLinkTarget } from "@/lib/nav/app-links"
 import { describe, expect, it, vi } from "vitest"
-import { type TorrentFolders, type TorrentNative, TorrentError, base64UrlBytes, createTorrentClient, isInfoHash, isOutletAddress, isShareAddress, plainPath, readTorrentStatus, startLine, torrentDeviceFor } from "./core-torrent"
+import { type TorrentFolders, torrentDeviceFor } from "@/api/client/core-torrent"
+import { type TorrentNative, TorrentError, base64UrlBytes, createTorrentClient, isOutletAddress, isShareAddress, plainPath } from "@/api/client/core-torrent-client"
+import { isInfoHash, readTorrentStatus, startLine } from "@/api/client/core-torrent-status"
 
 const HASH = "0123456789abcdef0123456789abcdef01234567"
 

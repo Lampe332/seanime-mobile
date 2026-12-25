@@ -1,4 +1,4 @@
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { compileCatalog, translateText } from "@/lib/i18n/catalog"
 
 /**

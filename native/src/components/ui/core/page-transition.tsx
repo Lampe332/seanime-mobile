@@ -1,6 +1,6 @@
-import { DISTANCE, PAGE_CROSSFADE, pageRiseFrom, swapTiming } from "@/lib/motion"
+import { DISTANCE, PAGE_CROSSFADE, pageRiseFrom, swapTiming } from "@/lib/theme/motion"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { coverFlightRunning } from "@/components/shared/cover-flight-store"
 import { PageFocusContext } from "@/components/ui/core/page-focus"
 import { createPageWarmup, WARM_DATA } from "@/components/ui/core/page-warmup"
@@ -14,7 +14,7 @@ import { scheduleOnRN } from "react-native-worklets"
 /*
  * A page coming in (page-wrapper.tsx + page-transition.ts): it rises 6dp and fades in, 260 ms on the phone curve, 220 ms on the
  * tablet's ease-out. Every main screen is a tab of one navigator (app/(main)/_layout.tsx), so this wraps each tab's screen
- * once: one animation per page, never one inside another (2.0.32's Home started six at once).
+ * once: one animation per page, never one inside another.
  * The page is faded out the moment it leaves (it is hidden then), so it is never drawn at full strength for a frame before
  * it comes in; it rests where it stands and starts its rise only when it comes in (pageRiseFrom): the cover's way back
  * measures its card while the card's page is still hidden. While a cover flies into the page (or back to its cover) the
@@ -22,7 +22,7 @@ import { scheduleOnRN } from "react-native-worklets"
  */
 function PageEnter({ focused, children }: { focused: boolean, children: React.ReactNode }) {
     const isTablet = useIsTabletScreen()
-    // Kritik 14 (New layout): the left page fades out while the new one fades in, both at once on the UI thread
+    // the left page fades out while the new one fades in, both at once on the UI thread
     // (PAGE_CROSSFADE, 180 ms; Reduced, as the Animations setting: 120 ms without the rise). The swap below hid the left
     // page in the switch's frame and faded the new one from 0, so a frame showed only the background (S22: a black frame
     // 230 to 280 ms after the tap). Whichever page lies on top, the two never cover less than 75 %. Classic keeps the swap.
@@ -98,7 +98,7 @@ function PageEnter({ focused, children }: { focused: boolean, children: React.Re
 }
 
 /*
- * Kritik 14: the page in front under the New layout. A tab tap starts its fade on the UI thread at once (beginPageLeave),
+ * The page in front under the New layout. A tab tap starts its fade on the UI thread at once (beginPageLeave),
  * before the JS thread builds the next page (S22: 230 to 330 ms for My Lists -> Discover); it stops at LEAVE_FLOOR, so the
  * background never shows through, and the cross-fade above takes it from there to 0 when the new page is in. A tap that
  * leads nowhere gives the page back its full strength.
@@ -119,7 +119,7 @@ export function beginPageLeave() {
     }, LEAVE_RESTORE_MS)
 }
 
-/** Kritik 14: true under the New layout's tab bar (set by the main layout, the part's one switch point): pages cross-fade */
+/** True under the New layout's tab bar (set by the main layout, the part's one switch point): pages cross-fade */
 export const PageCrossfadeContext = React.createContext(false)
 
 /** How long a left page keeps its native views after the switch: past the incoming page's rise (PageEnter) */
@@ -127,7 +127,7 @@ const DETACH_AFTER_SWAP_MS = 120
 
 /*
  * A page's native views, attached to the window only while it is in front or just left. Kept attached, every visited
- * page was in Android's draw tree at opacity 0: RenderThread walked all of them each frame (4.4.0 S22 atrace: ~3050
+ * page was in Android's draw tree at opacity 0: RenderThread walked all of them each frame (S22 atrace: ~3050
  * views, prepareTree 21–35 ms a frame while typing in a search field). A left page lets go of its views once the
  * incoming page has risen in (react-native-screens activityState 0: its fragment is removed, React keeps the tree, the
  * state and the shadow tree's layout, so measureInWindow still answers for the cover's way back); the switch itself
@@ -205,7 +205,7 @@ const samePageSlot =(a: PageSlotProps, b: PageSlotProps) =>
 const PageSlot = React.memo(function PageSlot({ descriptor, isFocused, loaded }: PageSlotProps) {
     const { lazy = true, unmountOnBlur } = descriptor.options
     const crossfade = React.useContext(PageCrossfadeContext)
-    // Kritik 14 (cross-fade): the page just left stays drawn at full strength only while its PageEnter fades it out;
+    // the page just left stays drawn at full strength only while its PageEnter fades it out;
     // afterwards it goes back to 0 like any page behind. Kept at 1, every visited page stayed in the draw tree, in the
     // bar's glass and in the More sheet's backdrop (R4b3 S22: More sheet 19.7 % janky, Home scroll 13 %).
     const [leaving, setLeaving] = React.useState(false)

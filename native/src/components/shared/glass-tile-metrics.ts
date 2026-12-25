@@ -1,5 +1,5 @@
 /*
- * 4.6.0 New parts (Discover, Downloads): the glass tile's measures. A tile insets its cover by TILE_PAD, so its corner is the
+ * The New look's parts (Discover, Downloads): the glass tile's measures. A tile insets its cover by TILE_PAD, so its corner is the
  * cover's 12dp corner plus the inset (concentric, as iOS 27 rounds nested shapes).
  */
 

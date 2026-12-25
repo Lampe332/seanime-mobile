@@ -2,10 +2,9 @@ import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"
 
 /*
- * 4.6.0 UI plan, package 1: the settings of the new UI (settings → UI, Appearance → Layout), all only on this device
+ * The settings of the new UI (settings → UI, Appearance → Layout), all only on this device
  * (app-backup-keys.ts SYNC_DEVICE_KEYS). Everything starts at Classic / off / dark, so nobody gets a new look unasked.
- * Glass, color mode and motion are stored real settings whose effect comes in package 2; the parts get their New
- * variants one by one in later packages, each behind exactly one switch point that reads usePart(name)
+ * Each part's New variant sits behind exactly one switch point that reads usePart(name)
  * (use-ui-settings.ts, the hooks; this file has no React Native in it so its logic is tested on its own).
  */
 
@@ -60,7 +59,7 @@ export const chooseLayoutPresetAtom = atom(null, (_get, set, preset: LayoutPrese
     set(layoutPresetAtom, preset)
 })
 
-/** R22b: the preset the parts show; Custom only while they differ (a part that cannot show its New look counts as shown) */
+/** The preset the parts show; Custom only while they differ (a part that cannot show its New look counts as shown) */
 export function presetForParts(parts: UiParts): LayoutPreset {
     for (const preset of ["classic", "new"] as const) {
         const target = partsForPreset(preset)
@@ -69,7 +68,7 @@ export function presetForParts(parts: UiParts): LayoutPreset {
     return "custom"
 }
 
-/** PL5 4: the look the parts follow (the preset; for Custom the one most parts show), so "Changed" marks only the others */
+/** The look the parts follow (the preset; for Custom the one most parts show), so "Changed" marks only the others */
 export function partsBaseline(preset: LayoutPreset, parts: UiParts): Exclude<LayoutPreset, "custom"> {
     if (preset !== "custom") return preset
     const shownNew = UI_PARTS.filter(part => effectivePart(part, parts) === "new").length
@@ -82,7 +81,7 @@ export const setUiPartAtom = atom(null, (get, set, part: UiPart, variant: PartVa
     set(layoutPresetAtom, presetForParts(get(uiPartsAtom)))
 })
 
-/** Liquid Glass: A tint on all devices, B blur from Android 12, C refraction from Android 13. Effect comes in package 2. */
+/** Liquid Glass: A tint on all devices, B blur from Android 12, C refraction from Android 13. */
 export type GlassLevel = "off" | "a" | "b" | "c"
 export const glassLevelAtom = atomWithStorage<GlassLevel>("sea-ui-settings-glass", "off")
 
@@ -99,7 +98,7 @@ export function effectiveGlassLevel(chosen: GlassLevel, device: Exclude<GlassLev
     return GLASS_ORDER[Math.min(GLASS_ORDER.indexOf(chosen), GLASS_ORDER.indexOf(device))]
 }
 
-/** Dark (default), light or as the system; effect comes in package 2 (palette, tokens, fixed colors) */
+/** Dark (default), light or as the system */
 export type ColorMode = "dark" | "light" | "system"
 export const colorModeAtom = atomWithStorage<ColorMode>("sea-ui-settings-color-mode", "dark")
 
@@ -115,7 +114,7 @@ export function resolveMotionMode(setting: MotionSetting, glass: GlassLevel, sys
     return setting
 }
 
-/** R19 (Nick): the banner behind the New anime and manga page's head; off leaves the calm page ground, only on this device */
+/** The banner behind the New anime and manga page's head; off leaves the calm page ground, only on this device */
 export const ENTRY_BANNER_KEY = "sea-ui-settings-entry-banner"
 export const entryBannerAtom = atomWithStorage<boolean>(ENTRY_BANNER_KEY, true)
 

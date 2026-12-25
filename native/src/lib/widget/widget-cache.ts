@@ -1,7 +1,7 @@
 import { formatDate } from "@/lib/i18n/format"
 
 /**
- * The widget's last list (WidgetCache.kt). Entries keep their airing time, so the countdowns stay right on every redraw
+ * The widget's last list. Entries keep their airing time, so the countdowns stay right on every redraw
  * without a fetch. The list is fresh for a few hours or until its first episode airs (then the next one is unknown);
  * after that it is still shown, with its time, until a fetch succeeds. Pure over a small key-value store, so it can be
  * unit tested; widget-task.tsx passes MMKV.

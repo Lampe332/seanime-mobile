@@ -1,6 +1,6 @@
 import recents from "../../../modules/app-lock-recents"
 import { appLockHidesRecents, appLockReducer, initialAppLockState, type AppLockEvent } from "@/lib/app-lock/app-lock-rule"
-import { onDeviceLockPrompt } from "@/lib/device-lock"
+import { onDeviceLockPrompt } from "@/lib/device/device-lock"
 import { atomWithStorage } from "@/lib/storage"
 import { getDefaultStore } from "jotai"
 import { useSyncExternalStore } from "react"

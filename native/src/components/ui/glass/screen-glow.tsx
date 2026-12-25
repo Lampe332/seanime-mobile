@@ -4,7 +4,7 @@ import { glowStops } from "@/lib/theme/glass-rules"
 import { StyleSheet, View } from "react-native"
 
 /*
- * 4.6.0 package 5, Kritik 10/13: the one light of a screen behind its content while glass is on: a single calm fade from the top
+ * The one light of a screen behind its content while glass is on: a single calm fade from the top
  * in one colour (the cover's, else the accent's; near grey in light mode), clear before the middle of the screen. No blurred
  * picture and no separate colour clouds, so it has no edge and no islands. Off it draws nothing, so the screen stays as before.
  */

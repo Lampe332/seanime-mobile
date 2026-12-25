@@ -1,12 +1,12 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import type { AppDownloadState } from "./updater-state"
 
 /*
- * What the update notice shows (web _features/update/mobile-update-modal.tsx + update-helper.tsx) without the screen:
+ * What the update notice shows without the screen:
  * when the dialog opens by itself, the status line, the hint and the release notes' lines.
  */
 
-/** The key under which the version the user already saw is stored (same as the web app) */
+/** The key under which the version the user already saw is stored */
 export const NOTIFIED_UPDATE_KEY = "notified-available-app-update"
 
 /**
@@ -75,7 +75,7 @@ export function installReady(download: AppDownloadState) {
 
 type CheckState = { fetching: boolean, loading: boolean, error: boolean, hasData: boolean, version?: string, correction?: string, starting: boolean }
 
-/** The status line of the panel, in the order the web notice decides it */
+/** The status line of the panel, in the order it is decided */
 export function updateStatusText(download: AppDownloadState, check: CheckState, t: Translate) {
     const percent = downloadPercent(download)
     if (download.status === "installed") return t(`Updated to version ${download.version}`, `Auf Version ${download.version} aktualisiert`)

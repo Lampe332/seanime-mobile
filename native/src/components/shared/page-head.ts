@@ -1,5 +1,5 @@
 /*
- * The page head's title row (`.ps-header`), the same height on every tab (r16, Nick 10.11., on purpose unlike 2.0.32/2.0.33):
+ * The page head's title row, the same height on every tab:
  * the row is as tall as the title's line (Heading, 28/32dp). The 48dp icon buttons beside it overhang the row by 8dp above
  * and below instead of making it 48dp tall, so My lists, Search, Manga and Extensions put title, facts line and first
  * control where Discover, Downloads and Settings have them (before: 8dp / 16dp lower, the head jumped between tabs). The
@@ -15,9 +15,9 @@ export const HEAD_ACTION_OVERHANG = (HEAD_ACTION_SIZE - HEADING_LINE_HEIGHT) / 2
 export const HEAD_ACTIONS_STYLE = { marginVertical: -HEAD_ACTION_OVERHANG }
 
 /*
- * Part "headers" (4.6.0 package 8): Classic keeps each page's own head in the scroll view. New puts only the title (and its
+ * Classic keeps each page's own head in the scroll view. New puts only the title (and its
  * facts line) in the scroll view, under a free row of HEAD_ACTION_SIZE, and floats the buttons over the page outside the
- * scroll view as single round glass buttons (avatar, actions, search): no glass bar across the top (Nick 04.12.).
+ * scroll view as single round glass buttons (avatar, actions, search): no glass bar across the top.
  */
 type HeadSlots = { floating: boolean }
 
@@ -26,10 +26,10 @@ export function headSlots(variant: "classic" | "new"): HeadSlots {
     return { floating: variant === "new" }
 }
 
-/** The free row above a New title: the buttons (48) and the scroll edge's fade (24) before the title starts (Kritik 5) */
+/** The free row above a New title: the buttons (48) and the scroll edge's fade (24) before the title starts */
 export const FLOATING_HEAD_ROW = HEAD_ACTION_SIZE + 24
 
-/** Tablet: the floating buttons stand this far below the safe area, so title and Back are never cut (Kritik 30) */
+/** Tablet: the floating buttons stand this far below the safe area, so title and Back are never cut */
 export const TABLET_HEAD_GAP = 24
 
 /**
@@ -44,7 +44,7 @@ export function floatingHeadGround(glass: boolean, light: boolean, raised: strin
     }
     return {
         // level A has no blur: below ~0.85 titles scrolling under the buttons read through the icons (tablet check 04.12.);
-        // iOS 27 glass (Kritik 7, as the bar): the tint a step cooler and lighter than the raised surface, a white film of .08
+        // iOS 27 glass (as the bar): the tint a step cooler and lighter than the raised surface, a white film of .08
         // over the upper 30 %, a 1dp white rim .25 at the top fading to .15, a soft 0/8/24 shadow and no dark outer edge
         backgroundColor: light ? "rgba(255,255,255,0.86)" : "rgba(38,38,42,0.86)",
         experimental_backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 30%)",

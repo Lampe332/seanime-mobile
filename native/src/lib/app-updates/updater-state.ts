@@ -1,7 +1,7 @@
 import { compareVersions, digestHex, sameVersion } from "./app-release-policy"
 import { installed } from "./update-install-policy"
 
-/** What the update notice reads (the web app's AppDownloadState, lib/app-updates.ts). */
+/** What the update notice reads. */
 export type AppDownloadStatus =
     "idle" | "downloading" | "verifying" | "complete" | "permission" | "confirmation" | "preparing" | "installing" | "failed" | "installed" | "error"
 

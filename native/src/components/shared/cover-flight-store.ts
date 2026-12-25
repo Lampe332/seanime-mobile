@@ -1,4 +1,4 @@
-import type { Box } from "@/lib/motion"
+import type { Box } from "@/lib/theme/motion"
 import type { ImageContentPosition } from "expo-image"
 import React from "react"
 

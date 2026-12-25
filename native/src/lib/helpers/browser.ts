@@ -1,20 +1,20 @@
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import * as Clipboard from "expo-clipboard"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 import { AppState } from "react-native"
 
-/** The web app opened a new browser tab; the app hands the link to the system (browser or the app that owns it). */
+/** Hands the link to the system (browser or the app that owns it). */
 export function openTab(url: string) {
     void Linking.openURL(url).catch(() => toast.error(tr("No installed app can open this link", "Keine installierte App kann diesen Link öffnen")))
 }
 
-// never handed on (PopupWebViewSheet.kt / MainActivity.shouldOverrideUrlLoading)
+// never handed on
 const BLOCKED_SCHEMES = new Set(["about", "data", "file", "content", "javascript", "intent"])
 
 /**
- * A web page over the app (the old app's PopupWebViewSheet.kt → expo-web-browser's Custom Tab in the app's colours;
+ * A web page over the app (expo-web-browser's Custom Tab in the app's colours;
  * back closes it and the app is where it was). Links of other apps (market:, mailto: …) go to the app that owns them.
  */
 export function openInAppBrowser(url: string) {

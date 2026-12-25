@@ -2,9 +2,9 @@ import { surfaceClass } from "./glass-rules"
 import { glassGradient, rgbaText, type GlassSet, type Rgba } from "./palette"
 
 /*
- * 4.6.0 package 4c: the glass of the small UI blocks (buttons, segments, chips, switch, slider, search field, rows, cards).
+ * The glass of the small UI blocks (buttons, segments, chips, switch, slider, search field, rows, cards).
  * Level 3 small parts are only tinted with a 1px hairline and a top line; cards and rows are quiet level 2 carriers; the
- * chosen option is lightened glass (Kritik 6: no accent tint, no coloured rim, no glow); the one accent stays on the primary
+ * chosen option is lightened glass (no accent tint, no coloured rim, no glow); the one accent stays on the primary
  * button, the switch's on track and the slider's range. The primary button stays filled. With glass off every block keeps its
  * classes: PARTS holds each block's base and the classes it drops while glass is on; partClass adds them back while off.
  */
@@ -37,7 +37,7 @@ type PartStyle = { backgroundColor?: string, experimental_backgroundImage?: stri
 
 const hair = (c: Rgba, w = 1) => `inset 0px 0px 0px ${w}px ${rgbaText(c)}`
 
-/** iOS 27's chosen segment (Kritik 6): dark a white .22 film with a light 1 px rim, light a near-white plate with a soft shadow */
+/** iOS 27's chosen segment: dark a white .22 film with a light 1 px rim, light a near-white plate with a soft shadow */
 const CHOSEN_GLASS = {
     dark: { backgroundColor: "rgba(255,255,255,0.22)", boxShadow: "inset 0px 0px 0px 1px rgba(255,255,255,0.28)" },
     light: { backgroundColor: "rgba(255,255,255,0.94)", boxShadow: "0px 2px 6px 0px rgba(0,0,0,0.12), inset 0px 0px 0px 1px rgba(255,255,255,0.8)" },
@@ -61,7 +61,7 @@ export function glassParts(g: GlassSet, blurs: boolean, { light, accent }: { lig
         track: { backgroundColor: rgbaText(blurs ? s.tint : s.tintA), boxShadow: hair(s.hairline) } satisfies PartStyle,
         /** the slider's filled part and the switch's on track: the one accent */
         range: { backgroundColor: accent } satisfies PartStyle,
-        /** r11: a fact chip in scrolling content (New anime head): the small tint with a plain 1 px border instead of two inset
+        /** A fact chip in scrolling content (New anime head): the small tint with a plain 1 px border instead of two inset
          *  shadows, so a row of them adds no shadow layers to every scrolled frame */
         fact: { backgroundColor: rgbaText(blurs ? s.tint : s.tintA), borderWidth: 1, borderColor: rgbaText(s.hairline) },
         label: rgbaText(g.label), labelMuted: rgbaText(g.labelMuted), capsuleLabel: rgbaText(g.label),

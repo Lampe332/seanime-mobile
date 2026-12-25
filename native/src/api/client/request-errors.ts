@@ -1,5 +1,5 @@
 import { failureText, generalFailureText } from "@/api/client/core-error-text"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 /*
  * What a failed request to the core means: whether the sign-in was refused, and the words for a toast. `data` is the

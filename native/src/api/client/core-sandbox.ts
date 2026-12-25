@@ -7,7 +7,7 @@ import { Directory, File } from "expo-file-system"
 /*
  * The sandbox for extensions on the device: the core's engine contract, carried by the app's native module
  * (modules/core-sandbox). Nothing of the app uses a sandbox yet; the callers are the self test and the practice run
- * below, each started by a link of the test app (lib/app-links.ts).
+ * below, each started by a link of the test app (lib/nav/app-links.ts).
  */
 
 /** A harmless public address for the probe of the door: the search of the Internet Archive, five identifiers */
@@ -21,7 +21,7 @@ const PRACTICE_FOLDER = "core-practice"
 
 type Watch = ReturnType<typeof createBlockingWatch>
 
-/** The longest time one call into the module held the app's thread before it returned, per method (self test, §4l) */
+/** The longest time one call into the module held the app's thread before it returned, per method (self test) */
 const longestCall: Record<string, number> = {}
 
 function timed<Args extends unknown[], Result>(name: string, call: (...args: Args) => Result): (...args: Args) => Result {
@@ -180,7 +180,7 @@ export async function runCoreSandboxSelfTest(): Promise<void> {
     const what = "sandbox self test"
     const pieces: number[] = []
     const spans: [number, number][] = []
-    // where each piece ran, so a piece over the limit is found in the log (8-ms round 2)
+    // where each piece ran, so a piece over the limit is found in the log
     const placed: SelfTestPiece[] = []
     let probe = "idle"
     const watch = createBlockingWatch({
@@ -289,7 +289,7 @@ export async function runCoreSandboxPractice(): Promise<void> {
                 sandbox = await openExtensionSandbox(engine, {
                     fetch: appFetch,
                     browser: watchedBrowser(watch, event => events.push(event)),
-                    // real extensions with the real network: a catalogue of some MB needs more than the 64 MB of trial 2 (§4k)
+                    // real extensions with the real network: a catalogue of some MB needs more than the 64 MB of trial 2
                     limits: { timeMs: 120_000, memoryBytes: 256 * 1024 * 1024 },
                     now: () => performance.now(),
                     log: (level, text) => console.log(`[CoreSandbox] info practice ${file.name} console.${level}: ${text.slice(0, 300)}`),

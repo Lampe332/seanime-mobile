@@ -70,7 +70,7 @@ export const sizes = {
     navItemMinHeight: 48,
     navIcon: 24,
     navIconDense: 22,
-    /** bar entries before they shrink (UIBottomNav.kt MAX_NAV_ITEMS counts the Menu button) */
+    /** bar entries before they shrink (More included) */
     navMaxItems: 7,
     tabletRail: 88,
     tabletRailItemWidth: 72,

@@ -1,6 +1,6 @@
 /*
- * The sizes of the phone kit's covers (phone-screen.css + tablet.css) as numbers. Android's font size zooms the text, not
- * the lengths (`--ps-text-zoom`): covers grow with it, so large text gets fewer, wider cards instead of squeezed titles.
+ * The sizes of the phone kit's covers as numbers. Android's font size zooms the text, not
+ * the lengths: covers grow with it, so large text gets fewer, wider cards instead of squeezed titles.
  */
 
 /** "Card size" (settings → Appearance, per device): a factor on every cover poster (grids, rows, cover cards). Normal is the kit's size. */
@@ -18,7 +18,7 @@ export function coverColumns(contentWidth: number, min: number, gap: number, fac
 }
 
 /**
- * `.ps-grid`: `repeat(auto-fill, minmax(max(100px, 78px × zoom), 1fr))`, 12dp apart; tablet 8.75rem and 16dp. `factor`
+ * The grid: as many columns of at least max(100dp, 78dp × zoom) as fit, 12dp apart; tablet 8.75rem and 16dp. `factor`
  * is the card size (CARD_SIZE_FACTORS).
  */
 export function gridLayout(contentWidth: number, rail: boolean, zoom: number, factor = 1) {
@@ -43,7 +43,7 @@ export function rowCardWidth(windowWidth: number, factor = 1) {
 }
 
 /**
- * `.ps-row > *` on Discover: min(36vw, 8.75rem × zoom), at least 7rem × zoom, at most the screen less its gutters and
+ * A card of Discover's rows: min(36vw, 8.75rem × zoom), at least 7rem × zoom, at most the screen less its gutters and
  * 3rem (the next cover peeks in); tablet 9.5rem. `factor` is the card size.
  */
 export function rowCoverWidth(windowWidth: number, rail: boolean, zoom: number, factor = 1) {
@@ -74,7 +74,7 @@ export const ROW_GAP = 16
 export const ROW_PEEK_MIN = 0.25
 export const ROW_PEEK_MAX = 0.5
 /**
- * A phone row never shows a lone card (P18, Nick: large cards on Home were one per screen): whole cards and peek add up
+ * A phone row never shows a lone card (large cards on Home were one per screen): whole cards and peek add up
  * to at least this many, so one whole card comes with 0.6–0.85 of the next. The tablet passes nothing (0).
  */
 export const PHONE_ROW_MIN_SHOWN = 1.6

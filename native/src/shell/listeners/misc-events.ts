@@ -1,6 +1,6 @@
 import type { CoreEventType } from "@/core"
 import { toast } from "@/components/ui/toast/toast-store"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { phoneToastText } from "@/shell/listeners/phone-toast-text"
 

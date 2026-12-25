@@ -1,5 +1,5 @@
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { Image } from "expo-image"
 import React from "react"
 import { View } from "react-native"

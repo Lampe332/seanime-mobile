@@ -3,9 +3,9 @@ import { RESET, atomWithStorage as jotaiAtomWithStorage, createJSONStorage } fro
 import { createMMKV } from "react-native-mmkv"
 
 /**
- * The app's key-value store, the replacement for the web app's localStorage/sessionStorage. MMKV is synchronous like
+ * The app's key-value store. MMKV is synchronous like
  * localStorage, so code that read a value during render keeps working, and the stored values are the same JSON strings
- * under the same keys ("sea-…") as in the web app.
+ * under the "sea-…" keys.
  */
 export const storage = createMMKV({ id: "seanime" })
 
@@ -51,7 +51,7 @@ export function readStoredJSON<T>(key: string, fallback: T): T {
 
 /**
  * jotai's atomWithStorage on MMKV. The value is read on init (MMKV is synchronous), so the first render already shows the
- * stored value; the web app needed `getOnInit` for that and flashed the default elsewhere.
+ * stored value, so the default never flashes first.
  */
 export function atomWithStorage<T>(key: string, initialValue: T) {
     const json = createJSONStorage<T>(() => localStore)

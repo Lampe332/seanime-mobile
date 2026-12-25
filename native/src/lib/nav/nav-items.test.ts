@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { APP_LANGUAGES, CATALOG_LOADERS } from "@/lib/app-language"
+import { APP_LANGUAGES, CATALOG_LOADERS } from "@/lib/language/app-language"
 import {
     DEFAULT_NAV_ITEMS,
     keptHighlight,

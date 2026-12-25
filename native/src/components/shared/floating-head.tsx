@@ -3,14 +3,14 @@ import { Heading, Muted } from "@/components/ui/text/text"
 import { useProfileAvatar } from "@/lib/account/profile-picture"
 import { moreOpenAtom } from "@/lib/nav/more-panel"
 import { useAtomValue } from "jotai"
-import { useTr } from "@/lib/app-language"
-import { usePathname, useRouter } from "@/lib/navigation"
+import { useTr } from "@/lib/language/app-language"
+import { usePathname, useRouter } from "@/lib/nav/navigation"
 import { isActive } from "@/lib/nav/nav-items"
 import { useAllNavItems } from "@/lib/nav/nav-store"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { glowGround } from "@/lib/theme/palette"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useCurrentUser } from "@/state/use-server-status"
 import { PluginTrayButton, usePluginTrayShown } from "@/features/plugin/plugin-tray"
 import { searchHeadLink } from "@/features/search/logic/search-phone"
@@ -59,7 +59,7 @@ export function usePageHead(o: HeadOptions): { head: React.ReactNode, overlay: R
     }
 }
 
-/** New: the large title scrolls with the page, under the free row the buttons float in */
+/** The large title scrolls with the page, under the free row the buttons float in */
 function NewPageTitle({ title, subtitle, top = 0, className }: { title: string, subtitle?: string, top?: number, className?: string }) {
     const insets = useSafeAreaInsets()
     const { rail } = useTabletLayout()
@@ -73,7 +73,7 @@ function NewPageTitle({ title, subtitle, top = 0, className }: { title: string, 
     )
 }
 
-/** Where the floating buttons stand: the page top on the phone, TABLET_HEAD_GAP below the safe area on the tablet (Kritik 30) */
+/** Where the floating buttons stand: the page top on the phone, TABLET_HEAD_GAP below the safe area on the tablet */
 export function useFloatingTop() {
     const insets = useSafeAreaInsets()
     const { rail } = useTabletLayout()
@@ -83,9 +83,9 @@ export function useFloatingTop() {
 type EdgeStyle = React.ComponentProps<typeof Animated.View>["style"]
 
 /**
- * New: the scroll edge of iOS 26/27 (Kritik 5). The page ground covers the status bar and the buttons' row and fades out
+ * The scroll edge of iOS 26/27. The page ground covers the status bar and the buttons' row and fades out
  * where the title starts, so content scrolling up is gone before it reaches the buttons. No blur: a live blur over every
- * page costs frames on the phone (gfx budget), the opaque ground hides the content as well (r10c: full under the clock, so no
+ * page costs frames on the phone (gfx budget), the opaque ground hides the content as well (full under the clock, so no
  * line reads through).
  */
 function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeStyle, shown?: boolean }) {
@@ -93,7 +93,7 @@ function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeSty
     const fadeIn = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }), [shown])
     const palette = usePalette()
     const ground = glowGround(0.16, palette).join(",")
-    // R17 (Stresstest 18, 21): eased, so cards (and the rest of Home's hero on the tablet) fade out instead of meeting a hard line.
+    // eased, so cards (and the rest of Home's hero on the tablet) fade out instead of meeting a hard line.
     // It ends where the title starts: reaching further down it greyed out the title's upper half at rest (VN3)
     const row = top + FLOATING_HEAD_ROW
     const below = top + HEAD_ACTION_SIZE
@@ -111,25 +111,25 @@ function useFloatingGround() {
 }
 
 /**
- * New: the buttons float over the page (outside its scroll view) as single round glass buttons, the page's own buttons
+ * The buttons float over the page (outside its scroll view) as single round glass buttons, the page's own buttons
  * together in one capsule. Behind the status bar a soft fade of the page ground keeps the clock legible; no bar.
  */
 function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "actions" | "search" | "bell" | "tray" | "edge">) {
     const top = useFloatingTop()
     const { rail } = useTabletLayout()
     const root = useTabRoot()
-    // the tray button draws nothing without plugins: then no empty capsule (Kritik 4)
+    // the tray button draws nothing without plugins: then no empty capsule
     const trayShown = usePluginTrayShown()
     const showTray = tray && !rail && trayShown
     const capsule = !!actions || !!bell || showTray
-    // Kritik 8: while the New More sheet stands open the head's buttons step aside, so nothing stands out over the sheet
+    // while the New More sheet stands open the head's buttons step aside, so nothing stands out over the sheet
     const moreOpen = useAtomValue(moreOpenAtom)
     const aside = useAnimatedStyle(() => ({ opacity: withTiming(moreOpen ? 0 : 1, { duration: 150 }) }), [moreOpen])
     return (
         <View pointerEvents="box-none" className="absolute inset-x-0 top-0">
             <ScrollEdge top={top} shown={edge} />
             <Animated.View pointerEvents={moreOpen ? "none" : "box-none"} style={[{ paddingTop: top }, aside]} className="flex-row items-center gap-2 px-4">
-                {/* Stresstest 1: the avatar only on the tab roots, every other page gets the round Back of the detail pages */}
+                {/* The avatar only on the tab roots, every other page gets the round Back of the detail pages */}
                 {root ? <AvatarButton /> : <PageBackButton />}
                 <View className="flex-1" pointerEvents="none" />
                 {capsule && (
@@ -152,7 +152,7 @@ function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "
 export function FloatingBackHead({ onBack, actions, middle, edgeStyle }: {
     onBack: () => void
     actions?: React.ReactNode
-    /** shares the row between the buttons, 12dp from each (Kritik 3: the anime page's pinned view switch) */
+    /** shares the row between the buttons, 12dp from each (the anime page's pinned view switch) */
     middle?: React.ReactNode
     /** the scroll edge's (animated) style; without it no edge (the banner keeps the clock legible) */
     edgeStyle?: EdgeStyle
@@ -199,7 +199,7 @@ function FloatingGround({ className, children }: { className?: string, children:
     return <View className={className} style={[{ height: HEAD_ACTION_SIZE, minWidth: HEAD_ACTION_SIZE, borderRadius: HEAD_ACTION_SIZE / 2 }, ground]}>{children}</View>
 }
 
-/** The round glass button of the New heads; `size` for the smaller ones in a page (r10a: the anime page's side actions) */
+/** The round glass button of the New heads; `size` for the smaller ones in a page (the anime page's side actions) */
 export function RoundButton({ label, onPress, children, size = HEAD_ACTION_SIZE, disabled }: {
     label: string, onPress: () => void, children: React.ReactNode, size?: number, disabled?: boolean
 }) {

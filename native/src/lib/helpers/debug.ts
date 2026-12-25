@@ -1,6 +1,6 @@
 import React from "react"
 
-/** Same levels as the web logger; Logcat shows no colours, so the level is written out instead of chalk colours. */
+/** Logcat shows no colours, so the level is written out. */
 export const logger = (prefix: string, silence?: boolean) => {
     const log = (level: string, enabled = !silence) => (...data: any[]) => {
         if (enabled) console.log(`[${prefix}] ${level}`, ...data)

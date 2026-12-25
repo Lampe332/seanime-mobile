@@ -1,6 +1,6 @@
 import type { SyncResult } from "@/core/account/sync"
 import { accountPhase, syncedAgo } from "@/lib/account/account-view"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { KOFI_URL } from "@/features/settings/logic/legal"
 import { atom } from "jotai"
 
@@ -48,7 +48,7 @@ export function moreProfile(t: Translate, input: MoreProfileInput): MoreProfile 
 }
 
 /**
- * Where a tap on the profile head leads (4.2.0 E): while the app runs on the local stand-in account (`isSimulated`) the
+ * Where a tap on the profile head leads: while the app runs on the local stand-in account (`isSimulated`) the
  * head says "Sign in to AniList" and opens AniList's sign-in, which was also a "Sign in" row further down (shown twice);
  * else Settings › Account.
  */
@@ -57,7 +57,7 @@ export function profileHeadOpens(user: { isSimulated?: boolean } | null | undefi
 }
 
 /**
- * The quiet last row of More (phone and tablet alike, one panel): Nick's Ko-fi page, opened outside the app. Not an entry
+ * The quiet last row of More (phone and tablet alike, one panel): the Ko-fi page, opened outside the app. Not an entry
  * of the bar or of Customize navigation, only this link.
  */
 export function moreSupportRow(t: Translate) {
@@ -73,7 +73,7 @@ const HOME_TITLE_ROOM = 172
 const HOME_HEAD_PADDING = 32
 
 /**
- * Whether "Customize" stays in Home's head or moves into the More panel (Nick, 4.2.0): a phone whose window cannot hold
+ * Whether "Customize" stays in Home's head or moves into the More panel: a phone whose window cannot hold
  * the title and all five icons in one line (S22: 360dp) lists it in More instead, in both places alike whatever the
  * library shows, so it does not jump between the two. The tablet head shows each action as a word pill and wraps; its
  * More panel never lists Customize.
@@ -93,7 +93,7 @@ export function moreBackdropInsets(rail: boolean, railWidth: number, barHeight: 
         : { top: 0, bottom: barHeight + bottomInset, left: 0, right: 0 }
 }
 
-/** The More sheet stands open: the page's floating head buttons step aside meanwhile (Kritik 8) */
+/** The More sheet stands open: the page's floating head buttons step aside meanwhile */
 export const moreOpenAtom = atom(false)
 
 /** The page the More panel opened last (its path), cleared once the user leaves it: the New bar keeps More lit there */

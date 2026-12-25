@@ -11,7 +11,7 @@ import {
 } from "./updater-state"
 
 /*
- * In-app updater (AppUpdater.kt + UpdateInstaller.kt): only stable universal APKs of this app's own GitHub repository
+ * In-app updater: only stable universal APKs of this app's own GitHub repository
  * (public API, no token), downloaded into the app's files folder, checked against GitHub's size and SHA-256, then
  * handed to Android's package installer. The update counts as installed only when the package metadata shows it
  * (updater-state.ts). Android itself refuses an APK with another signature or a lower versionCode.

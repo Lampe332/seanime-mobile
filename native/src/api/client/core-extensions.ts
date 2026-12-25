@@ -32,7 +32,7 @@ function under(...parts: string[]): string {
 
 const EXTENSIONS = "extensions"
 
-/** `<bytes>.<ms>` of a file, null when there is none (§4l: the key of what getSettings() gave); the same form as before 3f-4 */
+/** `<bytes>.<ms>` of a file, null when there is none (the key of what getSettings() gave); the same form as before 3f-4 */
 async function stampOf(uri: string): Promise<string | null> {
     const info = await getInfoAsync(uri)
     return info.exists && !info.isDirectory ? `${info.size}.${Math.round(info.modificationTime * 1000)}` : null
@@ -96,7 +96,7 @@ export function extensionPlaceFor(watch: Watch): ExtensionPlace {
         serverCache: bucket => textOf(under("cache", `${bucket}.cache`)),
         serverCacheStamp: bucket => stampOf(under("cache", `${bucket}.cache`)),
         writeServerCache: async (bucket, text) => {
-            // the one file of the cache the core writes: which extensions are switched off (§4l)
+            // the one file of the cache the core writes: which extensions are switched off
             if (bucket !== "extension-settings") throw new Error(`the core does not write the server's cache ${bucket}`)
             await writeIn("cache", `${bucket}.cache`, text)
         },
@@ -111,7 +111,7 @@ export function extensionPlaceFor(watch: Watch): ExtensionPlace {
             }
         },
         serverMappings: async () => {
-            // read once (§4m): the server's database as a copy in memory, the server's own file is not touched
+            // read once: the server's database as a copy in memory, the server's own file is not touched
             const { old, close } = openOldData()
             try {
                 const rows = await old.rows("onlinestream_mappings")
@@ -122,7 +122,7 @@ export function extensionPlaceFor(watch: Watch): ExtensionPlace {
             }
         },
         serverMangaMappings: async () => {
-            // read once (§4n), like the online-stream mappings
+            // read once, like the online-stream mappings
             const { old, close } = openOldData()
             try {
                 const rows = await old.rows("manga_mappings")

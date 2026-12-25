@@ -1,6 +1,6 @@
 import type { SavedMediaFailure, SavedMediaItem } from "@/api/types"
 import { offlineArtworkAddress, offlineFileAddress } from "@/core"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { logger } from "@/lib/helpers/debug"
 
 /** WebSocket event with the whole download snapshot (backend/internal/mobileoffline). */
@@ -11,7 +11,7 @@ export type NetworkLike = { isConnected: boolean | null, details?: { isConnectio
 
 /**
  * What the app reports to POST /mobile-offline/network. An unknown connection (isConnected null, at startup) counts as
- * connected; "metered" is Android's isActiveNetworkMetered (NetInfo: isConnectionExpensive), as in the old app.
+ * connected; "metered" is Android's isActiveNetworkMetered (NetInfo: isConnectionExpensive).
  */
 export function networkReport(state: NetworkLike): { connected: boolean, metered: boolean } {
     return { connected: state.isConnected !== false, metered: state.details?.isConnectionExpensive === true }

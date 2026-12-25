@@ -10,7 +10,7 @@ import GoogleCast, { type CastSession, type Device, MediaStreamType } from "reac
 import { CastDevice, CastErrorCode, CastEvent, CastKind, GOOGLE_PREFIX, googleStatus, mergeDevices } from "./cast-state"
 
 /*
- * The cast session behind the player's cast panel (CastController.kt + GoogleCast.kt): finds TVs over DLNA (Go server,
+ * The cast session behind the player's cast panel: finds TVs over DLNA (Go server,
  * /api/v1/dlna-cast) and Google Cast (react-native-google-cast, Google's default receiver), starts, controls and ends
  * casting, and reports one stream of events. Google Cast receivers get the stream through the Go forwarder too
  * (/dlna-cast/forward), since the server itself only listens on 127.0.0.1.
@@ -82,7 +82,7 @@ class CastController {
         this.emit(positionMs === undefined ? { state: "error", code } : { state: "error", code, positionMs })
     }
 
-    /** True while a TV plays (no picture-in-picture while casting, E3). */
+    /** True while a TV plays (no picture-in-picture while casting). */
     get casting(): boolean {
         return this.google !== null || this.dlnaActive !== null
     }
@@ -448,7 +448,7 @@ class CastController {
         const session = await this.googleSession()
         if (!session) {
             // ended outside the app (the system's cast notification, the TV, another phone): the poll notices it, the
-            // phone stays paused where the TV was (GoogleCast.kt never noticed and kept the pill up)
+            // phone stays paused where the TV was (else the pill would stay up)
             if (this.google === current) await this.endedOutside()
             return
         }

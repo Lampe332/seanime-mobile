@@ -30,8 +30,8 @@ import type {
 import { MANGA_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { MANUAL_SEARCH_LIMIT_MS, sourceTimeLimit } from "@/api/hooks/onlinestream.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
-import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
+import { tr } from "@/lib/language/app-language"
+import { getEntryPreloadStaleTime } from "@/lib/nav/entry-preloader"
 import type { Nullish } from "@/types/common"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -149,7 +149,7 @@ export function useSearchMangaMatch(mediaId: Nullish<number>, provider: Nullish<
     return useCoreMutation<MangaMatch[], SearchMangaMatchInput>(MANGA.MangaManualSearch, {
         key: [String(mediaId), provider],
         gcTime: 0,
-        // no endless spinner (stress test 4.5.0 B-F5)
+        // no endless spinner
         timeLimit: sourceTimeLimit(MANUAL_SEARCH_LIMIT_MS),
     })
 }

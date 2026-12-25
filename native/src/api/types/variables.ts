@@ -76,12 +76,6 @@ export type PlaySharedVideoInput = ByPath & OfMedia & Texts<"anidbEpisode" | "cl
 export type CreateWatchPartyInput = Pick<WatchParty, "settings">
 export type JoinWatchPartyInput = { clientId: string }
 
-export type DlnaCastLoadInput = Texts<"url" | "title" | "artworkUrl"> & { positionMs: number }
-export type DlnaCastStartInput = DlnaCastLoadInput & { deviceId: string }
-export type DlnaCastSwitchStreamInput = { url: string }
-export type DlnaCastControlInput = { action: string; value: number }
-export type DlnaCastStopInput = { resume: boolean }
-
 type StartStream = OfMedia & Texts<"aniDBEpisode" | "clientId"> & {
     episodeNumber: number
     autoSelect: boolean
@@ -149,7 +143,6 @@ export type OfflineDownloadInput = SavedMedia
         headers: Record<string, string>
         subtitles: NonNullable<StreamVideo["subtitles"]>
     }
-export type MobileOfflineCacheMangaInput = SavedMedia & Texts<"description" | "format"> & { genres: string[]; year: number }
 export type OfflineActionInput = ById & { action: string }
 export type SaveOfflinePositionInput = ById & { positionMs: number }
 export type MobileOfflineNetworkInput = Flags<"connected" | "metered">

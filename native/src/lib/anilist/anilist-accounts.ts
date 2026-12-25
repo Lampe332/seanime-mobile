@@ -1,5 +1,5 @@
 /*
- * Saved AniList accounts (4.6.0, Nick): switch between several AniList accounts with one tap. Each account's token goes
+ * Saved AniList accounts: switch between several AniList accounts with one tap. Each account's token goes
  * to the device's secured storage under its own name (same store and options as the core's own token, core-move.ts);
  * only its name, avatar and "sign in again" mark go to the plain store. Signing out ends the active account only, the
  * saved ones stay until they are removed. Removing forgets the token.

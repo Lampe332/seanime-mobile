@@ -3,7 +3,9 @@ import { LONGEST_PIECE_MS, createBlockingWatch } from "@/core"
 import { logger } from "@/lib/helpers/debug"
 import { Directory, Paths } from "expo-file-system"
 import { deleteAsync, getInfoAsync } from "expo-file-system/legacy"
-import { type TorrentClient, type TorrentSettings, type TorrentStatus, base64UrlBytes, deviceTorrent, plainPath } from "./core-torrent"
+import { deviceTorrent } from "@/api/client/core-torrent"
+import { type TorrentClient, type TorrentSettings, base64UrlBytes, plainPath } from "@/api/client/core-torrent-client"
+import type { TorrentStatus } from "@/api/client/core-torrent-status"
 
 type TorrentSelfTest = {
     /** The `.torrent` file of the test's own file, base64url */
@@ -62,7 +64,7 @@ export async function runCoreTorrentSelfTest(test: TorrentSelfTest): Promise<voi
     running = true
     const what = "torrent self test"
     const pieces: number[] = []
-    /** Where each piece over the limit ran: the wait it began after and the one it ended at (§4q, 6b-2) */
+    /** Where each piece over the limit ran: the wait it began after and the one it ended at (6b-2) */
     const over: string[] = []
     const watch = createBlockingWatch({
         now: () => performance.now(),
@@ -147,7 +149,7 @@ export async function runCoreTorrentSelfTest(test: TorrentSelfTest): Promise<voi
         const gapText = gaps.length > 0 ? `${Math.min(...gaps).toFixed(0)}–${Math.max(...gaps).toFixed(0)} ms apart` : "one only"
 
         // The file is asked for through the module's async functions, which are waits of the watch. The File object's
-        // `exists` and `size` ran on the app's thread: that was the piece of 10–16 ms right after the download (§4q, 6b-2).
+        // `exists` and `size` ran on the app's thread: that was the piece of 10–16 ms right after the download (6b-2).
         const fileAddress = `${data.uri.replace(/\/+$/, "")}/${first.path.split("/").map(encodeURIComponent).join("/")}`
         const fileInfo = () => step("file", () => getInfoAsync(fileAddress))
         const found = await fileInfo()

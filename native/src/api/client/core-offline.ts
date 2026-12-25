@@ -5,8 +5,8 @@ import { buildSeaQuery } from "@/api/client/requests"
 import { type BlockingWatch, OLD_MANGA_FOLDER, OLD_OFFLINE_FOLDER, type OfflineDevice, type OfflineNetwork } from "@/core"
 import type { SavedMediaItem, SavedMediaOverview } from "@/api/types"
 import { type NetworkLike, networkReport, offlineFailureText } from "@/api/hooks/mobile-offline.helpers"
-import { tr } from "@/lib/app-language"
-import { shortcutLink } from "@/lib/app-links"
+import { tr } from "@/lib/language/app-language"
+import { shortcutLink } from "@/lib/nav/app-links"
 import { logger } from "@/lib/helpers/debug"
 import { noticeName } from "@/features/android-downloads/logic/offline-library"
 import NetInfo from "@react-native-community/netinfo"
@@ -68,13 +68,13 @@ export function offlineDeviceFor(watch: BlockingWatch): Promise<OfflineDevice> {
             },
             wakeIn: ms => void loader.wakeIn(ms ?? -1).catch(() => undefined),
             onWake: loader.onWake,
-            // the server's saved episodes (phase 4c): played where they lie, its list only read
+            // the server's saved episodes: played where they lie, its list only read
             oldRoot: new Directory(Paths.document, OLD_OFFLINE_FOLDER).uri.replace(/\/+$/, ""),
             oldQueue: watch.waiting(async () => {
                 const file = new File(Paths.document, OLD_OFFLINE_FOLDER, "queue.json")
                 return file.exists ? file.text() : null
             }, "server list of saved episodes"),
-            // the server's saved manga chapters (phase 4c-2): read where they lie, its folders only listed
+            // the server's saved manga chapters: read where they lie, its folders only listed
             oldMangaRoot: new Directory(Paths.document, OLD_MANGA_FOLDER).uri.replace(/\/+$/, ""),
             oldManga: watch.waiting(async () => {
                 const root = new Directory(Paths.document, OLD_MANGA_FOLDER)
@@ -145,7 +145,7 @@ const pictureOf = (asset: string | undefined) => asset ? new File(new Directory(
 const PATIENCE_MS = 30 * 60_000
 
 /*
- * Test and scratch app only (link `core?offline=check…`, lib/app-links.ts): queues one episode through the same door
+ * Test and scratch app only (link `core?offline=check…`, lib/nav/app-links.ts): queues one episode through the same door
  * the screens use, follows the snapshot until it is ready or has failed, looks at its files (size and SHA-256 of the
  * picture's file against what the link names) and removes it again unless `keep=1`. Several links one after the other
  * make a queue. Numbers and file names only in the log `[CoreOffline]`; no address, no title. Every line of a state

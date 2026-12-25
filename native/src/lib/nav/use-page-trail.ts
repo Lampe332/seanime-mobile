@@ -3,14 +3,14 @@ import React from "react"
 import { useCoverFlightPageBackSteps } from "@/components/shared/cover-flight"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { pageLeft, pageShown, type PageVisit, titleDepth } from "@/lib/nav/page-trail"
-import { useSetRouteParams } from "@/lib/route-params"
+import { useSetRouteParams } from "@/lib/nav/route-params"
 
 type PageState = { index: number, routes: readonly { params?: { id?: string } }[], history?: readonly { params?: object }[] }
 
 /**
  * The titles shown on this page before the current one. A title opened from it (relations, recommendations) takes over the
  * same page with its id; Back goes back through them like the WebView's history did, then leaves the page as usual.
- * A page left for another one gets its trail back when Back returns to it (page-trail.ts, H2-1).
+ * A page left for another one gets its trail back when Back returns to it (page-trail.ts).
  */
 export function usePageTrail(mediaId: string | null) {
     const navigation = useNavigation()

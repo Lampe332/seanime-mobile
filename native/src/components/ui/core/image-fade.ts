@@ -1,4 +1,4 @@
-import { IMAGE_FADE } from "@/lib/motion"
+import { IMAGE_FADE } from "@/lib/theme/motion"
 import { useReducedMotion } from "react-native-reanimated"
 
 /**

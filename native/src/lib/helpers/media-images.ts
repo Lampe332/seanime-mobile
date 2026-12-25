@@ -66,7 +66,7 @@ const TALL_HERO_RATIO = 0.75
 export const isTallHero = (box: Box) => box.width > 0 && box.height >= box.width * TALL_HERO_RATIO
 
 /**
- * R6c: no hero enlarges a small picture. A tall hero shows the extraLarge cover's upper part (`top`): AniList's banner
+ * No hero enlarges a small picture. A tall hero shows the extraLarge cover's upper part (`top`): AniList's banner
  * (1900x400) would be blown up there 3-4 times and ani.zip's Fanart cropped to a narrow middle strip. A wide hero keeps
  * its picture (`backdrop`, from useHeroBackdrop or backdropImageOf): filling a box flatter than 3:4, the banner is
  * enlarged less than the 460 px wide cover would be (the two meet at about 0.87 high per wide), the Fanart least.

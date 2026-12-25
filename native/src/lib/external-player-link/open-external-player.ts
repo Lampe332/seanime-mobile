@@ -1,11 +1,11 @@
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { startActivityAsync } from "expo-intent-launcher"
 import { Linking } from "react-native"
 import { type IntentLink, parseIntentLink, playerActivityOf } from "./android-player-presets"
 
 /*
- * Opening a stream in another app (web external-player-link + MainActivity's intent:// handling). The presets
+ * Opening a stream in another app. The presets
  * (android-player-presets.ts) save `intent://<host/path>#Intent;scheme=http;type=video/*;package=…;end`; Linking cannot
  * start such a link, so it becomes an explicit VIEW intent through expo-intent-launcher. That library only targets an
  * app through package + class, so presets carry their player activity; a missing app then fails here and says so.

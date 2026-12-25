@@ -3,19 +3,19 @@ import { dialogIn, dialogOut, scrimIn, scrimOut, sheetMotion } from "@/component
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { usePortalKey } from "@/components/ui/core/portal-key"
 import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
-import { bottomClearance, phoneSheetMaxHeight, sheetBodyMaxHeight, sheetFooterTop } from "@/lib/keyboard-room"
+import { bottomClearance, phoneSheetMaxHeight, sheetBodyMaxHeight, sheetFooterTop } from "@/lib/device/keyboard-room"
 import { ButtonSizeContext } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
-import { DURATION, scrimAtOnce } from "@/lib/motion"
+import { useTr } from "@/lib/language/app-language"
+import { DURATION, scrimAtOnce } from "@/lib/theme/motion"
 import { GlassFill, glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
 import { sheetScrim } from "@/lib/theme/glass-rules"
 import { radii } from "@/lib/theme/tokens"
 import { BlurView } from "expo-blur"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
-import { WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { WIDE_MIN_WIDTH } from "@/lib/device/tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useTourTarget } from "@/features/tour/logic/tour-targets"
 import * as DialogPrimitive from "@rn-primitives/dialog"
 import React from "react"
@@ -26,8 +26,8 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * Sheet (Blatt) and Dialog on @rn-primitives/dialog, in the look of `.ps-sheet` (phone-screen.css) and the tablet's side
- * sheets (tablet.css):
+ * Sheet and Dialog on @rn-primitives/dialog, in the look of the phone's bottom sheets and the tablet's side
+ * sheets:
  *   phone        a bottom sheet 8dp from the edges, at most 32rem wide, 20dp corners, --sm-surface, rises 2rem in
  *   tablet ≥1000 a side sheet on the right, full height, 30rem wide, comes 2rem in from the right
  * The backdrop is the modal's bg-black/80. Back (the primitive's BackHandler), the backdrop and the close button close it.
@@ -38,18 +38,18 @@ type BaseProps = {
     title: string
     description?: string
     children?: React.ReactNode
-    /** pinned under the scrolling body (`.ps-sheet-actions`) */
+    /** pinned under the scrolling body */
     footer?: React.ReactNode
     className?: string
 }
 
-/** close-button.tsx: the modal's 16px glyph (`.ps-sheet .UI-Modal__close` keeps it, only the button grows to 48px) */
+/** the close button's 16dp glyph; only the button itself grows to 48dp */
 const CLOSE_GLYPH = "M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"
 
 /**
  * The primitive's Root is an empty View where the sheet is written; its content goes to the portal. Out of the layout it
  * takes no gap: radix renders nothing there, but a confirm dialog inside a sheet's body added a 16-20dp gap under its
- * last block (S22 10.11.: extension "Local" 24dp taller than 2.0.32 with the 8dp below).
+ * last block (on the S22 the extension "Local" stood 24dp too tall with the 8dp below).
  */
 const OUT_OF_FLOW = { display: "none" } as const
 
@@ -119,7 +119,7 @@ let lastScrimClose = 0
 function Backdrop({ children }: { children: React.ReactNode }) {
     // decided once as it opens: while another scrim is up or just went, this one is there at once (no lighter frame between)
     const [atOnce] = React.useState(() => scrimAtOnce(openScrims, Date.now() - lastScrimClose))
-    // glass (package 4b): from level B a blur of the pages under a lighter scrim; off the black 80 % as always
+    // glass: from level B a blur of the pages under a lighter scrim; off the black 80 % as always
     const glass = useGlass()
     const light = usePalette().mode === "light"
     const scrim = sheetScrim(glass.level, glass.set.scrim, light)
@@ -150,17 +150,17 @@ export function useSheetScroll() {
 export function Sheet({ open, onOpenChange, title, description, children, footer, className, tourTarget, compact, workspace, titleIcon, dense }: BaseProps & {
     /** shown before the title in one row (the extension sheets' icon) */
     titleIcon?: React.ReactNode
-    /** `.mex-sheet-body`: 1rem between the blocks instead of `.ps-sheet-body`'s 1.25rem */
+    /** 1rem between the blocks instead of 1.25rem */
     dense?: boolean
     /** the setup tour highlights the whole sheet under this name (tour-targets.ts) */
     tourTarget?: string
     /**
-     * The entry page's dialog sheets (`.mobile-anime-dialog.mobile-download-sheet`, mobile-anime.css): 16dp on top, an
-     * 18dp bold title, 12dp to the body – instead of the `.ps-sheet` head (20dp, 22dp heavy title, 16dp)
+     * The entry page's dialog sheets: 16dp on top, an
+     * 18dp bold title, 12dp to the body – instead of the usual sheet head (20dp, 22dp heavy title, 16dp)
      */
     compact?: boolean
     /**
-     * A workspace (playlists, mobile-workspace.css): as a tablet side sheet its title is 1.125rem and its footer sits at the
+     * A workspace (playlists): as a tablet side sheet its title is 1.125rem and its footer sits at the
      * foot of the full-height sheet (`.mobile-workspace-footer`), not right under a short body.
      */
     workspace?: boolean
@@ -181,7 +181,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     // re-render there laid the whole sheet out again mid-flight (edit sheet 19 % janky frames on open, 31 % on close).
     const headHeight = useSharedValue(0)
     const footHeight = useSharedValue(0)
-    // an open keyboard lifts the phone sheet onto it and shortens the side sheet (lib/keyboard-room.ts)
+    // an open keyboard lifts the phone sheet onto it and shortens the side sheet (lib/device/keyboard-room.ts)
     const keyboard = useKeyboardHeight()
     const bottom = bottomClearance(keyboard, insets.bottom)
     const sheetMax = phoneSheetMaxHeight(window.height, bottom)
@@ -213,7 +213,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
         }, (side ? 260 : DURATION.sheetPhone) + 50)
     }, [side])
 
-    // the way in and out by motion mode (package 6): Liquid springs, Reduced only fades
+    // the way in and out by motion mode: Liquid springs, Reduced only fades
     const motion = sheetMotion(useMotionMode(), side)
 
     return (
@@ -267,7 +267,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                                 </Animated.ScrollView>
                                 {!!footer && <View onLayout={event => footHeight.set(event.nativeEvent.layout.height)} style={{ paddingTop: sheetFooterTop({ compact, dense }) }}
                                     className={glassOn ? "flex-row gap-2" : "flex-row gap-2 bg-sm-surface"}>
-                                    {/* `.ps-sheet-actions > *` / `.mex-sheet-actions` buttons are 52dp; compact and workspace ones 48dp */}
+                                    {/* buttons are 52dp; compact and workspace ones 48dp */}
                                     <ButtonSizeContext.Provider value={compact || workspace ? "md" : "lg"}>{footer}</ButtonSizeContext.Provider>
                                 </View>}
                             </EnterLayerView>
@@ -322,8 +322,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
 }
 
 /**
- * `.ps-sheet-group`: a titled block inside a sheet. `action` is the text action on the right of the title
- * (`.ps-sheet-head`), `intro` the note under the title (`.ps-sheet-note` before the content), `note` one after it.
+ * A titled block inside a sheet. `action` is the text action on the right of the title, `intro` the note under the title, `note` one after it.
  */
 export function SheetGroup({ title, note, intro, action, children, className }: {
     title?: string
@@ -331,14 +330,14 @@ export function SheetGroup({ title, note, intro, action, children, className }: 
     intro?: string
     action?: React.ReactNode
     children?: React.ReactNode
-    /** e.g. the torrent search's `.tsp .ps-sheet-group` (gap .75rem) */
+    /** e.g. the torrent search's .75rem */
     className?: string
 }) {
     return (
         <View className={cn("gap-2.5", className)}>
             {(!!title || !!action) && (
                 <View className="min-h-6 flex-row items-center justify-between gap-3">
-                    {/* an <h3>: `.ps-sheet-head h3` sets 1rem, the line height stays the h3's text-2xl 2rem (globals.css) */}
+                    {/* 1rem type on a 2rem line */}
                     {!!title && <Text className="min-w-0 flex-1 text-base leading-8 font-bold">{title}</Text>}
                     {!!action && <View className="-my-3 -mr-2">{action}</View>}
                 </View>

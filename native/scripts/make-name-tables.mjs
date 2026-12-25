@@ -52,7 +52,7 @@ const rows = codes.map(code => {
     const own = show(tag)
     return `    ${JSON.stringify(code)}: ${JSON.stringify(`${show("en")} = ${own.charAt(0).toLocaleUpperCase(tag)}${own.slice(1)}`)},`
 })
-fs.writeFileSync("src/lib/language-names.generated.ts", `// written by scripts/make-name-tables.mjs from the Unicode language data (CLDR)
+fs.writeFileSync("src/lib/language/language-names.generated.ts", `// written by scripts/make-name-tables.mjs from the Unicode language data (CLDR)
 
 /** "English name = own name" */
 const NAMES: Record<string, string> = {

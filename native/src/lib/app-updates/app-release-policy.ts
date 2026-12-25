@@ -1,4 +1,4 @@
-/** Only published stable universal APKs from this app's own repository are eligible (AppReleasePolicy.kt). */
+/** Only published stable universal APKs from this app's own repository are eligible. */
 export const REPOSITORY = "Lampe332/seanime-mobile"
 export const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases?per_page=30`
 

@@ -1,12 +1,12 @@
 /*
- * E6: the release replaces Seanime Mobile 2.0.33 in the same package. Library, settings, lists and downloads live in the
+ * The release replaces Seanime Mobile 2.0.33 in the same package. Library, settings, lists and downloads live in the
  * Go data folder and stay; the few settings the old app's Kotlin kept in SharedPreferences are copied once into MMKV
  * here (docs/NATIVE-UMBAU.md §9 "E6 Datenübernahme"). Runs before any atom reads storage (index.ts imports
  * legacy-preferences-run.ts first) and never overwrites a value the new app already has.
  */
 import type { LegacyPreferences } from "../../modules/core-download"
 
-/** MMKV keys of the new app (lib/app-language.ts, lib/feedback.ts, lib/airing/airing-notifier.ts). */
+/** MMKV keys of the new app (lib/language/app-language.ts, lib/device/feedback.ts, lib/airing/airing-notifier.ts). */
 export const LEGACY_TARGET_KEYS = {
     language: "seanime-mobile-language",
     feedbackHaptics: "seanime-mobile-feedback-haptics",

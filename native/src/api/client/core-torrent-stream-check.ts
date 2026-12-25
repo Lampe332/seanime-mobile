@@ -5,7 +5,8 @@ import { logger } from "@/lib/helpers/debug"
 import { CryptoDigestAlgorithm, digest } from "expo-crypto"
 import { cacheDirectory, deleteAsync, documentDirectory } from "expo-file-system/legacy"
 import { fetch as streamFetch } from "expo/fetch"
-import { type TorrentClient, type TorrentSettings, base64UrlBytes, deviceTorrent, isOutletAddress, plainPath } from "./core-torrent"
+import { deviceTorrent } from "@/api/client/core-torrent"
+import { type TorrentClient, type TorrentSettings, base64UrlBytes, isOutletAddress, plainPath } from "@/api/client/core-torrent-client"
 
 type TorrentStreamPart = { first: number, last: number, sha256: string }
 

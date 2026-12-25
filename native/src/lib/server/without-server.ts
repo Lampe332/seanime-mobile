@@ -1,7 +1,7 @@
 // geschrieben nach: docs/EIGENER-KERN.md §4p (Phase 5c-1: die App ohne ihren Server) und dem App-Code in native/src (Adressen, die direkt zum Server gingen); kein Server-Quelltext
 
 /*
- * Addresses on the app's own server (files, pictures, subtitles, logs) while the app runs without it (phase 5c-1, test
+ * Addresses on the app's own server (files, pictures, subtitles, logs) while the app runs without it (test
  * and scratch app only): there is nothing behind them, so they are left out or fail at once with these words.
  */
 
@@ -15,7 +15,7 @@ export function streamFileAddress(address: string): string | null {
 }
 
 /**
- * For a query that runs in the background, on no screen of its own (phase 5c-2): asked only while the server runs, so
+ * For a query that runs in the background, on no screen of its own: asked only while the server runs, so
  * without it there is no request and no "needs the server" toast. A screen that shows the result keeps its error way.
  */
 export function onlyWithServer(enabled = true): boolean {

@@ -2,14 +2,14 @@ import type { Rgba } from "./palette"
 import type { GlassLevel } from "./ui-settings"
 
 /*
- * 4.6.0 package 4b: the rules of the floating glass surfaces (GlassSurface), kept free of React so they can be tested.
+ * The rules of the floating glass surfaces (GlassSurface), kept free of React so they can be tested.
  * Off (the default) every surface keeps its old classes and the sheet its old black 80 % scrim.
  */
 
 /** Whether the shown level draws glass at all */
 export const glassOn = (level: GlassLevel) => level !== "off"
 
-/** Level B (expo-blur) is on at all; level C counts as B until package 13a */
+/** Level B (expo-blur) is on at all */
 export const glassBlurs = (level: GlassLevel) => level === "b" || level === "c"
 
 /*
@@ -70,7 +70,7 @@ export function colorChannels(c?: string | null): [number, number, number] | nul
 const withAlpha = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
 
 /**
- * The screen's light (package 5, template v3 .cgbg): the accent from the top and low on the right, the cover colour (else
+ * The screen's light (template v3 .cgbg): the accent from the top and low on the right, the cover colour (else
  * the accent) on the left, and the page colour fading in towards the bottom so the lower content sits on the plain page.
  * Light mode keeps the glows a step softer so text on the page stays at its contrast.
  */
@@ -80,7 +80,7 @@ export function glowStops(accent: string, cover: string | null | undefined, ligh
     return { image, tone: c }
 }
 
-// Kritik 10/13: one colour, one calm linear fade with eased stops, clear before the middle of the screen (no islands, no edge)
+// one colour, one calm linear fade with eased stops, clear before the middle of the screen (no islands, no edge)
 const GLOW_FADE: readonly (readonly [number, number])[] = [[1, 0], [0.72, 10], [0.42, 22], [0.18, 33], [0.05, 41], [0, 48]]
 const glowTop = (light: boolean) => light ? 0.5 : 0.24
 
@@ -93,7 +93,7 @@ export function glowAlphaAt(at: number, light: boolean): number {
     return glowTop(light) * (from + (to - from) * (at - fromAt) / (toAt - fromAt))
 }
 
-/** The glow's one colour: light mode keeps it near grey (HSL saturation at most GLOW_LIGHT_SATURATION, Kritik 13) */
+/** The glow's one colour: light mode keeps it near grey (HSL saturation at most GLOW_LIGHT_SATURATION) */
 export const GLOW_LIGHT_SATURATION = 0.12
 export function glowTone(rgb: readonly number[], light: boolean): [number, number, number] {
     const [r, g, b] = rgb.map(v => v / 255)
@@ -105,14 +105,14 @@ export function glowTone(rgb: readonly number[], light: boolean): [number, numbe
     return [r, g, b].map(v => Math.round((l + (v - l) * k) * 255)) as [number, number, number]
 }
 
-/** Glass level C (package 13a): the liquid glass is an AGSL RuntimeShader, which Android has from 13 (API 33) */
+/** Glass level C: the liquid glass is an AGSL RuntimeShader, which Android has from 13 (API 33) */
 const LIQUID_MIN_API = 33
 
 /**
  * Package 13b/13d: the liquid glass body's luminance bound below its rim (WCAG relative luminance). The shader darkens (dark
  * glass) or lightens (light glass) every pixel past it, only to stop a white or black poster: the grey glass and its smoke
- * swaths stay visible. Readability is local: the liquid bar's labels are the template's full colour (LIQUID_LABEL, lg.css
- * .cit:not(.act) #EEF2F5) with a soft shadow behind each glyph, and keep 4.5:1 at the bound without it (glass-rules.test.ts).
+ * swaths stay visible. Readability is local: the liquid bar's labels are the template's full colour (LIQUID_LABEL,
+ * #EEF2F5) with a soft shadow behind each glyph, and keep 4.5:1 at the bound without it (glass-rules.test.ts).
  */
 // light .7 -> .8 (stress 10): a dark poster under the bar is lifted to a clear near-white, not a muddy grey-beige
 export const LIQUID_READABLE = { dark: 0.12, light: 0.8 } as const
@@ -123,7 +123,7 @@ export const LIQUID_READABLE = { dark: 0.12, light: 0.8 } as const
  * above dropped from .15 to .12 so an accent label keeps 4.5:1 on the lighter capsule (glass-rules.test.ts).
  */
 export const LIQUID_CAPSULE = {
-    // Kritik 31: the active entry as lightened glass, white .18
+    // the active entry as lightened glass, white .18
     dark: { fill: [255, 255, 255, 0.18], rim: [255, 255, 255, 0.28] },
     light: { fill: [0, 0, 0, 0.07], rim: [255, 255, 255, 0.7] },
 } as const satisfies Record<"dark" | "light", { fill: Rgba4, rim: Rgba4 }>
@@ -162,7 +162,7 @@ export function liquidActiveLabel(accent: string, light: boolean): string {
     return light ? "#000000" : "#ffffff"
 }
 
-/** The liquid bar's resting labels and icons (dark: template lg.css .cit:not(.act)) and their glyph shadow */
+/** The liquid bar's resting labels and icons and their glyph shadow */
 export const LIQUID_LABEL = {
     dark: { color: "#EEF2F5", shadow: "rgba(0,0,0,0.6)" },
     light: { color: "#15171B", shadow: "rgba(255,255,255,0.75)" },

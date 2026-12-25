@@ -1,6 +1,6 @@
 import { coreAnilistSyncState } from "@/api/client/core-switch"
 import { getToasts, subscribeToasts } from "@/components/ui/toast/toast-store"
-import { getAppLanguage } from "@/lib/app-language"
+import { getAppLanguage } from "@/lib/language/app-language"
 import { APP_VARIANT, APP_VARIANT_NAME } from "@/lib/app-variant"
 import { keepConsoleLines, keepLogLine, logLineOf, recentLogLines } from "@/lib/helpers/debug"
 import NetInfo from "@react-native-community/netinfo"

@@ -3,7 +3,7 @@ import { radii } from "@/lib/theme/tokens"
 import { popoverIn, popoverOut } from "@/components/ui/core/animations"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
 import { cn } from "@/components/ui/core/styling"
-import { DURATION } from "@/lib/motion"
+import { DURATION } from "@/lib/theme/motion"
 import { usePortalKey } from "@/components/ui/core/portal-key"
 import * as PopoverPrimitive from "@rn-primitives/popover"
 import React from "react"
@@ -11,9 +11,9 @@ import { StyleSheet } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * Popover on @rn-primitives/popover in the look of `.ps-menu` (phone-screen.css): --sm-surface-raised, 12dp corners,
- * the floating shadow; it opens out of what was tapped from 95 % in 180 ms and settles back in 120 ms
- * (mobile-surface.css). A tap outside or Back closes it.
+ * Popover on @rn-primitives/popover in the look of the phone menus: --sm-surface-raised, 12dp corners,
+ * the floating shadow; it opens out of what was tapped from 95 % in 180 ms and settles back in 120 ms.
+ * A tap outside or Back closes it.
  */
 export const Popover = PopoverPrimitive.Root
 export const PopoverTrigger = PopoverPrimitive.Trigger

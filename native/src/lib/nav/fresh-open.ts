@@ -3,7 +3,7 @@ import React from "react"
 import { navPillOpenAt, navPillScrolled } from "@/lib/nav/nav-pill"
 
 /*
- * fresh-open.ts (Vollprüfung V3): every page is a tab that stays mounted (PAGE_BACK_BEHAVIOR), so a page opened anew
+ * Every page is a tab that stays mounted (PAGE_BACK_BEHAVIOR), so a page opened anew
  * showed the scroll offset of its last visit. A page that comes to the front while the tab history got shorter was reached
  * with Back and keeps its place; any other way there (a push, a bar tap, the More menu) opens it at the top.
  */
@@ -43,7 +43,7 @@ export function useOnFreshOpen(onFresh: () => void) {
 }
 
 /**
- * R17 (Stresstest 7): only the page in front moves the pill. Tabs stay mounted, so a fling still running on the page just
+ * Only the page in front moves the pill. Tabs stay mounted, so a fling still running on the page just
  * left (or a hidden page's late scroll end) shrank the pill of the page opened next; every page reports through this.
  */
 export function useNavPillReport(): (y: number) => void {

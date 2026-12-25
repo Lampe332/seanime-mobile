@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button/button"
 import { Card } from "@/components/ui/card/card"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { MobileAnilistLogin } from "@/features/navigation/anilist-login-mobile"
 import { MobileGettingStarted } from "@/features/getting-started/getting-started-mobile"
 import { showIntroPreview, useIntroPreview } from "@/features/getting-started/logic/intro-preview"
@@ -66,7 +66,7 @@ function IntroPreview({ status }: { status: Status }) {
     )
 }
 
-/** "Welcome!" with the AniList login; the web page opened the OAuth redirect, the app uses its token sheet */
+/** "Welcome!" with the AniList login on the app's token sheet */
 function WelcomeLogin() {
     const t = useTr()
     const [open, setOpen] = React.useState(false)

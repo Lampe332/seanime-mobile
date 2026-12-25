@@ -2,19 +2,19 @@ import { cn } from "@/components/ui/core/styling"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
-import { haptic } from "@/lib/feedback"
-import { DURATION, MOTION_EASE_OUT } from "@/lib/motion"
+import { haptic } from "@/lib/device/feedback"
+import { DURATION, MOTION_EASE_OUT } from "@/lib/theme/motion"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import * as SwitchPrimitive from "@rn-primitives/switch"
 import { Pressable, View } from "react-native"
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useDerivedValue, withTiming } from "react-native-reanimated"
 
 /*
- * `.ps-toggle` (phone-screen.css): a 48×28 track with a 20dp knob. Off: control surface with a hairline ring and a muted
+ * A 48×28 track with a 20dp knob. Off: control surface with a hairline ring and a muted
  * knob; on: the accent track and a white knob 20dp to the right. The knob slides on the strong ease-out in 180 ms
  * (transform); the colours follow in the same time. Reanimated moves only position and opacity: the colours are plain styles
  * of two layers that cross-fade, so a new palette shows at once.
- * Light mode (Kritik 23, iOS 27): a white knob with a soft shadow in both states on a #E9E9EA track; on is the accent.
+ * Light mode (iOS 27): a white knob with a soft shadow in both states on a #E9E9EA track; on is the accent.
  */
 const LIGHT_TRACK = "#E9E9EA"
 const LIGHT_KNOB_SHADOW = "0px 2px 4px 0px rgba(0,0,0,0.18), 0px 0px 1px 0px rgba(0,0,0,0.12)"
@@ -31,7 +31,7 @@ type SwitchProps = {
 
 export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel, className }: SwitchProps) {
     const colors = useThemeColors()
-    // glass (package 4c): off a tinted track, on the one accent without glow (Kritik 6)
+    // glass: off a tinted track, on the one accent without glow
     const glass = useGlassParts()
     const light = usePalette().mode === "light"
     const progress = useDerivedValue(() => withTiming(checked ? 1 : 0, {
@@ -46,7 +46,7 @@ export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel,
             hitSlop={10}
             checked={checked}
             onCheckedChange={value => {
-                // every switch of the app ticks when it is flipped (lib/feedback.ts in the web app)
+                // every switch of the app ticks when it is flipped (lib/device/feedback.ts)
                 haptic("tick")
                 onCheckedChange(value)
             }}
@@ -69,7 +69,7 @@ export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel,
 }
 
 /**
- * `.ps-check`: a whole row toggles (min 52dp, label and optional note left, the switch right); pressed, the row lights up.
+ * A whole row toggles (min 52dp, label and optional note left, the switch right); pressed, the row lights up.
  */
 export function SwitchRow({ label, description, checked, onCheckedChange, disabled, className, plain }: {
     label: string

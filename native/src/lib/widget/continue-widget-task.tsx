@@ -1,6 +1,6 @@
 // geschrieben nach: widget-task.tsx (gleiche Bibliothek, gleicher Speicher) – eigener Entwurf für "Continue watching".
 import type { AnimeEpisode } from "@/api/types"
-import { appLanguageAtom, tr } from "@/lib/app-language"
+import { appLanguageAtom, tr } from "@/lib/language/app-language"
 import { storage } from "@/lib/storage"
 import { useAtomValue } from "jotai"
 import React from "react"

@@ -2,8 +2,8 @@ import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { accountAtom, lastSyncAtom } from "@/lib/account/account-app"
 import { useProfileAvatar } from "@/lib/account/profile-picture"
-import { useTr } from "@/lib/app-language"
-import { useClock } from "@/lib/use-clock"
+import { useTr } from "@/lib/language/app-language"
+import { useClock } from "@/lib/helpers/use-clock"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { moreProfile, profileHeadOpens } from "@/lib/nav/more-panel"
 import { accountLoadFailedAtom } from "@/features/account/logic/account-service"
@@ -15,13 +15,13 @@ import UserRound from "lucide-react-native/icons/user-round"
 import { Pressable, View } from "react-native"
 
 /*
- * The top of the More panel (4.2.0, Nick): who is signed in. The AniList avatar and name (without AniList a neutral avatar
+ * The top of the More panel: who is signed in. The AniList avatar and name (without AniList a neutral avatar
  * and "Sign in to AniList"), under them the Seanime account ("you@mail.com · Synced 2 min ago", or "Sync between your
  * devices"). The whole row opens Settings › Account, or AniList's sign-in while there is no AniList (the panel's only
- * way there, 4.2.0 E). The same row on the phone panel and beside the tablet rail.
+ * way there). The same row on the phone panel and beside the tablet rail.
  */
 export function MoreProfileHead({ onPress }: {
-    /** opens the AniList accounts sheet (4.6.0: switch, add, sign out; Settings › Account is linked from there) */
+    /** opens the AniList accounts sheet (switch, add, sign out; Settings › Account is linked from there) */
     onPress: () => void
 }) {
     const t = useTr()

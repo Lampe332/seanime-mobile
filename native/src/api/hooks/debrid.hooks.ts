@@ -4,7 +4,7 @@ import type { AddDebridTorrentsInput, StartDebridStreamInput, SaveDebridSettings
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { DebridSettings } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 const { DEBRID, STATUS } = API_ENDPOINTS
 

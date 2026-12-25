@@ -5,7 +5,7 @@
  *   That trip is not leaving the app: while a prompt is open "hidden" is ignored, so unlocking cannot lock again.
  * - Picture in picture puts the app in "background" while its video still plays on top: that is still using the app.
  *   The minute starts only when the picture closes while the app is away.
- * - A device whose lock was removed after the switch was turned on unlocks without a prompt (lib/device-lock.ts
+ * - A device whose lock was removed after the switch was turned on unlocks without a prompt (lib/device/device-lock.ts
  *   confirmWithDeviceLock answers true, device-lock.test.ts).
  */
 

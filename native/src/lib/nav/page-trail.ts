@@ -1,5 +1,5 @@
 /*
- * page-trail.ts (H2-1): Back shows the pages in reverse order. Every page is one tab route, so a title opened from another
+ * page-trail.ts: Back shows the pages in reverse order. Every page is one tab route, so a title opened from another
  * title's page takes over the same route with its own id. Two histories bring the earlier ids back:
  *   between pages   the tab navigator's own history (PAGE_BACK_BEHAVIOR), which keeps each visit with its params
  *   within a page   the trail: the ids shown on the page since it was opened (relations, recommendations)

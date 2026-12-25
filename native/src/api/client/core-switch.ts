@@ -44,7 +44,7 @@ import {
     type NakamaSocket,
     onCoreEvent,
 } from "@/core"
-import { getAppLanguage } from "@/lib/app-language"
+import { getAppLanguage } from "@/lib/language/app-language"
 import { APP_VARIANT_NAME } from "@/lib/app-variant"
 import { logger } from "@/lib/helpers/debug"
 import { storage } from "@/lib/storage"
@@ -170,7 +170,7 @@ function pieceWhere(where: PieceWhere): string {
     return `after ${where.from}, until ${where.until}${where.sections.length > 1 ? `; ${sections.join(", ")}` : ""}`
 }
 
-/** The longest piece per request since the last `takeLongestPieces` (for the check link, §4m) */
+/** The longest piece per request since the last `takeLongestPieces` (for the check link) */
 const longestPieces = new Map<string, { milliseconds: number, where: PieceWhere }>()
 
 /** The longest pieces per request since the last call, longest first, as log text; starts counting anew */
@@ -239,7 +239,7 @@ async function moveIn(opened: CoreDatabase, again: boolean) {
  */
 function ownDatabase(): Promise<CoreDatabase> {
     database ??= (async () => {
-        // waiting in the database's line for another request's statement is a wait too (5a-2b, §4p)
+        // waiting in the database's line for another request's statement is a wait too (5a-2b)
         const opened = await openCoreDatabase(watch.waiting(sqlDriverFor(await openFile(DATABASE_NAME)), "sql"), Date.now, watch.waiting(<T>(pending: Promise<T>) => pending, "database line") as LineWait)
         await moveIn(opened, false)
         return opened
@@ -255,10 +255,10 @@ export async function repeatCoreMove(): Promise<void> {
     watch.enter("move from the server")
     try {
         await moveIn(await ownDatabase(), true)
-        // the server's saved episodes (phase 4c): only new ones are added; null: the downloads' start does it
+        // the server's saved episodes: only new ones are added; null: the downloads' start does it
         const episodes = await repeatOldEpisodes().catch(() => undefined)
         logger("Core").info(`move from the server (again): saved episodes ${episodes === undefined ? "failed" : episodes === null ? "at the start of the downloads" : `taken ${episodes.taken}, left with the server ${episodes.left}`}`)
-        // the server's saved manga chapters (phase 4c-2), the same way
+        // the server's saved manga chapters, the same way
         const chapters = await repeatOldChapters().catch(() => undefined)
         logger("Core").info(`move from the server (again): saved manga chapters ${chapters === undefined ? "failed" : chapters === null ? "at the start of the manga downloads" : `taken ${chapters.taken}, left with the server ${chapters.left}`}`)
     }
@@ -272,7 +272,7 @@ export async function repeatCoreMove(): Promise<void> {
 
 let appBuild = ""
 
-/** The app's version and build, for the core's own status (core/start/start.ts, phase 5a-1) */
+/** The app's version and build, for the core's own status (core/start/start.ts) */
 export function connectAppBuild(build: string) {
     appBuild = build
 }
@@ -302,17 +302,17 @@ function coreEnvironment(): CoreEnvironment {
         extensions: async () => (await import("@/api/client/core-extensions")).extensionPlaceFor(watch),
         // loaded on first use: the loader's module and the network state are not part of every request
         offline: async () => (await import("@/api/client/core-offline")).offlineDeviceFor(watch),
-        // loaded on first use (§4p, 5b-1): the device's library folders, read only
+        // loaded on first use (5b-1): the device's library folders, read only
         localFolders: async () => (await import("@/api/client/core-local-files")).localFoldersFor(watch),
-        // loaded on first use (§4q, 6b-2): the torrent module and its session are not part of every request
+        // loaded on first use (6b-2): the torrent module and its session are not part of every request
         torrent: async () => (await import("@/api/client/core-torrent")).torrentDeviceFor(watch),
-        // loaded on first use (§4r, 7c-1): the search for TVs, the multicast lock held only while it listens
+        // loaded on first use (7c-1): the search for TVs, the multicast lock held only while it listens
         cast: async () => (await import("@/api/client/core-cast")).castSearcherFor(watch),
-        // loaded on first use (§4r, 7b): the outlet into the Wi-Fi, open only while a TV plays something of the device
+        // loaded on first use (7b): the outlet into the Wi-Fi, open only while a TV plays something of the device
         castOutlet: async () => (await import("@/api/client/core-cast")).castOutletFor(watch),
-        // phase 7e: React Native's WebSocket takes headers (the Nakama host reads its token from one)
+        // React Native's WebSocket takes headers (the Nakama host reads its token from one)
         nakamaSocket: (url, headers) => new (WebSocket as unknown as new (url: string, protocols: null, options: { headers: Record<string, string> }) => NakamaSocket)(url, null, { headers }),
-        // read once (§4p, 5a-4): the server's database as a copy in memory, the server's own file is not touched
+        // read once (5a-4): the server's database as a copy in memory, the server's own file is not touched
         serverPlaylists: watch.waiting(async () => {
             const { old, close } = openOldData()
             try {
@@ -365,12 +365,12 @@ export function coreRequestFor<T>(
             const environment = coreEnvironment()
             watch.mark("core")
             const result = await answer({ body: data, query: params }, environment)
-            // from here the core is done: the rest of the piece is the return through its calls and the log line (8-ms round 2)
+            // from here the core is done: the rest of the piece is the return through its calls and the log line
             watch.mark("answered")
             logger("Core").info(`${what} answered by the core, no HTTP (${Date.now() - started} ms)`)
-            // phase 6f: the first answer of a run brings the torrent client's downloads back (once, only with `torrent` on)
+            // the first answer of a run brings the torrent client's downloads back (once, only with `torrent` on)
             resumeClientAtStart(environment)
-            // phase 7e: the first answer of a run connects to the Nakama host when one is set up (once)
+            // the first answer of a run connects to the Nakama host when one is set up (once)
             nakamaAtStart(environment)
             return result as T
         }
@@ -444,7 +444,7 @@ export function coreHearPlaylist(message: PlaylistMessage): void {
 }
 
 /*
- * Nakama as a guest (phase 7e, core/nakama/guest.ts): the screens ask for the status here instead of the server's socket;
+ * Nakama as a guest (core/nakama/guest.ts): the screens ask for the status here instead of the server's socket;
  * the answer comes as the core event `nakama-status`. The connection's changes go into the log (never a password).
  */
 export function coreAskNakamaStatus(): void {

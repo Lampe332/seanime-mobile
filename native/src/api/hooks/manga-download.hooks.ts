@@ -7,7 +7,7 @@ import type {
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { MangaDownloadStatus } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import type { Nullish } from "@/types/common"
 
 const { MANGA_DOWNLOAD } = API_ENDPOINTS

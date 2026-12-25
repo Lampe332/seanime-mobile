@@ -1549,7 +1549,7 @@ Nicht gebaut. In Stufe 9 übernimmt eine dünne Swift-Schicht denselben Vertrag 
 
 #### Testweg
 
-`npx vitest run src/core/download src/lib/app-links.test.ts` (Ereignis-Form, Stand, Fortsetzen, Fehler-Einordnung, Link). Die Kotlin-Regeln (`LoaderRules.kt`) haben keinen Gradle-Test (JUnit wäre eine weitere Abhängigkeit); sie sind am Gerät über den Prüf-Link belegt, soweit oben genannt.
+`npx vitest run src/core/download src/lib/nav/app-links.test.ts` (Ereignis-Form, Stand, Fortsetzen, Fehler-Einordnung, Link). Die Kotlin-Regeln (`LoaderRules.kt`) haben keinen Gradle-Test (JUnit wäre eine weitere Abhängigkeit); sie sind am Gerät über den Prüf-Link belegt, soweit oben genannt.
 
 ### Phase 4b-B: Offline-Folgen im Kern (Bereich `offline`)
 
@@ -1674,7 +1674,7 @@ Dr. STONE Folge 1 über `kaa` per Prüf-Link ohne `keep` (laden, prüfen, entfer
 
 #### Testweg
 
-`npx vitest run src/core/offline src/core/download src/lib/app-links.test.ts` (Warteschlange, Zustände, Fehlerklassen, WLAN-Regel, Neustart, Form von Snapshot, Item und Ereignis gegen die App-Typen, HLS-Auswertung, AES-128 und Zusammenfügen mit erzeugten Daten, Link).
+`npx vitest run src/core/offline src/core/download src/lib/nav/app-links.test.ts` (Warteschlange, Zustände, Fehlerklassen, WLAN-Regel, Neustart, Form von Snapshot, Item und Ereignis gegen die App-Typen, HLS-Auswertung, AES-128 und Zusammenfügen mit erzeugten Daten, Link).
 
 ### Phase 4b-C1: Warteschlange im Hintergrund, Bremse, Bilder und Angaben
 
@@ -1753,7 +1753,7 @@ Danach: alle drei Test-Folgen entfernt (Ordner weg, 0 Bilder übrig), `areas ans
 
 #### Testweg
 
-`npx vitest run src/core/offline src/core/download src/lib/app-links.test.ts` – neu `background.test.ts`: drei Folgen nur über Ereignisse des Laders, Wachhalten und Freigeben, Wecken nach einer Wartezeit (auch zu früh), `Retry-After` und Pausen-Regel, Wartezeit der Warteschlange, Bilder als Neben-Teile, Angaben, `metadataSaved`, Tonspur-Sprache, Pausen zwischen den Stücken.
+`npx vitest run src/core/offline src/core/download src/lib/nav/app-links.test.ts` – neu `background.test.ts`: drei Folgen nur über Ereignisse des Laders, Wachhalten und Freigeben, Wecken nach einer Wartezeit (auch zu früh), `Retry-After` und Pausen-Regel, Wartezeit der Warteschlange, Bilder als Neben-Teile, Angaben, `metadataSaved`, Tonspur-Sprache, Pausen zwischen den Stücken.
 
 ### Korrektur 4b-C1K: Hinweise vom Gerät, Wächter im Hintergrund, Cover, Datei-Abfragen
 
@@ -2229,7 +2229,7 @@ Das Modul aus der Empfehlung von 6a steht, baut im normalen App-Build und ist am
 | Bau | `android/CMakeLists.txt`, `cmake/fetch-deps.cmake`, `android/build.gradle` | libtorrent als statische Bibliothek in `libSeanimeCoreTorrent.so`; `-Os`, `--gc-sections`, `--exclude-libs,ALL`, `-Wl,-z,max-page-size=16384` |
 | Laden | `android/src/main/…/SeanimeCoreTorrentPackage.java`, `cpp-adapter.cpp` | einziger Java-Code: die Lade-Klasse; kein eigenes Kotlin |
 | Hülle | `native/src/api/client/core-torrent.ts` | Typen und dünne Hülle (`createTorrentClient`, `deviceTorrent`): Ordner als reiner Pfad, Info-Hash und Zahlen geprüft, Status gelesen, `ERR_TORRENT: …` → `TorrentError`; das Modul wird erst beim ersten Gebrauch geladen |
-| Prüfung | `native/src/api/client/core-torrent-selftest.ts`, Link in `lib/app-links.ts` | Prüf-Link, nur Test- und scratch-App |
+| Prüfung | `native/src/api/client/core-torrent-selftest.ts`, Link in `lib/nav/app-links.ts` | Prüf-Link, nur Test- und scratch-App |
 
 Lizenztexte: `licenses/libtorrent-LICENSE.txt`, `licenses/boost-LICENSE.txt`.
 

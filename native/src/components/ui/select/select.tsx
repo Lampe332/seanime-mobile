@@ -3,10 +3,10 @@ import { radii } from "@/lib/theme/tokens"
 import { popoverIn, popoverOut } from "@/components/ui/core/animations"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
 import { cn } from "@/components/ui/core/styling"
-import { DURATION } from "@/lib/motion"
+import { DURATION } from "@/lib/theme/motion"
 import { usePortalKey } from "@/components/ui/core/portal-key"
 import { Text } from "@/components/ui/text/text"
-import { MobileIcon } from "@/lib/mobile-icons"
+import { MobileIcon } from "@/lib/mobile-icons/mobile-icons"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { SELECT_ROW_HEIGHT, selectStartOffset } from "./select-start"
 import * as SelectPrimitive from "@rn-primitives/select"
@@ -21,8 +21,8 @@ const claimTouch = () => true
 const LIST_PADDING = 6
 
 /*
- * Select (Auswahl) on @rn-primitives/select. The trigger looks like `.ps-select` (phone-screen.css): 52dp, 16dp corners,
- * --sm-surface-raised, a chevron on the right. The list opens like the phone menus (`.ps-menu`): raised surface, 48dp
+ * Select on @rn-primitives/select. The trigger: 52dp, 16dp corners,
+ * --sm-surface-raised, a chevron on the right. The list opens like the phone menus: raised surface, 48dp
  * rows, the chosen row marked with the accent check.
  */
 type SelectOption = { value: string, label: string }
@@ -43,12 +43,12 @@ export function Select({ value, onValueChange, options, placeholder, disabled, c
     placeholder: string
     disabled?: boolean
     className?: string
-    /** e.g. the control surface of a select inside a raised settings row (`.pst-select .ps-select`) */
+    /** e.g. the control surface of a select inside a raised settings row */
     triggerClassName?: string
     /** the shown value's text, e.g. the smaller `.mobile-source-fields` combobox */
     valueClassName?: string
     accessibilityLabel?: string
-    /** a quiet caption inside the trigger before the value (r10a: "Source Anikoto" in one compact pill) */
+    /** a quiet caption inside the trigger before the value ("Source Anikoto" in one compact pill) */
     prefix?: string
 }) {
     const insets = useSafeAreaInsets()

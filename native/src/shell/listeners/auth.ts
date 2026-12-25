@@ -5,7 +5,7 @@ import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSetAtom } from "jotai"
 
-/** The server lost the AniList login: refetch the status (now logged out) and offer the login, 1:1 web _listeners/auth.listeners.ts. */
+/** The server lost the AniList login: refetch the status (now logged out) and offer the login. */
 export function useAuthEventListeners() {
     const qc = useQueryClient()
     const setLoginModalOpen = useSetAtom(isLoginModalOpenAtom)

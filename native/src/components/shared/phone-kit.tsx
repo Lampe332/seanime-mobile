@@ -1,14 +1,14 @@
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { choiceFill } from "@/components/shared/card-look"
 import { cn } from "@/components/ui/core/styling"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { accentInput } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import Check from "lucide-react-native/icons/check"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import Search from "lucide-react-native/icons/search"
@@ -18,12 +18,12 @@ import { Pressable, TextInput, type TextInputInstance, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * Rows and small parts of the phone kit (phone-screen.css) that the screens share beside the UI blocks:
- *   ActionRow   `.ps-action`: icon, label with note, a value or a chevron; tone attention (accent) or danger
- *   PickRow     `.ps-pick`: a box (several) or a ring (one) on the left, the chosen one in the accent
- *   SearchField `.ps-search`: a 48dp pill with the search icon and a clear button
- *   Facts       `.ps-facts`: label/value pairs in one block
- *   FloatStatus `.ps-float`: one status above the bottom bar (a scan), with its progress line
+ * Rows and small parts of the phone kit that the screens share beside the UI blocks:
+ *   ActionRow   icon, label with note, a value or a chevron; tone attention (accent) or danger
+ *   PickRow     a box (several) or a ring (one) on the left, the chosen one in the accent
+ *   SearchField a 48dp pill with the search icon and a clear button
+ *   Facts       label/value pairs in one block
+ *   FloatStatus one status above the bottom bar (a scan), with its progress line
  */
 
 /** AniList formats in the app language (media-labels.ts) */
@@ -39,7 +39,7 @@ export function ActionRow({ icon: Icon, label, note, value, chevron, trailing, t
     note?: string
     value?: string | number
     chevron?: boolean
-    /** in place of the chevron, e.g. the ↗ of a link that leaves the app (`.ps-action-chevron`) */
+    /** in place of the chevron, e.g. the ↗ of a link that leaves the app */
     trailing?: React.ReactNode
     tone?: "attention" | "danger"
     disabled?: boolean
@@ -141,7 +141,7 @@ export function SearchField({ value, onChangeText, placeholder, inputRef, onSubm
                 onFocus={onFocus}
                 autoFocus={autoFocus}
                 numberOfLines={1}
-                // Arabic too starts at the magnifier: the layout stays left to right (V2-7)
+                // Arabic too starts at the magnifier: the layout stays left to right
                 textAlign="left"
                 className="min-h-12 flex-1 font-sans text-base text-sm-text"
             />
@@ -174,7 +174,7 @@ export function Facts({ items }: { items: { label: string, value: React.ReactNod
 }
 
 /**
- * `.ps-choices` (PhoneChips "wrap"): chips that wrap to the next line, several or one chosen; the chosen ones in the
+ * PhoneChips "wrap": chips that wrap to the next line, several or one chosen; the chosen ones in the
  * accent, with a check when `showCheck`.
  */
 export function Choices({ label, chips, selected, onToggle, showCheck, quiet, onRaised }: {
@@ -212,7 +212,7 @@ export function Choices({ label, chips, selected, onToggle, showCheck, quiet, on
     )
 }
 
-/** `.ps-notice`: a failed block, one sentence and its text actions (try again, a way around) */
+/** A failed block, one sentence and its text actions (try again, a way around) */
 export function Notice({ text, children }: { text: string, children?: React.ReactNode }) {
     return (
         <View accessibilityRole="alert" className="gap-1 rounded-surface bg-sm-surface-raised px-4 pb-1 pt-4">
@@ -222,10 +222,10 @@ export function Notice({ text, children }: { text: string, children?: React.Reac
     )
 }
 
-/** `.ps-text-action`: the accent text button of a head or a notice */
+/** The accent text button of a head or a notice */
 export function TextAction({ label, onPress, disabled, expanded, accessibilityLabel, brand }: {
     label: string
-    /** in light the accent itself (brand 500, #33: "See all"); on dark ground that falls under 4.5:1, so there the accent text */
+    /** in light the accent itself (brand 500, "See all"); on dark ground that falls under 4.5:1, so there the accent text */
     brand?: boolean
     onPress: () => void
     disabled?: boolean
@@ -242,7 +242,7 @@ export function TextAction({ label, onPress, disabled, expanded, accessibilityLa
     )
 }
 
-/** `.ps-loading` with row bones: the shape of a list that is still loading */
+/** Row bones: the shape of a list that is still loading */
 export function LoadingRows({ label, count = 4 }: { label: string, count?: number }) {
     return (
         <View accessibilityRole="progressbar" accessibilityLabel={label} className="gap-3">

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_PILL_MAX_WIDTH, NAV_RAIL_FLOAT, NAV_RAIL_LABEL_INSET, NAV_RAIL_LABEL_MIN_SCALE, navBarShape, navBarLabelRoom, navLabelSize, navLabelWidth, navPillFrame, navPillLabelRoom, navPillGlass, navPillLabels, navRailItemWidth, navRailLabelRoom, navShrinkStep, type NavShrink } from "./nav-pill"
-import { APP_LANGUAGES, type AppLanguage } from "@/lib/app-language"
+import { APP_LANGUAGES, type AppLanguage } from "@/lib/language/app-language"
 import { DEFAULT_NAV_ITEMS, moveToMenu, navItemTabLabel } from "./nav-items"
 
 import { navShrinkOpenAt as openAt, navShrinkStep as step } from "@/lib/nav/nav-pill"
@@ -93,11 +93,11 @@ describe("the pill's overflow rule", () => {
 })
 
 describe("the tour's anchors in the New layout", () => {
-    const nav = readFileSync(resolve(__dirname, "../../components/navigation/app-navigation.tsx"), "utf8")
+    const nav = readFileSync(resolve(__dirname, "../../components/navigation/nav-entry.tsx"), "utf8")
     const sheet = readFileSync(resolve(__dirname, "../../components/navigation/more-sheet.tsx"), "utf8")
     const tutorial = readFileSync(resolve(__dirname, "../../features/tour/mobile-tutorial.tsx"), "utf8")
-    const entry = nav.slice(nav.indexOf("function NavEntry("), nav.indexOf("const wrapPill"))
-    const rail = nav.slice(nav.indexOf("export function NavRail("), nav.indexOf("function MenuRow("))
+    const entry = nav.slice(nav.indexOf("function NavEntry("), nav.indexOf("const wrapPill = "))
+    const rail = readFileSync(resolve(__dirname, "../../components/navigation/nav-rail.tsx"), "utf8")
 
     it("the tour opens the marketplace itself instead of walking More", () => {
         expect(tutorial).toContain('router.navigate("/extensions?tab=marketplace" as Href)')

@@ -4,7 +4,7 @@ import type { PartVariant } from "@/lib/theme/ui-settings"
 import React from "react"
 
 /*
- * Part "navigation-bar" (4.6.0 package 7): Classic is the full-width bar along the bottom edge, New the floating pill of
+ * Classic is the full-width bar along the bottom edge, New the floating pill of
  * iOS 27 (Seanime_Glas_vs_iOS27.md 2.1 point 6, table "Schrumpfen"). Its one switch point is navBarShape(usePart(...)) in
  * the main layout; the bar and the liquid glass take the shape from there.
  */
@@ -25,7 +25,7 @@ export const NAV_PILL = {
 } as const
 
 /**
- * The active entry's capsule in the pill (R6c). An entry is about 53 x 54 dp (six entries on a phone), so a fully round
+ * The active entry's capsule in the pill. An entry is about 53 x 54 dp (six entries on a phone), so a fully round
  * capsule became a circle and the active label, the widest thing at its bottom, ran out of it at both lower corners. A
  * rounded box of radius 16 cuts at most capsuleCornerInset(16, 6.6) ≈ 3 dp off the corners at the label's lowest line,
  * and the label keeps `labelInset` off both sides (shrinking to `minFontScale` if it must) so it stays whole inside.
@@ -74,7 +74,7 @@ export const navPillLabelRoom = (n: number, pillWidth: number) => (pillWidth - 2
 /** The same on Classic's full-width bar: its side padding, then each entry's margin and padding (NavBar, NavEntry) */
 export const navBarLabelRoom = (n: number, width: number, dense: boolean) => dense ? (width - 12) / n - 1 : (width - 8) / n - 4
 
-/** V3-1: what every rail label keeps free (dp) on both sides of its entry's highlight */
+/** What every rail label keeps free (dp) on both sides of its entry's highlight */
 export const NAV_RAIL_LABEL_INSET = 4
 /** How far a rail label may still shrink on its own, for a font wider than navLabelWidth's estimate */
 export const NAV_RAIL_LABEL_MIN_SCALE = 0.8
@@ -86,7 +86,7 @@ export const navRailItemWidth = (floating: boolean) => floating ? sizes.tabletRa
 export const navRailLabelRoom = (floating: boolean) => navRailItemWidth(floating) - 2 * NAV_RAIL_LABEL_INSET
 
 /**
- * H2-7: one size (dp) for every label of a bar, the one its widest label needs; shrinking each on its own set "Meine
+ * One size (dp) for every label of a bar, the one its widest label needs; shrinking each on its own set "Meine
  * Listen" smaller than its neighbours. `base` is the size without the system's text size, `fontScale` that text size;
  * never under 80 % of `base`.
  */
@@ -152,7 +152,7 @@ export function navPillReset() {
     navPillScrolled(0)
 }
 
-/** R17 (Stresstest 7): a page coming to the front opens the pill where it stands, so its first small scroll does not shrink it */
+/** A page coming to the front opens the pill where it stands, so its first small scroll does not shrink it */
 export function navShrinkOpenAt(y: number): NavShrink {
     return { compact: false, anchor: Math.max(0, y) }
 }
@@ -169,7 +169,7 @@ const subscribe = (fn: () => void) => {
     return () => { listeners.delete(fn) }
 }
 
-/** #35: a page's room under its content so it ends 24 dp over the pill (big or shrunk), without the safe bottom */
+/** A page's room under its content so it ends 24 dp over the pill (big or shrunk), without the safe bottom */
 // (the last card row brings 12 dp under its cards itself, media-card-row.tsx `bottom`)
 export const homePillRoom = (compact: boolean) => NAV_PILL.gap + (compact ? NAV_PILL.compactHeight : NAV_PILL.height) + 24 - 12
 

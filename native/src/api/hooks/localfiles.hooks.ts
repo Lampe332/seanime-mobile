@@ -8,7 +8,7 @@ import type {
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { LocalFile } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 const { ANIME_COLLECTION, ANIME_ENTRIES, LIBRARY_EXPLORER, LOCALFILES } = API_ENDPOINTS
 

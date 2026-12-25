@@ -10,12 +10,12 @@ import { type LayoutChangeEvent, StyleSheet, View, type StyleProp, type ViewStyl
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg"
 
 /*
- * 4.6.0 package 4b: the glass of the large floating surfaces (bar, rail, sheets, dialogs, toast, mini player, menus).
+ * The glass of the large floating surfaces (bar, rail, sheets, dialogs, toast, mini player, menus).
  * GlassFill draws the glass behind a surface's own content; GlassSurface is a View with it. Off (the default) neither
  * draws anything, so every surface stays as it was. Layers, bottom up: the ground (keeps labels at 4.5:1), the blur
  * (level B, only where a blurTarget is given: phone bar), the tint (the denser level A tint unless the surface lies over a
  * blur), the bevel and reflections as inset shadows, the sheen under the screen's one light (glass-rules LIGHT_X), and
- * on top the silver rim as a real gradient ring (SVG stroke along the corners, lg.css ::before ring).
+ * on top the silver rim as a real gradient ring (SVG stroke along the corners).
  */
 
 type Corners = { tl: number, tr: number, br: number, bl: number }
@@ -39,7 +39,7 @@ function ringPath(width: number, height: number, c: Corners, w: number) {
         + ` H${x0 + bl} A${bl},${bl} 0 0 1 ${x0},${y1 - bl} V${y0 + tl} A${tl},${tl} 0 0 1 ${x0 + tl},${y0} Z`
 }
 
-/** The silver rim: a stroke with the rim gradient top to bottom (brighter at top and bottom, lg.css --rim) */
+/** The silver rim: a stroke with the rim gradient top to bottom (brighter at top and bottom) */
 function GlassRing({ width, height, shape, stops, ringWidth }: { width: number, height: number, shape: StyleProp<ViewStyle>, stops: readonly GlassStop[], ringWidth: number }) {
     if (width < 4 || height < 4) return null
     const offset = (at: number) => Math.min(1, at > 1 ? at / height : at)
@@ -66,7 +66,7 @@ export function useGlass(flavor?: GlassFlavor) {
 }
 
 type FillProps = {
-    /** Which floating surface this is: it blurs the pages when glass-rules lets it (package 5) */
+    /** Which floating surface this is: it blurs the pages when glass-rules lets it */
     surface?: BlurSurface
     /** The page to blur behind the surface (level B, phone bar) */
     blurTarget?: GlassBlurTargetRef
@@ -91,7 +91,7 @@ export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, 
     const f = g.float
     const blur = blurs && blurOn && !!blurTarget
     const tint = glassGradient(blur || (blurs && overBlur) ? f.tint : f.tintA)
-    // iOS 27 (Kritik 7): one 1 px rim on every surface, no painted streaks; the sheen is a soft white film over the upper 30 %
+    // iOS 27: one 1 px rim on every surface, no painted streaks; the sheen is a soft white film over the upper 30 %
     const ringWidth = 1
     const onLayout = (e: LayoutChangeEvent) => {
         const { x, width, height } = e.nativeEvent.layout
@@ -110,7 +110,7 @@ export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, 
     )
 }
 
-/** The glass styles of the small blocks (glass-parts.ts, package 4c); null while glass is off */
+/** The glass styles of the small blocks (glass-parts.ts); null while glass is off */
 export function useGlassParts(): GlassParts | null {
     const { on, blurs, set } = useGlass()
     const palette = usePalette()
@@ -132,7 +132,7 @@ export function useGlassCapsule(edge?: { rimPx: number, rimAlpha: number } | { n
     }
     const c = g.capsule
     const rim = c.rim[0]
-    // iOS 27 (Kritik 7): a fine 1 px light edge, not a thick coloured ring
+    // iOS 27: a fine 1 px light edge, not a thick coloured ring
     const { rimPx, rimAlpha } = edge ?? { rimPx: 1, rimAlpha: 0.4 }
     return {
         experimental_backgroundImage: glassGradient(c.tint),

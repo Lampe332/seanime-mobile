@@ -2,22 +2,26 @@ import { PAGE_BACK_BEHAVIOR } from "@/lib/nav/page-trail"
 import { useTidyHistory } from "@/lib/nav/use-tidy-history"
 import { useReloadAnilistLists } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
-import { type MoreMenuProps, NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
+import { NavBar } from "@/components/navigation/nav-bar"
+import { NavMenu } from "@/components/navigation/nav-menu"
+import { NavRail } from "@/components/navigation/nav-rail"
+import type { MoreMenuProps, NavMenuAction } from "@/components/navigation/use-more-entries"
+import { useNavBarHeight, useNavItems } from "@/components/navigation/use-nav-items"
 import { MoreSheet } from "@/components/navigation/more-sheet"
 import { CoverFlightHost } from "@/components/shared/cover-flight"
 import { PageCrossfadeContext, renderPage } from "@/components/ui/core/page-transition"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow } from "@/lib/theme/palette"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { isLoginModalOpenAtom } from "@/state/server-status.atoms"
 import { LibraryExplorerPhone } from "@/features/library-explorer/library-explorer-phone"
 import { ContentGate } from "@/features/content-gate/content-gate"
 import { PageWarmData } from "@/state/page-warm-data"
 import { MediaPreviewModal } from "@/features/media/media-preview-phone"
 import { MobileAnilistLogin } from "@/features/navigation/anilist-login-mobile"
-import { AnilistSignInAgain } from "@/features/anilist-sync/anilist-sync"
-import { AnilistAccountsSheet } from "@/features/anilist-accounts/anilist-accounts-sheet"
+import { AnilistSignInAgain } from "@/features/anilist/anilist-sync"
+import { AnilistAccountsSheet } from "@/features/anilist/anilist-accounts-sheet"
 import { ExternalPlayerWatchedPrompt } from "@/features/external-player/external-player-watched-prompt"
 import { MobileTutorialListener } from "@/features/tour/mobile-tutorial"
 import { pluginSidebarItemsAtom, PluginManager } from "@/features/plugin/plugin-manager"
@@ -37,7 +41,7 @@ import { useAuthEventListeners } from "@/shell/listeners/auth"
 import { useExtensionListener } from "@/shell/listeners/extensions"
 import { useInvalidateQueriesListener } from "@/shell/listeners/invalidate-queries"
 import { useMangaListener } from "@/shell/listeners/manga"
-import { MobileUpdateModal, MobileUpdatePanel } from "@/features/update/mobile-update"
+import { MobileUpdateModal, MobileUpdatePanel } from "@/features/app-update/mobile-update"
 import { AccountPrompts } from "@/features/account/account-prompts"
 import { GlobalPlaylistManager } from "@/features/playlists/global-playlist-manager"
 import { MobilePlaylists } from "@/features/playlists/mobile-playlists"
@@ -56,16 +60,16 @@ import { useNavBarNew } from "@/lib/nav/nav-frame"
 import { navPillGlass, navPillReset, pillScrim, setNavPillShown, TABLET_GROUND, useNavPillCompact } from "@/lib/nav/nav-pill"
 import { homeTapAtom } from "@/lib/theme/first-snow"
 import React from "react"
-import { sheetMotion } from "@/lib/motion"
+import { sheetMotion } from "@/lib/theme/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Platform, useWindowDimensions, View } from "react-native"
 
 /*
- * The app's frame (web app/(main)/layout + the native bar of UIBottomNav.kt): every main screen is a tab of one headless
- * tab navigator, so the bar or rail stays while moving between them, as in the old app. The bar shows the user's entries
+ * The app's frame: every main screen is a tab of one headless
+ * tab navigator, so the bar or rail stays while moving between them. The bar shows the user's entries
  * (useNavItems), the Menu the rest; the hidden TabList registers every screen of the group.
  * Phone: the bar over the bottom edge. Tablet (smaller screen side ≥ 600dp, window ≥ 600dp wide): the rail on the left,
- * on the shared ground with its brand tint easing out from the top (tablet.css).
+ * on the shared ground with its brand tint easing out from the top.
  */
 
 export default function MainLayout() {
@@ -97,14 +101,14 @@ function MainFrame() {
     }
     const user = useCurrentUser()
     const [loginModal, setLoginModal] = useAtom(isLoginModalOpenAtom)
-    // Data loaders of the web main layout: library, AniList and manga collections in their atoms
+    // Data loaders: library, AniList and manga collections in their atoms
     useAnimeLibraryCollectionLoader()
     useAnimeCollectionLoader()
     useMangaCollectionLoader()
     // extension updates: at most one check a day at start, the Menu shows the count (extension-updates.ts)
     useDailyExtensionUpdateCheck()
     // Signing out sits in Settings › App › Account; signing in is the More panel's profile head ("Sign in to AniList") while
-    // no account is stored, no longer a "Sign in" row of its own under it as well (4.2.0 E, profileHeadOpens)
+    // no account is stored, no longer a "Sign in" row of its own under it as well (profileHeadOpens)
     const menuActions: NavMenuAction[] = []
     // A phone head too narrow for the title and all of Home's icons hands "Customize" to More (customizeInHomeHead);
     // it opens Home and its sheet there
@@ -118,7 +122,7 @@ function MainFrame() {
             setCustomizeHome(true)
         } })
     }
-    // Nakama opens its sheet from the Menu while it is turned on; a host shows its connected devices (main-sidebar.tsx)
+    // Nakama opens its sheet from the Menu while it is turned on; a host shows its connected devices
     const serverStatus = useServerStatus()
     const nakamaStatus = useNakamaStatus()
     const setNakamaOpen = useSetAtom(nakamaModalOpenAtom)
@@ -126,7 +130,7 @@ function MainFrame() {
     if (serverStatus?.settings?.nakama?.enabled) {
         menuActions.push({ id: "nakama", label: nakamaPeers ? `Nakama · ${nakamaPeers}` : "Nakama", icon: "nakama", onPress: () => setNakamaOpen(true) })
     }
-    // "Refresh AniList" always closes the sidebar list (main-sidebar.tsx); a second tap while it runs does nothing
+    // "Refresh AniList" always closes the sidebar list; a second tap while it runs does nothing
     const { mutate: refreshAnimeCollection, isPending: isRefreshingAnimeCollection } = useReloadAnilistLists()
     // with "Lists from: MyAnimeList" the same route reads the MAL list again (core/anilist rawCollection), so it says so
     const { data: malStatus } = useMalStatus()
@@ -134,14 +138,14 @@ function MainFrame() {
     if (user && !user.isSimulated) {
         menuActions.push({ id: "refresh-anilist", label: malStatus?.listService === "mal" ? "Refresh MyAnimeList" : "Refresh AniList", icon: "refresh", onPress: () => { if (!isRefreshingAnimeCollection) refreshAnimeCollection() } })
     }
-    // A plugin's own page has its Menu entry (main-sidebar.tsx usePluginSidebarItems)
+    // A plugin's own page has its Menu entry
     const pluginPages = useAtomValue(pluginSidebarItemsAtom)
     for (const item of pluginPages) {
         menuActions.push({ id: `plugin-${item.extensionId}`, label: item.label || item.extensionId, icon: "extensions", onPress: () => router.push(`/webview?id=${encodeURIComponent(item.extensionId)}`) })
     }
     // The server's toasts (and the Nakama host's in the app's language)
     useMiscEventListeners()
-    // The rest of the web main layout's listeners: queries the server says changed (extensions, AniList, manga downloads,
+    // The other listeners: queries the server says changed (extensions, AniList, manga downloads,
     // named queries) and a lost AniList login; without them an installed extension stayed missing until a manual refresh
     useAnimeCollectionListener()
     useExtensionListener()
@@ -153,7 +157,7 @@ function MainFrame() {
         setMenuOpen(false)
         if (href !== pathname) router.push(href)
     }
-    // the page the More panel opened keeps More lit in the New bar until the user leaves it (Stresstest 13/22)
+    // the page the More panel opened keeps More lit in the New bar until the user leaves it
     const setMenuPage = useSetAtom(menuPageAtom)
     const countHomeTap = useSetAtom(homeTapAtom)
     React.useEffect(() => {
@@ -162,16 +166,16 @@ function MainFrame() {
     const openFromMenu = (href: string) => {
         const path = href.split("?")[0]
         setMenuPage(path)
-        // Stresstest 14: Settings from More always opens on the overview, not on the area left open last (the screen stays mounted)
+        // Settings from More always opens on the overview, not on the area left open last (the screen stays mounted)
         go(href === "/settings" ? settingsHref(SETTINGS_OVERVIEW_TAB) : href)
     }
-    // glass level B (4.6.0 package 4b): the pages are the blur source of the phone bar and the sheet scrim
+    // glass level B: the pages are the blur source of the phone bar and the sheet scrim
     const glass = useGlass()
     const glassSource = glass.blurs
     const glassBar = surfaceBlurs(glass.level, "bar") && !rail
-    // the pages' holders are the same views at every glass level (package 13b): swapping View for BlurTargetView or the
+    // the pages' holders are the same views at every glass level: swapping View for BlurTargetView or the
     // liquid holder rebuilt every page and dropped the navigation back to Settings
-    // glass level C (package 13a): the phone bar's liquid glass is drawn by the pages' own layer; else level A (glass-rules)
+    // glass level C: the phone bar's liquid glass is drawn by the pages' own layer; else level A (glass-rules)
     const liquidBar = !rail && surfaceLiquid(glass.level, "bar", Number(Platform.Version), liquidGlassSupported)
     const liquidHeight = useNavBarHeight() + useSafeAreaInsets().bottom
     const liquidFlow = useMotionMode() !== "reduced"
@@ -179,16 +183,16 @@ function MainFrame() {
     const liquidPanel = liquidBar && surfaceLiquid(glass.level, "morePanel", Number(Platform.Version), liquidGlassSupported)
     const [panelRect, setPanelRect] = React.useState<number[] | null>(null)
     const lightGlass = usePalette().mode === "light"
-    // the native glass of the New sheet grows, leaves and dims the page in step with the sheet (Kritik 8, 15, 29);
+    // the native glass of the New sheet grows, leaves and dims the page in step with the sheet (15, 29);
     // the Classic panel's glass stands at once as before: [x, y, w, h, radius, originX, inMs, outMs, scaleIn, scaleOut, dim]
     const sheetGlass = sheetMotion(useMotionMode(), rail, lightGlass)
     const moreSheetOn = usePart("more") === "new"
     const panelGlass = panelRect && (moreSheetOn
         ? [...panelRect, sheetGlass.originX, sheetGlass.inMs, sheetGlass.outMs, sheetGlass.scaleIn, sheetGlass.scaleOut, rail ? 0 : sheetGlass.dim]
         : [...panelRect, 1, 0, 0, 1, 1, 0])
-    // part "navigation-bar" (package 7), its one switch point: New floats the phone's bar as iOS 27's pill, which shrinks
+    // part "navigation-bar", its one switch point: New floats the phone's bar as iOS 27's pill, which shrinks
     // while a page scrolls down (nav-pill.ts); the liquid glass draws the pill instead of the strip
-    // On the tablet New keeps the rail and floats it as iOS 27's sidebar instead (package 7b, plan decision 11)
+    // On the tablet New keeps the rail and floats it as iOS 27's sidebar instead (plan decision 11)
     const navNew = useNavBarNew()
     const pill = !rail && navNew
     const compact = useNavPillCompact() && pill
@@ -226,7 +230,7 @@ function MainFrame() {
     }
 
     return (
-        // Back goes through every page in reverse order, each with its own title (the old app's WebView history; page-trail.ts)
+        // Back goes through every page in reverse order, each with its own title (page-trail.ts)
         <Tabs style={{ flex: 1 }} options={{ backBehavior: PAGE_BACK_BEHAVIOR }}>
             <PagesUnderPlayer
                 ground={rail && ground ? ground : undefined}
@@ -249,14 +253,14 @@ function MainFrame() {
                     </PageCrossfadeContext.Provider>
                     <PageWarmData />
                 </ContentGate>
-                {/* Stresstest 6 (R21a): one still scrim of the page ground under the floating pill (no blur), so page text
+                {/* One still scrim of the page ground under the floating pill (no blur), so page text
                     does not read through the bar; inside the pages' layer, so the liquid glass sees it as page */}
                 {pill && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: liquidHeight + 32,
                     backgroundImage: pillScrim(themeColors.background) }} />}
             </PagesUnderPlayer>
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />
-            {/* part "more" (package 9), its one switch point: New is the iOS 27 sheet over the pill, Classic the panel */}
+            {/* part "more", its one switch point: New is the iOS 27 sheet over the pill, Classic the panel */}
             {moreSheet
                 ? <MoreSheet {...moreProps} pill={pill} />
                 : <NavMenu {...moreProps} />}

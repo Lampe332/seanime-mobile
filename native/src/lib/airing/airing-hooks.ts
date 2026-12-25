@@ -7,7 +7,7 @@ import { airingNotificationsAtom, checkAiring, forgetAiring, postTestAiring, set
 import * as Notifications from "expo-notifications"
 import { chapterNotificationsAtom, checkChaptersInBackground, writeChapterNotifyEnabled } from "@/lib/updates/chapter-check"
 
-/** Settings → App → New episodes (E2 2.12): the switch; turning it on asks for the notification permission. */
+/** Settings → App → New episodes: the switch; turning it on asks for the notification permission. */
 export function useAiringNotificationsSetting() {
     const [enabled, setEnabledAtom] = useAtom(airingNotificationsAtom)
     const setEnabled = React.useCallback((value: boolean) => {

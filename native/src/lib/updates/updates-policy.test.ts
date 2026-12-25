@@ -1,4 +1,4 @@
-import { type AppLanguage, translate } from "@/lib/app-language"
+import { type AppLanguage, translate } from "@/lib/language/app-language"
 import { describe, expect, it } from "vitest"
 import {
     chapterItems,

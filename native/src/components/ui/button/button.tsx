@@ -12,9 +12,9 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import type { ThemeColors } from "@/lib/theme/tokens"
 
 /*
- * The phone kit's buttons (phone-screen.css): `.ps-primary` (brand fill), `.ps-secondary` (control surface),
- * `.ps-text-action` (accent text), `.ps-icon-button` (48dp round icon). All are at least 48dp tall, pills, and give way
- * to scale .97 on press (motion.css) while their colour changes at once.
+ * The phone kit's buttons: primary (brand fill), secondary (control surface),
+ * text (accent text), icon (48dp round icon). All are at least 48dp tall, pills, and give way
+ * to scale .97 on press while their colour changes at once.
  */
 const ButtonAnatomy = {
     root: cva("flex-row items-center justify-center gap-2 rounded-full", {
@@ -64,7 +64,7 @@ type ButtonProps = Omit<PressableProps, "children"> & VariantProps<typeof Button
     labelLines?: number
 }
 
-/** The size a Button takes when it sets none: a sheet's footer makes its buttons 52dp (`.ps-sheet-actions > *`) */
+/** The size a Button takes when it sets none: a sheet's footer makes its buttons 52dp */
 export const ButtonSizeContext = React.createContext<"md" | "lg">("md")
 
 export function Button(props: ButtonProps) {
@@ -76,9 +76,9 @@ export function Button(props: ButtonProps) {
     const text = parts.length > 0 && parts.every(part => typeof part === "string" || typeof part === "number") ? parts.join("") : null
     const isDisabled = !!disabled || !!loading
     const resolvedIntent = intent ?? "primary"
-    // glass (package 4c): secondary is a tinted small part, the icon button a header disc; primary stays filled
+    // glass: secondary is a tinted small part, the icon button a header disc; primary stays filled
     const glass = useGlassParts()
-    // Liquid (package 6): the glass buttons (secondary, icon) swell on a press; the filled primary gives way as before
+    // Liquid: the glass buttons (secondary, icon) swell on a press; the filled primary gives way as before
     const { animatedStyle, pressIn, pressOut } = usePressScale(undefined, !!glass && (resolvedIntent === "secondary" || resolvedIntent === "icon"))
     const glassStyle = glass && resolvedIntent === "secondary" ? glass.small : glass && resolvedIntent === "icon" ? glass.head : null
     const offOnly = resolvedIntent === "secondary" ? partClass(!!glass, "buttonSecondary") : resolvedIntent === "icon" ? partClass(!!glass, "buttonIcon") : null

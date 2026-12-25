@@ -4,7 +4,7 @@ import { API_ENDPOINTS } from "@/api/endpoints"
 import type { AnilistAnimeLists, AnimeLibrary, ScheduleItem } from "@/api/types"
 import { useReloadAnilistLists } from "@/api/hooks/anilist.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 
 const { ANIME_COLLECTION, LIBRARY_EXPLORER } = API_ENDPOINTS
 

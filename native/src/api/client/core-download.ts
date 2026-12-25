@@ -6,7 +6,7 @@ import { File, Paths } from "expo-file-system"
 /*
  * The device's loader for single files: the core's contract (core/download/loader.ts), carried by the app's native
  * module (modules/core-download). The downloads of the core (core/offline, area offline) load through it (core-offline.ts); the self test below is started by a
- * link of the test app (lib/app-links.ts).
+ * link of the test app (lib/nav/app-links.ts).
  */
 
 type DeviceLoader = NativeLoader & {

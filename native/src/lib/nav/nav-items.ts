@@ -1,11 +1,10 @@
-import { type AppLanguage, translate } from "@/lib/app-language"
-import type { MobileIconName } from "@/lib/mobile-icons"
+import { type AppLanguage, translate } from "@/lib/language/app-language"
+import type { MobileIconName } from "@/lib/mobile-icons/mobile-icons"
 
 /*
- * The app's navigation entries, from UIBottomNav.kt (the injected bottom bar / tablet rail of the WebView app) and the web
- * sidebar (main-sidebar.tsx) whose entries filled the bar's Menu.
+ * The app's navigation entries: the bottom bar or tablet rail, and the Menu for the rest.
  *
- * Entry labels stay English: they are the storage keys of the order and the hidden entries (UIBottomNav.kt kept them in
+ * Entry labels stay English: they are the storage keys of the order and the hidden entries (the old app kept them in
  * localStorage under the keys below). Only the shown text is translated (navLabel).
  */
 export const NAV_STORAGE_KEYS = {
@@ -32,7 +31,7 @@ export type NavItem = {
 const DOWNLOADS_ITEM: NavItem = { id: "android-downloads", href: "/android-downloads", label: "Downloads", matchExact: true, placement: "nav" }
 
 /**
- * The bar of a new install (4.2.0): Home, My Lists, Discover, Downloads, More. Search floats: it is listed in More and sits
+ * The bar of a new install: Home, My Lists, Discover, Downloads, More. Search floats: it is listed in More and sits
  * as a magnifier in the heads of Home and Discover. A saved bar keeps its own entries (resolveNavItems); "Reset navigation"
  * (Settings › App) brings this one. The More button keeps id "menu" and the old storage key "Menu" (saved bars hold it).
  */
@@ -88,7 +87,7 @@ function inSavedOrder(items: NavItem[], order: unknown[]) {
 }
 
 /**
- * The bar's entries from what is stored (UIBottomNav.kt loadNavItems + prepareNavItems + dedupe): the full saved list if
+ * The bar's entries from what is stored : the full saved list if
  * there is one, else the defaults with the saved placement and order; always with Downloads, never the removed pages,
  * duplicates merged (a "nav" placement wins).
  */
@@ -134,7 +133,7 @@ export function isActive(item: NavItem, pathname: string) {
  * The one entry the bar (or the tablet rail) lights up: More while its panel is open, else the page's entry; a page
  * opened from More (its screens and the entries given back to it) lights More, a floating Search lights Discover while
  * Discover is in the bar (L3, tablet rail lit More); null for a page
- * that is neither (an anime page). 4.2.0 E (S22): the open panel lit More and Home at once; (Pixel Tablet) Settings or
+ * that is neither (an anime page). S22: the open panel lit More and Home at once; (Pixel Tablet) Settings or
  * Extensions lit nothing.
  */
 export function navHighlight(items: NavItem[], pathname: string, menuOpen: boolean): string | null {
@@ -159,7 +158,7 @@ const PARENT_PAGES: Record<string, string> = { "/gift": "/", "/search": "/discov
 
 /**
  * New (pill, rail): the entry that stays lit as iOS 27 does it. A page without an entry of its own keeps the one it was
- * opened from: More when the More panel opened it (`menuPage`, Stresstest 13/22: Search from More lit Discover), the tab
+ * opened from: More when the More panel opened it (`menuPage`; Search from More once lit Discover), the tab
  * whose head opened Search, else the last lit entry (`origin`).
  */
 export function keptHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null, rail = false): string | null {
@@ -169,15 +168,15 @@ export function keptHighlight(items: NavItem[], pathname: string, menuOpen: bool
     const more = items.find(item => item.isMenu)?.id ?? null
     if (menuPage && more && (pathname === menuPage || pathname.startsWith(menuPage + "/"))) return more
     if (parentPage(pathname) && origin) return origin
-    // PL4 6: the tablet rail shows the page's own entry (Settings lights More), an anime page lights none
+    // the tablet rail shows the page's own entry (Settings lights More), an anime page lights none
     if (rail) return lit
-    // R17 (V21): a More page reached by a link (the avatar's Account on My lists) keeps the tab it was opened from
+    // a More page reached by a link (the avatar's Account on My lists) keeps the tab it was opened from
     if (lit === more && origin && origin !== more) return origin
     return lit ?? origin
 }
 
 /**
- * R17 (V20): the entry lit for any style. New (`keep`) keeps the origin everywhere; Classic keeps it where a page has a
+ * The entry lit for any style. New (`keep`) keeps the origin everywhere; Classic keeps it where a page has a
  * lit entry anyway (Search from More lights More, Account from My lists stays on My lists), an anime page lights none as in 4.5.
  */
 export function originHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null, keep: boolean, rail = false): string | null {
@@ -246,7 +245,7 @@ export function navIcon(item: Pick<NavItem, "id" | "href">): MobileIconName {
 }
 
 /**
- * The Menu's entries (the web sidebar's links, main-sidebar.tsx), in its order. `ready` marks the ones whose native screen
+ * The Menu's entries, in its order. `ready` marks the ones whose native screen
  * exists; the menu lists only those, so it never leads to an empty page. E2 sets ready as each screen arrives.
  */
 type MenuEntry = { id: string, href: string, label: string, icon: MobileIconName, ready: boolean }
@@ -274,7 +273,7 @@ const MORE_PAGES: NavItem[] = [
 ]
 
 /*
- * Customize navigation (UIBottomNav.kt edit mode, opened from Settings › App › Navigation): a tap moves an entry between
+ * Customize navigation (opened from Settings › App › Navigation): a tap moves an entry between
  * the bar and the Menu, the bar holds at most MAX_NAV_ITEMS (the Menu button counts and always stays). Each change is
  * stored at once under the old keys (saveNavState), so the bar follows while the editor is open.
  */

@@ -1,4 +1,4 @@
-import { StudioPhone } from "@/features/studio/studio-phone"
+import { StudioPhone } from "@/features/credits/studio-phone"
 import { useLocalSearchParams } from "expo-router"
 
 // A studio's anime at "/studio?id=…&name=…" (the studio under an anime page's title)

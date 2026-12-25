@@ -63,7 +63,7 @@ export async function runCoreMangaCheck(mediaId: number, provider: string, query
 type Preference = { provider: string, filters?: Record<string, unknown> }
 
 /**
- * Test and scratch app only (link `core?manga=write&media=<id>&provider=<id>`, phase 4a-2): writes through the same door
+ * Test and scratch app only (link `core?manga=write&media=<id>&provider=<id>`): writes through the same door
  * as the hooks and puts everything back at once: mapping set → read → removed → read (an earlier mapping is set again),
  * the cache of the manga emptied, the manga's chapter filters changed → read → set back; then the library (lists,
  * entries, latest chapter numbers). Numbers only, no titles, no addresses, no identifiers of entries.

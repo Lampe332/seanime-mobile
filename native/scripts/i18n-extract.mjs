@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Collects the English texts of the app's `t(en, de)` / `tr(en, de)` pairs and keeps the language catalogs in
- * src/lib/i18n/<lang>.json in step with them (lib/app-language.ts reads the catalogs; English and German stay inline).
+ * src/lib/i18n/<lang>.json in step with them (lib/language/app-language.ts reads the catalogs; English and German stay inline).
  *
  *   node scripts/i18n-extract.mjs                    add new texts (value ""), keep translations, report orphans and coverage
  *   node scripts/i18n-extract.mjs --prune            the same, and drop orphaned keys (texts no longer in the source)

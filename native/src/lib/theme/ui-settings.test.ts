@@ -1,4 +1,4 @@
-import { isSyncDeviceKey } from "@/lib/app-backup-keys"
+import { isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
 import {
     chooseLayoutPresetAtom, deviceGlassLevel, ENTRY_BANNER_KEY, entryBannerShown, styleChoices, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
     PARTS_WITHOUT_NEW, partsForPreset, presetForParts, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,

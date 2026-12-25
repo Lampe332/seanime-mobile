@@ -1,4 +1,4 @@
-import { BAR_GROW, barGrowDelay, DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, type MotionModeName, PHONE_EASE, SCALE } from "@/lib/motion"
+import { BAR_GROW, barGrowDelay, DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, type MotionModeName, PHONE_EASE, SCALE } from "@/lib/theme/motion"
 import {
     Easing,
     type EntryAnimationsValues,
@@ -14,7 +14,7 @@ import {
 } from "react-native-reanimated"
 
 /*
- * Enter/exit animations of the overlay building blocks, with the web app's values (lib/motion.ts). Opacity and transform
+ * Enter/exit animations of the overlay building blocks (values: lib/theme/motion.ts). Opacity and transform
  * only. Every one follows the system's reduced-motion setting (ReduceMotion.System: they end at once).
  */
 const phoneEase = Easing.bezier(...PHONE_EASE)
@@ -25,7 +25,7 @@ const drawerEase = Easing.bezier(...DRAWER_EASE)
 export const scrimIn = FadeIn.duration(DURATION.revealFade).reduceMotion(ReduceMotion.System)
 export const scrimOut = FadeOut.duration(DURATION.popoverOut + 40).reduceMotion(ReduceMotion.System)
 
-/** Phone bottom sheet: rises 2rem from the bottom edge on the phone curve in 320 ms (motion.css), leaves quicker (160 ms) */
+/** Phone bottom sheet: rises 2rem from the bottom edge on the phone curve in 320 ms, leaves quicker (160 ms) */
 const sheetInPhone = new Keyframe({
     0: { opacity: 0, transform: [{ translateY: 32 }] },
     100: { opacity: 1, transform: [{ translateY: 0 }], easing: phoneEase },
@@ -36,7 +36,7 @@ const sheetOutPhone = new Keyframe({
     100: { opacity: 0, transform: [{ translateY: 24 }], easing: outEase },
 }).duration(160).reduceMotion(ReduceMotion.System)
 
-/** Tablet side sheet: 2rem in from the right edge on the drawer curve in 260 ms (tablet.css), out in 170 ms */
+/** Tablet side sheet: 2rem in from the right edge on the drawer curve in 260 ms, out in 170 ms */
 const sheetInSide = new Keyframe({
     0: { opacity: 0, transform: [{ translateX: 32 }] },
     100: { opacity: 1, transform: [{ translateX: 0 }], easing: drawerEase },
@@ -47,7 +47,7 @@ const sheetOutSide = new Keyframe({
     100: { opacity: 0, transform: [{ translateX: 32 }], easing: outEase },
 }).duration(170).reduceMotion(ReduceMotion.System)
 
-/** Liquid sheet (package 6): rises (phone) or slides in (tablet side sheet) on a spring and fades in quickly */
+/** Liquid sheet: rises (phone) or slides in (tablet side sheet) on a spring and fades in quickly */
 function liquidSheetIn(side: boolean) {
     return (_values: EntryAnimationsValues): LayoutAnimation => {
         "worklet"
@@ -80,19 +80,19 @@ export const dialogOut = new Keyframe({
     100: { opacity: 0, transform: [{ scale: SCALE.popoverEnter }], easing: outEase },
 }).duration(160).reduceMotion(ReduceMotion.System)
 
-/** A phone's long-press menu, docked above the bar: rises 1rem in 220 ms on the sheet curve (mobile-surface.css `[data-phone-menu]`) */
+/** A phone's long-press menu, docked above the bar: rises 1rem in 220 ms on the sheet curve */
 export const actionSheetIn = new Keyframe({
     0: { opacity: 0, transform: [{ translateY: 16 }] },
     100: { opacity: 1, transform: [{ translateY: 0 }], easing: phoneEase },
 }).duration(220).reduceMotion(ReduceMotion.System)
 
-/** The same on a tablet, on the sheet curve of `[data-phone-menu]` itself (motion.css slows only phones) */
+/** The same on a tablet, on the unslowed sheet curve */
 export const actionSheetInTablet = new Keyframe({
     0: { opacity: 0, transform: [{ translateY: 16 }] },
     100: { opacity: 1, transform: [{ translateY: 0 }], easing: drawerEase },
 }).duration(220).reduceMotion(ReduceMotion.System)
 
-/** Popovers and menus open out of what was tapped from 95 % in 180 ms and settle back to 97 % in 120 ms (mobile-surface.css) */
+/** Popovers and menus open out of what was tapped from 95 % in 180 ms and settle back to 97 % in 120 ms */
 export const popoverIn = new Keyframe({
     0: { opacity: 0, transform: [{ scale: SCALE.popoverEnter }] },
     100: { opacity: 1, transform: [{ scale: 1 }], easing: outEase },
@@ -104,7 +104,7 @@ export const popoverOut = new Keyframe({
 }).duration(DURATION.popoverOut).reduceMotion(ReduceMotion.System)
 
 /*
- * A toast moves like sonner 2.0.7's (styles.css): it comes down from one toast height above (up from below at the
+ * A toast moves like sonner's: it comes down from one toast height above (up from below at the
  * bottom) and fades in with the CSS transition `transform 400ms, opacity 400ms` (timing `ease`). Removed, the front one
  * runs the same way back, but it
  * is taken away after 200 ms (TIME_BEFORE_UNMOUNT), about 80% of the way; one behind the front fades in 200 ms and
@@ -139,7 +139,7 @@ function toastInFromBottom(values: EntryAnimationsValues): LayoutAnimation {
     return toastEntry(values, "bottom")
 }
 
-/** Liquid toast (package 6): the same way in as sonner's, the move on a spring */
+/** Liquid toast: the same way in as sonner's, the move on a spring */
 function liquidToastEntry(values: EntryAnimationsValues, edge: "top" | "bottom"): LayoutAnimation {
     "worklet"
     return {

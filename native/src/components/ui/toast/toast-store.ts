@@ -1,5 +1,5 @@
 /**
- * The app's toasts with sonner's call shape (`toast.success("…")`), so the API hooks copied from seanime-web call it
+ * The app's toasts with sonner's call shape (`toast.success("…")`), so the API hooks call it
  * unchanged. <Toaster /> (toaster.tsx) draws them; this file has no React Native import so logic tests can load it.
  */
 import { pageTop } from "@/components/shared/page-top"

@@ -1,7 +1,7 @@
 import { coreRequestFor, serverOffError } from "@/api/client/core-switch"
 import { isFeatureDisabled, isSignInFailure, requestErrorText } from "@/api/client/request-errors"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { requestErrorSummary } from "@/lib/helpers/log-safe"
 import { serverAuthTokenAtom } from "@/state/server-status.atoms"
 import { useMutation, type UseMutationOptions, useQuery, type UseQueryOptions } from "@tanstack/react-query"

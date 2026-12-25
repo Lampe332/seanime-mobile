@@ -1,7 +1,7 @@
 // geschrieben nach: lib/airing/airing-notifier.ts (Kanal, Berechtigung, Hintergrund-Job), den Kern-Routen GET /api/v1/manga/collection, /manga/preferences, /extensions/list/manga-provider, /status und POST /manga/chapters (core/manga/manga.ts hält die Kapitelliste 1 h) und dem Plan „Updates-Seite + Benachrichtigung neue Manga-Kapitel“; eigene Regel
 
-import { tr } from "@/lib/app-language"
-import { mangaLink } from "@/lib/app-links"
+import { tr } from "@/lib/language/app-language"
+import { mangaLink } from "@/lib/nav/app-links"
 import { atomWithStorage, readStoredJSON, storage } from "@/lib/storage"
 import * as Notifications from "expo-notifications"
 import { AndroidImportance } from "expo-notifications"

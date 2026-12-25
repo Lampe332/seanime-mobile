@@ -1,21 +1,21 @@
 import { contrastRatio, luminance, type RGB } from "@/lib/theme/palette"
 
 /*
- * 4.6.0 package 10c, part "cards": the one decision of the anime and manga cards app-wide (PhoneCoverCard, MediaEntryCard,
- * CoverBadges). Classic keeps the corner tabs and the bare card. New (R5a, #17) drops the tile around the cover: the poster
+ * The one decision of the anime and manga cards app-wide (PhoneCoverCard, MediaEntryCard,
+ * CoverBadges). Classic keeps the corner tabs and the bare card. New drops the tile around the cover: the poster
  * itself is the card, rounded 20dp, its title 12dp below (iOS 27), and turns the corner tabs into chips inset from the cover's edges, the card's own
  * mark (new episodes, unread chapters) filled in the accent instead of the accent text on a dark tab.
  */
 export type CardLook = {
     /** the New look instead of Classic */
     fresh: boolean
-    /** the card brings its own tile (unless it already stands on one, GlassTile); New has none since R5a (#17: the poster is the card) */
+    /** the card brings its own tile (unless it already stands on one, GlassTile); New has none (the poster is the card) */
     tile: boolean
-    /** the cover's corner in dp (New: 20, 16 on a narrow card) */
+    /** the cover's corner in dp (20, 16 on a narrow card) */
     coverRadius: (width: number) => number
-    /** the space between the cover and the title in dp (New: 12) */
+    /** the space between the cover and the title in dp (12) */
     titleGap: number
-    /** the title always keeps room for two lines, so the cards of a row end level (#18) */
+    /** the title always keeps room for two lines, so the cards of a row end level */
     titleTwoLines: boolean
     /** the cover's marks as inset chips instead of tabs out of the corners */
     chips: boolean
@@ -44,7 +44,7 @@ export function chipInk(accent: string): string {
     return color && luminance(color) > 0.4 ? "#141418" : "#ffffff"
 }
 
-/** Classic's corner tab: dark, the cover showing through a little, white text that reads on any picture (4.6.0, Nick) */
+/** Classic's corner tab: dark, the cover showing through a little, white text that reads on any picture */
 export const TAB_GROUND = "rgba(12,12,14,0.72)"
 /** the tab's ground over a white cover, the brightest it gets */
 const TAB_ON_WHITE: RGB = [80, 80, 82]
@@ -71,7 +71,7 @@ const META_LINE = 16
 const TEXT_GAP = 4
 
 /**
- * Stresstest 15: the room under a card's cover, fixed so a row's cards end level without measuring a card. New keeps two
+ * The room under a card's cover, fixed so a row's cards end level without measuring a card. New keeps two
  * title lines plus the season line as one box (`box`): the date sits right under a one-line title and the spare room
  * falls below it, also when a card has no date. Classic keeps the same box only where asked (reserveTitle).
  */
@@ -85,7 +85,7 @@ export function cardTextRoom(look: Pick<CardLook, "titleTwoLines">, compact: boo
 }
 
 /**
- * The fill of a chip not chosen (phone-kit.tsx Choices). V3-5: on the tablet's sheets the chips with hits hardly stood out
+ * The fill of a chip not chosen (phone-kit.tsx Choices). On the tablet's sheets the chips with hits hardly stood out
  * while the ones without (`quiet`) did; there both are films over whatever ground the sheet has, the stronger one for the
  * chips with hits. The phone keeps its fills.
  */

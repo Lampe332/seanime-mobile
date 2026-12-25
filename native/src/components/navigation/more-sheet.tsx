@@ -5,14 +5,16 @@ import { usePressScale } from "@/components/ui/core/press"
 import { Text } from "@/components/ui/text/text"
 import { GlassFill, useGlass } from "@/components/ui/glass/glass-surface"
 import { MoreProfileHead } from "@/components/navigation/more-profile-head"
-import { type MoreMenuProps, type NavMenuAction, useMenuPanelMotion, useMoreEntries, useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useMenuPanelMotion } from "@/components/navigation/use-menu-panel-motion"
+import { type MoreMenuProps, type NavMenuAction, useMoreEntries } from "@/components/navigation/use-more-entries"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
-import { translate } from "@/lib/app-language"
+import { translate } from "@/lib/language/app-language"
 import { openTab } from "@/lib/helpers/browser"
-import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons"
+import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons/mobile-icons"
 import { navLabel } from "@/lib/nav/nav-items"
 import { moreBackdropInsets, moreOpenAtom, moreSupportRow } from "@/lib/nav/more-panel"
-import { sheetMotion } from "@/lib/motion"
+import { sheetMotion } from "@/lib/theme/motion"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { NAV_PILL } from "@/lib/nav/nav-pill"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
@@ -29,7 +31,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * Part "more" New (package 9): More as an iOS 27 sheet over the pill. The rows sit straight on the glass in a few quietly
+ * More as an iOS 27 sheet over the pill. The rows sit straight on the glass in a few quietly
  * set-off groups (the pages; incognito; settings and tools), the profile on top with Refresh as a round button. Same
  * entries, counts, actions and tour anchors as the Classic panel (NavMenu); the same unfold and prebuild (useMenuPanelMotion).
  */
@@ -37,7 +39,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 /** iOS 27's large sheets: a rounder corner than the Classic panel (radii.menu 24), inset from the screen edge */
 const SHEET_RADIUS = 30
 const SHEET_SIDE = 10
-/** Kritik 8 (12 px), R7b: the sheet ends 6 dp over the pill, too narrow a strip for a line of the dimmed page to read */
+/** The sheet ends 6 dp over the pill, too narrow a strip for a line of the dimmed page to read */
 const SHEET_GAP = 6
 
 /** the frost under the tinted sheet: the surface at 80 %, so the page under it stays a soft shape */
@@ -70,7 +72,7 @@ function SheetRow({ label, icon, tone, first, current, count, countLabel, tourTa
     countLabel?: string
     /** the setup tour points at this row (Extensions) */
     tourTarget?: string
-    /** a state row (incognito): the Classic panel's On/Off chip instead of the chevron (Kritik 22) */
+    /** a state row (incognito): the Classic panel's On/Off chip instead of the chevron */
     toggle?: { on: boolean, label: string, accent: string, soft: string }
     onPress: () => void
 }) {
@@ -135,7 +137,7 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
     const motionMode = useMotionMode()
     const motion = React.useMemo(() => sheetMotion(motionMode, rail, light), [motionMode, rail, light])
     const { scrollRef, panelMotion, built, layer, shown } = useMenuPanelMotion(open, rail, motion)
-    // Kritik 8: the page dims under the sheet (the liquid glass dims it natively, under its own glass) and the page's
+    // the page dims under the sheet (the liquid glass dims it natively, under its own glass) and the page's
     // floating head buttons step aside while it stands open
     const dimStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, shown.value)) * motion.dim }))
     const setMoreOpen = useSetAtom(moreOpenAtom)
@@ -150,7 +152,7 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
     // Settings and Extensions close the sheet's last group with the tools; Refresh moves to the profile row (decision 16)
     const isTail = (href: string | null) => href === "/extensions" || href === "/settings"
     const pages = entries.filter(e => !isTail(e.href))
-    // Kritik 22: the Classic panel's order (Extensions before Settings)
+    // the Classic panel's order (Extensions before Settings)
     const tail = entries.filter(e => isTail(e.href))
     const refresh = actions.find(a => a.id === "refresh-anilist")
     const tools = actions.filter(a => a !== refresh)
@@ -208,7 +210,7 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
                 {/* tinted glass has no blur behind the sheet: a frost of the surface under the glass keeps the page's text from
                     reading through between the rows (the glass's rim and sheen stay on top) */}
                 {glass.on && !liquid && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: sheetFrost(palette.surfaces.smSurface) }]} />}
-                {/* R8: the blur only once the sheet stands; while it moves (a GPU layer) it was blurred anew every frame, tablet GPU 18 vs 15 ms */}
+                {/* The blur only once the sheet stands; while it moves (a GPU layer) it was blurred anew every frame, tablet GPU 18 vs 15 ms */}
                 {glass.on && !liquid && <GlassFill surface="morePanel" blurOn={open && !layer} shape={{ borderRadius: SHEET_RADIUS }} flat />}
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     <View className="flex-row items-center">

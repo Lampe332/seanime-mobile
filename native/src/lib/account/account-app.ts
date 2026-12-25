@@ -12,14 +12,14 @@ import {
 } from "@/core/account/flows"
 import { AccountSession, type AccountKind } from "@/core/account/session"
 import { SyncEngine, type SyncResult, type SyncTrigger, coreLocalData } from "@/core/account/sync"
-import { accountSodium } from "@/lib/account-sodium"
+import { accountSodium } from "@/lib/account/account-sodium"
 import { accountApiBase, checkAccountUrl } from "@/lib/account/account-config"
 import { waitingRequests } from "@/lib/account/account-view"
 import { keystoreSignerStore } from "@/lib/account/keystore-signer"
 import { takeSyncedProfilePicture } from "@/lib/account/profile-picture-photo"
 import { type AppStateName, type SyncClock, createSyncClock } from "@/lib/account/sync-clock"
-import { isSyncDeviceKey } from "@/lib/app-backup-keys"
-import { appPreferences, writeAppPreferences, writeSafetyBackup } from "@/lib/app-backup"
+import { isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
+import { appPreferences, writeAppPreferences, writeSafetyBackup } from "@/lib/backup/app-backup"
 import { APP_VARIANT, APP_VARIANT_NAME } from "@/lib/app-variant"
 import { storage } from "@/lib/storage"
 import * as Application from "expo-application"
@@ -108,7 +108,7 @@ export const approvalRequestsAtom = atom<ApprovalRequest[]>([])
 export const importDismissedAtom = atom(false)
 /**
  * What the account screen must tell after a sign-in or sync: "key-changed" (NEU-7: the account's key changed since this
- * device last held it; nothing was imported) or "removed" (NEU-2: this device was removed; its key is gone)
+ * device last held it; nothing was imported) or "removed" (this device was removed; its key is gone)
  */
 export const keyNoticeAtom = atom<"key-changed" | "removed" | null>(null)
 /** After a code sign-in once the data is unlocked: offer "Set a new password" (skippable, route password/after-code) */

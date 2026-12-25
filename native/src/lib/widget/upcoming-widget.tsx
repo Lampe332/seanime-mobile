@@ -2,7 +2,7 @@
 // memo hooks make that an "Invalid Hook Call" and the widget stays empty (device run 06.11., tablet). Keep it uncompiled.
 "use no memo"
 import { FlexWidget, ImageWidget, ListWidget, SvgWidget, TextWidget } from "react-native-android-widget"
-import { entryLink } from "@/lib/app-links"
+import { entryLink } from "@/lib/nav/app-links"
 import { countdown, WidgetEntry } from "./widget-cache"
 
 /*

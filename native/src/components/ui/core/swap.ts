@@ -1,5 +1,5 @@
-import { DISTANCE, swapTiming } from "@/lib/motion"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { DISTANCE, swapTiming } from "@/lib/theme/motion"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import React from "react"
 import { Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 

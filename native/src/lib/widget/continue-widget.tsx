@@ -2,7 +2,7 @@
 // Rendered outside React by react-native-android-widget: the React Compiler's memo hooks would break it (see upcoming-widget.tsx).
 "use no memo"
 import { FlexWidget, ImageWidget, TextWidget } from "react-native-android-widget"
-import { entryLink } from "@/lib/app-links"
+import { entryLink } from "@/lib/nav/app-links"
 import { storedPalette } from "@/lib/theme/appearance"
 import { accentTextHex, buildPalette, toHex } from "@/lib/theme/palette"
 import { ContinueEntry, continueLayout, ROW } from "./continue-widget-data"

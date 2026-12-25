@@ -1,4 +1,4 @@
-import { getAppLanguage, tr } from "@/lib/app-language"
+import { getAppLanguage, tr } from "@/lib/language/app-language"
 import { storage } from "@/lib/storage"
 import { requestWidgetUpdate, type WidgetTaskHandlerProps } from "react-native-android-widget"
 import { anilist, listMedia, NoAniListUserError, resolveUser, serverUser, UPCOMING_QUERY, UpcomingFetch, userId } from "../airing/anilist-public"
@@ -8,7 +8,7 @@ import { REFRESH_ACTION, UpcomingWidget, WIDGET_NAME } from "./upcoming-widget"
 import { createWidgetCache, FetchedEntry, listOfUser, stampText } from "./widget-cache"
 
 /*
- * What the widget does (UpcomingAnimeWidget.kt + AnimeListService.kt): redraws use the stored list; a fetch runs when
+ * What the widget does: redraws use the stored list; a fetch runs when
  * asked (refresh button, the app) or when the list is outdated, not right after a failed one. The list comes from
  * AniList; the local server only tells the user name, and a slow server boot gets about 10 s (40 tries).
  */
