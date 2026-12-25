@@ -13,34 +13,6 @@ export function isNavigationPreloadingEnabled(mode: NavigationPreloadMode, isSim
     return getActualNavigationPreloadMode(mode, isSimulatedUser) !== "disable"
 }
 
-export function getNavigationRoutePreload(mode: NavigationPreloadMode, isSimulatedUser = false): false | "intent" | "viewport" {
-    switch (getActualNavigationPreloadMode(mode, isSimulatedUser)) {
-        case "disable":
-            return false
-        case "viewport":
-            return "viewport"
-        default:
-            return "intent"
-    }
-}
-
-export function getNavigationPreloadDelay(mode: NavigationPreloadMode, isSimulatedUser = false) {
-    return getActualNavigationPreloadMode(mode, isSimulatedUser) === "faster" ? 0 : undefined
-}
-
-export function getNavigationWarmDelay(mode: NavigationPreloadMode, isSimulatedUser = false) {
-    return getActualNavigationPreloadMode(mode, isSimulatedUser) === "faster" ? 100 : 350
-}
-
-export function shouldWarmEntryOnIntent(_mode: NavigationPreloadMode, isSimulatedUser = false) {
-    const mode = getActualNavigationPreloadMode(_mode, isSimulatedUser)
-    return mode === "default" || mode === "faster"
-}
-
-export function shouldWarmEntryOnViewport(mode: NavigationPreloadMode, isSimulatedUser = false) {
-    return getActualNavigationPreloadMode(mode, isSimulatedUser) === "viewport"
-}
-
 export const __navigationPreloadModeAtom = atomWithStorage<NavigationPreloadMode>(
     NAVIGATION_PRELOAD_MODE_KEY,
     DEFAULT_NAVIGATION_PRELOAD_MODE)

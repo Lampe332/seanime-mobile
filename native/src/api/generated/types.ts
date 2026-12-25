@@ -1149,13 +1149,6 @@ export type AL_MediaSort = "ID" |
 export type AL_MediaStatus = "FINISHED" | "RELEASING" | "NOT_YET_RELEASED" | "CANCELLED" | "HIATUS"
 
 /**
- * - Filepath: ..\internal\api\anilist\tags.go
- * - Filename: tags.go
- * - Package: anilist
- */
-export type AL_MediaTagMap = Record<number, Array<string>>
-
-/**
  * - Filepath: internal/api/anilist/models_gen.go
  * - Filename: models_gen.go
  * - Package: anilist
@@ -1674,16 +1667,6 @@ export type Anime_LocalFileParsedData = {
 export type Anime_LocalFileType = "main" | "special" | "nc"
 
 /**
- * - Filepath: internal/library/anime/missing_episodes.go
- * - Filename: missing_episodes.go
- * - Package: anime
- */
-export type Anime_MissingEpisodes = {
-    episodes?: Array<Anime_Episode>
-    silencedEpisodes?: Array<Anime_Episode>
-}
-
-/**
  * - Filepath: internal/library/anime/entry_library_data.go
  * - Filename: entry_library_data.go
  * - Package: anime
@@ -1801,49 +1784,6 @@ export type Anime_UpcomingEpisodes = {
  * - Package: anime
  */
 export type Anime_WatchType = "localfile" | "debrid" | "torrent" | "nakama" | "online"
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Autoselect
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/torrents/autoselect/autoselect.go
- * - Filename: autoselect.go
- * - Package: autoselect
- */
-export type AutoSelectCandidate = {
-    name: string
-    provider: string
-    seeders: number
-    score: number
-    /**
-     * "waiting", "analyzing", "skipped", "selected"
-     */
-    status: string
-}
-
-/**
- * - Filepath: internal/torrents/autoselect/autoselect.go
- * - Filename: autoselect.go
- * - Package: autoselect
- */
-export type StreamAutoSelectStatusPayload = {
-    active: boolean
-    mediaTitle: string
-    episode: number
-    resolutions?: Array<string>
-    minSeeders: number
-    /**
-     * "searching", "ranking", "analyzing", "completed"
-     */
-    step: string
-    /**
-     * Description of the current action
-     */
-    stepDetail: string
-    candidates?: Array<AutoSelectCandidate>
-    selectedFile: string
-}
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ChapterDownloader
@@ -1987,134 +1927,11 @@ export type Debrid_CachedFile = {
  * - Filename: debrid.go
  * - Package: debrid
  */
-export type Debrid_TorrentItem = {
-    id: string
-    /**
-     * Name of the torrent or file
-     */
-    name: string
-    /**
-     * SHA1 hash of the torrent
-     */
-    hash: string
-    /**
-     * Size of the selected files (size in bytes)
-     */
-    size: number
-    /**
-     * Formatted size of the selected files
-     */
-    formattedSize: string
-    /**
-     * Progress percentage (0 to 100)
-     */
-    completionPercentage: number
-    /**
-     * Formatted estimated time remaining
-     */
-    eta: string
-    /**
-     * Current download status
-     */
-    status: Debrid_TorrentItemStatus
-    /**
-     * Date when the torrent was added, RFC3339 format
-     */
-    added: string
-    /**
-     * Current download speed (optional, present in downloading state)
-     */
-    speed?: string
-    /**
-     * Number of seeders (optional, present in downloading state)
-     */
-    seeders?: number
-    /**
-     * Whether the torrent is ready to be downloaded
-     */
-    isReady: boolean
-    /**
-     * Whether Seanime has queued this torrent for local download
-     */
-    isQueuedForLocalDownload?: boolean
-    /**
-     * Whether Seanime is currently downloading this torrent locally
-     */
-    isDownloadingLocally?: boolean
-    /**
-     * List of files in the torrent (optional)
-     */
-    files?: Array<Debrid_TorrentItemFile>
-}
-
-/**
- * - Filepath: internal/debrid/debrid/debrid.go
- * - Filename: debrid.go
- * - Package: debrid
- */
-export type Debrid_TorrentItemFile = {
-    /**
-     * ID of the file, usually the index
-     */
-    id: string
-    index: number
-    name: string
-    path: string
-    size: number
-}
-
-/**
- * - Filepath: internal/debrid/debrid/debrid.go
- * - Filename: debrid.go
- * - Package: debrid
- */
 export type Debrid_TorrentItemInstantAvailability = {
     /**
      * Key is the file ID (or index)
      */
     cachedFiles?: Record<string, Debrid_CachedFile>
-}
-
-/**
- * - Filepath: internal/debrid/debrid/debrid.go
- * - Filename: debrid.go
- * - Package: debrid
- */
-export type Debrid_TorrentItemStatus = "downloading" |
-    "completed" |
-    "seeding" |
-    "error" |
-    "stalled" |
-    "paused" |
-    "other"
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// DebridClient
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/debrid/client/stream.go
- * - Filename: stream.go
- * - Package: debrid_client
- */
-export type DebridClient_CancelStreamOptions = {
-    removeTorrent: boolean
-}
-
-/**
- * - Filepath: internal/debrid/client/previews.go
- * - Filename: previews.go
- * - Package: debrid_client
- */
-export type DebridClient_FilePreview = {
-    path: string
-    displayPath: string
-    displayTitle: string
-    episodeNumber: number
-    relativeEpisodeNumber: number
-    isLikely: boolean
-    index: number
-    fileId: string
 }
 
 /**
@@ -2406,33 +2223,6 @@ export type Extension_UserConfig = {
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// ExtensionPlayground
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/extension_playground/playground.go
- * - Filename: playground.go
- * - Package: extension_playground
- */
-export type RunPlaygroundCodeParams = {
-    type?: Extension_Type
-    language?: Extension_Language
-    code: string
-    inputs?: Record<string, any>
-    function: string
-}
-
-/**
- * - Filepath: internal/extension_playground/playground.go
- * - Filename: playground.go
- * - Package: extension_playground
- */
-export type RunPlaygroundCodeResponse = {
-    logs: string
-    value: string
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ExtensionRepo
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -2604,138 +2394,6 @@ export type DirectorySelectorResponse = {
     basePath: string
     suggestions?: Array<DirectoryInfo>
     content?: Array<DirectoryInfo>
-}
-
-/**
- * - Filepath: internal/handlers/status.go
- * - Filename: status.go
- * - Package: handlers
- */
-export type MemoryStatsResponse = {
-    /**
-     * bytes allocated and not yet freed
-     */
-    alloc: number
-    /**
-     * bytes allocated (even if freed)
-     */
-    totalAlloc: number
-    /**
-     * bytes obtained from system
-     */
-    sys: number
-    /**
-     * number of pointer lookups
-     */
-    lookups: number
-    /**
-     * number of mallocs
-     */
-    mallocs: number
-    /**
-     * number of frees
-     */
-    frees: number
-    /**
-     * bytes allocated and not yet freed
-     */
-    heapAlloc: number
-    /**
-     * bytes obtained from system
-     */
-    heapSys: number
-    /**
-     * bytes in idle spans
-     */
-    heapIdle: number
-    /**
-     * bytes in non-idle span
-     */
-    heapInuse: number
-    /**
-     * bytes released to OS
-     */
-    heapReleased: number
-    /**
-     * total number of allocated objects
-     */
-    heapObjects: number
-    /**
-     * bytes used by stack allocator
-     */
-    stackInuse: number
-    /**
-     * bytes obtained from system for stack allocator
-     */
-    stackSys: number
-    /**
-     * bytes used by mspan structures
-     */
-    mSpanInuse: number
-    /**
-     * bytes obtained from system for mspan structures
-     */
-    mSpanSys: number
-    /**
-     * bytes used by mcache structures
-     */
-    mCacheInuse: number
-    /**
-     * bytes obtained from system for mcache structures
-     */
-    mCacheSys: number
-    /**
-     * bytes used by the profiling bucket hash table
-     */
-    buckHashSys: number
-    /**
-     * bytes used for garbage collection system metadata
-     */
-    gcSys: number
-    /**
-     * bytes used for other system allocations
-     */
-    otherSys: number
-    /**
-     * next collection will happen when HeapAlloc ≥ this amount
-     */
-    nextGC: number
-    /**
-     * time the last garbage collection finished
-     */
-    lastGC: number
-    /**
-     * cumulative nanoseconds in GC stop-the-world pauses
-     */
-    pauseTotalNs: number
-    /**
-     * nanoseconds in recent GC stop-the-world pause
-     */
-    pauseNs: number
-    /**
-     * number of completed GC cycles
-     */
-    numGC: number
-    /**
-     * number of GC cycles that were forced by the application calling the GC function
-     */
-    numForcedGC: number
-    /**
-     * fraction of this program's available CPU time used by the GC since the program started
-     */
-    gcCPUFraction: number
-    /**
-     * boolean that indicates GC is enabled
-     */
-    enableGC: boolean
-    /**
-     * boolean that indicates GC debug mode is enabled
-     */
-    debugGC: boolean
-    /**
-     * number of goroutines
-     */
-    numGoroutine: number
 }
 
 /**
@@ -3437,67 +3095,6 @@ export type MKVParser_ChapterInfo = {
 }
 
 /**
- * - Filepath: internal/mkvparser/structs.go
- * - Filename: structs.go
- * - Package: mkvparser
- * @description
- *  ContentCompression describes how the track data is compressed
- */
-export type MKVParser_ContentCompression = {
-    ContentCompAlgo: number
-    ContentCompSettings?: Array<string>
-}
-
-/**
- * - Filepath: internal/mkvparser/structs.go
- * - Filename: structs.go
- * - Package: mkvparser
- * @description
- *  ContentEncoding describes a single encoding applied to the track data
- */
-export type MKVParser_ContentEncoding = {
-    ContentEncodingOrder: number
-    ContentEncodingScope: number
-    ContentEncodingType: number
-    ContentCompression?: MKVParser_ContentCompression
-}
-
-/**
- * - Filepath: internal/mkvparser/structs.go
- * - Filename: structs.go
- * - Package: mkvparser
- * @description
- *  ContentEncodings contains information about how the track data is encoded
- */
-export type MKVParser_ContentEncodings = {
-    ContentEncoding?: Array<MKVParser_ContentEncoding>
-}
-
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- */
-export type MKVParser_CueInfo = {
-    /**
-     * Time in nanoseconds
-     */
-    Time: number
-    /**
-     * Absolute byte position of the cluster
-     */
-    Position: number
-    /**
-     * Track number the cue points at
-     */
-    Track: number
-    /**
-     * Block duration in nanoseconds (subtitle cues), 0 if unknown
-     */
-    Duration: number
-}
-
-/**
  * - Filepath: internal/mkvparser/metadata.go
  * - Filename: metadata.go
  * - Package: mkvparser
@@ -3526,34 +3123,6 @@ export type MKVParser_Metadata = {
      * RFC 6381 codec string
      */
     mimeCodec?: string
-}
-
-/**
- * - Filepath: internal/mkvparser/mkvparser.go
- * - Filename: mkvparser.go
- * - Package: mkvparser
- * @description
- *  SubtitleEvent holds information for a single subtitle entry.
- */
-export type MKVParser_SubtitleEvent = {
-    trackNumber: number
-    /**
-     * Content
-     */
-    text: string
-    /**
-     * Start time in seconds
-     */
-    startTime: number
-    /**
-     * Duration in seconds
-     */
-    duration: number
-    /**
-     * e.g., "S_TEXT/ASS", "S_TEXT/UTF8"
-     */
-    codecID: string
-    extraData?: Record<string, string>
 }
 
 /**
@@ -4103,17 +3672,6 @@ export type Models_Settings = {
 }
 
 /**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
-export type Models_SilencedMediaEntry = {
-    id: number
-    createdAt?: string
-    updatedAt?: string
-}
-
-/**
  * - Filepath: ..\internal\database\models\models.go
  * - Filename: models.go
  * - Package: models
@@ -4275,33 +3833,6 @@ export type Nakama_HostConnectionStatus = {
 export type Nakama_MessageResponse = {
     success: boolean
     message: string
-}
-
-/**
- * - Filepath: internal/nakama/share.go
- * - Filename: share.go
- * - Package: nakama
- */
-export type Nakama_NakamaAnimeLibrary = {
-    localFiles?: Array<Anime_LocalFile>
-    animeCollection?: AL_AnimeCollection
-}
-
-/**
- * - Filepath: ..\internal\nakama\share.go
- * - Filename: share.go
- * - Package: nakama
- */
-export type Nakama_NakamaCustomSourceMap = Record<number, string>
-
-/**
- * - Filepath: internal/nakama/share.go
- * - Filename: share.go
- * - Package: nakama
- */
-export type Nakama_NakamaLocalFiles = {
-    localFiles?: Array<Anime_LocalFile>
-    customSourceMap: Nakama_NakamaCustomSourceMap
 }
 
 /**
@@ -4522,18 +4053,6 @@ export type NativePlayer_ServerEvent = "open-and-await" |
 export type NativePlayer_StreamType = "torrent" | "localfile" | "debrid" | "url" | "nakama"
 
 /**
- * - Filepath: internal/nativeplayer/events.go
- * - Filename: events.go
- * - Package: nativeplayer
- */
-export type NativePlayer_SubtitleEventsPayload = {
-    events?: Array<MKVParser_SubtitleEvent>
-    playbackId: string
-    generationId: number
-    seekTime: number
-}
-
-/**
  * - Filepath: internal/nativeplayer/nativeplayer.go
  * - Filename: nativeplayer.go
  * - Package: nativeplayer
@@ -4637,30 +4156,6 @@ export type Onlinestream_VideoSource = {
     subtitles?: Array<Onlinestream_Subtitle>
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Player
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_InitialState = {
-    currentTime?: number
-    paused?: boolean
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_LibassFont = {
-    name?: string
-    src: string
-}
-
 /**
  * - Filepath: internal/player/types.go
  * - Filename: types.go
@@ -4673,232 +4168,6 @@ export type Player_OnlinestreamParams = {
     server: string
     quality: string
     dubbed: boolean
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_PlaybackInfo = {
-    id: string
-    target: Player_Target
-    renderer: Player_Renderer
-    playbackType: Player_PlaybackType
-    playbackUri?: string
-    streamUrl: string
-    streamPath?: string
-    mimeType?: string
-    contentLength?: number
-    mkvMetadata?: MKVParser_Metadata
-    subtitleTracks?: Array<Player_SubtitleTrack>
-    videoSources?: Array<Player_VideoSource>
-    selectedVideoSource?: number
-    playlistExternalEpisodeNumbers?: Array<number>
-    disableRestoreFromContinuity?: boolean
-    initialState?: Player_InitialState
-    entryListData?: Anime_EntryListData
-    media?: AL_BaseAnime
-    episode?: Anime_Episode
-    localFile?: Anime_LocalFile
-    onlinestreamParams?: Player_OnlinestreamParams
-    isNakamaWatchParty?: boolean
-    streamType?: string
-    libassFonts?: Array<Player_LibassFont>
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_PlaybackState = {
-    clientId: string
-    playbackInfo?: Player_PlaybackInfo
-    playerType?: string
-    currentProgress?: number
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_PlaybackStatus = {
-    id: string
-    clientId: string
-    paused: boolean
-    currentTime: number
-    duration: number
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_PlaybackType = "localfile" |
-    "torrent" |
-    "debrid" |
-    "nakama" |
-    "onlinestream" |
-    "url"
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_PlaylistState = {
-    type: Player_PlaybackType
-    episodes?: Array<Anime_Episode>
-    previousEpisode?: Anime_Episode
-    nextEpisode?: Anime_Episode
-    currentEpisode?: Anime_Episode
-    animeEntry?: Anime_Entry
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_Renderer = "web" | "native"
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_SkipData = {
-    op?: Player_SkipDataEntry
-    ed?: Player_SkipDataEntry
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_SkipDataEntry = {
-    interval: Player_SkipInterval
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_SkipInterval = {
-    startTime: number
-    endTime: number
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_SubtitleTrack = {
-    index: number
-    uri?: string
-    sourceUrl?: string
-    content?: string
-    label: string
-    language: string
-    format?: string
-    default?: boolean
-    src?: string
-    type?: string
-    useLibassRenderer?: boolean
-}
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_Target = "videocore"
-
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_VideoSource = {
-    index: number
-    resolution: string
-    url?: string
-    label?: string
-    moreInfo?: string
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// PluginUi
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/plugin/ui/webview.go
- * - Filename: webview.go
- * - Package: plugin_ui
- */
-export type PluginUI_WebviewOptions = {
-    className?: string
-    style?: string
-    width?: string
-    height?: string
-    maxWidth?: string
-    maxHeight?: string
-    zIndex?: number
-    window?: PluginUI_WebviewWindowOptions
-    autoHeight?: boolean
-    fullWidth?: boolean
-    sidebar?: PluginUI_WebviewSidebarOptions
-    hidden?: boolean
-}
-
-/**
- * - Filepath: internal/plugin/ui/webview.go
- * - Filename: webview.go
- * - Package: plugin_ui
- */
-export type PluginUI_WebviewSidebarOptions = {
-    label?: string
-    icon?: string
-}
-
-/**
- * - Filepath: internal/plugin/ui/webview.go
- * - Filename: webview.go
- * - Package: plugin_ui
- */
-export type PluginUI_WebviewSlot = "screen" |
-    "fixed" |
-    "after-home-screen-toolbar" |
-    "home-screen-bottom" |
-    "schedule-screen-top" |
-    "schedule-screen-bottom" |
-    "anime-screen-bottom" |
-    "after-anime-entry-episode-list" |
-    "before-anime-entry-episode-list" |
-    "manga-screen-bottom" |
-    "manga-entry-screen-bottom" |
-    "after-manga-entry-chapter-list" |
-    "after-discover-screen-header" |
-    "after-media-entry-details" |
-    "after-media-entry-form"
-
-/**
- * - Filepath: internal/plugin/ui/webview.go
- * - Filename: webview.go
- * - Package: plugin_ui
- */
-export type PluginUI_WebviewWindowOptions = {
-    draggable?: boolean
-    defaultX?: number
-    defaultY?: number
-    frameless?: boolean
-    defaultPosition?: string
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -4928,36 +4197,6 @@ export type Report_ConsoleLog = {
     content: string
     pageUrl: string
     timestamp?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_IssueReport = {
-    createdAt?: string
-    userAgent: string
-    appVersion: string
-    os: string
-    arch: string
-    description?: string
-    clickLogs?: Array<Report_ClickLog>
-    networkLogs?: Array<Report_NetworkLog>
-    reactQueryLogs?: Array<Report_ReactQueryLog>
-    consoleLogs?: Array<Report_ConsoleLog>
-    navigationLogs?: Array<Report_NavigationLog>
-    screenshots?: Array<Report_Screenshot>
-    websocketLogs?: Array<Report_WebSocketLog>
-    rrwebEvents?: Array<Record<string, any>>
-    unlockedLocalFiles?: Array<Report_UnlockedLocalFile>
-    scanLogs?: Array<string>
-    serverLogs?: string
-    status?: string
-    viewportWidth?: number
-    viewportHeight?: number
-    recordingDurationMs?: number
-    records?: Record<string, any>
 }
 
 /**
@@ -5017,16 +4256,6 @@ export type Report_Screenshot = {
     caption?: string
     pageUrl: string
     timestamp?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_UnlockedLocalFile = {
-    path: string
-    mediaId: number
 }
 
 /**
@@ -5312,23 +4541,6 @@ export type User = {
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Util
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/util/local_subtitles.go
- * - Filename: local_subtitles.go
- * - Package: util
- */
-export type Util_LocalSubtitleFile = {
-    path: string
-    filename: string
-    label: string
-    language: string
-    type: string
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // VendorHabari
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -5364,112 +4576,6 @@ export type Habari_Metadata = {
     volume_number?: Array<string>
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Videocore
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- */
-export type VideoCore_ClientEventType = "video-loaded" |
-    "video-loaded-metadata" |
-    "video-can-play" |
-    "video-paused" |
-    "video-resumed" |
-    "video-status" |
-    "video-completed" |
-    "video-fullscreen" |
-    "video-pip" |
-    "video-subtitle-track" |
-    "video-media-caption-track" |
-    "video-subtitle-track-content" |
-    "video-anime-4k" |
-    "video-audio-track" |
-    "video-ended" |
-    "video-seeked" |
-    "video-error" |
-    "video-terminated" |
-    "video-playback-state" |
-    "subtitle-file-uploaded" |
-    "video-playlist" |
-    "video-text-tracks" |
-    "video-skip-data" |
-    "translate-text" |
-    "translate-subtitle-file-track"
-
-/**
- * - Filepath: internal/videocore/insight.go
- * - Filename: insight.go
- * - Package: videocore
- */
-export type VideoCore_InSightCharacter = {
-    mal_id: number
-    url: string
-    images: VideoCore_InSightCharacter_Images
-    name: string
-    role: string
-    favorites: number
-}
-
-/**
- * - Filepath: internal/videocore/insight.go
- * - Filename: insight.go
- * - Package: videocore
- */
-export type VideoCore_InSightCharacterDetails = {
-    mal_id: number
-    url: string
-    images: VideoCore_InSightCharacterDetails_Images
-    name: string
-    name_kanji: string
-    nicknames?: Array<string>
-    favorites: number
-    about: string
-}
-
-/**
- * - Filepath: internal/videocore/insight.go
- * - Filename: insight.go
- * - Package: videocore
- */
-export type VideoCore_InSightCharacterDetails_Images = {
-    jpg: { image_url: string; }
-    webp: { image_url: string; small_image_url: string; }
-}
-
-/**
- * - Filepath: internal/videocore/insight.go
- * - Filename: insight.go
- * - Package: videocore
- */
-export type VideoCore_InSightCharacter_Images = {
-    jpg: { image_url: string; }
-    webp: { image_url: string; small_image_url: string; }
-}
-
-/**
- * - Filepath: internal/videocore/insight.go
- * - Filename: insight.go
- * - Package: videocore
- */
-export type VideoCore_InSightData = {
-    characters?: Array<VideoCore_InSightCharacter>
-    suggestions?: Array<VideoCore_InSightSegment>
-}
-
-/**
- * - Filepath: internal/videocore/insight.go
- * - Filename: insight.go
- * - Package: videocore
- */
-export type VideoCore_InSightSegment = {
-    characterId: number
-    startTime: number
-    endTime: number
-}
-
 /**
  * - Filepath: internal/videocore/types.go
  * - Filename: types.go
@@ -5488,17 +4594,6 @@ export type VideoCore_OnlinestreamParams = {
  * - Filepath: internal/videocore/types.go
  * - Filename: types.go
  * - Package: videocore
- */
-export type VideoCore_PlaybackState = {
-    clientId: string
-    playerType: VideoCore_PlayerType
-    playbackInfo?: VideoCore_VideoPlaybackInfo
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
  * @description
  *  PlaybackType is the playback method.
  */
@@ -5508,51 +4603,6 @@ export type VideoCore_PlaybackType = "localfile" |
     "nakama" |
     "onlinestream" |
     "url"
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- */
-export type VideoCore_PlayerType = "native" | "web"
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- */
-export type VideoCore_ServerEvent = "pause" |
-    "resume" |
-    "seek" |
-    "seek-to" |
-    "set-fullscreen" |
-    "set-pip" |
-    "set-subtitle-track" |
-    "add-subtitle-track" |
-    "add-external-subtitle-track" |
-    "set-media-caption-track" |
-    "add-media-caption-track" |
-    "set-audio-track" |
-    "terminate" |
-    "start-onlinestream-watch-party" |
-    "get-status" |
-    "show-message" |
-    "play-playlist-episode" |
-    "get-text-tracks" |
-    "request-play-episode" |
-    "translated-text" |
-    "in-sight-data" |
-    "set-skip-data" |
-    "get-skip-data" |
-    "get-fullscreen" |
-    "get-pip" |
-    "get-anime-4k" |
-    "get-subtitle-track" |
-    "get-subtitle-track-content" |
-    "get-audio-track" |
-    "get-media-caption-track" |
-    "get-playback-state" |
-    "get-playlist"
 
 /**
  * - Filepath: internal/videocore/translate_lines.go

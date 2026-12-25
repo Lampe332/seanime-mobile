@@ -8,7 +8,7 @@ import { CollectionParams, DEFAULT_ANIME_COLLECTION_PARAMS, filterAnimeCollectio
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useAtom, useAtomValue } from "jotai"
 import { atomWithImmer } from "jotai-immer"
-import { atomWithStorage } from "@/lib/storage"
+
 import React from "react"
 
 export const DETAILED_LIBRARY_DEFAULT_PARAMS: CollectionParams<"anime"> = {
@@ -17,8 +17,6 @@ export const DETAILED_LIBRARY_DEFAULT_PARAMS: CollectionParams<"anime"> = {
 }
 
 export const __library_paramsAtom = atomWithImmer(DETAILED_LIBRARY_DEFAULT_PARAMS)
-
-export const __library_selectedListAtom = atomWithStorage<string>("sea-detailed-library-selected-list", "-")
 
 export const __library_debouncedSearchInputAtom = atomWithImmer<string>("")
 

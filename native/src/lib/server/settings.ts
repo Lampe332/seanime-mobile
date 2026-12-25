@@ -266,49 +266,6 @@ export const getDefaultSettings = (data: z.infer<typeof gettingStartedSchema>): 
     debridApiKey: data.debridApiKey,
 })
 
-export function useDefaultSettingsPaths() {
-
-    return {
-        getDefaultVlcPath: (os: string) => {
-            switch (os) {
-                case "windows":
-                    return "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe"
-                case "linux":
-                    return "/usr/bin/vlc" // Default path for VLC on most Linux distributions
-                case "darwin":
-                    return "/Applications/VLC.app/Contents/MacOS/VLC" // Default path for VLC on macOS
-                default:
-                    return "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe"
-            }
-        },
-        getDefaultQBittorrentPath: (os: string) => {
-            switch (os) {
-                case "windows":
-                    return "C:/Program Files/qBittorrent/qbittorrent.exe"
-                case "linux":
-                    return "/usr/bin/qbittorrent" // Default path for Client on most Linux distributions
-                case "darwin":
-                    return "/Applications/qbittorrent.app/Contents/MacOS/qbittorrent" // Default path for Client on macOS
-                default:
-                    return "C:/Program Files/qBittorrent/qbittorrent.exe"
-            }
-        },
-        getDefaultTransmissionPath: (os: string) => {
-            switch (os) {
-                case "windows":
-                    return "C:/Program Files/Transmission/transmission-qt.exe"
-                case "linux":
-                    return "/usr/bin/transmission-gtk"
-                case "darwin":
-                    return "/Applications/Transmission.app/Contents/MacOS/Transmission"
-                default:
-                    return "C:/Program Files/Transmission/transmission-qt.exe"
-            }
-        },
-    }
-
-}
-
 export function getDefaultMpvSocket(os: string) {
     switch (os) {
         case "windows":

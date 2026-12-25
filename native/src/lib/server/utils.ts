@@ -34,15 +34,6 @@ export function isCustomSource(mId: number | null | undefined) {
     return mId >= 0x80000000
 }
 
-export function getCustomSourceExtensionId(m: { siteUrl?: string } | null | undefined) {
-    if (!m?.siteUrl) return null
-    let s = m.siteUrl.replace("ext_custom_source_", "")
-    if (s.includes("|END|")) {
-        s = s.split("|END|")[0]
-    }
-    return s
-}
-
 export function getCustomSourceMediaSiteUrl(m: { siteUrl?: string } | null | undefined) {
     if (!m?.siteUrl) return null
     let s = m.siteUrl.replace("ext_custom_source_", "")

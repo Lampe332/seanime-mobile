@@ -1,16 +1,7 @@
 import type { FormatDistanceToNowOptions } from "date-fns"
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays"
 import { formatDistance } from "date-fns/formatDistance"
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
 
-export function formatDistanceToNowSafe(value: string, options: FormatDistanceToNowOptions | undefined = { addSuffix: true }) {
-    try {
-        return formatDistanceToNow(value, options)
-    }
-    catch (e) {
-        return "N/A"
-    }
-}
 
 export function normalizeDate(value: string) {
     try {

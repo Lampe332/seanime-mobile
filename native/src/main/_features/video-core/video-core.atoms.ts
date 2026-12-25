@@ -3,13 +3,6 @@ import { atom } from "jotai"
 import { atomWithStorage } from "@/lib/storage"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
 
-export type VideoCoreLifecycleState = {
-    active: boolean
-    playbackInfo: VideoCore_VideoPlaybackInfo | null
-    playbackError: string | null
-    loadingState: string | null
-}
-
 export type {
     VideoCore_VideoSubtitleTrack, VideoCore_PlaybackType, VideoCore_VideoSource, VideoCore_VideoPlaybackInfo,
 }
@@ -106,69 +99,6 @@ export const vc_settings = atom(
         set(vc_settingsRaw, update)
     },
 )
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-export interface VideoCoreKeybindings {
-    seekForward: { key: string; value: number }
-    seekBackward: { key: string; value: number }
-    seekForwardFine: { key: string; value: number }
-    seekBackwardFine: { key: string; value: number }
-    nextChapter: { key: string }
-    previousChapter: { key: string }
-    volumeUp: { key: string; value: number }
-    volumeDown: { key: string; value: number }
-    mute: { key: string }
-    cycleSubtitles: { key: string }
-    cycleAudio: { key: string }
-    nextEpisode: { key: string }
-    previousEpisode: { key: string }
-    fullscreen: { key: string }
-    pictureInPicture: { key: string }
-    increaseSpeed: { key: string; value: number }
-    decreaseSpeed: { key: string; value: number }
-    takeScreenshot: { key: string }
-}
-
-const vc_defaultKeybindings: VideoCoreKeybindings = {
-    seekForward: { key: "KeyD", value: 30 },
-    seekBackward: { key: "KeyA", value: 30 },
-    seekForwardFine: { key: "ArrowRight", value: 2 },
-    seekBackwardFine: { key: "ArrowLeft", value: 2 },
-    nextChapter: { key: "KeyE" },
-    previousChapter: { key: "KeyQ" },
-    volumeUp: { key: "ArrowUp", value: 5 },
-    volumeDown: { key: "ArrowDown", value: 5 },
-    mute: { key: "KeyM" },
-    cycleSubtitles: { key: "KeyJ" },
-    cycleAudio: { key: "KeyK" },
-    nextEpisode: { key: "KeyN" },
-    previousEpisode: { key: "KeyB" },
-    fullscreen: { key: "KeyF" },
-    pictureInPicture: { key: "KeyP" },
-    increaseSpeed: { key: "BracketRight", value: 0.1 },
-    decreaseSpeed: { key: "BracketLeft", value: 0.1 },
-    takeScreenshot: { key: "KeyI" },
-}
-
-const vc_keybindingsRaw = atomWithStorage<Partial<VideoCoreKeybindings>>("sea-video-core-keybindings",
-    vc_defaultKeybindings)
-
-export const vc_keybindingsAtom = atom(
-    (get) => {
-        const stored = get(vc_keybindingsRaw)
-        // Merge stored with defaults
-        return {
-            ...vc_defaultKeybindings,
-            ...stored,
-        } as VideoCoreKeybindings
-    },
-    (get, set, update: VideoCoreKeybindings) => {
-        set(vc_keybindingsRaw, update)
-    },
-)
-
-export const vc_useLibassRendererAtom = atomWithStorage("sea-video-core-use-libass-renderer", true)
 
 export const vc_highlightOPEDChaptersAtom = atomWithStorage("sea-video-core-highlight-op-ed-chapters", true)
 export const vc_beautifyImageAtom = atomWithStorage("sea-video-core-increase-saturation", false)

@@ -1,7 +1,7 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { AnimeEntryBulkAction_Variables, AnimeEntryManualMatch_Variables, FetchAnimeEntrySuggestions_Variables, ToggleAnimeEntrySilenceStatus_Variables, UpdateAnimeEntryProgress_Variables, UpdateAnimeEntryRepeat_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_MissingEpisodes, Anime_UpcomingEpisodes, Nullish } from "@/api/generated/types"
+import { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_UpcomingEpisodes, Nullish } from "@/api/generated/types"
 import { ANIME_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useQueryClient } from "@tanstack/react-query"
@@ -58,21 +58,6 @@ export function useAnimeEntryManualMatch() {
             queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.LIBRARY_EXPLORER.GetLibraryExplorerFileTree.key] })
             toast.success(tr("Files matched", "Dateien zugeordnet"))
         },
-    })
-}
-
-export function useGetMissingEpisodes(enabled?: boolean) {
-    return useServerQuery<Anime_MissingEpisodes>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.methods[0],
-        queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key],
-        enabled: enabled ?? true, // Default to true if not provided
-        refetchInterval: query => [
-            ...(query.state.data?.episodes ?? []),
-            ...(query.state.data?.silencedEpisodes ?? []),
-        ].some(episode => episode.torrentAvailability === "checking")
-            ? 1_000
-            : false,
     })
 }
 

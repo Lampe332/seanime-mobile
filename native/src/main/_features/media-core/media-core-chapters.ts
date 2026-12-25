@@ -73,9 +73,3 @@ export function getSkipChapters<T extends { label: string | null }>(chapters: T[
         return regexes.some(regex => regex.test(label))
     })
 }
-
-export function getSkipLabel(name: string | null) {
-    const type = getChapterType(name)
-    if (type === "Opening" || type === "Ending") return type
-    return name?.trim() || "Chapter"
-}

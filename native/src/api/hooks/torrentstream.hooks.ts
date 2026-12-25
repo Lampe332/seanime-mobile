@@ -1,16 +1,10 @@
 import { SeaError, useServerMutation, useServerQuery } from "@/api/client/requests"
-import {
-    DeleteTorrentstreamBatchHistory_Variables,
-    GetTorrentstreamBatchHistory_Variables,
-    GetTorrentstreamTorrentFilePreviews_Variables,
-    SaveTorrentstreamSettings_Variables,
-    TorrentstreamStartStream_Variables,
-} from "@/api/generated/endpoint.types"
+import { DeleteTorrentstreamBatchHistory_Variables, GetTorrentstreamBatchHistory_Variables, SaveTorrentstreamSettings_Variables, TorrentstreamStartStream_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Models_TorrentstreamSettings, Nullish, Torrentstream_BatchHistoryResponse, Torrentstream_FilePreview } from "@/api/generated/types"
+import { Models_TorrentstreamSettings, Nullish, Torrentstream_BatchHistoryResponse } from "@/api/generated/types"
 import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+
+
 
 export function useSaveTorrentstreamSettings() {
     const qc = useQueryClient()
@@ -36,17 +30,6 @@ export function useTorrentstreamStartStream(onError?: (error: SeaError) => void)
     })
 }
 
-export function useTorrentstreamStopStream() {
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStopStream.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStopStream.methods[0],
-        mutationKey: [API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStopStream.key],
-        onSuccess: async () => {
-            toast.success(tr("Stream stopped", "Stream gestoppt"))
-        },
-    })
-}
-
 /** 4.2.0 "Keep in library": the running stream's torrent into the torrent client, its files into `destination` */
 export function useTorrentstreamKeep(onError: (error: SeaError) => void) {
     const qc = useQueryClient()
@@ -58,16 +41,6 @@ export function useTorrentstreamKeep(onError: (error: SeaError) => void) {
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.TORRENT_CLIENT.GetActiveTorrentList.key] })
         },
         onError,
-    })
-}
-
-export function useGetTorrentstreamTorrentFilePreviews(variables: Partial<GetTorrentstreamTorrentFilePreviews_Variables>, enabled: boolean) {
-    return useServerQuery<Array<Torrentstream_FilePreview>, GetTorrentstreamTorrentFilePreviews_Variables>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamTorrentFilePreviews.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamTorrentFilePreviews.methods[0],
-        queryKey: [API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamTorrentFilePreviews.key, variables],
-        data: variables as GetTorrentstreamTorrentFilePreviews_Variables,
-        enabled: enabled,
     })
 }
 

@@ -22,8 +22,6 @@ export const __mangaLibrary_unreadOnlyAtom = atomWithStorage("sea-manga-library-
 
 export const __mangaLibrary_paramsAtom = atomWithImmer<CollectionParams<"manga">>(MANGA_LIBRARY_DEFAULT_PARAMS)
 
-export const __mangaLibrary_paramsInputAtom = atomWithImmer<CollectionParams<"manga">>(MANGA_LIBRARY_DEFAULT_PARAMS)
-
 export const __mangaLibrary_latestChapterNumbersAtom = atomWithImmer<{
     latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]>
     storedProviders: Record<string, string>

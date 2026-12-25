@@ -2,7 +2,7 @@ import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { UpdateHomeItems_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { Models_HomeItem, Status } from "@/api/generated/types"
-import { copyToClipboard } from "@/lib/helpers/browser"
+
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
@@ -17,26 +17,6 @@ export function useGetStatus() {
         retryDelay: 1000,
         // the server may still be starting when the WebView loads
         retry: 6,
-    })
-}
-
-export function useGetLatestLogContent() {
-    const qc = useQueryClient()
-    return useServerMutation<string>({
-        endpoint: API_ENDPOINTS.STATUS.GetLatestLogContent.endpoint,
-        method: API_ENDPOINTS.STATUS.GetLatestLogContent.methods[0],
-        mutationKey: [API_ENDPOINTS.STATUS.GetLatestLogContent.key],
-        onSuccess: async data => {
-            if (!data) return toast.error(tr("Couldn't fetch logs", "Logs konnten nicht geladen werden"))
-            try {
-                await copyToClipboard(data)
-                toast.success(tr("Copied to clipboard", "In die Zwischenablage kopiert"))
-            }
-            catch (err: any) {
-                console.error("Clipboard write error:", err)
-                toast.error(tr(`Failed to copy logs: ${err.message}`, `Logs konnten nicht kopiert werden: ${err.message}`))
-            }
-        },
     })
 }
 

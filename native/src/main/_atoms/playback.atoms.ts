@@ -8,13 +8,6 @@ export const enum PlaybackDownloadedMedia {
     ExternalPlayerLink = "externalPlayerLink", // External player link
 }
 
-
-// The web version rendered these labels as JSX with icons; the native settings screen draws its own row
-export const playbackDownloadedMediaOptions = [
-    { label: "Desktop media player or Transcoding / Direct Play", value: PlaybackDownloadedMedia.Default },
-    { label: "External player link", value: PlaybackDownloadedMedia.ExternalPlayerLink },
-]
-
 export const __playback_downloadedMediaAtom = atomWithStorage<string>("sea-playback-downloaded-media", PlaybackDownloadedMedia.Default)
 
 /**
@@ -31,11 +24,6 @@ export const enum PlaybackTorrentStreaming {
     Default = "default", // Desktop media player
     ExternalPlayerLink = "externalPlayerLink",
 }
-
-export const playbackTorrentStreamingOptions = [
-    { label: "Desktop media player", value: PlaybackTorrentStreaming.Default },
-    { label: "External player link", value: PlaybackTorrentStreaming.ExternalPlayerLink },
-]
 
 
 export const __playback_torrentStreamingAtom = atomWithStorage<string>("sea-playback-torrentstream", PlaybackTorrentStreaming.Default)

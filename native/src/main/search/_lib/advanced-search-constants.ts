@@ -1,4 +1,4 @@
-import { AL_MediaFormat } from "@/api/generated/types"
+
 
 export const ADVANCED_SEARCH_MEDIA_GENRES = [
     "Action",
@@ -21,35 +21,11 @@ export const ADVANCED_SEARCH_MEDIA_GENRES = [
     "Thriller",
 ]
 
-export const ADVANCED_SEARCH_SEASONS = [
-    "Winter",
-    "Spring",
-    "Summer",
-    "Fall",
-]
-
-export const ADVANCED_SEARCH_FORMATS: { value: AL_MediaFormat, label: string }[] = [
-    { value: "TV", label: "TV" },
-    { value: "MOVIE", label: "Movie" },
-    { value: "ONA", label: "ONA" },
-    { value: "OVA", label: "OVA" },
-    { value: "TV_SHORT", label: "TV Short" },
-    { value: "SPECIAL", label: "Special" },
-]
-
 export const ADVANCED_SEARCH_COUNTRIES_MANGA: { value: string, label: string }[] = [
     { value: "JP", label: "Japan" },
     { value: "KR", label: "South Korea" },
     { value: "CN", label: "China" },
     { value: "TW", label: "Taiwan" },
-]
-
-export const ADVANCED_SEARCH_STATUS = [
-    { value: "FINISHED", label: "Finished" },
-    { value: "RELEASING", label: "Releasing" },
-    { value: "NOT_YET_RELEASED", label: "Upcoming" },
-    { value: "HIATUS", label: "Hiatus" },
-    { value: "CANCELLED", label: "Cancelled" },
 ]
 
 // Query used to get all tags:

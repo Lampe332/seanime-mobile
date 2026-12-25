@@ -1,5 +1,5 @@
 import { useServerMutation } from "@/api/client/requests"
-import { GettingStarted_Variables, PatchSetting_Variables, SaveMediaPlayerSettings_Variables, SaveSettings_Variables } from "@/api/generated/endpoint.types"
+import { GettingStarted_Variables, PatchSetting_Variables, SaveSettings_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { Status } from "@/api/generated/types"
 import { anilistPromptPendingAtom } from "@/main/_atoms/server-status.atoms"
@@ -58,18 +58,6 @@ export function usePatchSetting() {
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key] })
             toast.success(tr("Settings updated", "Einstellungen aktualisiert"))
-        },
-    })
-}
-
-export function useSaveMediaPlayerSettings() {
-    const queryClient = useQueryClient()
-    return useServerMutation<boolean, SaveMediaPlayerSettings_Variables>({
-        endpoint: API_ENDPOINTS.SETTINGS.SaveMediaPlayerSettings.endpoint,
-        method: API_ENDPOINTS.SETTINGS.SaveMediaPlayerSettings.methods[0],
-        mutationKey: [API_ENDPOINTS.SETTINGS.SaveMediaPlayerSettings.key],
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
         },
     })
 }

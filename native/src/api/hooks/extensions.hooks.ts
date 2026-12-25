@@ -1,35 +1,7 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import {
-    FetchExternalExtensionData_Variables,
-    GetAllExtensions_Variables,
-    GrantPluginPermissions_Variables,
-    InstallExternalExtension_Variables,
-    InstallExternalExtensionRepository_Variables,
-    ReloadExternalExtension_Variables,
-    RunExtensionPlaygroundCode_Variables,
-    SaveExtensionUserConfig_Variables,
-    SetExternalExtensionDisabled_Variables,
-    SetPluginSettingsPinnedTrays_Variables,
-    UninstallExternalExtension_Variables,
-    UpdateExtensionCode_Variables,
-} from "@/api/generated/endpoint.types"
+import { FetchExternalExtensionData_Variables, GetAllExtensions_Variables, GrantPluginPermissions_Variables, InstallExternalExtension_Variables, InstallExternalExtensionRepository_Variables, ReloadExternalExtension_Variables, SaveExtensionUserConfig_Variables, SetExternalExtensionDisabled_Variables, SetPluginSettingsPinnedTrays_Variables, UninstallExternalExtension_Variables, UpdateExtensionCode_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import {
-    Extension_Extension,
-    ExtensionRepo_AllExtensions,
-    ExtensionRepo_AnimeTorrentProviderExtensionItem,
-    ExtensionRepo_CustomSourceExtensionItem,
-    ExtensionRepo_ExtensionInstallResponse,
-    ExtensionRepo_ExtensionUserConfig,
-    ExtensionRepo_MangaProviderExtensionItem,
-    ExtensionRepo_OnlinestreamProviderExtensionItem,
-    ExtensionRepo_PluginEpisodeTabExtensionItem,
-    ExtensionRepo_RepositoryInstallResponse,
-    ExtensionRepo_StoredPluginSettingsData,
-    ExtensionRepo_UpdateData,
-    Nullish,
-    RunPlaygroundCodeResponse,
-} from "@/api/generated/types"
+import { Extension_Extension, ExtensionRepo_AllExtensions, ExtensionRepo_AnimeTorrentProviderExtensionItem, ExtensionRepo_CustomSourceExtensionItem, ExtensionRepo_ExtensionInstallResponse, ExtensionRepo_ExtensionUserConfig, ExtensionRepo_MangaProviderExtensionItem, ExtensionRepo_OnlinestreamProviderExtensionItem, ExtensionRepo_PluginEpisodeTabExtensionItem, ExtensionRepo_RepositoryInstallResponse, ExtensionRepo_StoredPluginSettingsData, ExtensionRepo_UpdateData, Nullish } from "@/api/generated/types"
 import type { CheckAnswer, CheckBody } from "@/core/extensions/manage/check"
 import { useQueryClient } from "@tanstack/react-query"
 import { atom } from "jotai"
@@ -40,11 +12,6 @@ import { onlyWithServer } from "@/lib/server/without-server"
 import { tr } from "@/lib/app-language"
 
 const pluginWithIssuesCountAtom = atom(0)
-
-export function usePluginWithIssuesCount() {
-    const [count] = useAtom(pluginWithIssuesCountAtom)
-    return count
-}
 
 export function useGetAllExtensions(withUpdates: boolean) {
     const { data, ...rest } = useServerQuery<ExtensionRepo_AllExtensions, GetAllExtensions_Variables>({
@@ -197,17 +164,6 @@ export function useListAnimeEntryEpisodeTabExtensions() {
         queryKey: [API_ENDPOINTS.EXTENSIONS.ListAnimeEntryEpisodeTabExtensions.key],
         // plugin tabs for the settings' episode source choice (plugins live in the server): no screen of its own
         enabled: onlyWithServer(),
-    })
-}
-
-export function useRunExtensionPlaygroundCode() {
-    return useServerMutation<RunPlaygroundCodeResponse, RunExtensionPlaygroundCode_Variables>({
-        endpoint: API_ENDPOINTS.EXTENSIONS.RunExtensionPlaygroundCode.endpoint,
-        method: API_ENDPOINTS.EXTENSIONS.RunExtensionPlaygroundCode.methods[0],
-        mutationKey: [API_ENDPOINTS.EXTENSIONS.RunExtensionPlaygroundCode.key],
-        onSuccess: async () => {
-
-        },
     })
 }
 

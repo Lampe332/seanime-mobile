@@ -12,17 +12,6 @@ export function anilist_getCurrentEpisodes(anime: Nullish<AL_BaseAnime>) {
     return maxEp
 }
 
-export function anilist_animeIsMovie(anime: Nullish<AL_BaseAnime>) {
-    if (!anime) return false
-    return anime?.format === "MOVIE"
-
-}
-
-export function anilist_animeIsSingleEpisode(anime: Nullish<AL_BaseAnime>) {
-    if (!anime) return false
-    return anime?.format === "MOVIE" || anime?.episodes === 1
-}
-
 export function anilist_getUnwatchedCount(anime: Nullish<AL_BaseAnime>, progress: Nullish<number>) {
     if (!anime) return false
     const maxEp = anilist_getCurrentEpisodes(anime)

@@ -1,7 +1,7 @@
-import { SeaError, useServerMutation, useServerQuery } from "@/api/client/requests"
-import { DebridAddTorrents_Variables, DebridCancelStream_Variables, DebridGetTorrentFilePreviews_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/generated/endpoint.types"
+import { SeaError, useServerMutation } from "@/api/client/requests"
+import { DebridAddTorrents_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { DebridClient_FilePreview, Models_DebridSettings } from "@/api/generated/types"
+import { Models_DebridSettings } from "@/api/generated/types"
 import { useQueryClient } from "@tanstack/react-query"
 import { tr } from "@/lib/app-language"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -32,17 +32,6 @@ export function useDebridAddTorrents(onSuccess: () => void) {
     })
 }
 
-export function useDebridGetTorrentFilePreviews(variables: Partial<DebridGetTorrentFilePreviews_Variables>, enabled: boolean) {
-    return useServerQuery<Array<DebridClient_FilePreview>, DebridGetTorrentFilePreviews_Variables>({
-        endpoint: API_ENDPOINTS.DEBRID.DebridGetTorrentFilePreviews.endpoint,
-        method: API_ENDPOINTS.DEBRID.DebridGetTorrentFilePreviews.methods[0],
-        queryKey: [API_ENDPOINTS.DEBRID.DebridGetTorrentFilePreviews.key, variables?.torrent?.infoHash],
-        data: variables as DebridGetTorrentFilePreviews_Variables,
-        enabled: enabled,
-        gcTime: 0,
-    })
-}
-
 /** onError replaces the default error toast (the phone words it itself) */
 export function useDebridStartStream(onError?: (error: SeaError) => void) {
     return useServerMutation<boolean, DebridStartStream_Variables>({
@@ -52,16 +41,5 @@ export function useDebridStartStream(onError?: (error: SeaError) => void) {
         onSuccess: async () => {
         },
         ...(onError ? { onError } : {}),
-    })
-}
-
-export function useDebridCancelStream() {
-    return useServerMutation<boolean, DebridCancelStream_Variables>({
-        endpoint: API_ENDPOINTS.DEBRID.DebridCancelStream.endpoint,
-        method: API_ENDPOINTS.DEBRID.DebridCancelStream.methods[0],
-        mutationKey: [API_ENDPOINTS.DEBRID.DebridCancelStream.key],
-        onSuccess: async () => {
-            toast.success(tr("Stream cancelled", "Stream abgebrochen"))
-        },
     })
 }

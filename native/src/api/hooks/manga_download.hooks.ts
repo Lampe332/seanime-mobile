@@ -5,7 +5,7 @@ import {
     GetMangaDownloadData_Variables,
 } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Manga_DownloadListItem, Manga_MediaDownloadData, Models_ChapterDownloadQueueItem, Nullish } from "@/api/generated/types"
+import { Manga_MediaDownloadData, Nullish } from "@/api/generated/types"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
@@ -30,15 +30,6 @@ export function useGetMangaDownloadData(variables: Partial<GetMangaDownloadData_
         queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key, String(variables.mediaId), String(variables.cached)],
         data: variables as GetMangaDownloadData_Variables,
         enabled: !!variables.mediaId,
-    })
-}
-
-export function useGetMangaDownloadQueue() {
-    return useServerQuery<Array<Models_ChapterDownloadQueueItem>>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key],
-        enabled: true,
     })
 }
 
@@ -110,16 +101,6 @@ export function useDeleteMangaDownloadedChapters(id: Nullish<string | number>, p
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
             toast.success(tr("Chapters deleted", "Kapitel gelöscht"))
         },
-    })
-}
-
-export function useGetMangaDownloadsList() {
-
-    return useServerQuery<Array<Manga_DownloadListItem>>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.key],
-        enabled: true,
     })
 }
 

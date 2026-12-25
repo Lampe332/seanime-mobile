@@ -72,20 +72,6 @@ export function useSelectedDebridService() {
     }
 }
 
-export function useHasTorrentOrDebridInclusion() {
-    const serverStatus = useServerStatus()
-    const { hasDebridService } = useHasDebridService()
-    const { hasTorrentStreaming } = useHasTorrentStreaming()
-    const { hasOnlineStreaming } = useHasOnlineStreaming()
-    return {
-        hasStreamingEnabled: hasOnlineStreaming || hasTorrentStreaming || hasDebridService,
-        hasTorrentOrDebridInclusion: React.useMemo(() =>
-                (!!serverStatus?.debridSettings?.enabled && !!serverStatus?.debridSettings?.provider && !!serverStatus?.debridSettings?.includeDebridStreamInLibrary) ||
-                (!!serverStatus?.torrentstreamSettings?.enabled && serverStatus?.torrentstreamSettings?.includeInLibrary),
-            [serverStatus?.debridSettings, serverStatus?.torrentstreamSettings]),
-    }
-}
-
 export function useServerHMACAuth() {
     const serverStatus = useServerStatus()
     const [password] = useAtom(serverAuthTokenAtom)

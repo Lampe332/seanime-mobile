@@ -1,7 +1,7 @@
 import { AL_BaseAnime } from "@/api/generated/types"
 import type { ThemeSettingsHook } from "@/lib/theme/theme-hooks"
 import { atom } from "jotai"
-import { useAtomValue, useSetAtom } from "jotai/react"
+import { useAtomValue } from "jotai/react"
 import { selectAtom } from "jotai/utils"
 import { atomWithStorage } from "@/lib/storage"
 import React from "react"
@@ -47,42 +47,6 @@ export function useAnimeSpoilerOverride(mediaId?: number | null) {
     }, [mediaKey])
 
     return useAtomValue(mediaOverrideAtom)
-}
-
-export function useAnimeSpoilerActions() {
-    const setUnhiddenMedia = useSetAtom(__animeSpoilers_unhiddenMediaAtom)
-
-    const setSpoilersForMedia = React.useCallback((mediaId: number, enabled: boolean) => {
-        const mediaKey = getMediaKey(mediaId)
-        if (!mediaKey) {
-            return
-        }
-
-        setUnhiddenMedia(prev => {
-            if (enabled) {
-                if (!prev[mediaKey]) {
-                    return prev
-                }
-
-                const next = { ...prev }
-                delete next[mediaKey]
-                return next
-            }
-
-            if (prev[mediaKey]) {
-                return prev
-            }
-
-            return {
-                ...prev,
-                [mediaKey]: true,
-            }
-        })
-    }, [setUnhiddenMedia])
-
-    return {
-        setSpoilersForMedia,
-    }
 }
 
 function isEpisodeSpoiler(settings: AnimeSpoilerSettings, episodeNumber?: number | null, watchedProgress?: number | null) {

@@ -1,7 +1,7 @@
 import { websocketAtom, WebSocketContext } from "@/main/_atoms/websocket.atoms"
 import { getClientIdentity, subscribeToClientIdentity } from "@/lib/server/client-id"
 import { atom, useAtomValue, useSetAtom } from "jotai"
-import React, { useRef } from "react"
+import React, {  } from "react"
 
 /*
  * Port of seanime-web app/websocket-provider.tsx. Until stage 8a-1 it held one WebSocket to the app's own server
@@ -14,15 +14,6 @@ import React, { useRef } from "react"
 export const websocketConnectedAtom = atom(false)
 
 export const clientIdAtom = atom<string | null>(null)
-
-/** The web app could run in several browser tabs and let only the visible one act on events; the app is always that one. */
-export function useIsMainTab() {
-    return true
-}
-
-export function useIsMainTabRef() {
-    return useRef(true)
-}
 
 export function WebsocketProvider({ children }: { children: React.ReactNode }) {
     const socket = useAtomValue(websocketAtom)

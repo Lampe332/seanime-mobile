@@ -88,14 +88,6 @@ export function getClientIdentity(): ClientIdentity {
     return setClientIdentity(createClientId(), "")
 }
 
-export function getClientId(): string {
-    return getClientIdentity().clientId
-}
-
-export function getClientIdProof(): string {
-    return readStoredClientIdentity().clientIdProof
-}
-
 export function subscribeToClientIdentity(callback: (identity: ClientIdentity) => void): () => void {
     listeners.add(callback)
     return () => listeners.delete(callback)

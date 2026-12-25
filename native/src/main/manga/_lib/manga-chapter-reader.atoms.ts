@@ -67,28 +67,6 @@ export const __manga_hiddenBarAtom = atom(false)
 export const __manga_entryReaderSettings = atomWithStorage<Record<string, Record<string, any>>>("sea-manga-entry-reader-settings", {})
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-const MANGA_KBS_ATOM_KEYS = {
-    kbsChapterLeft: "sea-manga-chapter-left",
-    kbsChapterRight: "sea-manga-chapter-right",
-    kbsPageLeft: "sea-manga-page-left",
-    kbsPageRight: "sea-manga-page-right",
-}
-
-const MANGA_DEFAULT_KBS = {
-    [MANGA_KBS_ATOM_KEYS.kbsChapterLeft]: "[",
-    [MANGA_KBS_ATOM_KEYS.kbsChapterRight]: "]",
-    [MANGA_KBS_ATOM_KEYS.kbsPageLeft]: "left",
-    [MANGA_KBS_ATOM_KEYS.kbsPageRight]: "right",
-}
-
-
-export const __manga_kbsChapterLeft = atomWithStorage(MANGA_KBS_ATOM_KEYS.kbsChapterLeft, MANGA_DEFAULT_KBS[MANGA_KBS_ATOM_KEYS.kbsChapterLeft])
-export const __manga_kbsChapterRight = atomWithStorage(MANGA_KBS_ATOM_KEYS.kbsChapterRight, MANGA_DEFAULT_KBS[MANGA_KBS_ATOM_KEYS.kbsChapterRight])
-export const __manga_kbsPageLeft = atomWithStorage(MANGA_KBS_ATOM_KEYS.kbsPageLeft, MANGA_DEFAULT_KBS[MANGA_KBS_ATOM_KEYS.kbsPageLeft])
-export const __manga_kbsPageRight = atomWithStorage(MANGA_KBS_ATOM_KEYS.kbsPageRight, MANGA_DEFAULT_KBS[MANGA_KBS_ATOM_KEYS.kbsPageRight])
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -150,10 +128,6 @@ export const MangaPageStretch = {
 
 
 export const __manga_pageStretchAtom = atomWithStorage<string>(MANGA_SETTINGS_ATOM_KEYS.pageStretch, MangaPageStretch.NONE)
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-export const __manga_readerProgressBarAtom = atomWithStorage<boolean>("sea-manga-reader-progress-bar", false)
 
 /** Android reader comfort settings. */
 export type MangaReaderBackground = "black" | "gray" | "white"
