@@ -1,42 +1,24 @@
-import type { OnlinestreamSubtitlePreference } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
 
-export type OnlinestreamSubtitleTrack = {
-    number: number
-    language?: string
-    label?: string
+/** The track shown unless the user wants another: the marked one, or the first when the source marks none */
+export function isDefaultSubtitleTrack(tracks: { isDefault: boolean }[], index: number): boolean {
+    const track = tracks[index]
+    if (!track) return false
+    return track.isDefault || (index === 0 && !tracks.some(other => other.isDefault))
 }
 
-function normalize(value: string | null | undefined) {
-    return value?.trim().toLowerCase() ?? ""
-}
+const plain = (text: string | undefined) => (text ?? "").trim().toLowerCase()
 
-export function isDefaultSubtitleTrack(tracks: Array<{ isDefault: boolean }>, index: number) {
-    return tracks[index]?.isDefault || (!tracks.some(track => track.isDefault) && index === 0)
-}
-
-export function findPreferredSubtitleTrack<T extends OnlinestreamSubtitleTrack>(
+/** The track closest to the remembered wish: language and label, else the language, else the label */
+export function findPreferredSubtitleTrack<T extends { number: number, language?: string, label?: string }>(
     tracks: T[],
     preference: OnlinestreamSubtitlePreference | undefined,
-) {
+): T | null {
     if (!preference || preference.off) return null
+    const language = plain(preference.language)
+    const label = plain(preference.label)
+    const speaks = (track: T) => !!language && plain(track.language) === language
+    const isCalled = (track: T) => !!label && plain(track.label) === label
 
-    const language = normalize(preference.language)
-    const label = normalize(preference.label)
-    const exact = tracks.find(track => {
-        if (language && normalize(track.language) !== language) return false
-        if (label && normalize(track.label) !== label) return false
-        return !!language || !!label
-    })
-    if (exact) return exact
-
-    if (language) {
-        const byLanguage = tracks.find(track => normalize(track.language) === language)
-        if (byLanguage) return byLanguage
-    }
-
-    if (label) {
-        return tracks.find(track => normalize(track.label) === label) ?? null
-    }
-
-    return null
+    return tracks.find(track => speaks(track) && isCalled(track)) ?? tracks.find(speaks) ?? tracks.find(isCalled) ?? null
 }

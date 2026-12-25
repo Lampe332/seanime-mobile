@@ -1,120 +1,76 @@
 import { buildSeaQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { DebridStartStream_Variables } from "@/api/generated/endpoint.types"
-import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles, Torrentstream_BatchHistoryResponse } from "@/api/generated/types"
 import { useDebridStartStream } from "@/api/hooks/debrid.hooks"
-import { useTr } from "@/lib/app-language"
-import { logger } from "@/lib/helpers/debug"
-import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
+import { logger, useLatestFunction } from "@/lib/helpers/debug"
+import { getBatchSelectionParams } from "@/main/_features/autoplay/batches"
 import { cancelWhenClosed, wasCancelled } from "@/main/entry/_containers/debrid-stream/_lib/cancel-when-closed"
-import { reportFailedStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/failed-stream-start"
+import { useStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import { __debridstream_stateAtom, __debridStream_currentSessionAutoSelectAtom } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
-import { type ForcePlaybackMethod, useForcePlaybackMethod } from "@/main/entry/_lib/handle-play-media"
-import { clientIdAtom } from "@/main/websocket-provider"
-import { useAtomValue, useSetAtom, useStore } from "jotai"
+import { useSetAtom } from "jotai"
 import React from "react"
 
-/*
- * handle-debrid-stream.ts: asks the server to stream a torrent through the debrid service to the app's own player.
- * Called only once the player exists (IN_APP_PLAYER_READY, E3).
- */
+const log = logger("DEBRID STREAM")
 
-type DebridStreamSelectionProps = {
+type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string }
+
+type StreamSelection = StreamEpisode & {
     torrent: HibikeTorrent_AnimeTorrent
-    mediaId: number
-    episodeNumber: number
-    aniDBEpisode: string
     chosenFileId: string
     batchEpisodeFiles: HibikeTorrent_BatchEpisodeFiles | undefined
-    forcePlaybackMethod?: ForcePlaybackMethod
 }
-type DebridStreamAutoSelectProps = {
-    mediaId: number
+
+/**
+ * The stream an episode gets from the remembered batch, or null when the user has to choose. The file is found by its
+ * episode number; TorBox names files in a way of its own, so there only the core can pick it.
+ */
+export function batchStreamOf({ batch, episodeNumber, aniDBEpisode, autoSelectFile, isTorBox }: {
+    batch: Torrentstream_BatchHistoryResponse | undefined
     episodeNumber: number
     aniDBEpisode: string
-    forcePlaybackMethod?: ForcePlaybackMethod
+    autoSelectFile: boolean
+    isTorBox: boolean
+}): Pick<StreamSelection, "torrent" | "chosenFileId" | "batchEpisodeFiles"> | null {
+    if (!batch?.torrent) return null
+    if (autoSelectFile) return { torrent: batch.torrent, chosenFileId: "", batchEpisodeFiles: undefined }
+    if (isTorBox || !batch.batchEpisodeFiles) return null
+    const { fileIndex, batchEpisodeFiles } = getBatchSelectionParams(batch.batchEpisodeFiles, episodeNumber, aniDBEpisode)
+    return fileIndex === undefined ? null : { torrent: batch.torrent, chosenFileId: String(fileIndex), batchEpisodeFiles }
+}
+
+/** The torrent stays with the debrid service: only the waiting ends */
+function cancelStream() {
+    const { endpoint, methods } = API_ENDPOINTS.DEBRID.DebridCancelStream
+    buildSeaQuery({ endpoint, method: methods[0], data: { options: { removeTorrent: false } } })
+        .catch(error => log.error("Could not cancel the stream", error))
 }
 
 export function useHandleStartDebridStream() {
-    const t = useTr()
-    const store = useStore()
+    const { store, reportFailure, playTarget } = useStreamStart()
     const { mutateAsync, isPending } = useDebridStartStream(error => {
-        if (!wasCancelled(error)) reportFailedStreamStart(error, t, store)
+        if (!wasCancelled(error)) reportFailure(error)
+    })
+    const setStreamState = useSetAtom(__debridstream_stateAtom)
+    const setAutoSelect = useSetAtom(__debridStream_currentSessionAutoSelectAtom)
+
+    const start = (stream: Omit<DebridStartStream_Variables, "playbackType" | "clientId">) => {
+        const target = playTarget()
+        const started = mutateAsync({ ...stream, ...target })
+        // the core waits up to two hours for the service, long after the user may have closed the player
+        if (target.playbackType === "nativeplayer") cancelWhenClosed(store, started, cancelStream)
+        started.catch(error => {
+            setStreamState(null)
+            if (stream.autoSelect && !wasCancelled(error)) React.startTransition(() => setAutoSelect(false))
+        })
+    }
+
+    const handleStreamSelection = useLatestFunction(({ chosenFileId, ...stream }: StreamSelection) => {
+        start({ ...stream, fileId: chosenFileId, autoSelect: false })
+    })
+    const handleAutoSelectStream = useLatestFunction(({ mediaId, episodeNumber, aniDBEpisode }: StreamEpisode) => {
+        start({ mediaId, episodeNumber, aniDBEpisode, torrent: undefined, fileId: "", autoSelect: true })
     })
 
-    const { externalPlayerLink } = useExternalPlayerLink()
-    const clientId = useAtomValue(clientIdAtom)
-    const setCurrentSessionAutoSelect = useSetAtom(__debridStream_currentSessionAutoSelectAtom)
-    const setState = useSetAtom(__debridstream_stateAtom)
-    const { resetForcePlaybackMethod, getForcePlaybackMethod } = useForcePlaybackMethod()
-
-    const getPlaybackType = React.useCallback((forcePlaybackMethod?: ForcePlaybackMethod) => {
-        // no desktop player to hand the stream to: the app's own player plays it
-        if (!forcePlaybackMethod || forcePlaybackMethod === "nativeplayer") {
-            return "nativeplayer"
-        }
-        if (!!externalPlayerLink?.length && forcePlaybackMethod === "externalPlayerLink") {
-            return "externalPlayerLink"
-        }
-        return "default"
-    }, [externalPlayerLink])
-
-    // The core waits up to two hours for the service; closing the player ends that. The torrent stays at the service.
-    const start = (variables: DebridStartStream_Variables, onError: () => void) => {
-        const started = mutateAsync(variables)
-        if (variables.playbackType === "nativeplayer") {
-            cancelWhenClosed(store, started, () => {
-                const { endpoint, methods } = API_ENDPOINTS.DEBRID.DebridCancelStream
-                buildSeaQuery({ endpoint, method: methods[0], data: { options: { removeTorrent: false } } })
-                    .catch(error => logger("DEBRID STREAM SELECTION").error("Could not cancel the stream", error))
-            })
-        }
-        started.catch(error => {
-            setState(null)
-            if (!wasCancelled(error)) onError()
-        })
-    }
-
-    const handleStreamSelection = (params: DebridStreamSelectionProps) => {
-        const forcePlaybackMethod = getForcePlaybackMethod()
-        resetForcePlaybackMethod()
-        logger("DEBRID STREAM SELECTION").info("Starting debrid stream", params, getPlaybackType(forcePlaybackMethod))
-        start({
-            mediaId: params.mediaId,
-            episodeNumber: params.episodeNumber,
-            torrent: params.torrent,
-            aniDBEpisode: params.aniDBEpisode,
-            fileId: params.chosenFileId,
-            playbackType: getPlaybackType(forcePlaybackMethod),
-            clientId: clientId || "",
-            autoSelect: false,
-            batchEpisodeFiles: params.batchEpisodeFiles,
-        }, () => undefined)
-    }
-
-    const handleAutoSelectStream = (params: DebridStreamAutoSelectProps) => {
-        const forcePlaybackMethod = getForcePlaybackMethod()
-        resetForcePlaybackMethod()
-        logger("DEBRID STREAM SELECTION").info("Starting debrid stream (auto select)", params, getPlaybackType(forcePlaybackMethod))
-        start({
-            mediaId: params.mediaId,
-            episodeNumber: params.episodeNumber,
-            torrent: undefined,
-            aniDBEpisode: params.aniDBEpisode,
-            fileId: "",
-            playbackType: getPlaybackType(forcePlaybackMethod),
-            clientId: clientId || "",
-            autoSelect: true,
-        }, () => {
-            React.startTransition(() => {
-                setCurrentSessionAutoSelect(false)
-            })
-        })
-    }
-
-    return {
-        handleStreamSelection,
-        handleAutoSelectStream,
-        isPending,
-    }
+    return { handleStreamSelection, handleAutoSelectStream, isPending }
 }

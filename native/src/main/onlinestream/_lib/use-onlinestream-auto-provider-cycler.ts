@@ -1,14 +1,14 @@
-import { ExtensionRepo_OnlinestreamProviderExtensionItem, Onlinestream_EpisodeListResponse, Onlinestream_EpisodeSource } from "@/api/generated/types"
-import { logger, useLatestFunction } from "@/lib/helpers/debug"
-import React from "react"
+import type { ExtensionRepo_OnlinestreamProviderExtensionItem, Onlinestream_EpisodeListResponse, Onlinestream_EpisodeSource } from "@/api/generated/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
+import { useLatestFunction } from "@/lib/helpers/debug"
+import React from "react"
 import {
     cyclerFailureText,
     getRefreshKey,
+    markSourceRefreshed,
     noProvidersText,
     noWorkingProviderText,
-    markSourceRefreshed,
     orderProviders,
     PLAYBACK_TIMEOUT_MS,
     playbackTimedOut,
@@ -19,28 +19,16 @@ import {
     withProviderTimeout,
 } from "./onlinestream-provider-trial"
 
-type TrialState = {
-    providers: string[]
-    providerIndex: number
-    serverIndex: number
-}
+type ProviderExtension = ExtensionRepo_OnlinestreamProviderExtensionItem
 
-type RefreshEpisodeSourceVariables = {
-    mediaId: number
-    provider: string
-    episodeNumber: number
-    dubbed: boolean
-    refresh?: boolean
-}
-
-type UseOnlinestreamAutoProviderCyclerProps = {
+type CyclerProps = {
     mediaId: number
     provider: string | null
     server: string | undefined
     url: string | null
-    /** Names the chosen source: provider, server, audio, episode, address (onlineSourceKey) */
+    /** Names the chosen source: provider, server, audio, episode, address, attempt */
     sourceKey: string
-    providerExtensions: ExtensionRepo_OnlinestreamProviderExtensionItem[]
+    providerExtensions: ProviderExtension[]
     dubbed: boolean
     sourceDubbed: boolean
     currentEpisodeNumber: number | null
@@ -51,511 +39,360 @@ type UseOnlinestreamAutoProviderCyclerProps = {
     episodeSource?: Onlinestream_EpisodeSource
     episodeSourceLoading: boolean
     isEpisodeSourceError: boolean
-    /** The core's text of the source error (a stream addon's reason), null when there is none */
+    /** The core's words for the failed source (a stream addon's reason) */
     episodeSourceErrorText?: string | null
     playbackError: string | null
     setProvider: (provider: string | null) => void
     setServer: (server: string | undefined) => void
     setSelectedEpisodeNumber: (episodeNumber: number) => void
     setUrl: (url: string | null) => void
-    /** Builds the stream URL again from the current source, also when a refresh returned the same source. */
+    /** Builds the stream address anew, even when the source is still the same */
     reloadStream: () => void
     setPlaybackError: (error: string | null) => void
-    refreshEpisodeSource: (variables: RefreshEpisodeSourceVariables) => Promise<Onlinestream_EpisodeSource | undefined>
-    /** a source that did not start; true = the page went back to the one before, nothing to recover */
+    refreshEpisodeSource: (request: {
+        mediaId: number
+        provider: string
+        episodeNumber: number
+        dubbed: boolean
+        refresh?: boolean
+    }) => Promise<Onlinestream_EpisodeSource | undefined>
+    /** true: the page went back to the source that played before, nothing is left to rescue */
     onSourceFailed?: () => boolean
 }
 
-const log = logger("ONLINESTREAM")
+// ---------------------------------------------------------------------------------------------------------------------
+// The course of "Try all available sources", without React
+// ---------------------------------------------------------------------------------------------------------------------
 
-function getServers(episodeSource: Onlinestream_EpisodeSource | undefined) {
-    return Array.from(new Set(
-        (episodeSource?.videoSources ?? [])
-            .map(source => source.server)
-            .filter((server): server is string => !!server),
-    ))
+/** One run through the sources: which provider of the list is tried, and which of its servers */
+export type ProviderRun = { providers: string[], provider: number, server: number }
+
+/** The servers a source names, each once, in its order */
+export function serversOf(source: Onlinestream_EpisodeSource | undefined): string[] {
+    return [...new Set((source?.videoSources ?? []).map(video => video.server).filter(Boolean))]
 }
 
-export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProviderCyclerProps) {
-    const {
-        mediaId,
-        provider,
-        server,
-        url,
-        sourceKey,
-        providerExtensions,
-        dubbed,
-        sourceDubbed,
-        currentEpisodeNumber,
-        episodeListResponse,
-        episodeListLoading,
-        isEpisodeListFetched,
-        isEpisodeListError,
-        episodeSource,
-        episodeSourceLoading,
-        isEpisodeSourceError,
-        episodeSourceErrorText,
-        playbackError,
-        setProvider,
-        setServer,
-        setSelectedEpisodeNumber,
-        setUrl,
-        reloadStream,
-        setPlaybackError,
-        refreshEpisodeSource,
-        onSourceFailed,
-    } = props
+/** What a run may try: every source by name, for the dub only those that have one */
+export function providersToTry(extensions: ProviderExtension[], dubbed: boolean): ProviderExtension[] {
+    return extensions.filter(extension => !dubbed || extension.supportsDub).sort((a, b) => a.name.localeCompare(b.name))
+}
 
-    const [trial, setTrial] = React.useState<TrialState | null>(null)
-    const [detectedFailure, setDetectedFailure] = React.useState<string | null>(null)
-    const [refreshing, setRefreshing] = React.useState(false)
-    const trialRef = React.useRef<TrialState | null>(null)
-    const playbackTimeRef = React.useRef(0)
-    /** The current stream answered (metadata/canplay). Reset for every new URL. */
-    const streamReadyRef = React.useRef(false)
-    const refreshingRef = React.useRef(false)
-    const refreshedSourcesRef = React.useRef(new Set<string>())
-    const activeCandidateRef = React.useRef("")
-    activeCandidateRef.current = getRefreshKey(provider, server, currentEpisodeNumber)
+/** A run starts at what is chosen now, or right after it when that has just failed */
+export function firstRun({ available, provider, servers, server, failed }: {
+    available: { id: string }[]
+    provider: string | null
+    servers: string[]
+    server: string | undefined
+    failed: boolean
+}): ProviderRun {
+    const providers = orderProviders(available, provider)
+    const at = server === undefined ? -1 : servers.indexOf(server)
+    const run = { providers, provider: 0, server: Math.max(at, 0) }
+    if (!failed || providers[0] !== provider) return run
+    if (at >= 0 && at + 1 < servers.length) return { ...run, server: at + 1 }
+    return nextProviderOf(run) ?? run
+}
 
-    const availableProviders = React.useMemo(() => {
-        return providerExtensions
-            .filter(provider => !dubbed || provider.supportsDub)
-            .sort((a, b) => a.name.localeCompare(b.name))
-    }, [providerExtensions, dubbed])
+export function nextProviderOf(run: ProviderRun): ProviderRun | null {
+    return run.provider + 1 < run.providers.length ? { ...run, provider: run.provider + 1, server: 0 } : null
+}
 
-    const setTrialState = React.useCallback((nextTrial: TrialState | null) => {
-        trialRef.current = nextTrial
-        setTrial(nextTrial)
+/** The next server of this source, else the next source; null when all were tried */
+export function nextCandidateOf(run: ProviderRun, servers: string[]): ProviderRun | null {
+    return run.server + 1 < servers.length ? { ...run, server: run.server + 1 } : nextProviderOf(run)
+}
+
+type SourceView = Pick<CyclerProps, "provider" | "server" | "currentEpisodeNumber" | "episodeListResponse" | "episodeListLoading"
+    | "isEpisodeListFetched" | "isEpisodeListError" | "episodeSource" | "episodeSourceLoading" | "isEpisodeSourceError">
+
+type Course = {
+    run: ProviderRun | null
+    /** What went wrong outside of a run */
+    fault: string | null
+    /** The source is being asked anew: everything else waits for its answer */
+    reloading: boolean
+}
+
+export type CyclerStep =
+    | { kind: "wait" }
+    | { kind: "provider", value: string }
+    | { kind: "nextProvider" }
+    | { kind: "episode", value: number }
+    | { kind: "server", value: string }
+    | { kind: "failed", value: string }
+
+const WAIT: CyclerStep = { kind: "wait" }
+
+const listIsIn = (view: SourceView) => view.isEpisodeListFetched && !view.episodeListLoading
+
+/** What the answers of the source ask for now. Outside of a run only a failed source counts */
+export function cyclerStep(view: SourceView, { run, fault, reloading }: Course): CyclerStep {
+    const episodeNumber = view.currentEpisodeNumber
+    if (run) {
+        const target = run.providers[run.provider]
+        if (view.provider !== target) return { kind: "provider", value: target }
+        if (view.episodeListLoading) return WAIT
+        if (view.isEpisodeListError) return { kind: "nextProvider" }
+        if (!view.isEpisodeListFetched) return WAIT
+        const episodes = view.episodeListResponse?.episodes ?? []
+        if (!episodes.length) return { kind: "nextProvider" }
+        if (episodeNumber === null) return { kind: "episode", value: episodes[0].number }
+        if (!episodes.some(episode => episode.number === episodeNumber)) return { kind: "nextProvider" }
+    }
+    else if (fault || !listIsIn(view) || episodeNumber === null) return WAIT
+
+    if (view.episodeSourceLoading || reloading) return WAIT
+    if (view.isEpisodeSourceError) return { kind: "failed", value: "episode source error" }
+    if (!view.episodeSource) return WAIT
+    if (!run) return view.episodeSource.videoSources?.length ? WAIT : { kind: "failed", value: "no video sources" }
+
+    const servers = serversOf(view.episodeSource)
+    if (!servers.length) return { kind: "failed", value: "no video sources" }
+    const step = trialServerStep(servers, run.server, view.server)
+    if (step.kind === "exhausted") return { kind: "nextProvider" }
+    return step.kind === "select" ? { kind: "server", value: step.server } : WAIT
+}
+
+/** Whether the page has a failure that trying other sources may solve */
+export function hasSourceTrouble(view: SourceView, playbackError: string | null, fault: string | null): boolean {
+    return !!playbackError || !!fault || view.isEpisodeListError || view.isEpisodeSourceError
+        || (listIsIn(view) && !view.episodeListResponse?.episodes?.length)
+        || (!!view.episodeSource && !view.episodeSourceLoading && !view.episodeSource.videoSources?.length)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// React
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Calls `onEnd` when `key` has stood for `ms`. Another key starts over, null stops the clock */
+function useTimeLimit(key: string | null, ms: number, onEnd: () => void) {
+    const end = useLatestFunction(onEnd)
+    React.useEffect(() => {
+        if (key === null) return
+        const timer = setTimeout(end, ms)
+        return () => clearTimeout(timer)
+    }, [key, ms, end])
+}
+
+/** The course as state for the page and, for handlers that cannot wait for a render, as it stands this moment */
+function useCourse() {
+    const [course, setCourse] = React.useState<Course>({ run: null, fault: null, reloading: false })
+    const live = React.useRef(course)
+    const change = React.useCallback((next: Partial<Course>) => {
+        const before = live.current
+        const after = { ...before, ...next }
+        if (after.run === before.run && after.fault === before.fault && after.reloading === before.reloading) return
+        live.current = after
+        setCourse(after)
     }, [])
+    return { course, live, change }
+}
 
-    const stopWithFailure = useLatestFunction((reason: string) => {
-        log.warning("No working provider found", reason)
-        setTrialState(null)
+/**
+ * Watches over the online stream: a source or a stream that does not answer in time counts as failed, a failed source is
+ * asked once more. "Try all available sources" goes on from there, server by server and source by source, until one plays.
+ */
+export function useOnlinestreamAutoProviderCycler(props: CyclerProps) {
+    const {
+        mediaId, provider, server, url, sourceKey, providerExtensions, dubbed, sourceDubbed, currentEpisodeNumber, episodeSource,
+        playbackError, setProvider, setServer, setUrl, reloadStream, setPlaybackError,
+    } = props
+    const { course, live, change } = useCourse()
+    const { run, fault, reloading } = course
+
+    /** Furthest position seen of this source, in seconds */
+    const played = React.useRef(0)
+    /** The same when the stream was handed to the player */
+    const playedAtStart = React.useRef(0)
+    const answered = React.useRef(false)
+    const refreshed = React.useRef(new Set<string>())
+
+    // These come before every clock below: a new source starts from zero, else the last one's progress hid a dead stream
+    React.useLayoutEffect(() => {
+        played.current = 0
+        change({ fault: null })
+    }, [sourceKey, change])
+    React.useLayoutEffect(() => {
+        answered.current = false
+    }, [url])
+    React.useLayoutEffect(() => {
+        refreshed.current.clear()
+    }, [mediaId, dubbed])
+
+    const available = React.useMemo(() => providersToTry(providerExtensions, dubbed), [providerExtensions, dubbed])
+
+    const clearStream = () => {
+        setUrl(null)
+        setPlaybackError(null)
+    }
+
+    const continueWith = (next: ProviderRun | null) => {
+        if (next) {
+            clearStream()
+            change({ run: next })
+            return
+        }
+        // kept as the fault, so that the last source's own failure does not replace this text
+        change({ run: null, fault: "servers exhausted" })
         setUrl(null)
         setPlaybackError(noWorkingProviderText(tr))
         toast.error(noWorkingProviderText(tr))
+    }
+
+    const skipProvider = () => {
+        if (live.current.run) continueWith(nextProviderOf(live.current.run))
+    }
+
+    const giveUpSource = (reason: string) => {
+        if (live.current.run) {
+            continueWith(nextCandidateOf(live.current.run, serversOf(episodeSource)))
+            return
+        }
+        change({ fault: reason })
+        setPlaybackError(cyclerFailureText(reason, tr))
+    }
+
+    /** `asked` is what the reload was for: once the user has moved on, its answer no longer matters */
+    const endReload = useLatestFunction((asked: string, reason: string, source?: Onlinestream_EpisodeSource) => {
+        if (asked === getRefreshKey(provider, server, currentEpisodeNumber)) {
+            if (source?.videoSources?.length) {
+                setPlaybackError(null)
+                // the fresh source is often the same one, and the player would wait for a stream nobody builds
+                reloadStream()
+            }
+            else giveUpSource(reason)
+        }
+        change({ reloading: false })
     })
 
-    const goToNextProvider = useLatestFunction((reason: string) => {
-        const currentTrial = trialRef.current
-        if (!currentTrial) return
+    const onPlaybackError = useLatestFunction((reason: string) => {
+        if (!shouldRecoverStartup(played.current) || live.current.reloading) return
+        if (!live.current.run && props.onSourceFailed?.()) return
 
-        const nextProviderIndex = currentTrial.providerIndex + 1
-        if (nextProviderIndex >= currentTrial.providers.length) {
-            stopWithFailure(reason)
+        const key = getRefreshKey(provider, server, currentEpisodeNumber)
+        if (!provider || currentEpisodeNumber === null
+            || sourceReloadSkipped(provider, reason, props.episodeSourceErrorText)
+            || !markSourceRefreshed(refreshed.current, key)) {
+            giveUpSource(reason)
             return
         }
 
-        log.warning("Trying next provider", reason)
-        setUrl(null)
+        change({ reloading: true })
+        clearStream()
+        const request = props.refreshEpisodeSource({ mediaId, provider, episodeNumber: currentEpisodeNumber, dubbed: sourceDubbed, refresh: true })
+        withProviderTimeout(request, providerTimeoutMs(provider))
+            .then(source => endReload(key, reason, source), () => endReload(key, reason))
+    })
+
+    const onLoadedMetadata = useLatestFunction(() => {
+        answered.current = true
         setPlaybackError(null)
-        setTrialState({
-            ...currentTrial,
-            providerIndex: nextProviderIndex,
-            serverIndex: 0,
-        })
     })
 
-    const goToNextCandidate = useLatestFunction((reason: string) => {
-        const currentTrial = trialRef.current
-        if (!currentTrial) {
-            // the reason stays internal (it decides the next try); the page and the player show it in plain words
-            setDetectedFailure(reason)
-            setPlaybackError(cyclerFailureText(reason, tr))
-            return
-        }
+    const onTimeUpdate = useLatestFunction((currentTime: number) => {
+        played.current = Math.max(played.current, currentTime)
+        if (shouldRecoverStartup(played.current)) return
+        const found = !!live.current.run
+        change({ run: null, fault: null })
+        if (found) setPlaybackError(null)
+    })
 
-        const servers = getServers(episodeSource)
-        const nextServerIndex = currentTrial.serverIndex + 1
-        if (nextServerIndex < servers.length) {
-            log.warning("Trying next server", { reason, server: servers[nextServerIndex] })
-            setUrl(null)
-            setPlaybackError(null)
-            setTrialState({ ...currentTrial, serverIndex: nextServerIndex })
-            return
-        }
+    const hasPlayed = useLatestFunction(() => !shouldRecoverStartup(played.current))
 
-        goToNextProvider(reason)
+    const clearFailure = useLatestFunction(() => {
+        played.current = 0
+        change({ fault: null })
+    })
+
+    const cancel = useLatestFunction(() => {
+        if (!live.current.run) return
+        change({ run: null, fault: null })
+        toast.info(tr("Stopped trying sources", "Suche nach Quellen beendet"))
     })
 
     const tryAllProviders = useLatestFunction(() => {
         if (!mediaId) return
-        if (!availableProviders.length) {
+        if (!available.length) {
             toast.warning(noProvidersText(dubbed, tr))
             return
         }
-
-        const providers = orderProviders(availableProviders, provider)
-        const currentServerIndex = getServers(episodeSource).findIndex(candidate => candidate === server)
-        let providerIndex = 0
-        let serverIndex = currentServerIndex >= 0 ? currentServerIndex : 0
-        if (detectedFailure && provider && providers[0] === provider) {
-            const servers = getServers(episodeSource)
-            if (currentServerIndex >= 0 && currentServerIndex + 1 < servers.length) {
-                serverIndex = currentServerIndex + 1
-            } else if (providers.length > 1) {
-                providerIndex = 1
-                serverIndex = 0
-            }
-        }
-        const nextTrial = {
-            providers,
-            providerIndex,
-            serverIndex,
-        }
-
-        log.info("Trying providers", { providers, dubbed })
-        playbackTimeRef.current = 0
-        setDetectedFailure(null)
-        setTrialState(nextTrial)
-        setUrl(null)
-        setPlaybackError(null)
-        setProvider(providers[providerIndex])
-        // the stream key does not change when the trial starts on the candidate already chosen: build it again
-        if (providers[providerIndex] === provider && getServers(episodeSource)[serverIndex] === server) reloadStream()
+        const servers = serversOf(episodeSource)
+        const start = firstRun({ available, provider, servers, server, failed: !!live.current.fault })
+        const target = start.providers[start.provider]
+        played.current = 0
+        change({ run: start, fault: null })
+        clearStream()
+        setProvider(target)
+        // nothing the stream's key is made of changes here, so the page would not build the cleared address again
+        if (target === provider && servers[start.server] === server) reloadStream()
     })
 
-    const onPlaybackError = useLatestFunction((reason: string) => {
-        if (!shouldRecoverStartup(playbackTimeRef.current) || refreshingRef.current) return
-        if (!trialRef.current && onSourceFailed?.()) return
-        if (!provider || currentEpisodeNumber === null) {
-            goToNextCandidate(reason)
-            return
+    const step = cyclerStep(props, course)
+    const stepValue = "value" in step ? step.value : undefined
+    const takeStep = useLatestFunction(() => {
+        // a handler was faster than this effect: the render it caused brings the step that fits
+        if (live.current !== course) return
+        switch (step.kind) {
+            case "provider":
+                clearStream()
+                setServer(undefined)
+                return setProvider(step.value)
+            case "nextProvider":
+                return skipProvider()
+            case "episode":
+                return props.setSelectedEpisodeNumber(step.value)
+            case "server":
+                clearStream()
+                return setServer(step.value)
+            case "failed":
+                return onPlaybackError(step.value)
         }
-        // an addon that timed out, found nothing or does not know the anime says the same again after a reload
-        if (sourceReloadSkipped(provider, reason, episodeSourceErrorText)) {
-            goToNextCandidate(reason)
-            return
-        }
+    })
+    // by value: a render with the same answers must not take the step twice, another source or course may need it again
+    React.useEffect(() => {
+        takeStep()
+    }, [step.kind, stepValue, course, sourceKey, takeStep])
 
-        const refreshKey = getRefreshKey(provider, server, currentEpisodeNumber)
-        if (!markSourceRefreshed(refreshedSourcesRef.current, refreshKey)) {
-            goToNextCandidate(reason)
-            return
-        }
+    const providerLimit = providerTimeoutMs(provider)
+    const onTurn = !!run && provider === run.providers[run.provider]
+    const quiet = !fault && !reloading
+    const sourceIsIn = !props.episodeSourceLoading && !props.isEpisodeSourceError
 
-        log.warning("Refreshing episode source", { reason, provider, server })
-        refreshingRef.current = true
-        setRefreshing(true)
-        setUrl(null)
-        setPlaybackError(null)
-
-        // A refresh is a provider request like the others: it gets the provider limit, or a provider that never answers
-        // would keep "refreshing" set and every timer below waiting.
-        withProviderTimeout(refreshEpisodeSource({
-            mediaId,
-            provider,
-            episodeNumber: currentEpisodeNumber,
-            dubbed: sourceDubbed,
-            refresh: true,
-        }), providerTimeoutMs(provider)).then(source => {
-            if (activeCandidateRef.current !== refreshKey) return
-            if (!source?.videoSources?.length) {
-                goToNextCandidate(reason)
-                return
-            }
-            // The refreshed source is often identical (same object after the cache update), which would not rebuild
-            // the URL and left the player on "Loading stream" for good.
-            setPlaybackError(null)
-            reloadStream()
-        }).catch(() => {
-            if (activeCandidateRef.current === refreshKey) {
-                goToNextCandidate(reason)
-            }
-        }).finally(() => {
-            refreshingRef.current = false
-            setRefreshing(false)
-        })
+    const listKey = props.episodeListLoading && (run ? onTurn : !fault) ? JSON.stringify([provider, dubbed, run?.provider]) : null
+    useTimeLimit(listKey, providerLimit, () => {
+        if (live.current.run) skipProvider()
+        else change({ fault: "episode list timeout" })
     })
 
-    const onPlaybackStalled = useLatestFunction((reason: string) => {
-        onPlaybackError(reason)
-    })
+    const sourceKeyLoading = quiet && listIsIn(props) && currentEpisodeNumber !== null && props.episodeSourceLoading
+        ? JSON.stringify([provider, currentEpisodeNumber])
+        : null
+    useTimeLimit(sourceKeyLoading, providerLimit, () => onPlaybackError("episode source timeout"))
 
-    const onLoadedMetadata = useLatestFunction(() => {
-        streamReadyRef.current = true
-        setPlaybackError(null)
-    })
+    // The run chose a server, but its address never reaches the player. From then on the clock below counts
+    const addressKey = run && onTurn && !url && !reloading && !!episodeSource && sourceIsIn && !!server && serversOf(episodeSource)[run.server] === server
+        ? JSON.stringify([run.provider, run.server])
+        : null
+    useTimeLimit(addressKey, PLAYBACK_TIMEOUT_MS, () => onPlaybackError("playback timeout"))
 
-    /** currentTime: the player's position in seconds (mpv onProgress; the web read it from the video element) */
-    const onTimeUpdate = useLatestFunction((currentTime: number) => {
-        playbackTimeRef.current = Math.max(playbackTimeRef.current, currentTime)
-        if (shouldRecoverStartup(playbackTimeRef.current)) return
-
-        if (detectedFailure) {
-            setDetectedFailure(null)
-        }
-
-        if (!trialRef.current) return
-
-        log.success("Found working provider", { provider, server })
-        setTrialState(null)
-        setPlaybackError(null)
-    })
-
-    /** The chosen source (sourceKey) showed a picture already: its errors are no failed start */
-    const hasPlayed = useLatestFunction(() => !shouldRecoverStartup(playbackTimeRef.current))
-
-    /** "Retry source": the failure seen is forgotten, so the retried stream gets the watchdog and the source checks again. */
-    const clearFailure = useLatestFunction(() => {
-        playbackTimeRef.current = 0
-        setDetectedFailure(null)
-    })
-
-    const cancel = useLatestFunction(() => {
-        if (!trialRef.current) return
-        setTrialState(null)
-        setDetectedFailure(null)
-        toast.info(tr("Stopped trying sources", "Suche nach Quellen beendet"))
-    })
-
-    // Every new source starts anew, also another audio or quality of the same server: with the time or the failure of the
-    // one before, the watchdog did not count and a dead stream stayed on "Loading stream"
+    const streamKey = quiet && sourceIsIn ? url : null
     React.useEffect(() => {
-        playbackTimeRef.current = 0
-        setDetectedFailure(null)
-    }, [sourceKey])
-
-    React.useEffect(() => {
-        refreshedSourcesRef.current.clear()
-    }, [mediaId, dubbed])
-
-    React.useEffect(() => {
-        if (!trial) return
-
-        const targetProvider = trial.providers[trial.providerIndex]
-        if (!targetProvider) return
-
-        if (provider !== targetProvider) {
-            setUrl(null)
-            setPlaybackError(null)
-            setServer(undefined)
-            setProvider(targetProvider)
-        }
-    }, [trial, provider, setProvider, setServer, setUrl, setPlaybackError])
-
-    React.useEffect(() => {
-        if (!trial) return
-        if (provider !== trial.providers[trial.providerIndex]) return
-        if (episodeListLoading) return
-
-        if (isEpisodeListError) {
-            goToNextProvider("episode list error")
-            return
-        }
-
-        const episodes = episodeListResponse?.episodes ?? []
-        if (isEpisodeListFetched && !episodes.length) {
-            goToNextProvider("no episodes")
-            return
-        }
-
-        if (isEpisodeListFetched && episodes.length && currentEpisodeNumber === null) {
-            setSelectedEpisodeNumber(episodes[0].number)
-            return
-        }
-
-        if (isEpisodeListFetched && currentEpisodeNumber !== null && !episodes.some(episode => episode.number === currentEpisodeNumber)) {
-            goToNextProvider("episode not found")
-        }
-    }, [
-        trial,
-        provider,
-        episodeListResponse,
-        episodeListLoading,
-        isEpisodeListFetched,
-        isEpisodeListError,
-        currentEpisodeNumber,
-        setSelectedEpisodeNumber,
-        goToNextProvider,
-    ])
-
-    React.useEffect(() => {
-        if (trial || detectedFailure || !episodeListLoading) return
-
-        const timeout = setTimeout(() => {
-            setDetectedFailure("episode list timeout")
-        }, providerTimeoutMs(provider))
-
-        return () => clearTimeout(timeout)
-    }, [trial, detectedFailure, provider, dubbed, episodeListLoading])
-
-    React.useEffect(() => {
-        if (!trial) return
-        if (provider !== trial.providers[trial.providerIndex]) return
-        if (!episodeListLoading) return
-
-        const timeout = setTimeout(() => {
-            goToNextProvider("episode list timeout")
-        }, providerTimeoutMs(provider))
-
-        return () => clearTimeout(timeout)
-    }, [trial, provider, episodeListLoading, goToNextProvider])
-
-    React.useEffect(() => {
-        if (!trial || refreshing) return
-        if (provider !== trial.providers[trial.providerIndex]) return
-        if (!isEpisodeListFetched || episodeListLoading || currentEpisodeNumber === null) return
-        if (episodeSourceLoading) return
-
-        if (isEpisodeSourceError) {
-            onPlaybackError("episode source error")
-            return
-        }
-
-        if (!episodeSource) return
-
-        const servers = getServers(episodeSource)
-        if (!servers.length) {
-            onPlaybackError("no video sources")
-            return
-        }
-
-        const step = trialServerStep(servers, trial.serverIndex, server)
-        if (step.kind === "exhausted") {
-            goToNextProvider("servers exhausted")
-            return
-        }
-        // the server already chosen keeps its stream: the page builds a URL only when the stream's key changes, so
-        // clearing it here (this runs in the same commit as the build) left the trial without a stream until the limit
-        if (step.kind === "keep") return
-
-        setUrl(null)
-        setPlaybackError(null)
-        setServer(step.server)
-    }, [
-        trial,
-        refreshing,
-        provider,
-        server,
-        episodeSource,
-        episodeSourceLoading,
-        isEpisodeSourceError,
-        isEpisodeListFetched,
-        episodeListLoading,
-        currentEpisodeNumber,
-        setServer,
-        setUrl,
-        setPlaybackError,
-        onPlaybackError,
-        goToNextProvider,
-    ])
-
-    React.useEffect(() => {
-        if (trial || detectedFailure || refreshing) return
-        if (!isEpisodeListFetched || episodeListLoading || currentEpisodeNumber === null) return
-        if (episodeSourceLoading) return
-
-        if (isEpisodeSourceError) {
-            onPlaybackError("episode source error")
-            return
-        }
-
-        if (episodeSource && !(episodeSource.videoSources ?? []).length) {
-            onPlaybackError("no video sources")
-        }
-    }, [
-        trial,
-        detectedFailure,
-        refreshing,
-        isEpisodeListFetched,
-        episodeListLoading,
-        currentEpisodeNumber,
-        episodeSource,
-        episodeSourceLoading,
-        isEpisodeSourceError,
-        onPlaybackError,
-    ])
-
-    React.useEffect(() => {
-        if (refreshing || detectedFailure) return
-        if (!isEpisodeListFetched || episodeListLoading || currentEpisodeNumber === null) return
-        if (!episodeSourceLoading) return
-
-        const timeout = setTimeout(() => {
-            onPlaybackError("episode source timeout")
-        }, providerTimeoutMs(provider))
-
-        return () => clearTimeout(timeout)
-    }, [
-        refreshing,
-        detectedFailure,
-        provider,
-        isEpisodeListFetched,
-        episodeListLoading,
-        currentEpisodeNumber,
-        episodeSourceLoading,
-        onPlaybackError,
-    ])
-
-    // "Try all providers": a chosen server whose stream URL never reaches the player (listed as not directly playable,
-    // the URL could not be built) moves on after the playback limit. Once the URL is there, the watchdog below takes
-    // over. Before, this timer ran on until the stream played and ignored whether it had loaded, so a working provider
-    // whose stream loaded but had not started 20 s after choosing the server was dropped (Aufgabenliste: "eigenes
-    // 20-s-Limit").
-    React.useEffect(() => {
-        if (!trial || refreshing || url) return
-        if (provider !== trial.providers[trial.providerIndex]) return
-        if (!episodeSource || episodeSourceLoading || isEpisodeSourceError) return
-
-        const targetServer = getServers(episodeSource)[trial.serverIndex]
-        if (!targetServer || server !== targetServer) return
-
-        const timeout = setTimeout(() => {
+        playedAtStart.current = played.current
+    }, [streamKey])
+    useTimeLimit(streamKey, PLAYBACK_TIMEOUT_MS, () => {
+        if (playbackTimedOut({ startedAt: playedAtStart.current, playbackTime: played.current, streamReady: answered.current })) {
             onPlaybackError("playback timeout")
-        }, PLAYBACK_TIMEOUT_MS)
-
-        return () => clearTimeout(timeout)
-    }, [
-        trial,
-        refreshing,
-        url,
-        provider,
-        server,
-        episodeSource,
-        episodeSourceLoading,
-        isEpisodeSourceError,
-        onPlaybackError,
-    ])
-
-    React.useEffect(() => {
-        streamReadyRef.current = false
-    }, [url])
-
-    // One watchdog for every stream the player got, with and without "Try all providers"
-    React.useEffect(() => {
-        if (detectedFailure || refreshing || !url) return
-        if (episodeSourceLoading || isEpisodeSourceError) return
-
-        const startedAt = playbackTimeRef.current
-        const timeout = setTimeout(() => {
-            // Only a stream that never answered has timed out. One that loaded and waits paused (the page just opened
-            // with autoplay held back, or the viewer paused it) is fine: reloading it threw the player back to
-            // "Loading stream" 20 s after opening, whatever the viewer was doing (e.g. going fullscreen). Stalls and
-            // errors of a loaded stream still reach onPlaybackError through onStalled/onError.
-            if (playbackTimedOut({ startedAt, playbackTime: playbackTimeRef.current, streamReady: streamReadyRef.current })) {
-                onPlaybackError("playback timeout")
-            }
-        }, PLAYBACK_TIMEOUT_MS)
-
-        return () => clearTimeout(timeout)
-    }, [detectedFailure, refreshing, url, episodeSourceLoading, isEpisodeSourceError, onPlaybackError])
-
-    const hasEpisodeListFailure = isEpisodeListError || (isEpisodeListFetched && !episodeListLoading && !(episodeListResponse?.episodes ?? []).length)
-    const hasEpisodeSourceFailure = isEpisodeSourceError || (!!episodeSource && !episodeSourceLoading && !(episodeSource.videoSources ?? []).length)
-    const hasFailure = hasEpisodeListFailure || hasEpisodeSourceFailure || !!playbackError || !!detectedFailure
-    const canTry = !!mediaId && !!availableProviders.length
+        }
+    })
 
     return {
-        isTrying: !!trial,
-        showButton: canTry && (!!trial || (!refreshing && hasFailure)),
+        isTrying: !!run,
+        showButton: !!mediaId && available.length > 0 && (!!run || (!reloading && hasSourceTrouble(props, playbackError, fault))),
         tryAllProviders,
         cancel,
         clearFailure,
         hasPlayed,
         onPlaybackError,
-        onPlaybackStalled,
         onLoadedMetadata,
         onTimeUpdate,
     }

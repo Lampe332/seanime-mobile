@@ -1,30 +1,23 @@
+import type { ExtensionRepo_OnlinestreamProviderExtensionItem } from "@/api/generated/types"
 import { useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { __onlinestream_selectedProviderAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { useAtom } from "jotai"
 import React from "react"
+import { __onlinestream_selectedProviderAtom } from "./onlinestream.atoms"
 
-/**
- * The installed online stream providers (web handle-onlinestream-providers.ts). The stored provider gives way to the
- * first installed one when it is gone; none installed clears it.
- */
+const NONE_YET: ExtensionRepo_OnlinestreamProviderExtensionItem[] = []
+
+/** The installed online sources; a chosen one that is gone gives way to the first of them */
 export function useHandleOnlinestreamProviderExtensions() {
-    const { data: providerExtensions } = useListOnlinestreamProviderExtensions()
-    const [provider, setProvider] = useAtom(__onlinestream_selectedProviderAtom)
+    const { data } = useListOnlinestreamProviderExtensions()
+    const [selected, setSelected] = useAtom(__onlinestream_selectedProviderAtom)
 
     React.useLayoutEffect(() => {
-        if (!providerExtensions) return
-        if (provider === null || !providerExtensions.find(p => p.id === provider)) {
-            setProvider(providerExtensions.length > 0 ? providerExtensions[0].id : null)
-        }
-    }, [providerExtensions, provider, setProvider])
+        if (data && !data.some(extension => extension.id === selected)) setSelected(data[0]?.id ?? null)
+    }, [data, selected, setSelected])
 
-    const options = React.useMemo(() => (providerExtensions ?? [])
-        .map(item => ({ label: item.name, value: item.id }))
-        .sort((a, b) => a.label.localeCompare(b.label)), [providerExtensions])
+    const providerExtensionOptions = React.useMemo(() => (data ?? NONE_YET)
+        .map(({ id, name }) => ({ label: name, value: id }))
+        .sort((a, b) => a.label.localeCompare(b.label)), [data])
 
-    return {
-        providerExtensions: providerExtensions ?? [],
-        providerExtensionOptions: options,
-        ready: !!providerExtensions,
-    }
+    return { providerExtensions: data ?? NONE_YET, providerExtensionOptions, ready: !!data }
 }

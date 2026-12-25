@@ -1,7 +1,9 @@
+import type { SeaError } from "@/api/client/requests"
+import type { TorrentstreamStartStream_Variables } from "@/api/generated/endpoint.types"
 import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/generated/types"
 import { useTorrentstreamStartStream } from "@/api/hooks/torrentstream.hooks"
 import { useTr } from "@/lib/app-language"
-import { logger } from "@/lib/helpers/debug"
+import { useLatestFunction } from "@/lib/helpers/debug"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { reportFailedStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/failed-stream-start"
 import {
@@ -14,101 +16,64 @@ import { clientIdAtom } from "@/main/websocket-provider"
 import { useAtomValue, useSetAtom, useStore } from "jotai"
 import React from "react"
 
-/*
- * handle-torrent-stream.ts: asks the server to start a torrent stream for the app's own player. Called only once the
- * player exists (IN_APP_PLAYER_READY, E3); the stream listener that preloads the next playlist episode comes with the
- * player and the playlists (useTorrentStreamListener, E3/2.14).
- */
+/** Where a stream plays. Without a forced method that is the app's own player: the phone has no desktop player */
+export function streamPlaybackType(forced: ForcePlaybackMethod | undefined, externalPlayerLink: string) {
+    if (!forced || forced === "nativeplayer") return "nativeplayer"
+    return forced === "externalPlayerLink" && externalPlayerLink ? "externalPlayerLink" : "default"
+}
 
-type ManualTorrentStreamSelectionProps = {
+/** What a torrent and a debrid stream need alike to start */
+export function useStreamStart() {
+    const t = useTr()
+    const store = useStore()
+    const clientId = useAtomValue(clientIdAtom) || ""
+    const { externalPlayerLink } = useExternalPlayerLink()
+    const { getForcePlaybackMethod, resetForcePlaybackMethod } = useForcePlaybackMethod()
+
+    return {
+        store,
+        reportFailure: (error: SeaError) => reportFailedStreamStart(error, t, store),
+        /** Uses up the forced method, so it counts for this one start only */
+        playTarget: () => {
+            const forced = getForcePlaybackMethod()
+            resetForcePlaybackMethod()
+            return { clientId, playbackType: streamPlaybackType(forced, externalPlayerLink) } as const
+        },
+    }
+}
+
+type StreamEpisode = { mediaId: number, episodeNumber: number, aniDBEpisode: string, preload?: boolean }
+
+type StreamSelection = StreamEpisode & {
     torrent: HibikeTorrent_AnimeTorrent
-    mediaId: number
-    episodeNumber: number
-    aniDBEpisode: string
     chosenFileIndex: number | undefined | null
     batchEpisodeFiles: HibikeTorrent_BatchEpisodeFiles | undefined
-    preload?: boolean
-}
-type AutoSelectTorrentStreamProps = {
-    mediaId: number
-    episodeNumber: number
-    aniDBEpisode: string
-    preload?: boolean
 }
 
 export function useHandleStartTorrentStream() {
-    const t = useTr()
-    const store = useStore()
-    const { mutate, isPending } = useTorrentstreamStartStream(error => reportFailedStreamStart(error, t, store))
-
+    const { reportFailure, playTarget } = useStreamStart()
+    const { mutate, isPending } = useTorrentstreamStartStream(reportFailure)
     const setLoadingState = useSetAtom(__torrentstream__loadingStateAtom)
     const setIsLoaded = useSetAtom(__torrentstream__isLoadedAtom)
-    const { externalPlayerLink } = useExternalPlayerLink()
-    const clientId = useAtomValue(clientIdAtom)
-    const setCurrentSessionAutoSelect = useSetAtom(__torrentStream_currentSessionAutoSelectAtom)
-    const { resetForcePlaybackMethod, getForcePlaybackMethod } = useForcePlaybackMethod()
+    const setAutoSelect = useSetAtom(__torrentStream_currentSessionAutoSelectAtom)
 
-    const getPlaybackType = React.useCallback((forcePlaybackMethod?: ForcePlaybackMethod) => {
-        // no desktop player to hand the stream to: the app's own player plays it
-        if (!forcePlaybackMethod || forcePlaybackMethod === "nativeplayer") {
-            return "nativeplayer"
-        }
-        if (!!externalPlayerLink?.length && forcePlaybackMethod === "externalPlayerLink") {
-            return "externalPlayerLink"
-        }
-        return "default"
-    }, [externalPlayerLink])
-
-    const handleStreamSelection = (params: ManualTorrentStreamSelectionProps) => {
-        const forcePlaybackMethod = getForcePlaybackMethod()
-        resetForcePlaybackMethod()
-        logger("TORRENT STREAM SELECTION").info("Starting torrent stream", params, getPlaybackType(forcePlaybackMethod))
-        mutate({
-            mediaId: params.mediaId,
-            episodeNumber: params.episodeNumber,
-            torrent: params.torrent,
-            aniDBEpisode: params.aniDBEpisode,
-            autoSelect: false,
-            fileIndex: params.chosenFileIndex ?? undefined,
-            playbackType: getPlaybackType(forcePlaybackMethod),
-            clientId: clientId || "",
-            batchEpisodeFiles: params.batchEpisodeFiles,
-            preload: params.preload,
-        }, {
+    const start = (stream: Omit<TorrentstreamStartStream_Variables, "playbackType" | "clientId">) => {
+        mutate({ ...stream, ...playTarget() }, {
             onError: () => {
                 setLoadingState(null)
                 setIsLoaded(false)
+                // nothing was found on its own: the next tap lets the user choose
+                if (stream.autoSelect) React.startTransition(() => setAutoSelect(false))
             },
         })
     }
 
-    const handleAutoSelectStream = (params: AutoSelectTorrentStreamProps) => {
-        const forcePlaybackMethod = getForcePlaybackMethod()
-        resetForcePlaybackMethod()
-        logger("TORRENT STREAM SELECTION").info("Starting torrent stream (auto select)", params, getPlaybackType(forcePlaybackMethod))
-        mutate({
-            mediaId: params.mediaId,
-            episodeNumber: params.episodeNumber,
-            aniDBEpisode: params.aniDBEpisode,
-            autoSelect: true,
-            torrent: undefined,
-            playbackType: getPlaybackType(forcePlaybackMethod),
-            clientId: clientId || "",
-            preload: params.preload,
-        }, {
-            onError: () => {
-                setLoadingState(null)
-                setIsLoaded(false)
-                React.startTransition(() => {
-                    setCurrentSessionAutoSelect(false)
-                })
-            },
-        })
-    }
+    const handleStreamSelection = useLatestFunction(({ chosenFileIndex, ...stream }: StreamSelection) => {
+        start({ ...stream, fileIndex: chosenFileIndex ?? undefined, autoSelect: false })
+    })
+    const handleAutoSelectStream = useLatestFunction(({ mediaId, episodeNumber, aniDBEpisode, preload }: StreamEpisode) => {
+        start({ mediaId, episodeNumber, aniDBEpisode, preload, torrent: undefined, autoSelect: true })
+    })
 
-    return {
-        handleStreamSelection,
-        handleAutoSelectStream,
-        isPending,
-    }
+    return { handleStreamSelection, handleAutoSelectStream, isPending }
 }
