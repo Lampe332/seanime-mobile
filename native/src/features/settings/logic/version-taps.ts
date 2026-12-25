@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 // geschrieben nach: Android's build-number taps (Settings → About phone: "You are now N steps away…"), own design
 

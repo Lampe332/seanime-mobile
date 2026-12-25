@@ -1,4 +1,4 @@
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import { InfoRow, SettingsGroup } from "@/features/settings/settings-kit"
 import { traktClientId } from "@/core/trackers/config"
 

@@ -1,17 +1,9 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
 
 /*
- * Rows of the settings whose modules come from E4: new-episode notifications, Wi-Fi-only downloads, touch feedback and the
- * app update check. They take their state as props; the screens wire them to E4's hooks (Karte §9, E2 2.12):
- *   AiringRows      ← useAiringNotificationsSetting(), useTestAiringNotification() (lib/airing/airing-hooks.ts);
- *                     settings-app.tsx AppServiceRows, App › Episodes after the default source
- *   WifiOnlyRow     ← useSaveOfflineSettings() + the snapshot's wifiOnly (api/hooks/mobile-offline.hooks.ts); same place
- *   FeedbackGroup   ← hapticsEnabledAtom, soundsEnabledAtom, hasVibrator(), playSound("success") (lib/feedback.ts);
- *                     settings-app.tsx AppFeedbackGroup, after Language
- *   UpdateCheckRow  ← useCheckForUpdates(), APP_UPDATE_QUERY_KEY (api/hooks/releases.hooks.ts), updateNoticeOpens
- *                     (lib/app-updates/update-notice.ts) → updateModalOpenAtom (2.14); settings-phone.tsx UpdateCheck,
- *                     About after "Look for new versions"
+ * Rows for new-episode notifications, Wi-Fi-only downloads, touch feedback and the app update check. They take their
+ * state as props; the screens connect them to the hooks.
  */
 
 /** "Notify about new episodes" and, while it is on, the test notification (AiringNotificationsSetting) */

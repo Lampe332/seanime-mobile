@@ -1,6 +1,6 @@
 import type { ExtensionInfo } from "@/api/types"
 import { useMarketplaceExtensions, useInstallExtension } from "@/api/hooks/extensions.hooks"
-import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
 import { LoadingRows, Notice, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Select } from "@/components/ui/select/select"
@@ -9,9 +9,9 @@ import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useMarketplaceDoneStep, useMarketplaceLinkStep } from "@/features/tour/mobile-tutorial"
-import { appLanguageAtom, type Translate } from "@/lib/app-language"
+import { appLanguageAtom, type Translate } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
+import { LANGUAGE_NAMES } from "@/lib/language/language-names.generated"
 import NetInfo from "@react-native-community/netinfo"
 import { pressTourTarget, TOUR_TARGETS, useTourTarget } from "@/features/tour/logic/tour-targets"
 import { useDebounce } from "@/hooks/use-debounce"
@@ -31,19 +31,19 @@ import { marketplaceView, OVERVIEW_ROWS } from "./logic/extensions-screen"
 import { marketplaceLink, marketplaceLoadFailure, marketplacePreview, rememberMarketplace, sameMarketplace, storedMarketplace } from "./logic/marketplace-link"
 import { DEFAULT_MARKETPLACE_URL, marketplaceUrlAtom, pendingMarketplaceLinkAtom, recentMarketplacesAtom } from "./logic/marketplace.atoms"
 import { availableKinds } from "./logic/source-picker"
-import { ExtensionIcon, MarketplaceSheet, SheetAction, UrlField } from "./extensions-phone-sheets"
+import { ExtensionIcon, SheetAction, UrlField } from "./extension-sheet-parts"
+import { MarketplaceSheet } from "./extensions-phone-sheets"
 import { SourcePickerSheet } from "./extensions-phone-source-picker"
 
 /** The marketplace's type filter; the Installed tab's "Add" actions and `/extensions?type=` open it on a type. */
 export const extensionsMarketTypeAtom = atom("all")
 
 /**
- * Phone marketplace (web extensions-phone-marketplace.tsx): the marketplace in use with its reload and change actions
- * (another one is added by pasting its link), type chips with counts, search and content language, then the
- * extensions as rows with one install button each. Installing only happens on the user's tap.
- * "Pick sources" opens the sheet that narrows a marketplace down by use and language; it also opens after an Add.
- * `tourOn` (the tab is on screen): the setup tour points at the add/change button, the type chips, the first install
- * buttons and the add sheet with its Add.
+ * The marketplace: the marketplace in use with its reload and change actions (another one is added by pasting its
+ * link), type chips with counts, search and content language, then the extensions as rows with one install button
+ * each. Installing only happens on the user's tap. "Pick sources" opens the sheet that narrows a marketplace down by
+ * use and language; it also opens after an Add. `tourOn` (the tab is on screen): the setup tour points at the
+ * add/change button, the type chips, the first install buttons and the add sheet with its Add.
  */
 /**
  * A tab pane that stays mounted while the other tab shows. display "none" would take its native views down and build them
@@ -118,8 +118,8 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const changeRef = useTourTarget(tourOn && !missing && !isPending && !failed ? TOUR_TARGETS.changeRepo : null)
     const addRef = useTourTarget(tourOn && missing ? TOUR_TARGETS.changeRepo : null, "add")
 
-    // The error names a missing connection (web: navigator.onLine). A reload that fails over a shown list has no notice,
-    // so a toast says it in plain words (R3)
+    // The error names a missing connection. A reload that fails over a shown list has no notice, so a toast says it
+    // in plain words
     const shown = !!data
     React.useEffect(() => {
         if (!isError) return
@@ -447,7 +447,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
                         : preview ? (canAdd ? <Text className="text-[13px] text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Text>
                             : <Text className="text-[13px] text-sm-danger">{t("Nothing here the phone app can use", "Nichts darin, was die Handy-App nutzen kann")}</Text>)
                             : null}
-                {/* the warning about unchecked marketplaces is for community ones, not the official one (S22 run 4.5.0 R4) */}
+                {/* the warning about unchecked marketplaces is for community ones, not the official one */}
                 {fromOutside && <Muted>{!!link && sameMarketplace(link, DEFAULT_MARKETPLACE_URL)
                     ? t("Opened from a link outside the app. Nothing is added until you tap Add.", "Über einen Link außerhalb der App geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst.")
                     : t("Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.", "Über einen Link außerhalb der App geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst. Community-Marktplätze prüft niemand. Füge nur einen hinzu, dem du vertraust.")}</Muted>}

@@ -38,8 +38,8 @@ export function rowSettled(previousY: number | undefined, y: number, height: num
 }
 
 /**
- * C-F9 (4.5.0): a sheet's field closing under a hardware keyboard (Enter applies) left Android to hand the focus to the
- * first focusable view, "Home" in the tablet's rail. On close the focus goes back to the row that opened the sheet; in
+ * A sheet's field closing under a hardware keyboard (Enter applies) left Android to hand the focus to the first
+ * focusable view, "Home" in the tablet's rail. On close the focus goes back to the row that opened the sheet; in
  * touch mode Android refuses it (the row is not focusable in touch mode), so nothing shows there.
  */
 export function returnFocusOnClose(open: boolean, setOpen: (open: boolean) => void, opener: { current: { focus?: () => void } | null }) {
@@ -47,7 +47,10 @@ export function returnFocusOnClose(open: boolean, setOpen: (open: boolean) => vo
     if (!open) opener.current?.focus?.()
 }
 
-/** C-F9: Enter in an inline field keeps its focus when no on-screen keyboard is up (a hardware keyboard); else it blurs as before */
+/**
+ * Enter in an inline field keeps its focus when no on-screen keyboard is up (a hardware keyboard); else it blurs as
+ * before
+ */
 export function keepsFocusOnSubmit(softKeyboardVisible: boolean): boolean {
     return !softKeyboardVisible
 }

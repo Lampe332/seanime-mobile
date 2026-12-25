@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { AnilistAnime, AnilistManga } from "@/api/types"
-import { translate } from "@/lib/app-language"
+import { translate } from "@/lib/language/app-language"
 import { MEDIA_STATUS_LABELS } from "@/features/media/logic/media-labels"
 import { describe, expect, it } from "vitest"
 import {
@@ -62,7 +62,7 @@ describe("phone search: links", () => {
         expect(searchStateFromParams(params("type=manga&season=FALL&format=TV&sorting=EPISODES_DESC"), false))
             .toMatchObject({ type: "manga", season: null, format: null, sort: "CHAPTERS_DESC" })
         expect(searchStateFromParams(params("country=KR&sorting=CHAPTERS_DESC"), false)).toMatchObject({ type: "anime", country: null, sort: "EPISODES_DESC" })
-        // A manga format other than MANGA means manga too (the desktop searched anime and found nothing)
+        // A manga format other than MANGA means manga too
         expect(searchStateFromParams(params("sorting=SCORE_DESC&format=ONE_SHOT"), false)).toMatchObject({ type: "manga", format: "ONE_SHOT" })
     })
 
@@ -78,7 +78,7 @@ describe("phone search: links", () => {
         expect(searchParamsKey(params("year=2024&sorting=SCORE_DESC"))).toBe(searchParamsKey(params("sorting=SCORE_DESC&year=2024")))
     })
 
-    // 4.2.0 E (Pixel Tablet): the magnifier opened Search without the focus in the field, the typing went nowhere
+    // The magnifier opened Search without the focus in the field, the typing went nowhere
     it("stamps the magnifier's link so the field takes the focus, without replacing the last search", () => {
         expect(searchHeadLink("/search", 7)).toBe("/search?focus=7")
         expect(searchHeadLink("/search?type=manga", 7)).toBe("/search?type=manga&at=7&focus=7")
@@ -124,7 +124,7 @@ describe("phone search: state", () => {
         expect(activeSearchSort(typing)).toBe("SEARCH_MATCH")
         const popular = selectSearchSort(typing, "POPULARITY_DESC")
         expect(popular).toMatchObject({ sort: "TRENDING_DESC", titleSort: "POPULARITY_DESC" })
-        // clearing the field brings the browse sort back (2.0.33 kept the chip tapped while typing)
+        // clearing the field brings the browse sort back
         expect(activeSearchSort(withSearchTitle(popular, ""))).toBe("TRENDING_DESC")
         expect(selectSearchSort(state({}), "POPULARITY_DESC").sort).toBe("POPULARITY_DESC")
         expect(selectSearchSort(state({}), "SEARCH_MATCH")).toEqual(state({}))
@@ -162,7 +162,7 @@ describe("phone search: AniList variables", () => {
 
     it("orders a title by the best matches or by the title's own sort alone, never by the browse sort", () => {
         expect(searchVariables(state({ title: "  frieren ", sort: "POPULARITY_DESC" }), false)).toEqual({ sort: ["SEARCH_MATCH"], search: "frieren", isAdult: false })
-        // 2.0.33 sent ["SEARCH_MATCH", "POPULARITY_DESC"]: the match decided every place and the chip did nothing
+        // ["SEARCH_MATCH", "POPULARITY_DESC"] would let the match decide every place, the chip would do nothing
         expect(searchVariables(state({ title: "frieren", titleSort: "POPULARITY_DESC" }), false)).toEqual({ sort: ["POPULARITY_DESC"], search: "frieren", isAdult: false })
         expect(searchVariables(state({ title: "frieren", titleSort: "START_DATE_DESC" }), false).status).toEqual(["FINISHED", "RELEASING"])
         expect(searchVariables(state({ sort: "START_DATE_DESC", title: "frieren" }), false).status).toBeUndefined()

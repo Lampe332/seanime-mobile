@@ -5,7 +5,7 @@ import type { AnilistAnime } from "@/api/types"
 import { useMyShows } from "@/api/hooks/other-sources.hooks"
 import { SectionTitle } from "@/components/ui/text/text"
 import { cn } from "@/components/ui/core/styling"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { MediaCardRow } from "@/features/media/media-card-row"
 import { MediaEntryCard } from "@/features/media/media-entry-card"
 

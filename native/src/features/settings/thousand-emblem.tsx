@@ -1,4 +1,4 @@
-import { enterEase, POP_EASE } from "@/lib/motion"
+import { enterEase, POP_EASE } from "@/lib/theme/motion"
 import { useDrawSteps } from "@/features/settings/logic/sakura-steps"
 import {
     breathAt,

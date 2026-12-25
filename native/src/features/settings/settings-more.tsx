@@ -3,26 +3,21 @@ import { useReconnectToHost } from "@/api/hooks/nakama.hooks"
 import { TMDB_TOKEN_INVALID, useSaveTmdbToken, useTmdbStatus } from "@/api/hooks/tmdb.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, useAppLanguage } from "@/lib/app-language"
+import { type Translate, useAppLanguage } from "@/lib/language/app-language"
 import { openTab } from "@/lib/helpers/browser"
 import { useNakamaStatus } from "@/features/nakama/nakama-manager"
 import { useStoredMangaProviders } from "@/features/manga/logic/use-manga-selected-provider"
 import { mangaSourceOptions } from "@/features/manga/logic/manga-source-name"
-import {
-    ConfirmSheet,
-    LinkRow,
-    SelectRow,
-    SettingsGroup,
-    SettingSwitch,
-    TextSettingRow,
-    useSaveSetting,
-    useSettingValue,
-} from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
+import { LinkRow, SettingsGroup, SettingSwitch } from "@/features/settings/settings-kit"
+import { SelectRow } from "@/features/settings/settings-choice-rows"
+import { TextSettingRow } from "@/features/settings/settings-text-row"
+import { useSaveSetting, useSettingValue } from "@/features/settings/settings-values"
 import { isUnencryptedHost } from "@/features/settings/logic/nakama-host"
 import { atom, useAtom } from "jotai"
 import React from "react"
 
-/* Online streaming, Manga and Nakama (settings-phone-more.tsx) */
+/* Online streaming, Manga and Nakama */
 
 export function SettingsOnlinestreamSection({ t }: { t: Translate }) {
     return <SettingsGroup title={t("Online streaming", "Online-Streaming")}
@@ -36,7 +31,7 @@ export function SettingsOnlinestreamSection({ t }: { t: Translate }) {
     </SettingsGroup>
 }
 
-/** Sources before "Use … for every manga", for Undo while the app runs (as on the desktop page). */
+/** Sources before "Use … for every manga", for Undo while the app runs. */
 const storedProvidersHistoryAtom = atom<Record<string, string> | null>(null)
 
 export function SettingsMangaSection({ t }: { t: Translate }) {
@@ -97,8 +92,8 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
 }
 
 /**
- * Nakama as a peer only: the app's server listens on 127.0.0.1, so no one could reach it as a host. The connection row
- * (connected to …, tap to connect again) reads the Nakama status of the Nakama manager (2.13).
+ * Nakama as a peer only: the app's server listens on 127.0.0.1, so no one could reach it as a host. The connection
+ * row (connected to …, tap to connect again) reads the Nakama status of the Nakama manager.
  */
 export function SettingsNakamaSection({ t }: { t: Translate }) {
     const save = useSaveSetting()
@@ -159,7 +154,7 @@ function NakamaConnectionRow({ t }: { t: Translate }) {
                 "Prüfe Adresse, Passwort und ob der Host läuft. Tippe, um es noch einmal zu versuchen.")} />
 }
 
-/** TMDB: the user's own read access token (plan "Medienserver und Metadaten" §5); without one TMDB stays off */
+/** TMDB: the user's own read access token; without one TMDB stays off */
 export function TmdbGroup({ t }: { t: Translate }) {
     const { data: status } = useTmdbStatus()
     const enabled = status?.enabled === true
@@ -167,7 +162,7 @@ export function TmdbGroup({ t }: { t: Translate }) {
         ? t("The TMDB token is not valid", "Der TMDB-Token ist ungültig")
         : t("TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal.")))
     const keep = (token: string | null) => save.mutate({ token }, { onSuccess: () => toast.success(t("Saved", "Gespeichert")) })
-    // F9 (4.5.0): the row said nothing about what the token is for or where to get one
+    // the row says what the token is for and where to get one
     const where = t("Get one for free at themoviedb.org: Settings, API, API Read Access Token.",
         "Du bekommst ihn kostenlos auf themoviedb.org: Einstellungen, API, API-Lesezugriffstoken.")
     return <SettingsGroup title="TMDB"

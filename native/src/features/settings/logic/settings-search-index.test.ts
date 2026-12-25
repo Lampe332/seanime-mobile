@@ -19,7 +19,8 @@ const SETTINGS_DIR = join(process.cwd(), "src", "features", "settings")
 const INDEX_FILE = join(SETTINGS_DIR, "logic", "settings-search-index.ts")
 /** The kit's rows; the kit and the page frame themselves are not walked into */
 const ROWS = new Set(["SettingSwitch", "LocalSwitch", "ThemeSwitch", "SelectRow", "SwatchRow", "LinkRow", "InfoRow", "TextSettingRow", "ImageChoiceRow", "ChoiceRows"])
-const KIT_FILES = new Set(["settings-kit.tsx", "settings-page.tsx", "settings-search.tsx"])
+const KIT_ROW_FILES = ["settings-kit.tsx", "settings-choice-rows.tsx", "settings-text-row.tsx"]
+const KIT_FILES = new Set([...KIT_ROW_FILES, "settings-row-parts.tsx", "settings-confirm.tsx", "settings-page.tsx", "settings-search.tsx"])
 /** Rows inside these only show once something is opened */
 const HIDDEN = new Set(["ConfirmSheet", "TextSheet", "Modal"])
 /** A sheet opened from a row: its rows count as the row's group, its own group titles are not on the page */
@@ -213,9 +214,8 @@ describe("settings search index", () => {
     const row = (label: string) => entries.find(entry => entry.label?.[0] === label)
 
     it("knows every row of the kit", () => {
-        const kit = parse("settings-kit.tsx")
         const withLabel: string[] = []
-        ts.forEachChild(kit, node => {
+        for (const file of KIT_ROW_FILES) ts.forEachChild(parse(file), node => {
             if (!ts.isFunctionDeclaration(node) || !node.name || !/^[A-Z]/.test(node.name.text)) return
             if (!node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) return
             const props = node.parameters[0]?.name

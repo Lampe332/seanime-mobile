@@ -2,7 +2,8 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { HostExtensionsSection, useCheckHostUpdates, useHostPickerSources } from "@/aniyomi"
 import type { ExtensionOverview, ExtensionInfo } from "@/api/types"
 import { useInstalledExtensions, useInstallExtension } from "@/api/hooks/extensions.hooks"
-import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
+import { useLastData } from "@/hooks/use-last-data"
 import { LoadingRows, Notice, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
@@ -10,8 +11,8 @@ import { cn } from "@/components/ui/core/styling"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, useTr } from "@/lib/app-language"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { type Translate, useTr } from "@/lib/language/app-language"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
 import { useStartMobileTutorial } from "@/features/tour/mobile-tutorial"
 import { TOUR_TARGETS } from "@/features/tour/logic/tour-targets"
@@ -32,19 +33,20 @@ import { type ExtensionSelection, findSelection, installedExtensionIds } from ".
 import { extensionsCurrentPageAtom } from "./logic/marketplace.atoms"
 import { useRefreshExtensionUpdateCount } from "./logic/use-extension-updates"
 import { extensionsMarketTypeAtom, MarketplacePhone, tabPaneProps } from "./extensions-phone-marketplace"
-import {
-    AddExtensionSheet, ExtensionCodeSheet, ExtensionIcon, ExtensionPreferencesSheet, ExtensionSheet, type ExtensionSubSheet,
-} from "./extensions-phone-sheets"
+import { AddExtensionSheet } from "./extension-add-sheet"
+import { ExtensionCodeSheet } from "./extension-code-sheet"
+import { ExtensionIcon } from "./extension-sheet-parts"
+import { ExtensionPreferencesSheet } from "./extension-preferences-sheet"
+import { ExtensionSheet, type ExtensionSubSheet } from "./extensions-phone-sheets"
 
 /** Search appears once the list is long enough to need it. */
 const SEARCH_FROM = 8
 
 /*
- * The Extensions tab (web extensions-phone.tsx + extensions-phone.css): a quiet title with the update check and "Add" as
- * icon actions, Installed and Marketplace as tabs, updates and problems first, then one list per type. Each extension
- * opens one sheet with all of its actions; preferences and code open over it (the page closes the sheet meanwhile and
- * opens it again after). Tablet: the type lists stand in two columns (tablet.css `.mex-panel`). The ⋮ menu replays the
- * setup tour (2.16); the Playground (a desktop code runner) is not here, see docs §9.
+ * The Extensions tab: a quiet title with the update check and "Add" as icon actions, Installed and Marketplace as
+ * tabs, updates and problems first, then one list per type. Each extension opens one sheet with all of its actions;
+ * preferences and code open over it (the page closes the sheet meanwhile and opens it again after). Tablet: the type
+ * lists stand in two columns. The ⋮ menu replays the setup tour.
  */
 export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "installed" | "marketplace", marketType?: string }) {
     const colors = useThemeColors()
@@ -94,7 +96,8 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     // installed APK sources count in the totals and fill the empty streaming or manga group (their rows are below)
     const hostSources = useHostPickerSources()
     const hostTypes = React.useMemo(() => hostSources.map(source => source.type), [hostSources])
-    // a type an APK source covered on this visit keeps its empty group away, removing the source does not move the list (R1)
+    // a type an APK source covered on this visit keeps its empty group away, removing the source does not move the
+    // list
     const [coveredTypes, setCoveredTypes] = React.useState<string[]>(() => [...new Set(hostTypes)])
     // the tab stays mounted: leaving it ends the visit, so a type no APK source covers shows its empty group again on return
     const [focusSeen, setFocusSeen] = React.useState(focused)
@@ -192,7 +195,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     const groups = overview.groups.filter(group => !(addonOn && group.key === "onlinestream-provider" && !group.items.length))
     const nothingFound = !!search.trim() && !overview.permissions.length && !overview.broken.length && !overview.groups.length
     const attention = [...overview.permissions, ...overview.broken]
-    // Tablet: two columns once there are two type lists (tablet.css .mex-panel:has(> .mex-section + .mex-section))
+    // Tablet: two columns once there are two type lists
     const twoColumns = rail && groups.length + (attention.length ? 1 : 0) > 1
     const columnClass = twoColumns ? "w-[48.5%]" : "w-full"
 
@@ -275,7 +278,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                 {groups.map(group => (
                                     <PhoneSection key={group.key} className={columnClass} title={t(group.en, group.de)} count={group.items.length}
                                         action={group.key === "custom-source"
-                                            // custom sources list their media through the server: left out without it (phase 7f)
+                                            // custom sources list their media through the server: left out without it
                                             ? undefined
                                             : group.key !== "disabled" ? <TextAction label={`+ ${t("Add", "Hinzufügen")}`} onPress={() => openMarketplace(group.key)}
                                                 accessibilityLabel={t(`Add ${group.en.toLowerCase()}`, `${group.de} hinzufügen`)} /> : undefined}>
@@ -318,7 +321,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
 
             {!!selection && <SelectionSheets t={t} selection={selection} open={sheetOpen} onOpenChange={setSheetOpen} subSheet={subSheet}
                 onSubSheet={openSubSheet} onSubSheetChange={closeSubSheet} />}
-            {/* a new key per opening: the links and found extensions of the last visit are gone (web: reset on close) */}
+            {/* a new key per opening: the links and found extensions of the last visit are gone */}
             <AddExtensionSheet key={addKey} t={t} open={addOpen} onOpenChange={setAddOpen} all={all}
                 onBrowseMarketplace={() => {
                     setAddOpen(false)
@@ -375,7 +378,10 @@ const InstalledRow = React.memo(function InstalledRow({ t, id, extension, flag, 
     )
 })
 
-/** A button of the page head. V3-7: on the tablet bare like the menu beside it, no glass disc of its own inside the head's capsule */
+/**
+ * A button of the page head. On the tablet bare like the menu beside it, no glass disc of its own inside the head's
+ * capsule
+ */
 function HeadButton({ accessibilityLabel, disabled, onPress, children }: { accessibilityLabel: string, disabled?: boolean, onPress: () => void, children: React.ReactNode }) {
     const { rail } = useTabletLayout()
     if (!rail) return <Button intent="icon" accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={onPress}>{children}</Button>

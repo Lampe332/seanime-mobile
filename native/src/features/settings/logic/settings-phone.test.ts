@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { storage } from "@/lib/storage"
-import { type MediaCorePreferences, mediaCorePreferencesAtom } from "@/features/media-core/logic/media-core-preferences"
-import { playerAutoNextAtom } from "@/features/video-core/logic/video-core.atoms"
+import { type MediaCorePreferences, mediaCorePreferencesAtom } from "@/features/player/logic/media-core-preferences"
+import { playerAutoNextAtom } from "@/features/player/logic/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {
@@ -113,7 +113,7 @@ describe("memory", () => {
     })
 })
 
-// 4.2.0 E (Pixel Tablet): in Torrents › Downloads the limits sat square-cornered right under the library folder notice
+// In Torrents › Downloads the limits sat square-cornered right under the library folder notice
 describe("a notice above a group's rows", () => {
     const read = (file: string) => readFileSync(join(__dirname, "..", file), "utf8")
 

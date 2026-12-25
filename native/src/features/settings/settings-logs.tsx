@@ -2,10 +2,11 @@ import { useServerMutation } from "@/api/client/requests"
 import type { RemoveFileCacheBucketInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import { makeDiagnosticReport } from "@/lib/diagnostics/collect-diagnostics"
 import { useCurrentUser } from "@/state/use-server-status"
-import { ConfirmSheet, LinkRow, SettingsGroup } from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
+import { LinkRow, SettingsGroup } from "@/features/settings/settings-kit"
 import { useQueryClient } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import Copy from "lucide-react-native/icons/copy"
@@ -14,10 +15,8 @@ import React from "react"
 import { Share } from "react-native"
 
 /*
- * Logs & cache (settings-phone-logs.tsx): clearing what the core keeps of the sources (core/cache-bucket.ts).
- * Since stage 8 the app runs without its server: server logs, log files, the cache's size on disk and the server's
- * memory and profile tools had no one to answer them, so their rows are gone. The core logs to Logcat; its last lines
- * stay in memory for the diagnostic report (lib/diagnostics), which the user copies or shares for a bug report.
+ * Logs & cache: clearing what the core keeps of the sources (core/cache-bucket.ts). The core logs to Logcat; its last
+ * lines stay in memory for the diagnostic report (lib/diagnostics), which the user copies or shares for a bug report.
  */
 export function SettingsLogsSection({ t }: { t: Translate }) {
     return <>

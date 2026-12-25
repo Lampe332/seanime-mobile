@@ -14,7 +14,7 @@ import { startOfDay } from "date-fns/startOfDay"
 import { startOfMonth } from "date-fns/startOfMonth"
 import { startOfWeek } from "date-fns/startOfWeek"
 
-/** Pure parts of the phone calendar (schedule-calendar.tsx + schedule-phone.tsx): events per day, the month grid. */
+/** Pure parts of the calendar: events per day, the month grid. */
 
 type StatusFilter = { value: ListStatus, en: string, de: string }
 

@@ -1,6 +1,6 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI), Lauf L1
 import type { MdblistKeyStatus, MdblistListItem, MdblistRating, TrackerOverview, TrackerService, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { intlLanguage } from "@/lib/i18n/format"
 
 /*

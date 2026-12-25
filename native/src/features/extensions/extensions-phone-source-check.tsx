@@ -1,13 +1,13 @@
 import type { ExtensionInfo } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 import type { CheckTone, CheckView } from "./logic/source-check"
 import { type SourceCheck, useSourceCheck } from "./logic/use-source-check"
 
 /*
- * The words of the source check (docs: Seanime_Source_Checker_Plan.md §4): one sentence per state, read out to a screen
- * reader when the check ends. The test title comes from AniList at run time.
+ * The words of the source check: one sentence per state, read out to a screen reader when the check ends. The test
+ * title comes from AniList at run time.
  */
 
 const SOURCE_CHECK_TONE_CLASS: Record<CheckTone, string> = {

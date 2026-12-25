@@ -1,7 +1,7 @@
 /*
- * Part "home-rows" (Seanime_4.6.0_UI_Plan.md, package 10b): New draws three of Home's existing sections in their own way and
- * leaves every other one as it is. Customize Home still decides which sections show and in which order; New only changes
- * how these three look, and only when there is something to show (else the section stays as it was).
+ * Part "home-rows": New draws three of Home's existing sections in their own way and leaves every other one as it is.
+ * Customize Home still decides which sections show and in which order; New only changes how these three look, and
+ * only when there is something to show (else the section stays as it was).
  */
 
 export type HomeRowKind = "resume" | "airing-today" | "top-ten"
@@ -17,7 +17,7 @@ export function homeRowKind(variant: "classic" | "new", item: HomeItemLike): Hom
         case "library-upcoming-episodes":
             return "airing-today"
         case "anime-carousel":
-            // AniList's trending order (plan decision 8): a carousel sorted that way is the Top 10
+            // AniList's trending order: a carousel sorted that way is the Top 10
             return item.options?.sorting === "TRENDING_DESC" ? "top-ten" : null
         default:
             return null
@@ -47,8 +47,8 @@ export function clockTime(airingAt: number): string {
 }
 
 /**
- * The play knob on a picture (Seanime_Glas_vs_iOS27.md 2.5): content, not a control layer, so no blur; a small round dark
- * ground with a 1px light inner rim and a white glyph.
+ * The play knob on a picture: content, not a control layer, so no blur; a small round dark ground with a 1px light
+ * inner rim and a white glyph.
  */
 export const PLAY_KNOB = { size: 34, ground: "rgba(0,0,0,0.35)", rim: "rgba(255,255,255,0.30)", glyph: "#ffffff" } as const
 

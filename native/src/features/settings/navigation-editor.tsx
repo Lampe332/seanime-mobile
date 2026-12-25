@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { appLanguageAtom, useTr } from "@/lib/app-language"
-import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons"
+import { appLanguageAtom, useTr } from "@/lib/language/app-language"
+import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons/mobile-icons"
 import { MAX_NAV_ITEMS, menuTargets, moveInBar, moveToBar, moveToMenu, navCount, navIcon, navItemLabel, navLabel, type NavEditResult } from "@/lib/nav/nav-items"
 import { saveNavItems, useAllNavItems } from "@/lib/nav/nav-store"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -16,9 +16,9 @@ import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
- * Customize navigation (UIBottomNav.kt edit mode): the bar's entries and the Menu's, a tap moves an entry between them, at
- * most MAX_NAV_ITEMS in the bar, the Menu button always stays. The old panel reordered by dragging a grip; here the bar's
- * entries move with ↑/↓ (Karte §9). Every change is stored at once under the old keys, so the bar follows behind the sheet.
+ * Customize navigation: the bar's entries and the Menu's, a tap moves an entry between them, at most MAX_NAV_ITEMS in
+ * the bar, the Menu button always stays; ↑/↓ change the order. Every change is stored at once, so the bar follows
+ * behind the sheet.
  */
 export function NavigationEditor({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
     const colors = useThemeColors()

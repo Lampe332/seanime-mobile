@@ -12,7 +12,7 @@ import type {
     MangaListState,
 } from "@/api/types"
 import type { AnimeSearchInput, MangaSearchInput, AiringAnimeInput } from "@/api/types/variables"
-import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
+import { getEntryPreloadStaleTime } from "@/lib/nav/entry-preloader"
 import { getAnimeLibraryEntryAtom } from "@/state/anime-library-collection.atoms"
 import { getMangaCollectionEntryAtom } from "@/state/manga-collection.atoms"
 import { useAnilistUserAnimeListData } from "@/state/anilist-collection-loader"

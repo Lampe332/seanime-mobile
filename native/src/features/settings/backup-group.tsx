@@ -1,4 +1,4 @@
-// geschrieben nach: Auftrag „Sichern + Wiederherstellen“ (15.11.2026), settings-kit.tsx (Zeilen, Sheet) und lib/app-backup.ts; kein Server-Quelltext
+// geschrieben nach: Auftrag „Sichern + Wiederherstellen“ (15.11.2026), settings-kit.tsx (Zeilen, Sheet) und lib/backup/app-backup.ts; kein Server-Quelltext
 
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -6,11 +6,11 @@ import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type BackupFile, type BackupSummary, type RestoreMode, backupFileName } from "@/core"
 import { coreErrorText } from "@/api/client/core-error-text"
-import { SafetyBackupError, hasSafetyBackup, lastSafetyBackup, pickBackup, restoreBackupFile, saveBackupToDevice, shareBackup } from "@/lib/app-backup"
-import { type AppLanguage, plural, type Translate, useAppLanguage } from "@/lib/app-language"
+import { SafetyBackupError, hasSafetyBackup, lastSafetyBackup, pickBackup, restoreBackupFile, saveBackupToDevice, shareBackup } from "@/lib/backup/app-backup"
+import { type AppLanguage, plural, type Translate, useAppLanguage } from "@/lib/language/app-language"
 import { LinkRow, SettingsGroup } from "@/features/settings/settings-kit"
 import { reloadAppAsync } from "expo"
-import { markAppReload } from "@/lib/reload-mark"
+import { markAppReload } from "@/lib/device/reload-mark"
 import React from "react"
 import { View } from "react-native"
 import { formatDate } from "@/lib/i18n/format"

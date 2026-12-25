@@ -4,7 +4,7 @@ import { useUpcomingEpisodes } from "@/api/hooks/anime-entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { TextAction } from "@/components/shared/phone-kit"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { useAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
 import { getImageUrl } from "@/lib/server/assets"
 import { backdropImageOf, heroFanartIds } from "@/lib/helpers/media-images"
@@ -12,10 +12,10 @@ import { useHeroBackdrop } from "@/features/discover/logic/hero-fanart"
 import { getSpoilerFreeAnimeImage, useEpisodeSpoilerState, useMissingEpisodeSpoilers } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useMediaPreviewModal } from "@/features/media/media-preview-phone"
 import { useServerStatus } from "@/state/use-server-status"
-import { CAROUSEL_AUTOPLAY_MS, nextCarouselPlace } from "@/lib/motion"
+import { CAROUSEL_AUTOPLAY_MS, nextCarouselPlace } from "@/lib/theme/motion"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import { addSeconds } from "date-fns/addSeconds"
 import { formatAiringDistance } from "@/lib/helpers/date"
@@ -27,7 +27,7 @@ import { PixelRatio, Pressable, useWindowDimensions, View } from "react-native"
 import { snapRow } from "@/components/shared/cover-layout"
 import { useReducedMotion } from "react-native-reanimated"
 
-/** The trending title the header shows changes every 12 s, among the first 12 that are out (discover-trending.tsx). */
+/** The trending title the header shows changes every 12 s, among the first 12 that are out. */
 const FEATURE_ROTATE_MS = 12_000
 const FEATURE_COUNT = 12
 
@@ -50,7 +50,7 @@ function FeatureBackdrop({ media }: { media: FeatureMedia }) {
     const { uri } = useHeroBackdrop(media, "ask")
     const ts = useThemeSettings()
     if (!uri) return null
-    // spoiler protection with pictures hidden: the big scene picture is blurred too (4.5.1, Nick)
+    // spoiler protection with pictures hidden: the big scene picture is blurred too
     return <Image source={getImageUrl(uri)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
         blurRadius={ts.hideAnimeSpoilers && ts.hideAnimeSpoilerThumbnails ? 22 : 0}
         transition={{ duration: 320, effect: "cross-dissolve" }}
@@ -64,9 +64,8 @@ function FeatureBackdropAhead({ media }: { media: FeatureMedia }) {
 }
 
 /**
- * Home's "Discover header" when it is the first section (discover-page-header.tsx + home-mobile.css `.home-discover-card`):
- * a trending title's own picture as the card, 16:9 up to 16rem (tablet 21:9 up to 22rem), its name on a neutral scrim and
- * one "Preview" action; a tap opens its preview.
+ * Home's "Discover header" when it is the first section: a trending title's own picture as the card, 16:9 up to 16rem
+ * (tablet 21:9 up to 22rem), its name on a neutral scrim and one "Preview" action; a tap opens its preview.
  */
 export function HomeDiscoverFeature() {
     const t = useTr()
@@ -131,10 +130,10 @@ export function HomeDiscoverFeature() {
 }
 
 /**
- * Upcoming episodes of the user's anime list (upcoming-episodes.tsx), only while the library has entries: one wide card per
- * show (tablet 22rem), its picture dimmed, the anime, the episode and when it airs; a tap opens the anime page. Like the
- * web carousel's autoplay it moves one card on every 5 s while Home is shown, back to the first after the last; a swipe
- * restarts the wait. Off with "Scroll carousels automatically" off and with reduced motion; "Smaller episode cards" narrows them.
+ * Upcoming episodes of the user's anime list, only while the library has entries: one wide card per show (tablet
+ * 22rem), its picture dimmed, the anime, the episode and when it airs; a tap opens the anime page. It moves one card
+ * on every 5 s while Home is shown, back to the first after the last; a swipe restarts the wait. Off with "Scroll
+ * carousels automatically" off and with reduced motion; "Smaller episode cards" narrows them.
  */
 export function LibraryUpcomingEpisodes({ hasEntries }: { hasEntries: boolean }) {
     const t = useTr()

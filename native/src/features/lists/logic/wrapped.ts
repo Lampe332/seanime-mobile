@@ -112,8 +112,8 @@ export function wrappedUndated(animeLists: Nullish<Nullish<WrappedAnimeList>[]>,
 }
 
 /**
- * Titles finished in `year`, each once, counted like "Your year" (completion date, Completed or Rewatching). The stats
- * use it too, so both pages give the same number (V7: AniList's start years said "0" next to "170 finished").
+ * Titles finished in `year`, each once, counted like "Your year" (completion date, Completed or Rewatching). The
+ * stats use it too, so both pages give the same number (AniList's start years said "0" next to "170 finished").
  */
 export function finishedCount(lists: Nullish<AnyList[]>, year: number, options: { showAdult: boolean } = { showAdult: false }): number {
     return uniqueEntries(lists, options.showAdult, e => finishedYear(e) === year).length

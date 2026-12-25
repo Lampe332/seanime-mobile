@@ -1,6 +1,6 @@
 import { ExtensionInfo, BrokenExtension, ExtensionOverview } from "@/api/types"
-import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
-import type { Translate } from "@/lib/app-language"
+import { LANGUAGE_NAMES } from "@/lib/language/language-names.generated"
+import type { Translate } from "@/lib/language/app-language"
 import orderBy from "lodash/orderBy"
 
 /** Extension types the phone app can use. */
@@ -9,7 +9,7 @@ type PhoneExtensionType = "onlinestream-provider" | "manga-provider" | "anime-to
 /** Content sources first: on a phone they are what extensions are installed for. */
 export const PHONE_EXTENSION_TYPES: {
     type: PhoneExtensionType
-    /** Name of the desktop marketplace tab; the first-run tutorial finds the filter by it */
+    /** Name of the first marketplace tab; the first-run tutorial finds the filter by it */
     tabName: string
     en: string, de: string
     chipEn: string, chipDe: string
@@ -86,7 +86,7 @@ export function parsePermissionDescription(text: string | undefined): Permission
     })
 }
 
-/** Icons are shown from image files only, as on the desktop cards; anything else gets the first letter. */
+/** Icons are shown from image files only; anything else gets the first letter. */
 export function isExtensionIconUrl(url: string | undefined) {
     return !!url && /\.(png|jpe?g|avif|webp|ico)(\?.*)?$/i.test(url) && hasPlainHost(url)
 }
@@ -129,9 +129,9 @@ const CORE_EXTENSION_TYPES: string[] = ["onlinestream-provider", "manga-provider
 
 /**
  * The phone Installed tab: what needs attention, then one group per type and the disabled ones, each sorted by name.
- * Streaming and manga keep their (empty) group unless a search is running or an installed APK source (`hostTypes`, the
- * type of each one) covers it; those count in `total` too. `coveredTypes` are types an APK source covered earlier on this
- * visit: their empty group stays away, so removing that source does not push the list down (tablet run 4.5.0 R1).
+ * Streaming and manga keep their (empty) group unless a search is running or an installed APK source (`hostTypes`,
+ * the type of each one) covers it; those count in `total` too. `coveredTypes` are types an APK source covered earlier
+ * on this visit: their empty group stays away, so removing that source does not push the list down.
  */
 export function getInstalledOverview(all: ExtensionOverview | undefined, term: string, hostTypes: readonly string[] = [],
     coveredTypes: readonly string[] = []): InstalledOverview {

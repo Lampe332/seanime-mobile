@@ -2,13 +2,14 @@ import { useAnilistStats, useFullAnimeLists } from "@/api/hooks/anilist.hooks"
 import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
 import { useServerStatus } from "@/state/use-server-status"
 import { Facts, FORMAT_LABELS, LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
-import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/phone-cards"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { barGrow, swapIn } from "@/components/ui/core/animations"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { getAppLanguage, plural, type Translate, useTr } from "@/lib/language/app-language"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { formatMeanScore, formatScore, getListFacts, getPhoneLists, getStatsView, type ListType, type StatRow, statusLabel, type StatsView } from "@/features/lists/logic/lists-phone"
 import { WrappedEntry } from "@/features/wrapped/wrapped-entry"
@@ -24,11 +25,10 @@ type Bar = { key: string, label: string, value: string, ratio: number, meta?: st
 const BARS_SHOWN = 5
 
 /**
- * The AniList stats of the chosen type (lists-phone-stats.tsx; Anime | Manga above switches it): key facts, highlights and
- * ranked bars, with the desktop stats' data and math.
+ * The AniList stats of the chosen type (Anime | Manga above switches it): key facts, highlights and ranked bars.
  *
- * "Started anime" leaves Planning out; the planned titles stand next to it, so the list's "336 anime" and the stats' "312"
- * add up instead of looking like a bug (2.0.33). Both and the statuses are counted from the list as its tabs show it
+ * "Started anime" leaves Planning out; the planned titles stand next to it, so the list's "336 anime" and the stats'
+ * "312" add up instead of looking like a bug. Both and the statuses are counted from the list as its tabs show it
  * (lists-phone.ts `getStatsView`); episodes, days, genres and scores stay AniList's own sums.
  */
 export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: ListType, typeSwitch: React.ReactNode, actions: React.ReactNode, onRefresh: () => Promise<unknown> }) {
@@ -46,7 +46,7 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
     const lists = React.useMemo(() => rawLists ? getPhoneLists(rawLists, showAdult) : undefined, [rawLists, showAdult])
     const listFacts = React.useMemo(() => lists ? getListFacts(type, lists, openedAt) : undefined, [type, lists, openedAt])
     const listPlanned = listFacts?.planned
-    // V7: finished per year from the list, the way "Your year" counts, so both pages show the same number
+    // finished per year from the list, the way "Your year" counts, so both pages show the same number
     const finished = React.useMemo(() => rawLists ? { thisYear: finishedCount(rawLists, thisYear, { showAdult }), lastYear: finishedCount(rawLists, thisYear - 1, { showAdult }) } : undefined,
         [rawLists, thisYear, showAdult])
     const view = React.useMemo(() => stats ? getStatsView(type, stats, thisYear, listPlanned, finished, lists) : null,
@@ -56,7 +56,7 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
     const failed = query.isError && !query.data
     const f = formats(t)
 
-    // V7/16: the head leads with the list's own total, the number "My lists" shows; AniList's started count stays below
+    // the head leads with the list's own total, the number "My lists" shows; AniList's started count stays below
     const total = listFacts ? listTotal(t, type, listFacts.total) : view ? started(t, type, view.count) : ""
     const facts = loading ? t("Loading your stats…", "Deine Statistik wird geladen …")
         : failed ? t("Not loaded", "Nicht geladen")
@@ -181,9 +181,9 @@ function bar(row: StatRow, label: string, value: string, meta?: string): Bar {
 }
 
 /**
- * A ranked list (`.ps-bars`): label and value over a thin bar, an optional detail line under it. The accent marks the largest
- * bar, which in lists ordered by score or year is not the first. Long lists show the first five until "Show all"; the added
- * rows rise in under them.
+ * A ranked list: label and value over a thin bar, an optional detail line under it. The accent marks the largest bar,
+ * which in lists ordered by score or year is not the first. Long lists show the first five until "Show all"; the
+ * added rows rise in under them.
  */
 function BarSection({ t, title, bars }: { t: Translate, title: string, bars: Bar[] }) {
     const [all, setAll] = React.useState(false)

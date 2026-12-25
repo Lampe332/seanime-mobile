@@ -44,7 +44,7 @@ export function useGlobalScheduleDay(date: string, enabled: boolean) {
     })
 }
 
-/** Every episode between two times (Home's "All anime" calendar: two weeks back to two weeks ahead, as on the web Home). */
+/** Every episode between two times (Home's "All anime" calendar: two weeks back to two weeks ahead). */
 export function useGlobalScheduleItems(start: Date, end: Date, enabled: boolean) {
     const { seaFetch } = useSeaQuery()
     const serverStatus = useServerStatus()

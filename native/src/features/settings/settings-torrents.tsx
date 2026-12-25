@@ -9,14 +9,16 @@ import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
-import { setFieldBlock } from "@/lib/keyboard-room"
+import { type Translate, useTr } from "@/lib/language/app-language"
+import { setFieldBlock } from "@/lib/device/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
 import { serverStatusAtom } from "@/state/server-status.atoms"
 import { useServerStatus } from "@/state/use-server-status"
 import { AutoSelectGroup } from "@/features/settings/settings-auto-select"
-import { enqueue, LinkRow, LocalSwitch, pendingAtom, saveFailed, type SelectOption, SelectRow, SettingsGroup, usePending, useSaveSetting, useSettingValue } from "@/features/settings/settings-kit"
+import { enqueue, pendingAtom, saveFailed, usePending, useSaveSetting, useSettingValue } from "@/features/settings/settings-values"
+import { LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { type SelectOption, SelectRow } from "@/features/settings/settings-choice-rows"
 import { debridProviderPatch, debridSwitchPatch, keyCheckDetail, keyRefused, limitOptions, planRestricted, type SettingsSectionId } from "@/features/settings/logic/settings-phone"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useStore } from "jotai"
@@ -25,15 +27,13 @@ import { Keyboard, TextInput, type TextInputInstance, View } from "react-native"
 import { keepsFocusOnSubmit } from "@/features/settings/logic/settings-focus"
 
 /*
- * Torrents & debrid (settings-phone-torrents.tsx): the torrent search provider, torrent streaming, auto-select, downloads
- * with the built-in client and a debrid service. Torrent streaming and debrid are their own settings rows on the server
- * (PATCH /torrentstream/settings, PATCH /debrid/settings with the whole row); a change is saved at once as the stored row
- * plus the change. Left out (desktop only): the client's host and port, the stream URL address for desktop players, the
- * cache folder, IPv6, slow seeding and accelerated startup.
+ * Torrents & debrid: the torrent search provider, torrent streaming, auto-select, downloads with the built-in client
+ * and a debrid service. Torrent streaming and debrid each have their own settings row; a change is saved at once as
+ * the stored row plus the change.
  */
 
 type Kind = "torrentstream" | "debrid"
-/** `stopSeedingWhenFinished` is the app's own field of the row (4.2.0, core/torrent/torrent.ts), not one of the server's type */
+/** `stopSeedingWhenFinished` is the app's own field of the row (core/torrent/torrent.ts), missing in the shared type */
 type TorrentstreamRow = TorrentStreamSettings & { stopSeedingWhenFinished?: boolean }
 type Row<K extends Kind> = K extends "torrentstream" ? TorrentstreamRow : DebridSettings
 
@@ -133,7 +133,7 @@ function resolutionOptions(t: Translate): SelectOption[] {
 export function SettingsTorrentsSection({ t, onOpen, onOpenExtensions }: {
     t: Translate
     onOpen: (id: SettingsSectionId) => void
-    /** null while the Extensions screen (2.11) is not ready */
+    /** null while the Extensions screen is not ready */
     onOpenExtensions: (() => void) | null
 }) {
     return <>
@@ -146,9 +146,9 @@ export function SettingsTorrentsSection({ t, onOpen, onOpenExtensions }: {
 }
 
 /**
- * The search provider for torrents, from the installed torrent provider extensions ("main" ones, as on the desktop page).
- * There is no "None" on phones: the torrent search searches the first installed provider when the stored one is "none"
- * (earlier Android versions stored it themselves) or no longer installed, and that is the provider shown here.
+ * The search provider for torrents, from the installed torrent provider extensions. There is no "None": the torrent
+ * search uses the first installed provider when the stored one is "none" (earlier app versions stored it themselves)
+ * or no longer installed, and that is the provider shown here.
  */
 function ProvidersGroup({ t, onOpenExtensions }: { t: Translate, onOpenExtensions: (() => void) | null }) {
     const save = useSaveSetting()
@@ -265,9 +265,9 @@ function DebridGroup({ t }: { t: Translate }) {
     const check = useKeyCheck(stored)
     const failed = check.result.state === "failed" ? check.result.detail : null
     /*
-     * The last group of the page: turned off, its rows went at once, the page at its end was cut short and slid down, and
-     * a quick next tap hit "Downloads at the same time" (stress test 4.5.0 N2). The group keeps the room it had while the
-     * page stays open; turned on again it gives it back to the rows.
+     * The last group of the page: turned off, its rows went at once, the page at its end was cut short and slid down,
+     * and a quick next tap hit "Downloads at the same time". The group keeps the room it had while the page stays
+     * open; turned on again it gives it back to the rows.
      */
     const [height, setHeight] = React.useState(0)
     const [room, setRoom] = React.useState(0)
@@ -298,14 +298,14 @@ function DebridGroup({ t }: { t: Translate }) {
         {enabled && <>
             {!!provider && <ApiKeyField t={t} providerName={providerName} hasKey={!!stored?.apiKey} check={check.result}
                 onSave={async key => !!await save({ apiKey: key })} />}
-            {/* like the TMDB token: a saved key goes with its own row (stress test 4.5.0 N1) */}
+            {/* like the TMDB token: a saved key goes with its own row */}
             {!!provider && !!stored?.apiKey && <LinkRow label={t("Remove key", "Schlüssel entfernen")} tone="danger" chevron={false} sub
                 onPress={() => void save({ apiKey: "" })} />}
             {failed !== null && <Notice text={planRestricted(failed)
                 ? t(`${providerName} knows the key, but your plan does not include API access, which the app needs.`,
                     `${providerName} kennt den Schlüssel, aber dein Tarif enthält keinen API-Zugang, den die App braucht.`)
                 : t(`${providerName} did not accept the API key, or could not be reached.`, `${providerName} hat den API-Schlüssel nicht angenommen oder war nicht erreichbar.`)}>
-                {/* The raw answer only when it says something beyond the plan (settings audit daa7b8c: no cut-off raw JSON) */}
+                {/* The raw answer only when it says something beyond the plan */}
                 {!!failed && !planRestricted(failed) && <Muted className="w-full px-2 text-[13px] leading-[19px]">{failed}</Muted>}
                 <TextAction label={t("Check again", "Erneut prüfen")} onPress={check.run} />
             </Notice>}
@@ -364,7 +364,7 @@ function ApiKeyField({ t, providerName, hasKey, check, onSave }: {
     const [saving, setSaving] = React.useState(false)
     const field = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(field)
-    // the whole row (field, hint, save button) stays above the keyboard, not only the text box (tablet run 4.5.0 R2)
+    // the whole row (field, hint, save button) stays above the keyboard, not only the text box
     const row = React.useRef<React.ComponentRef<typeof View>>(null)
     React.useEffect(() => {
         const input = field.current
@@ -389,7 +389,8 @@ function ApiKeyField({ t, providerName, hasKey, check, onSave }: {
             <TextInput {...accentInput} ref={field} value={draft} onChangeText={setDraft} secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false}
                 accessibilityLabel={t("API key", "API-Schlüssel")} returnKeyType="done" submitBehavior="submit"
                 onSubmitEditing={() => {
-                    // C-F9: Enter of a hardware keyboard keeps the focus in the field; blurred, Android gave it to "Home" in the rail
+                    // Enter of a hardware keyboard keeps the focus in the field; blurred, Android gave it to "Home"
+                    // in the rail
                     if (!keepsFocusOnSubmit(Keyboard.isVisible())) field.current?.blur()
                     void submit()
                 }}

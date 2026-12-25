@@ -13,11 +13,11 @@ import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
-import { MOTION_EASE_OUT, PHONE_EASE } from "@/lib/motion"
+import { type Translate, useTr } from "@/lib/language/app-language"
+import { MOTION_EASE_OUT, PHONE_EASE } from "@/lib/theme/motion"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { useServerStatus } from "@/state/use-server-status"
 import { useQueryClient } from "@tanstack/react-query"
@@ -109,10 +109,10 @@ function homeSectionSummary(type: string, t: Translate) {
 }
 
 /**
- * Android Home's "Customize Home" sheet (home-settings-modal.tsx + home-mobile.css .home-mobile-settings): where the library
- * comes from as a two-way choice, the sections on Home (name, what it shows, up/down, Options, remove with Undo; a banner
- * stays on top), the sections that can still be added, and the default Home back after asking. Every change shows and
- * saves at once (home-items-sync.ts); a failed save brings the list back.
+ * The "Customize Home" sheet: where the library comes from as a two-way choice, the sections on Home (name, what it
+ * shows, up/down, Options, remove with Undo; a banner stays on top), the sections that can still be added, and the
+ * default Home back after asking. Every change shows and saves at once (home-items-sync.ts); a failed save brings the
+ * list back.
  */
 export function HomeSettingsSheet() {
     const colors = useThemeColors()
@@ -185,7 +185,7 @@ export function HomeSettingsSheet() {
         if (!need || (type.startsWith("local-anime-library") && hasLibraryFolder)) return ""
         return t(need[0], need[1])
     }
-    // Tablet 200 ms on the out curve, phone 220 ms on the phone curve (as the web FLIP)
+    // Tablet 200 ms on the out curve, phone 220 ms on the phone curve
     const { isTablet } = useTabletLayout()
     const rowGlide = React.useMemo(() => LinearTransition.duration(isTablet ? 200 : 220).easing(Easing.bezier(...(isTablet ? MOTION_EASE_OUT : PHONE_EASE)))
         .reduceMotion(ReduceMotion.System), [isTablet])

@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/core/styling"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useIsFocused } from "expo-router"
 import React from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
@@ -12,7 +12,7 @@ import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useS
 
 type Icon = React.ComponentType<{ size?: number, color?: string }>
 
-/** `.ps-header` of My lists: the title, its facts line under it and the actions on the right. */
+/** The head of My lists: the title, its facts line under it and the actions on the right. */
 export function ListsHeader({ title, facts, children }: { title: string, facts: string, children?: React.ReactNode }) {
     return (
         <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
@@ -25,7 +25,10 @@ export function ListsHeader({ title, facts, children }: { title: string, facts: 
     )
 }
 
-/** The refresh icon turns while AniList refreshes (`.ps-spin`); reduced motion keeps it still, and so does a page in the background. */
+/**
+ * The refresh icon turns while AniList refreshes; reduced motion keeps it still, and so does a page in the
+ * background.
+ */
 function Spinning({ active: refreshing, children }: { active: boolean, children: React.ReactNode }) {
     const turn = useSharedValue(0)
     const focused = useIsFocused()
@@ -43,8 +46,8 @@ function Spinning({ active: refreshing, children }: { active: boolean, children:
 }
 
 /**
- * `.ps-icon-button` with its TabletLabel: a 48dp icon on the phone, icon and word as one pill on the tablet. `pressed`
- * (the stats switch) takes the accent; `square` is the 56dp tile beside Anime | Manga (`.pl-switch > .ps-icon-button`).
+ * A head action: a 48dp icon on the phone, icon and word as one pill on the tablet. `pressed` (the stats switch)
+ * takes the accent; `square` is the 56dp tile beside Anime | Manga.
  */
 export function ListsAction({ icon: IconComponent, label, accessibilityLabel, accessibilityHint, onPress, pressed, disabled, dot, spinning, square, labeled: wantsLabel }: {
     icon: Icon
@@ -58,7 +61,7 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
     dot?: boolean
     spinning?: boolean
     square?: boolean
-    /** V8: shows the word on the phone too, for actions whose icon alone does not say where it leads (Year, Stats) */
+    /** Shows the word on the phone too, for actions whose icon alone does not say where it leads (Year, Stats) */
     labeled?: boolean
 }) {
     // in a large font the words would squeeze Anime | Manga beside them to "Ani.." (PB19)
@@ -66,10 +69,11 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
     const labeled = !!wantsLabel && fontScale <= 1.15
     const colors = useThemeColors()
     const { rail } = useTabletLayout()
-    // the tablet shows the word in the tile beside Anime | Manga too (2.0.33: "Stats" there), the tile then grows to fit
+    // the tablet shows the word in the tile beside Anime | Manga too, the tile then grows to fit
     const withLabel = rail || !!labeled
     const color = pressed ? colors.smAccent : colors.smTextMuted
-    // Kritik 25: beside the glass Anime | Manga segment a square tile wears the segment track's glass (pressed: its chosen glass)
+    // beside the glass Anime | Manga segment a square tile wears the segment track's glass (pressed: its chosen
+    // glass)
     const glass = useGlassParts()
     const tileGlass = square && glass ? pressed ? glass.capsule : glass.track : null
     return (

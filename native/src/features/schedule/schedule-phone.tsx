@@ -6,7 +6,8 @@ import { useAnimeSchedule } from "@/api/hooks/anime-collection.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { LoadingRows, Notice, PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
-import { PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
+import { PhoneEmpty } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { useIsSimulatedUser } from "@/state/use-server-status"
 import { stepIn } from "@/components/ui/core/animations"
 import { cn } from "@/components/ui/core/styling"
@@ -14,10 +15,10 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
-import { appLanguageAtom, plural, useTr } from "@/lib/app-language"
+import { appLanguageAtom, plural, useTr } from "@/lib/language/app-language"
 import { getImageUrl } from "@/lib/server/assets"
 import { atomWithStorage } from "@/lib/storage"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { anilistUserAnimeListDataAtom } from "@/state/anilist.atoms"
 import {
     calendarDays,
@@ -39,7 +40,7 @@ import { useGlobalScheduleCounts, useGlobalScheduleDay } from "@/features/schedu
 import { addDays } from "date-fns/addDays"
 import { format } from "date-fns/format"
 import { isSameMonth } from "date-fns/isSameMonth"
-import { useClock, useToday } from "@/lib/use-clock"
+import { useClock, useToday } from "@/lib/helpers/use-clock"
 import { isToday } from "date-fns/isToday"
 import { isTomorrow } from "date-fns/isTomorrow"
 import { parseISO } from "date-fns/parseISO"
@@ -57,10 +58,9 @@ import { Pressable, View } from "react-native"
 import Animated from "react-native-reanimated"
 
 /*
- * The calendar (schedule-calendar.tsx + schedule-phone.tsx + schedule-phone.css): on Android the schedule page is the phone
- * calendar itself (PhoneSchedule), the next seven days as an agenda or the month grid, the filters in a sheet. Same language
- * as Home and Downloads: neutral surfaces, the accent only on today, the selected day and the one action.
- * Tablet (≥ 720dp): the days of the agenda side by side, two columns, three from 1100dp (tablet.css "Calendar").
+ * The calendar: the next seven days as an agenda or the month grid, the filters in a sheet. Same language as Home and
+ * Downloads: neutral surfaces, the accent only on today, the selected day and the one action. Tablet (≥ 720dp): the
+ * days of the agenda side by side, two columns, three from 1100dp.
  */
 
 const phoneViewAtom = atomWithStorage<"week" | "month">("sea-calendar-phone-view", "week")
@@ -70,7 +70,7 @@ const calendarParamsAtom = atomWithStorage<CalendarParams>("sea-release-calendar
 
 /**
  * The schedule page and Home's "Schedule calendar" (My AniList): the phone calendar with its own head.
- * `initialSource` (4.6.0, Discover's line to the schedule: "All anime") is shown for this visit only; the source saved for
+ * `initialSource` (Discover's line to the schedule: "All anime") is shown for this visit only; the source saved for
  * Menu and Home stays the user's choice, and a switch on the page is saved as before.
  */
 export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "all" } = {}) {
@@ -139,7 +139,7 @@ type PhoneScheduleProps = {
     onRetry: () => void
 }
 
-/** V17: the own list's name: "My AniList" with an account, "My list" (kept on this device) without one */
+/** The own list's name: "My AniList" with an account, "My list" (kept on this device) without one */
 function useListLabel() {
     const t = useTr()
     return useIsSimulatedUser() ? t("My list", "Meine Liste") : t("My AniList", "Meine AniList")
@@ -245,8 +245,8 @@ function PhoneSchedule(props: PhoneScheduleProps) {
 
     return (
         <View className="gap-5">
-            {/* r16 (Nick 10.11., on purpose unlike 2.0.32's 32dp extrabold): the head of every tab, title 28/32 bold, facts 3dp under it,
-                24dp to the first block (this column's gap is 20) */}
+            {/* the head of every tab: title 28/32 bold, facts 3dp under it, 24dp to the first block (this column's
+                gap is 20) */}
             {newHead
                 // New: PhoneScreen shows the title, the facts stand 3dp under it as on every New page
                 ? <Muted className="-mt-[17px] mb-1" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Muted>
@@ -286,7 +286,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                             {status ?? <DayList key={selectedDate} title={dayTitle(parseISO(selectedDate))} events={eventsOn(parseISO(selectedDate))}
                                 indicateWatched={props.indicateWatched} episodes={episodes} showEmpty />}
                         </> : status ?? (weekCount === 0
-                            // V17: a real empty state with its next step, worded for an account or a list on this device
+                            // a real empty state with its next step, worded for an account or a list on this device
                             ? <PhoneEmpty title={t("No episodes from your list in these 7 days", "In diesen 7 Tagen keine Folgen aus deiner Liste")}
                                 text={signedOut
                                     ? t("Airing anime from your list on this device show up here. Until then, you can look at all airing anime.", "Hier erscheinen laufende Anime aus deiner Liste auf diesem Gerät. Bis dahin kannst du dir alle laufenden Anime ansehen.")
@@ -334,7 +334,7 @@ function Note({ children }: { children: React.ReactNode }) {
     return <Text className="py-2 leading-[22.5px] text-sm-text-muted">{children}</Text>
 }
 
-/** `.msc-nav`: previous, the range in the middle, next, and "Today" while away from it. */
+/** Previous, the range in the middle, next, and "Today" while away from it. */
 function Pager({ title, previous, next, onPrevious, onNext, onToday }: {
     title: string
     previous: string
@@ -518,8 +518,8 @@ function FilterSheet(props: PhoneScheduleProps & { open: boolean, onOpenChange: 
 }
 
 /**
- * Home's "Schedule calendar" with All anime (web home-screen GlobalAnimeScheduleCalendar): AniList's episodes from two weeks
- * back to two weeks ahead as the month grid and the chosen day's list, in the calendar's look (decision in the map, §9).
+ * Home's "Schedule calendar" with All anime: AniList's episodes from two weeks back to two weeks ahead as the month
+ * grid and the chosen day's list, in the calendar's look.
  */
 export function ScheduleMonthCalendar({ items, loading, error, onRetry }: { items: ScheduleItem[] | undefined, loading: boolean, error: boolean, onRetry: () => void }) {
     const t = useTr()

@@ -1,6 +1,6 @@
 // geschrieben nach: Nicks Vorgabe für den Bereich Legal (Impressum und Links der Website seanimemobile.com)
 
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /** Settings › About › Legal: who runs the app, how to reach him, and the website's privacy policy and imprint. */
 export const LEGAL = {
@@ -14,7 +14,7 @@ export const LEGAL = {
 /** Settings › About › Community: the app's Discord server (the same invite as on the website and in the README) */
 export const DISCORD_INVITE = "https://discord.gg/dxJdj5Dqt9"
 
-/** Settings › About and the foot of More: Nick's Ko-fi page (the same link as in the README and on the website) */
+/** Settings › About and the foot of More: the Ko-fi page (the same link as in the README and on the website) */
 export const KOFI_URL = "https://ko-fi.com/lampe332"
 
 /** Where the app's maker lives, in the app's language */

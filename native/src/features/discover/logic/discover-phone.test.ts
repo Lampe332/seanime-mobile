@@ -30,7 +30,7 @@ function airing(id: number, mediaId: number, at: Date | number, media: Record<st
 
 describe("phone discover tabs", () => {
     it("falls back to Anime for unknown types and for Manga while manga is off", () => {
-        // the Schedule tab left Discover (4.6.0): an old link or state lands on Anime, the link itself goes to /schedule
+        // Discover has no Schedule tab: an old link or state lands on Anime, the link itself goes to /schedule
         expect(pickDiscoverTab("schedule", false)).toBe("anime")
         expect(pickDiscoverTab("manga", true)).toBe("manga")
         expect(pickDiscoverTab("manga", false)).toBe("anime")

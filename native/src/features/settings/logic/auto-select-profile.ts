@@ -28,7 +28,7 @@ export type AutoSelectForm = {
     /** "" or a size such as "200MB", "1.5GB" */
     minSize: string
     maxSize: string
-    /** 4.2.0: off keeps the 4.1 choice (more seeders, then the smaller file) */
+    /** off keeps the older choice: more seeders, then the smaller file */
     preferLargerFiles: boolean
 }
 

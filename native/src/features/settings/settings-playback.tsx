@@ -1,5 +1,5 @@
 import { Notice } from "@/components/shared/phone-kit"
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import { ANDROID_PLAYER_PRESETS, androidPlayerLink, androidPlayerPresetOf } from "@/lib/external-player-link/android-player-presets"
 import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalPlayerLink } from "@/state/playback.atoms"
 import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } from "@/features/player/logic/player-logic"
@@ -7,8 +7,8 @@ import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/feature
 import { AMBIENT_LIGHT_DEFAULT, ambientLightOf } from "@/features/player/logic/player-ambient"
 import { playerAmbientLightAtom, playerAnime4kAtom, playerDecodingAtom, playerSeekBackAtom, playerSeekForwardAtom, playerVideoOutputAtom } from "@/features/player/logic/player.atoms"
 import { VIDEO_DECODING_DEFAULT, VIDEO_OUTPUT_DEFAULT, videoDecodingOf, videoOutputOf } from "@/features/player/logic/player-decoding"
-import { playerIntroDbSkipAtom } from "@/features/video-core/logic/introdb"
-import { playerAutoNextAtom, playerSettingsAtom } from "@/features/video-core/logic/video-core.atoms"
+import { playerIntroDbSkipAtom } from "@/features/player/logic/introdb"
+import { playerAutoNextAtom, playerSettingsAtom } from "@/features/player/logic/video-core.atoms"
 import { deviceScreen } from "@/features/player/logic/device-screen"
 import {
     CAPTION_BACKGROUND_OPACITIES, CAPTION_FONT_SIZES, CAPTION_LOOK_DEFAULTS, CAPTION_SHADOWS, captionDefaultFontSize, captionLook,
@@ -17,18 +17,20 @@ import {
 } from "@/features/player/logic/player-menu-logic"
 import { sizePercent } from "@/features/player/logic/player-window-layout"
 import { Text } from "@/components/ui/text/text"
-import { LocalSwitch, SelectRow, SettingsGroup, SwatchRow, TextSettingRow } from "@/features/settings/settings-kit"
+import { LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { SelectRow, SwatchRow } from "@/features/settings/settings-choice-rows"
+import { TextSettingRow } from "@/features/settings/settings-text-row"
 import { useAtom } from "jotai"
 import { View } from "react-native"
 
-/** Playback (settings-phone-playback.tsx): the player for files, the next episode, the external player (all on this device). */
+/** Playback: the player for files, the next episode, the external player (all on this device). */
 export function SettingsPlaybackSection({ t }: { t: Translate }) {
     const { downloadedMediaPlayback, setDownloadedMediaPlayback } = useCurrentDevicePlaybackSettings()
     const { externalPlayerLink, setExternalPlayerLink, encodePath, setEncodePath } = useExternalPlayerLink()
     const external = downloadedMediaPlayback === PlaybackDownloadedMedia.ExternalPlayerLink
     const preset = androidPlayerPresetOf(externalPlayerLink)
-    // The app's player reads this per-device switch (Auto next in its menu); library.autoPlayNextEpisode is only read by
-    // desktop players (settings audit 11c43d3: the two disagreed and episodes went on although the row said off)
+    // The app's player reads this per-device switch (Auto next in its menu). library.autoPlayNextEpisode is not read
+    // here: the two disagreed and episodes went on although the row said off.
     const [autoNext, setAutoNext] = useAtom(playerAutoNextAtom)
     const [introDb, setIntroDb] = useAtom(playerIntroDbSkipAtom)
     // "custom" only marks a link typed below; picking it changes nothing

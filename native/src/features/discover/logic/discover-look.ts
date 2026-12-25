@@ -1,7 +1,7 @@
 /*
- * 4.6.0 package 12b, part "discover": the one decision of the Discover tab. Classic keeps its rows as they are. New sets the
- * covers and the spotlight's phone cards on glass tiles (the quiet carrier with glass on, the raised surface without),
- * rounds the spotlight like iOS 27 with a hairline rim, fills today's date in the accent and gives the rows bolder titles.
+ * Part "discover": the one decision of the Discover tab. Classic keeps its rows as they are. New sets the covers and
+ * the spotlight's phone cards on glass tiles (the quiet carrier with glass on, the raised surface without), rounds
+ * the spotlight like iOS 27 with a hairline rim, fills today's date in the accent and gives the rows bolder titles.
  */
 export type DiscoverLook = {
     /** the New look instead of Classic */

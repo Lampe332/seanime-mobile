@@ -4,7 +4,7 @@ import type { ListKind } from "@/core/anilist/store"
 import type { FuzzyDate } from "@/core/mal/mapping"
 import type { ApplyResult } from "@/core/list-import/apply"
 import type { FieldChange, ImportPlan } from "@/core/list-import/plan"
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 
 /*
  * The words of the list import sheet: one line per title saying what changes ("Progress 3 → 12, Watching → Completed"),

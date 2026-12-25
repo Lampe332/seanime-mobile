@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /**
  * Episodes of one show released together (a batch drop: episodes 4 to 11 at 9:00) as one row, for Discover's schedule

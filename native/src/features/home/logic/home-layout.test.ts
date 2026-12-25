@@ -123,7 +123,7 @@ describe("schema", () => {
 })
 
 describe("empty carousel", () => {
-    // every genre ticked: AniList's genre_in wants all of them on one title and answers an empty page (checked 20.11.2026)
+    // every genre ticked: AniList's genre_in wants all of them on one title and answers an empty page
     const allTicked = {
         status: ["RELEASING", "FINISHED", "NOT_YET_RELEASED"],
         genres: HOME_ITEMS["anime-carousel"].options!.find(option => option.name === "genres")!.options!.map(option => option.value),

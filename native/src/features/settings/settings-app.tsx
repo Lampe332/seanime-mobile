@@ -1,4 +1,4 @@
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { useIncognito, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
@@ -8,9 +8,9 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { useAiringNotificationsSetting, useChapterNotificationsSetting, useTestAiringNotification } from "@/lib/airing/airing-hooks"
 import { usageCountEnabledAtom } from "@/lib/account/usage-ping-app"
 import { appLockEnabledAtom, setAppLockEnabled } from "@/lib/app-lock/app-lock"
-import { confirmWithDeviceLock, useHasDeviceLock } from "@/lib/device-lock"
-import { APP_LANGUAGES, appLanguageAtom, asAppLanguage, type Translate } from "@/lib/app-language"
-import { hapticsEnabledAtom, hasVibrator, playSound, soundsEnabledAtom } from "@/lib/feedback"
+import { confirmWithDeviceLock, useHasDeviceLock } from "@/lib/device/device-lock"
+import { APP_LANGUAGES, appLanguageAtom, asAppLanguage, type Translate } from "@/lib/language/app-language"
+import { hapticsEnabledAtom, hasVibrator, playSound, soundsEnabledAtom } from "@/lib/device/feedback"
 import { resetNavigation } from "@/lib/nav/nav-store"
 import { useServerStatus } from "@/state/use-server-status"
 import { useStartMobileTutorial } from "@/features/tour/mobile-tutorial"
@@ -18,16 +18,10 @@ import { BackupGroup } from "@/features/settings/backup-group"
 import { TmdbGroup } from "@/features/settings/settings-more"
 import { NavigationEditor } from "@/features/settings/navigation-editor"
 import { AiringRows, ChapterRow, FeedbackGroup, WidgetsGroup } from "@/features/settings/settings-app-services"
-import {
-    ConfirmSheet,
-    LinkRow,
-    LocalSwitch,
-    SelectRow,
-    SettingsGroup,
-    SettingSwitch,
-    useSaveSetting,
-    useSettingValue,
-} from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
+import { LinkRow, LocalSwitch, SettingsGroup, SettingSwitch } from "@/features/settings/settings-kit"
+import { SelectRow } from "@/features/settings/settings-choice-rows"
+import { useSaveSetting, useSettingValue } from "@/features/settings/settings-values"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtom } from "jotai"
 import React from "react"
@@ -69,11 +63,7 @@ function PrivacyGroup({ t }: { t: Translate }) {
     )
 }
 
-/*
- * App (settings-phone-app.tsx): episodes (with E4's new-episode notifications and Wi-Fi-only downloads), anime, language,
- * feedback, extensions, local account, metadata, navigation, AniList sign-out. The E4 rows are in settings-app-services.tsx.
- * "Show the setup tutorial" starts the tour (2.16).
- */
+/* App: episodes, anime, language, feedback, extensions, local account, metadata, navigation, AniList sign-out. */
 export function SettingsAppSection({ t }: { t: Translate }) {
     const status = useServerStatus()
     const startTutorial = useStartMobileTutorial()
@@ -101,7 +91,7 @@ export function SettingsAppSection({ t }: { t: Translate }) {
 
         <SettingsGroup title={t("Episodes", "Folgen")}>
             <DefaultSourceSelect t={t} />
-            {/* R19 (V9): the switch lives on the Downloads page; here only the way there */}
+            {/* the switch lives on the Downloads page; here only the way there */}
             <WifiOnlyLink t={t} />
         </SettingsGroup>
 
@@ -143,7 +133,7 @@ export function SettingsAppSection({ t }: { t: Translate }) {
     </>
 }
 
-/** Default episode source: as on the desktop page; torrent and debrid streaming once they are turned on (Torrents & debrid). */
+/** Default episode source: torrent and debrid streaming once they are turned on (Torrents & debrid). */
 function DefaultSourceSelect({ t }: { t: Translate }) {
     const save = useSaveSetting()
     const status = useServerStatus()
@@ -191,7 +181,7 @@ function DefaultSourceSelect({ t }: { t: Translate }) {
         value={value} options={shown} defaultValue="-" onChange={next => void save("library.defaultPlaybackSource", next === "-" ? "" : next)} />
 }
 
-/** E4 services: new-episode notifications (+ test) and new-chapter notifications (Karte §9, 2.12) */
+/** New-episode notifications (with a test) and new-chapter notifications */
 function NotificationsGroup({ t }: { t: Translate }) {
     const [airing, setAiring] = useAiringNotificationsSetting()
     const { mutate: testAiring } = useTestAiringNotification()
@@ -206,7 +196,7 @@ function NotificationsGroup({ t }: { t: Translate }) {
     </SettingsGroup>
 }
 
-/** Wi-Fi-only episode downloads (E4): set on the Downloads page (downloads-phone.tsx), so it has one place */
+/** Wi-Fi-only episode downloads: set on the Downloads page, so it has one place */
 function WifiOnlyLink({ t }: { t: Translate }) {
     const router = useRouter()
     return <LinkRow label={t("Download on Wi-Fi only", "Nur über WLAN herunterladen")}
@@ -233,8 +223,8 @@ function AppFeedbackGroup({ t }: { t: Translate }) {
 }
 
 /**
- * Language of the app's own texts, each named in itself (English, Español, 日本語, …). The web app reloaded so native screens
- * followed; here every text reads the language atom. The languages do not fit a segment row, so they are a select.
+ * Language of the app's own texts, each named in itself (English, Español, 日本語, …). They do not fit a segment row, so
+ * they are a select.
  */
 function LanguageGroup({ t }: { t: Translate }) {
     const [language, setLanguage] = useAtom(appLanguageAtom)

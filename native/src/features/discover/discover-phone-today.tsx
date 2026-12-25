@@ -1,8 +1,8 @@
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useToday } from "@/lib/use-clock"
+import { useToday } from "@/lib/helpers/use-clock"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { cn } from "@/components/ui/core/styling"
 import { chipInk } from "@/components/shared/card-look"
@@ -13,9 +13,9 @@ import ChevronRight from "lucide-react-native/icons/chevron-right"
 import { Pressable, View } from "react-native"
 
 /**
- * Discover's line to the schedule (4.6.0, in place of the Schedule tab): how many episodes of all anime air today, and the
- * way to the schedule, which opens on "All anime". The count is the schedule's own day query, so the schedule shows today
- * at once; while it loads or after an error the line only offers the schedule.
+ * Discover's line to the schedule: how many episodes of all anime air today, and the way to the schedule, which opens
+ * on "All anime". The count is the schedule's own day query, so the schedule shows today at once; while it loads or
+ * after an error the line only offers the schedule.
  */
 /** fresh: the New look (part "discover"): a glass tile, today's date filled in the accent, the way there quiet */
 export function DiscoverTodayLine({ fresh = false }: { fresh?: boolean }) {
@@ -35,7 +35,7 @@ export function DiscoverTodayLine({ fresh = false }: { fresh?: boolean }) {
                 : "min-h-14 flex-row items-center gap-3 rounded-surface bg-sm-surface-raised py-2 pl-2 pr-3 active:bg-sm-surface-control"}
             style={fresh ? glass?.carrier : undefined}>
             {/* a calendar leaf with today's date, in the accent as today is in the schedule */}
-            {/* #34: the accent itself (brand 500, one gold in light and dark) with the ink that contrasts with it */}
+            {/* the accent itself (brand 500, one gold in light and dark) with the ink that contrasts with it */}
             {fresh ? <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-500">
                 <Text className="text-[17px] font-bold" style={{ fontVariant: ["tabular-nums"], color: chipInk(colors.brand500) }}>{today.getDate()}</Text>
             </View> : <View className="h-10 w-10 items-center justify-center overflow-hidden rounded-[10px] bg-sm-surface-control">

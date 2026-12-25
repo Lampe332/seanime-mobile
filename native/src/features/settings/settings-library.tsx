@@ -1,23 +1,16 @@
-import { type Translate } from "@/lib/app-language"
-import {
-    ConfirmSheet,
-    LinkRow,
-    SettingsGroup,
-    SettingSwitch,
-    TextSettingRow,
-    useSaveSetting,
-    useSettingValue,
-} from "@/features/settings/settings-kit"
+import { type Translate } from "@/lib/language/app-language"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
+import { LinkRow, SettingsGroup, SettingSwitch } from "@/features/settings/settings-kit"
+import { TextSettingRow } from "@/features/settings/settings-text-row"
+import { useSaveSetting, useSettingValue } from "@/features/settings/settings-values"
 import { PickFolderButton, usePickFolder } from "@/features/settings/pick-folder"
 import { readScannerConfig } from "@/core/library/scanner-config"
 import React from "react"
 
 /*
- * Local library (settings-phone-library.tsx): folders, scanning, matching. The old JSON export left with the server;
- * Settings → App → Backup saves all app data instead. Folders
- * come from the system folder picker ("Choose folder", "Add another folder"; lib/folder-picker checks "All files access"
- * through the server and turns the tree URI into a path) or are typed as this device shows them. No import: it reads a
- * path on the server.
+ * Local library: folders, scanning, matching. Folders come from the system folder picker (lib/folder-picker checks
+ * "All files access" and turns the tree URI into a path) or are typed as this device shows them. All app data is
+ * saved in Settings → App → Backup.
  */
 export function SettingsLibrarySection({ t }: { t: Translate }) {
     const save = useSaveSetting()

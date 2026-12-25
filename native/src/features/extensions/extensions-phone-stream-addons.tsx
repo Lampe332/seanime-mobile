@@ -11,15 +11,15 @@ import {
     useStremioAddons,
     useUpdateStremioAddon,
 } from "@/api/hooks/stremio.hooks"
-import { PhoneSection } from "@/components/shared/phone-cards"
+import { PhoneSection } from "@/components/shared/phone-section"
 import { Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import type { Translate } from "@/lib/app-language"
-import { SheetAction, UrlField } from "@/features/extensions/extensions-phone-sheets"
+import type { Translate } from "@/lib/language/app-language"
+import { SheetAction, UrlField } from "@/features/extensions/extension-sheet-parts"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import Trash from "lucide-react-native/icons/trash"
 import React from "react"

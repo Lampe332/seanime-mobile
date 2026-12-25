@@ -1,17 +1,19 @@
 import { useAnimeLibrary } from "@/api/hooks/anime-collection.hooks"
-import { NavBar, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
+import { NavBar } from "@/components/navigation/nav-bar"
+import { NavRail } from "@/components/navigation/nav-rail"
+import { useNavBarHeight, useNavItems } from "@/components/navigation/use-nav-items"
 import { cn } from "@/components/ui/core/styling"
 import { useGlass } from "@/components/ui/glass/glass-surface"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import { useNavBarNew } from "@/lib/nav/nav-frame"
 import { navPillGlass, pillScrim, TABLET_GROUND } from "@/lib/nav/nav-pill"
-import { type PagePreview, PagePreviewContext } from "@/lib/page-preview"
+import { type PagePreview, PagePreviewContext } from "@/lib/nav/page-preview"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
 import { accentGlow } from "@/lib/theme/palette"
 import { uiPartsAtom } from "@/lib/theme/ui-settings"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { HomeScreen } from "@/features/home/home-screen"
 import { AnimeEntryPage } from "@/features/entry/anime-entry-page"
 import { ListsPhone } from "@/features/lists/lists-phone"
@@ -27,11 +29,11 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { LiquidGlassHost, liquidGlassSupported } from "../../../modules/liquid-glass"
 
 /*
- * R22: the live preview on top of Settings → UI. It renders the app's real pages (Home, the anime page of the title in
+ * The live preview on top of Settings → UI. It renders the app's real pages (Home, the anime page of the title in
  * Continue watching, My lists) with the user's own data from the same hooks and cache, inside the same frame the main
- * layout gives them (bar or pill, rail, the page holder with the liquid glass), at the window's size scaled down to the
- * card. Nothing in it can be touched or focused by a screen reader, and its router goes nowhere (lib/page-preview.ts).
- * It renders only while Settings shows and after the area came in (ui-preview.ts previewLive).
+ * layout gives them (bar or pill, rail, the page holder with the liquid glass), at the window's size scaled down to
+ * the card. Nothing in it can be touched or focused by a screen reader, and its router goes nowhere
+ * (lib/nav/page-preview.ts). It renders only while Settings shows and after the area came in (ui-preview.ts previewLive).
  */
 
 /** How long the area takes to come in before the page renders, so opening Settings → UI stays smooth */

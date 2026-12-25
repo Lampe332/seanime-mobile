@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup, useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import { appLanguageAtom, type Translate } from "@/lib/app-language"
+import { appLanguageAtom, type Translate } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { PickSourceStepText, usePickSourceStep } from "@/features/tour/mobile-tutorial"
 import type { PickSheetExit } from "@/features/tour/logic/tour-logic"
@@ -24,7 +24,7 @@ import {
     availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, type LanguageChip, pickSources, shownLanguageChips,
     type SourceEntry, type SourceKind, sourceKindLabel, sourceKindNote, sourceLanguageLabel,
 } from "./logic/source-picker"
-import { ExtensionIcon } from "./extensions-phone-sheets"
+import { ExtensionIcon } from "./extension-sheet-parts"
 import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
 
 /**
@@ -214,8 +214,8 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
     const name = extension.name
     const meta = extensionMeta(extension, t)
     const check = useExtensionSourceCheck(extension, t)
-    // the check's result line grows the row; a row just above the footer would keep it under "Skip for now"/"Done"
-    // (S22 29.11.), so once the check ends the sheet scrolls the row into view
+    // the check's result line grows the row; a row just above the footer would keep it under "Skip for now"/"Done",
+    // so once the check ends the sheet scrolls the row into view
     const sheetScroll = useSheetScroll()
     const rowRef = React.useRef<React.ComponentRef<typeof View>>(null)
     const wasBusy = React.useRef(false)
@@ -255,7 +255,8 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
                         accessibilityHint={check.blocked ? t("Another check is running.", "Eine andere Prüfung läuft.") : undefined}
                         accessibilityState={{ busy: check.busy, disabled: check.busy || check.blocked }} disabled={check.busy || check.blocked}
                         onPress={check.start}
-                        // while another row checks, the button reads as off (55 % alone looked fully active on the tablet, 29.11.)
+                        // while another row checks, the button reads as off (55 % alone looked fully active on the
+                        // tablet)
                         className={cn("ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken", check.blocked && "opacity-40")}>
                         {check.busy ? <ActivityIndicator size="small" color={colors.smText} /> : <SearchCheck size={20} color={check.blocked ? colors.smTextMuted : colors.smText} />}
                     </Pressable>

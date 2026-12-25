@@ -1,4 +1,4 @@
-// geschrieben nach: Auftrag Listen-Import (Einstellungen › Konto), backup-group.tsx (Zeile + Blatt), lib/file-transfer.ts (Dateiwahl) und core/list-import/; kein Server-Quelltext
+// geschrieben nach: Auftrag Listen-Import (Einstellungen › Konto), backup-group.tsx (Zeile + Blatt), lib/files/file-transfer.ts (Dateiwahl) und core/list-import/; kein Server-Quelltext
 
 import { buildSeaQuery } from "@/api/client/requests"
 import { coreApplyImport, coreBuildImportPlan } from "@/api/client/core-switch"
@@ -16,8 +16,8 @@ import type { ApplyResult } from "@/core/list-import/apply"
 import { entriesToApply } from "@/core/list-import/apply"
 import { type ImportPlan, LIST_NOT_READ, type PlanEntry } from "@/core/list-import/plan"
 import { ListImportError, readMalExport } from "@/core/list-import/read"
-import { plural, type Translate, useTr } from "@/lib/app-language"
-import { pickFiles } from "@/lib/file-transfer"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
+import { pickFiles } from "@/lib/files/file-transfer"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useCurrentUser } from "@/state/use-server-status"

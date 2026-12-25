@@ -12,7 +12,7 @@ import {
 import type { MangaEntryFilters } from "@/features/manga/logic/manga-preferences"
 import { getMangaEntryUnreadState } from "@/features/manga/logic/manga-unread"
 import { MEDIA_TAGS } from "@/features/search/logic/anilist-names"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { formatLabel, seasonWithYear } from "@/features/media/logic/media-labels"
 import { airedEpisodesOf } from "@/lib/helpers/media"
 import { cardProgressLabel } from "@/features/media/logic/media-card"
@@ -34,9 +34,9 @@ export type SearchPhoneState = {
     /** The order without a title */
     sort: SearchSort
     /**
-     * The order while a title is typed. Its own value because 2.0.33 sent ["SEARCH_MATCH", sort]: the match decides every
-     * place, so a sort chip tapped while typing lit up but left the results as they were, and became the browse sort once
-     * the field was cleared.
+     * The order while a title is typed. Its own value: with ["SEARCH_MATCH", sort] the match decides every place, so
+     * a sort chip tapped while typing would light up but leave the results as they were, and become the browse sort
+     * once the field is cleared.
      */
     titleSort: TitleSort
     genres: string[]
@@ -106,12 +106,12 @@ export function withSearchTitle(state: SearchPhoneState, title: string): SearchP
     return { ...state, title, titleSort: starts ? "SEARCH_MATCH" : state.titleSort }
 }
 
-/** R17 (Stresstest 22): Search opened anew starts with an empty field (the last term waits under Recent); a link's own title stays */
+/** Search opened anew starts with an empty field (the last term waits under Recent); a link's own title stays */
 export function freshSearchState(state: SearchPhoneState, linkTitle: string | null): SearchPhoneState {
     return linkTitle?.trim() ? state : withSearchTitle(state, "")
 }
 
-/** The 18 genres of the desktop search, with German names. */
+/** The 18 genres, with German names. */
 export const SEARCH_GENRES: SearchOption[] = [
     { value: "Action", en: "[genre] Action", de: "Action" }, { value: "Adventure", en: "[genre] Adventure", de: "Abenteuer" },
     { value: "Comedy", en: "[genre] Comedy", de: "Komödie" }, { value: "Drama", en: "[genre] Drama", de: "Drama" }, { value: "Ecchi", en: "[genre] Ecchi", de: "Ecchi" },
@@ -153,7 +153,7 @@ export const SEARCH_STATUSES: SearchOption<AnilistStatus>[] = [
     { value: "CANCELLED", en: "Cancelled", de: "Eingestellt" },
 ]
 
-/** The desktop's year list: two years ahead, 70 years back. */
+/** The year list: two years ahead, 70 years back. */
 export function searchYears(now = new Date()) {
     return Array.from({ length: 70 }, (_, i) => now.getFullYear() + 2 - i)
 }
@@ -205,9 +205,9 @@ const PARAM_KEYS = ["type", "sorting", "genre", "tags", "status", "format", "sea
 type Params = { get(name: string): string | null }
 
 /**
- * The magnifier's link in the heads of Home and Discover (4.2.0 E): stamped with `focus`, so each tap puts the typing
- * into the field (it is no search param, the last search stays); a link with params replaces the open search once per
- * tap (`at`).
+ * The magnifier's link in the heads of Home and Discover: stamped with `focus`, so each tap puts the typing into the
+ * field (it is no search param, the last search stays); a link with params replaces the open search once per tap
+ * (`at`).
  */
 export function searchHeadLink(href: string, now: number) {
     return href.includes("?") ? `${href}&at=${now}&focus=${now}` : `${href}?focus=${now}`
@@ -229,9 +229,9 @@ function pickSort(value: string, type: SearchType): SearchSort {
 }
 
 /**
- * The search a link asks for, as the desktop page applies it: everything not in the link starts empty. Values arrive as
- * strings or numbers in any case; lists may be comma-separated. `format=MANGA` (or another manga format) means manga.
- * The "Hentai" genre of adult entries turns adult titles on when the server allows them (it has no other results).
+ * The search a link asks for: everything not in the link starts empty. Values arrive as strings or numbers in any
+ * case; lists may be comma-separated. `format=MANGA` (or another manga format) means manga. The "Hentai" genre of
+ * adult entries turns adult titles on when the server allows them (it has no other results).
  */
 export function searchStateFromParams(params: Params, adultAllowed: boolean): SearchPhoneState {
     const read = (key: string) => params.get(key)?.trim() ?? ""
@@ -252,7 +252,7 @@ export function searchStateFromParams(params: Params, adultAllowed: boolean): Se
         titleSort: read("q") && read("sorting") ? sort : "SEARCH_MATCH",
         genres,
         tags,
-        // format=MANGA only picks the type (desktop rule); a one shot stays a filter
+        // format=MANGA only picks the type; a one shot stays a filter
         format: type === "anime" ? find(SEARCH_ANIME_FORMATS, formatParam)?.value ?? null : formatParam === "ONE_SHOT" ? "ONE_SHOT" : null,
         season: type === "anime" ? find(SEARCH_SEASONS, read("season").toUpperCase())?.value ?? null : null,
         year: Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : null,
@@ -319,7 +319,7 @@ function sentTags(state: SearchPhoneState, adultAllowed: boolean) {
  * The variables of one results page (without page and perPage).
  * - A title is ordered by its own sort: the best matches, or the chosen sort alone (["SEARCH_MATCH", sort] would let the
  *   match decide and the sort chip do nothing).
- * - "Newest" without a status leaves out upcoming titles (desktop rule); a chosen status is always sent as chosen.
+ * - "Newest" without a status leaves out upcoming titles; a chosen status is always sent as chosen.
  * - AniList's averageScore is 0-100. The server multiplies the score for manga only, so anime get it ×10 here.
  */
 export function searchVariables(state: SearchPhoneState, adultAllowed: boolean): AnimeSearchInput | MangaSearchInput {
@@ -390,8 +390,8 @@ export function uniqueMedia<T extends { id: number }>(pages: SearchPage<T>[] | u
 /* --------------------------------------------------- Texts ---------------------------------------------------- */
 
 /**
- * The desktop's results title, translated: "Trending Action manga", "Highest rated anime from Winter 2024";
- * a title search reads "Results for “frieren”". German puts the genres last ("Angesagte Manga: Action, Drama").
+ * The results title: "Trending Action manga", "Highest rated anime from Winter 2024"; a title search reads "Results
+ * for “frieren”". German puts the genres last ("Angesagte Manga: Action, Drama").
  */
 export function searchTitle(t: Translate, state: SearchPhoneState) {
     const title = state.title.trim()
@@ -555,9 +555,8 @@ export function resultCardFacts(t: Translate, type: SearchType, media: AnilistAn
 }
 
 /**
- * New episodes or chapters as the desktop card counts them, where the theme settings show them: episodes of an anime being
- * watched (from the local files when there are any, else the aired ones), chapters of a manga on a list whose latest
- * chapter is known.
+ * New episodes or chapters where the theme settings show them: episodes of an anime being watched (from the local
+ * files when there are any, else the aired ones), chapters of a manga on a list whose latest chapter is known.
  */
 export function unseenCount(type: SearchType, media: AnilistAnime | AnilistManga, list: CardListData | undefined, options: {
     anime: boolean

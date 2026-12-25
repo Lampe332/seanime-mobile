@@ -1,6 +1,6 @@
-// Android "Customize Home": localized section names, a one-line summary, what each section shows once added and what it
-// needs to show anything. Texts follow the section's rendering in home-screen.tsx and its options in home-items.utils.ts.
-import type { Translate } from "@/lib/app-language"
+// "Customize Home": localized section names, a one-line summary, what each section shows once added and what it needs
+// to show anything.
+import type { Translate } from "@/lib/language/app-language"
 
 type Localized = readonly [en: string, de: string]
 

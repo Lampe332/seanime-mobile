@@ -1,19 +1,16 @@
 import { contrastRatio, parseHexColor } from "@/lib/theme/palette"
 
 /*
- * Logic of the settings screen (settings-phone*.tsx of the web app) that has no React in it: which area a link opens, when
- * the update notice may open by itself, and the value lists of the selects.
+ * Logic of the settings screen that has no React in it: which area a link opens, when the update notice may open by
+ * itself, and the value lists of the selects.
  */
 
 export type SettingsSectionId = "account" | "trackers" | "seanime" | "ui" | "interface" | "playback" | "library" | "mediaserver" | "onlinestream" | "torrents" | "manga" | "nakama" | "logs" | "about"
 
-/** The areas in the order of the list; `interface` is the 4.6.0 UI area right under Appearance (`ui`) */
+/** The areas in the order of the list */
 export const SETTINGS_SECTIONS: SettingsSectionId[] = ["account", "trackers", "seanime", "ui", "interface", "playback", "library", "mediaserver", "onlinestream", "torrents", "manga", "nakama", "logs", "about"]
 
-/**
- * `?tab=` of the desktop page (links, tours, the anime page's "turned off in the settings") to the area that holds it;
- * tabs of desktop-only features open the list.
- */
+/** The words of `?tab=` in links and tours to the area that holds them; a word without an area here opens the list. */
 const TAB_SECTIONS: Record<string, SettingsSectionId> = {
     account: "account", trackers: "trackers", seanime: "seanime", local: "seanime", ui: "ui", interface: "interface", playback: "playback", "external-player-link": "playback", "media-player": "playback",
     mediastream: "playback", library: "library", mediaserver: "mediaserver", onlinestream: "onlinestream", torrent: "torrents", "torrent-client": "torrents",
@@ -25,7 +22,7 @@ export function sectionFromTab(tab: string | null | undefined): SettingsSectionI
     return Object.prototype.hasOwnProperty.call(TAB_SECTIONS, tab) ? TAB_SECTIONS[tab] : null
 }
 
-/** The link word that opens the settings on their overview, also when an area was left open (Stresstest 14) */
+/** The link word that opens the settings on their overview, also when an area was left open */
 export const SETTINGS_OVERVIEW_TAB = "overview"
 
 /** The link that opens the settings on an area (`/settings?tab=…`) */

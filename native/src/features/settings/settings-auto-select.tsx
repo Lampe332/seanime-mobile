@@ -8,10 +8,12 @@ import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
-import { ConfirmSheet, LinkRow, LocalSwitch, type SelectOption, SelectRow, SettingsGroup, useDiscardGuard } from "@/features/settings/settings-kit"
+import { ConfirmSheet, useDiscardGuard } from "@/features/settings/settings-confirm"
+import { LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { type SelectOption, SelectRow } from "@/features/settings/settings-choice-rows"
 import { SheetFocusCarry, usePageFocus, useSheetFocus } from "@/features/settings/settings-page"
 import {
     addToken,
@@ -36,10 +38,9 @@ import React from "react"
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native"
 
 /*
- * Auto-select profile (settings-phone-auto-select.tsx): what the app prefers when it picks a torrent by itself while
- * streaming (torrent streaming and debrid, "Auto-select the best torrent"). One profile on the server
- * (GET/POST/DELETE /auto-select/profile); the form is edited in a sheet and saved as a whole, "Reset" deletes the profile.
- * Entries of the lists are ordered: the first one counts most.
+ * Auto-select profile: what the app prefers when it picks a torrent by itself while streaming (torrent streaming and
+ * debrid, "Auto-select the best torrent"). There is one profile; the form is edited in a sheet and saved as a whole,
+ * "Reset" deletes the profile. Entries of the lists are ordered: the first one counts most.
  */
 
 type ListKey = "providers" | "releaseGroups" | "resolutions" | "excludeTerms" | "preferredLanguages" | "preferredCodecs" | "preferredSources"
@@ -251,7 +252,7 @@ function Rows({ children }: { children: React.ReactNode }) {
     return <View className="gap-0.5 overflow-hidden rounded-surface">{children}</View>
 }
 
-/** `.pas-picker`: toggle chips under their label; the position in `selected` is the priority, shown as a number in front */
+/** Toggle chips under their label; the position in `selected` is the priority, shown as a number in front */
 function ChipPicker({ label, note, chips, selected, onToggle, empty }: {
     label: string
     note?: string

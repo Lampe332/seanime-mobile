@@ -1,3 +1,4 @@
+import { MEDIA_STATUS_LABELS } from "@/features/media/logic/media-labels"
 import { AnilistAnimeStats, AnilistMangaStats } from "@/api/types"
 import { COLLECTION_SORTING_OPTIONS, DEFAULT_COLLECTION_PARAMS, filterListEntries } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
@@ -28,7 +29,6 @@ import {
     newEpisodes,
     orderedFacet,
     pickStatus,
-    RELEASE_LABELS,
     RELEASE_STATUSES,
     scoreScale,
     searchPhoneLists,
@@ -191,8 +191,8 @@ describe("phone list cards", () => {
         expect(getListFacts("manga", lists, NOW, item => item.media!.id === 3 ? 5 : 0).fresh).toBe(1)
     })
 
-    // Known 2.0.33 bug "336 on the list, 312 in the stats": AniList's statistics.count leaves Planning out (checked against
-    // public AniList profiles: count = sum of the status rows minus PLANNING), and custom-source entries are not on AniList.
+    // "336 on the list, 312 in the stats": AniList's statistics.count leaves Planning out (checked against public
+    // AniList profiles: count = sum of the status rows minus PLANNING), and custom-source entries are not on AniList.
     it("list total minus planned and custom-source titles is AniList's stats count", () => {
         const started = Array.from({ length: 300 }, (_, i) => entry(anime(100 + i, `S${i}`), i % 10 === 0 ? "DROPPED" : "COMPLETED"))
         const watching = Array.from({ length: 12 }, (_, i) => entry(anime(500 + i, `W${i}`), "CURRENT", 1))
@@ -252,7 +252,7 @@ describe("phone list cards", () => {
 
     it("names the release status apart from the list statuses in German", () => {
         const listNames = ["CURRENT", "REPEATING", "PLANNING", "PAUSED", "COMPLETED", "DROPPED"].map(status => statusLabel(status, "anime")[1])
-        for (const status of RELEASE_STATUSES) expect(listNames).not.toContain(RELEASE_LABELS[status][1])
+        for (const status of RELEASE_STATUSES) expect(listNames).not.toContain(MEDIA_STATUS_LABELS[status][1])
     })
 })
 

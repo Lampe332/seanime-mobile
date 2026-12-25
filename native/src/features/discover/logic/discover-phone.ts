@@ -1,5 +1,5 @@
 import type { AiringSlot, ListStatus } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { formatAverageScore } from "@/lib/helpers/score"
 
 /** Pure helpers of the Android phone Discover tab: tabs, season math, "See all" links, labels, the line to the schedule. */
@@ -12,8 +12,8 @@ export function pickDiscoverTab(type: string | null | undefined, mangaEnabled: b
     return "anime"
 }
 
-const DISCOVER_SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
-export type DiscoverSeason = typeof DISCOVER_SEASONS[number]
+export const SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
+export type DiscoverSeason = typeof SEASONS[number]
 export type SeasonYear = { season: DiscoverSeason, year: number }
 
 /**
@@ -24,8 +24,8 @@ export function discoverSeasons(date: Date): { current: SeasonYear, previous: Se
     const index = Math.floor(date.getMonth() / 3)
     const year = date.getFullYear()
     return {
-        current: { season: DISCOVER_SEASONS[index], year },
-        previous: index === 0 ? { season: "FALL", year: year - 1 } : { season: DISCOVER_SEASONS[index - 1], year },
+        current: { season: SEASONS[index], year },
+        previous: index === 0 ? { season: "FALL", year: year - 1 } : { season: SEASONS[index - 1], year },
     }
 }
 
@@ -49,8 +49,8 @@ export const seeAllLinks = {
 }
 
 /**
- * "Aired recently": the last 14 days up to now, rounded down to five minutes and taken once per visit. The desktop row
- * builds the window from Date.now() on every render, which makes a new query key (and a new request) each second.
+ * "Aired recently": the last 14 days up to now, rounded down to five minutes and taken once per visit. A window built
+ * from Date.now() on every render would make a new query key (and a new request) each second.
  */
 export function recentWindow(now: number) {
     const lesser = Math.floor(now / 300_000) * 300
@@ -74,13 +74,13 @@ export function scheduleAllAnimeHref(now: number) {
     return `/schedule?source=all&at=${now}`
 }
 
-/** The desktop rows' filter: Japanese anime for a general audience, no TV shorts. */
+/** The rows' filter: Japanese anime for a general audience, no TV shorts. */
 function isListedAiring(item: Airing | null | undefined): item is Airing {
     const media = item?.media
     return !!media && media.isAdult === false && media.type === "ANIME" && media.countryOfOrigin === "JP" && media.format !== "TV_SHORT"
 }
 
-/** One card per show with its newest aired episode, newest first (desktop shows a card per airing). */
+/** One card per show with its newest aired episode, newest first. */
 export function latestAiredPerShow(items: Airing[] | null | undefined): Airing[] {
     const seen = new Set<number>()
     return (items ?? []).filter(isListedAiring).sort((a, b) => b.airingAt - a.airingAt).filter(item => {
@@ -109,8 +109,8 @@ export function episodeTag(t: Translate, item: Airing) {
 }
 
 /**
- * The spotlight: the first trending titles. The anime one skips titles that are not out yet, as the desktop hero does
- * (the manga hero does not). With adult covers blurred, adult titles stay in the rows (veiled) but are not featured.
+ * The spotlight: the first trending titles. The anime one skips titles that are not out yet, the manga one keeps
+ * them. With adult covers blurred, adult titles stay in the rows (veiled) but are not featured.
  */
 export function pickSpotlight<T extends { status?: string | null, isAdult?: boolean | null }>(media: T[] | null | undefined,
     { hideAdult = false, skipUnreleased = false }: { hideAdult?: boolean, skipUnreleased?: boolean } = {}, count = 5): T[] {
@@ -125,12 +125,12 @@ export function withoutFeatured<T extends { id: number }>(media: T[] | undefined
     return rest.length ? rest : media
 }
 
-/** Top rows sort by mean score on the client as well, as the desktop rows do; unscored titles go last. */
+/** Top rows sort by mean score on the client as well; unscored titles go last. */
 export function byMeanScore<T extends { meanScore?: number | null }>(media: T[] | null | undefined): T[] {
     return [...(media ?? [])].filter(Boolean).sort((a, b) => (b.meanScore ?? 0) - (a.meanScore ?? 0))
 }
 
-/** AniList's mean score as 0–10 like the cover tabs (4.5.1, Nick: no percent): "★ 8.2" / "★ 8,2" */
+/** AniList's mean score as 0–10 like the cover tabs: "★ 8.2" / "★ 8,2" */
 export function scoreLabel(t: Translate, score: number | null | undefined, hidden = false) {
     // "Hide audience score" (anilist.hideAudienceScore) leaves it out
     const tenth = hidden ? null : formatAverageScore(score)

@@ -70,7 +70,7 @@ describe("the active jump chip", () => {
         expect(activeJumpIndex({ tops: [], scrollY: 0, viewportHeight: 600, contentHeight: 600 })).toBe(-1)
     })
 
-    // 4.4.0 device test (Playback): "External player" stayed lit while "Next episode" and "Picture" filled the view
+    // "External player" stayed lit while "Next episode" and "Picture" filled the view
     it("follows the groups that fill the view over the last screen of scrolling", () => {
         // Files 0, External player 500, Next episode 1300, Picture 1550, Seeking 1950; 800dp rows, 2200 content
         const playback = [0, 500, 1300, 1550, 1950]
@@ -124,8 +124,8 @@ describe("focusChipId", () => {
         expect(focusChipId([], "Sorting")).toBeNull()
     })
 
-    // 4.4.0 D2 (Media server): the group hit "Left out" scrolled to its group, but the page ends before it reaches the top,
-    // so the scroll alone lit "Series"; the jump now lights the group's chip like a tapped one
+    // Media server: the group hit "Left out" scrolled to its group, but the page ends before it reaches the top, so
+    // the scroll alone lit "Series"; the jump now lights the group's chip like a tapped one
     it("lights the chip of a group hit that cannot reach the top", () => {
         const chips = ["Series", "Left out", "Progress"]
         expect(activeJumpIndex({ tops: [0, 400, 600], scrollY: 100, viewportHeight: 900, contentHeight: 1300 })).toBe(0)

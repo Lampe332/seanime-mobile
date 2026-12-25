@@ -144,9 +144,10 @@ describe("userConfigValues", () => {
     })
 })
 
-// 4.2.0 E (Pixel Tablet): "Successfully installed Nyaa" came in English with the app in German (the core's message)
+// "Successfully installed Nyaa" came in English with the app in German (the core's message)
 describe("extension toasts", () => {
-    const screens = ["extensions-phone-marketplace.tsx", "extensions-phone-sheets.tsx"]
+    const screens = ["extensions-phone-marketplace.tsx", "extensions-phone-sheets.tsx", "extension-add-sheet.tsx", "extension-sheet-parts.tsx",
+        "extension-preferences-sheet.tsx", "extension-code-sheet.tsx"]
         .map(file => readFileSync(join(__dirname, "..", file), "utf8")).join("\n")
     const hooks = readFileSync(join(__dirname, "..", "..", "..", "api", "hooks", "extensions.hooks.ts"), "utf8")
 

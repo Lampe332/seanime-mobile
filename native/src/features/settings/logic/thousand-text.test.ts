@@ -1,4 +1,4 @@
-import { APP_LANGUAGES, CATALOG_LOADERS } from "@/lib/app-language"
+import { APP_LANGUAGES, CATALOG_LOADERS } from "@/lib/language/app-language"
 import { compileCatalog, translateText } from "@/lib/i18n/catalog"
 import { formatNumber } from "@/lib/i18n/format"
 import { describe, expect, it, vi } from "vitest"
@@ -6,7 +6,7 @@ import { DOWNLOADS, STARS } from "./thousand-stars"
 import { announcement, downloadsText, milestonePair, milestoneText, pictureText, thanksText } from "./thousand-text"
 
 const app = vi.hoisted(() => ({ language: "en" }))
-vi.mock("@/lib/app-language", async original => ({ ...await original<object>(), getAppLanguage: () => app.language }))
+vi.mock("@/lib/language/app-language", async original => ({ ...await original<object>(), getAppLanguage: () => app.language }))
 
 const texts = (t: (en: string, de: string) => string) =>
     [milestoneText(t), thanksText(t), pictureText(t), announcement(t, true), announcement(t, false)]

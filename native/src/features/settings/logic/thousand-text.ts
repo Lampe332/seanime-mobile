@@ -1,4 +1,4 @@
-import { getAppLanguage, type Translate } from "@/lib/app-language"
+import { getAppLanguage, type Translate } from "@/lib/language/app-language"
 import { formatNumber } from "@/lib/i18n/format"
 import { DOWNLOADS, STARS } from "@/features/settings/logic/thousand-stars"
 

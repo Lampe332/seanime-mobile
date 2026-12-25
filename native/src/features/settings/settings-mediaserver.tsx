@@ -1,5 +1,7 @@
+import { statusOf } from "@/features/settings/logic/settings-mal"
 // geschrieben nach: settings-account.tsx (Anmeldeformular, PasswordField) und settings-more.tsx (Nakama, Host-Warnung)
 
+import { FIELD } from "@/features/settings/settings-row-parts"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { type MediaServerKind, type MediaServerStatus, failureStands, readingFinished, useCheckPlexSignIn, useChoosePlexServer, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings, useStartPlexSignIn } from "@/api/hooks/mediaserver.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
@@ -7,12 +9,13 @@ import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { plural, type Translate } from "@/lib/app-language"
-import { haptic } from "@/lib/feedback"
+import { plural, type Translate } from "@/lib/language/app-language"
+import { haptic } from "@/lib/device/feedback"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
-import { ChoiceRows, ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { ChoiceRows, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
 import { useStaggeredCount } from "@/features/settings/logic/use-staggered-count"
 import { checkServerAddress } from "@/features/settings/logic/mediaserver-host"
 import { MediaServerMatchSheet } from "@/features/entry/entry-actions/media-server-match-sheet"
@@ -31,10 +34,6 @@ import { Keyboard, Pressable, TextInput, type TextInputInstance, View } from "re
  * Plex has no password: "Sign in with Plex" confirms a PIN in the browser, then one server of the account is chosen.
  */
 
-const FIELD = "min-h-[52px] rounded-surface bg-sm-surface-raised px-4 py-3 font-sans text-base text-sm-text"
-
-/** The core's answer status of a failed call (server-settings.ts `failureOf`) */
-const statusOf = (error: unknown) => (error as { response?: { status?: unknown } } | null)?.response?.status
 /** The core's own sentence (English); only used to tell its 400 answers apart */
 const coreMessageOf = (error: unknown) => (error as { response?: { data?: { error?: unknown } } } | null)?.response?.data?.error
 
@@ -176,7 +175,7 @@ function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind:
     return <RadioRows label={t("Server type", "Serverart")} options={KIND_OPTIONS} value={kind} onChange={onChange} disabled={disabled} />
 }
 
-/** What was typed but not sent yet, kept while the app runs: leaving the page dropped it (stress test 4.5.0 N4). Never the password. */
+/** What was typed but not sent yet, kept while the app runs: leaving the page dropped it. Never the password. */
 const signInDraft: { kind?: MediaServerKind, address: string, username: string } = { address: "", username: "" }
 
 function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServerKind }) {
@@ -220,7 +219,7 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
 
     // the fields keep what was typed; a shown error belonged to the other kind
     function choose(next: MediaServerKind) {
-        // Plex has no field: the keyboard of the address field would stay open over its button (stress test 4.5.0 C-F6)
+        // Plex has no field: the keyboard of the address field would stay open over its button
         if (next === "plex") Keyboard.dismiss()
         setKind(next)
         if (error) reset()

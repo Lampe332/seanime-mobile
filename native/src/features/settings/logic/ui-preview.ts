@@ -1,8 +1,8 @@
 import type { UiPart, UiParts } from "@/lib/theme/ui-settings"
 
 /*
- * R22: the live preview in Settings → UI shows the app's real pages, scaled down. Pure rules here, the view in
- * settings/_components/ui-live-preview.tsx.
+ * The live preview in Settings → UI shows the app's real pages, scaled down. Pure rules here, the view in
+ * ui-live-preview.tsx.
  */
 
 export type PreviewPage = "home" | "anime" | "lists"

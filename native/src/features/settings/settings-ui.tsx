@@ -1,26 +1,16 @@
 import { headSlots } from "@/components/shared/page-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { type Translate, useAppLanguage } from "@/lib/app-language"
+import { type Translate, useAppLanguage } from "@/lib/language/app-language"
 import { APP_VARIANT_NAME } from "@/lib/app-variant"
 import { ANIME_COLLECTION_SORTING_OPTIONS, CONTINUE_WATCHING_SORTING_OPTIONS, MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
-import { navigationPreloadModeAtom, type NavigationPreloadMode } from "@/lib/navigation-preload-settings"
+import { navigationPreloadModeAtom, type NavigationPreloadMode } from "@/lib/nav/navigation-preload-settings"
 import { THEME_DEFAULT_VALUES } from "@/lib/theme/theme-hooks"
 import { useIsSimulatedUser } from "@/state/use-server-status"
-import {
-    SelectRow,
-    LocalSwitch,
-    SettingsGroup,
-    SwatchRow,
-    TextSettingRow,
-    ThemeSwitch,
-    useSaveTheme,
-    useSettingValue,
-    useThemeValue,
-    ImageChoiceRow,
-    type ImageChoice,
-    LinkRow,
-} from "@/features/settings/settings-kit"
-import { useRouter } from "@/lib/navigation"
+import { SelectRow, SwatchRow, ImageChoiceRow, type ImageChoice } from "@/features/settings/settings-choice-rows"
+import { LocalSwitch, SettingsGroup, ThemeSwitch, LinkRow } from "@/features/settings/settings-kit"
+import { TextSettingRow } from "@/features/settings/settings-text-row"
+import { useSaveTheme, useSettingValue, useThemeValue } from "@/features/settings/settings-values"
+import { useRouter } from "@/lib/nav/navigation"
 import { toast } from "@/components/ui/toast/toast-store"
 import { BANNER_PRESET_ASSETS, BANNER_PRESETS } from "@/lib/theme/banner-presets"
 import { BANNER_PRESET_PREFIX, resolveBanner } from "@/lib/theme/home-banner"
@@ -29,8 +19,8 @@ import Ban from "lucide-react-native/icons/ban"
 import ImagePlus from "lucide-react-native/icons/image-plus"
 import { opacityOptions } from "@/features/settings/logic/settings-phone"
 import { startAnimationAtom, startSoundAtom } from "@/lib/start-intro/start-intro-setting"
-import { showNavigationBarAtom, showStatusBarAtom } from "@/lib/status-bar-setting"
-import { cardSizeAtom } from "@/lib/card-size-setting"
+import { showNavigationBarAtom, showStatusBarAtom } from "@/lib/device/status-bar-setting"
+import { cardSizeAtom } from "@/lib/theme/card-size-setting"
 import type { CardSize } from "@/components/shared/cover-layout"
 import { useAtom, useAtomValue } from "jotai"
 import React from "react"
@@ -43,20 +33,13 @@ import { colorModeAtom, type ColorMode } from "@/lib/theme/ui-settings"
 import { View, type ViewProps } from "react-native"
 import { parseISO } from "date-fns/parseISO"
 import { formatDate } from "@/lib/i18n/format"
-import { useToday } from "@/lib/use-clock"
+import { useToday } from "@/lib/helpers/use-clock"
 import { nextWinterDay, winterSnowAtom, winterTestDayAtom } from "@/lib/winter/winter-season"
 
 /** The banner tile that opens the photo picker (never stored: the pick is stored as "file:<name>") */
 const PHOTO = "photo"
 
-/*
- * Appearance (settings-phone-ui.tsx). Only what the native screens read is here (as the settings audit asked: no switch
- * without effect). Waiting for their reader (Karte §9, E2 2.12): custom colours beyond the accent presets,
- * background image (no native CustomBackgroundImage yet), classic episode cards, blur effects, and on tablets episode
- * summaries / file names. Custom CSS has no meaning without a
- * WebView (🗑️). Removed in the audit and not coming back: blurred background on anime pages, the banner on tablets, episode
- * summaries / file names on phones.
- */
+/* Appearance. Only what the app's screens read is here: no switch without effect. */
 
 /** German names of the sorting options (the shared lists only carry English ones). */
 const SORTING_DE: Record<string, string> = {
@@ -89,9 +72,9 @@ const SORTING_DE: Record<string, string> = {
 }
 
 export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean }) {
-    // R19 (V9): the layout kit lives in Settings › UI only; Appearance links there instead of showing it a second time
+    // the layout kit lives in Settings › UI only; Appearance links there instead of showing it a second time
     const router = useRouter()
-    // only Home's classic phone head shows the banner picture (E1-3): no choice without an effect
+    // only Home's classic phone head shows the banner picture: no choice without an effect
     const newHead = headSlots(usePart("headers")).floating
     const bannerWorks = !tablet && !newHead
     return <>
@@ -116,7 +99,7 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
                 note={t("In My lists, the seasons, films and OVAs of one series share one card. Tap it to see every part and your average score.",
                     "Unter „Meine Listen“ teilen sich Staffeln, Filme und OVAs einer Serie eine Karte. Tippe darauf, um alle Teile und deinen Durchschnitt zu sehen.")} />
         </SettingsGroup>
-        {/* 4.5.1 (Nick): the spoiler protection lives with the look of the episodes (was under App, where it was not found) */}
+        {/* the spoiler protection lives with the look of the episodes */}
         <SpoilerGroup t={t} />
         <CarouselGroup t={t} />
         <PreloadGroup t={t} />
@@ -126,8 +109,8 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
 }
 
 /**
- * The banner behind the Home title (home-mobile-header.tsx), phones only: the tablet never shows a banner, so its fields
- * are left out there (settings audit afef206).
+ * The banner behind the Home title (home-mobile-header.tsx), phones only: the tablet never shows a banner, so its
+ * fields are left out there.
  */
 function BannerGroup({ t }: { t: Translate }) {
     const save = useSaveTheme()
@@ -373,7 +356,7 @@ function useNextWinterDay() {
     return { nextDay, jumped }
 }
 
-/** Spoilers (moved from App in 4.5.1): what stays hidden of the episodes after your progress */
+/** Spoilers: what stays hidden of the episodes after your progress */
 function SpoilerGroup({ t }: { t: Translate }) {
     const hideSpoilers = useThemeValue("hideAnimeSpoilers")
     return (
@@ -395,7 +378,7 @@ function SpoilerGroup({ t }: { t: Translate }) {
     )
 }
 
-/** Dark, light or as the system, per device (ui-settings.ts); a stored setting whose effect comes in package 2 */
+/** Dark, light or as the system, per device (ui-settings.ts) */
 function ColorModeRow({ t }: { t: Translate }) {
     const [mode, setMode] = useAtom(colorModeAtom)
     return <SelectRow label={t("Color mode", "Farbmodus")} value={mode} defaultValue="dark"

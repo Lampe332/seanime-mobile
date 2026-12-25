@@ -1,71 +1,44 @@
-import { PhoneHeadTray, usePageBottomPad, usePageTop, usePhonePageTint } from "@/components/shared/phone-screen"
+import { PhoneHeadTray, usePageBottomPad, usePageTop, PageTint } from "@/components/shared/phone-screen"
 import { headSlots, HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
 import { usePageHead } from "@/components/shared/floating-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import type { AnilistAnime, AnilistManga, AnimeSearchPage, MangaSearchPage, AnimeFilesSummary, AnimeListState, MangaListState } from "@/api/types"
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
-import { Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
+import type { AnimeSearchPage, MangaSearchPage } from "@/api/types"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
+import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { useSearchOtherSources } from "@/api/hooks/other-sources.hooks"
-import { ChipRow, GridBones, PhoneCoverCard, PhoneEmpty, PhoneSection, useGridColumns, useLastData, useOfflineAware } from "@/components/shared/phone-cards"
+import { ChipRow } from "@/components/shared/chip-row"
+import { GridBones } from "@/components/shared/cover-bones"
+import { useGridColumns } from "@/components/shared/cover-sizes"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
+import { useLastData } from "@/hooks/use-last-data"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { gridRowWidth } from "@/components/shared/cover-layout"
 import { Button } from "@/components/ui/button/button"
 import { swapIn } from "@/components/ui/core/animations"
 import { cn } from "@/components/ui/core/styling"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
-import { useDebounce } from "@/hooks/use-debounce"
-import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
 import { numberRun } from "@/lib/i18n/format"
-import { swapTiming } from "@/lib/motion"
+import { swapTiming } from "@/lib/theme/motion"
 import { sizes } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useThemeSettings } from "@/lib/theme/theme-hooks"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { searchBesideTabs, TABLET_SEARCH_MAX_WIDTH, TABLET_SEGMENT_WIDTH } from "@/lib/tablet-ui"
-import { anilistUserAnimeListDataAtom } from "@/state/anilist.atoms"
-import { getAnimeLibraryEntryAtom } from "@/state/anime-library-collection.atoms"
-import { getMangaCollectionEntryAtom } from "@/state/manga-collection.atoms"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
+import { searchBesideTabs, TABLET_SEARCH_MAX_WIDTH, TABLET_SEGMENT_WIDTH } from "@/lib/device/tablet-ui"
 import { serverAuthTokenAtom } from "@/state/server-status.atoms"
 import { HomeHeaderAction } from "@/features/home/home-mobile-header"
-import { useLibraryExplorer } from "@/features/library-explorer/logic/library-explorer.atoms"
 import { useServerStatus } from "@/state/use-server-status"
-import { mangaLibraryLatestChapterNumbersAtom } from "@/features/manga/logic/use-manga-collection"
 import {
-    activeSearchSort,
-    clearSearchFilters,
-    nextSearchPage,
-    nextSwapFrom,
-    removeSearchFilter,
-    resultCardFacts,
-    SEARCH_DEFAULTS,
-    SEARCH_PAGE_SIZE,
-    searchAnnouncement,
-    type SearchFilterChip,
-    searchFilterChips,
-    searchParamsKey,
-    type SearchPhoneState,
-    searchSortChips,
-    searchStateFromParams,
-    searchTitle,
-    type SearchType,
-    searchVariables,
-    selectSearchSort,
-    switchSearchType,
-    type TitleSort,
-    titleMatchesFirst,
-    uniqueMedia,
-    unseenCount,
-    withSearchFilters,
-    freshSearchState,
-    withSearchTitle,
+    activeSearchSort, clearSearchFilters, nextSearchPage, removeSearchFilter, SEARCH_DEFAULTS, SEARCH_PAGE_SIZE, searchAnnouncement,
+    searchFilterChips, searchParamsKey, type SearchPhoneState, searchSortChips, searchStateFromParams, searchTitle, type SearchType, searchVariables,
+    selectSearchSort, switchSearchType, type TitleSort, titleMatchesFirst, uniqueMedia, withSearchFilters, freshSearchState, withSearchTitle,
     withoutAnilistMatches,
 } from "@/features/search/logic/search-phone"
 import { withoutRecentSearch, withRecentSearch } from "@/features/search/logic/recent-searches"
 import { SearchPhoneFilters } from "@/features/search/search-phone-filters"
 import { atomWithStorage } from "@/lib/storage"
-import History from "lucide-react-native/icons/rotate-ccw-clock"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { atom, useAtom, useAtomValue } from "jotai"
@@ -73,24 +46,25 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import ArrowUp from "lucide-react-native/icons/arrow-up"
 import { router , useFocusEffect } from "expo-router"
 import { useOnFreshOpen } from "@/lib/nav/fresh-open"
-import FolderOpen from "lucide-react-native/icons/folder-open"
-import Library from "lucide-react-native/icons/library"
+import { type Media, ResultSlot, EMPTY, OtherSourceCard, StaleContext, SwapContext, cellKey } from "@/features/search/search-results"
+import { useStagedResults } from "@/features/search/use-staged-results"
+import { SearchTitleInput, RecentSearches, ActiveFilters } from "@/features/search/search-field"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
-import Star from "lucide-react-native/icons/star"
-import X from "lucide-react-native/icons/x"
 import React from "react"
-import { AccessibilityInfo, ActivityIndicator, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, type TextInputInstance, useWindowDimensions, View } from "react-native"
+import {
+    AccessibilityInfo, ActivityIndicator, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, type TextInputInstance, useWindowDimensions,
+    View,
+} from "react-native"
 import Animated from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-type Media = AnilistAnime | AnilistManga
 type StoredSearch = {
     state: SearchPhoneState
     /** The link params the search came from (with the stamp of the tap that sent them) */
     applied: string | null
 }
 
-/** The phone's own search: kept across pages for the app session (a restart starts fresh), like the desktop atom. */
+/** The phone's own search: kept across pages for the app session (a restart starts fresh). */
 const searchPhoneAtom = atom<StoredSearch>({ state: SEARCH_DEFAULTS, applied: null })
 
 /** The last searches on this device (recent-searches.ts), kept across starts */
@@ -99,14 +73,14 @@ const recentSearchesAtom = atomWithStorage<string[]>("sea-search-recent", [])
 type SearchLinkParams = Record<string, string | string[] | undefined>
 
 /*
- * Android phone Search tab (search-phone.tsx + search-phone.css) in the Home / Manga language: the type, the search field,
- * sort chips, the active filters as removable chips and the results as an endlessly loading cover grid (one FlashList,
- * so only the covers near the screen are drawn); the other filters live in a sheet.
+ * The Search tab: the type, the search field, sort chips, the active filters as removable chips and the results as an
+ * endlessly loading cover grid (one FlashList, so only the covers near the screen are drawn); the other filters live
+ * in a sheet.
  *
- * Sort while typing (known 2.0.33 bug, see search-phone.ts `titleSort`): a title search has its own order with "Best
- * match" first; any other chip then orders the matches by itself and the browse sort is left alone.
+ * Sort while typing (search-phone.ts `titleSort`): a title search has its own order with "Best match" first; any
+ * other chip then orders the matches by itself and the browse sort is left alone.
  *
- * "Custom sources" sits on the results head once such an extension is installed. The tab stays mounted, so Back from an entry page lands on the same results without a scroll memory.
+ * The tab stays mounted, so Back from an entry page lands on the same results without a scroll memory.
  */
 export function SearchPhone({ params }: { params: SearchLinkParams }) {
     const colors = useThemeColors()
@@ -114,10 +88,8 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     const language = useAppLanguage()
     const serverStatus = useServerStatus()
     const adultAllowed = !!serverStatus?.settings?.anilist?.enableAdultContent
-    // with a custom-source extension the results head links its screen (search-phone.tsx `data-search-custom-sources`)
     const insets = useSafeAreaInsets()
     const top = usePageTop()
-    const pageTint = usePhonePageTint()
     const barHeight = useNavBarHeight()
     const { rail, isTablet, window } = useTabletLayout()
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
@@ -150,12 +122,10 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     const inputRef = React.useRef<TextInputInstance>(null)
     const [fieldEmpty, setFieldEmpty] = React.useState(state.title === "")
     const commitTitle = React.useCallback((title: string) => update(current => withSearchTitle(current, title)), [update])
-    // A result opens over this screen, which stays mounted: the field lets go of the focus when the screen does (SearchField)
-    // The magnifier of Home and Discover stamps its link (searchHeadLink): each tap puts the typing into the field, the
-    // first one once the screen has slid in (the keyboard rising inside the page transition shared its frames: first
-    // open on the tablet 28 % janky), a later one on the mounted screen at the same delay
-    // R17 (Stresstest 22): opened anew (More, a magnifier; not Back from a result) the field starts empty, the last term
-    // waits under Recent (it was remembered when the screen was left); a link's own title stays
+    // Opened anew (More, a magnifier; not Back from a result) the field starts empty, the last term waits under
+    // Recent (it was remembered when the screen was left); a link's own title stays. The magnifier of Home and
+    // Discover stamps its link (searchHeadLink): each tap puts the typing into the field, once the screen has slid in
+    // (the keyboard rising inside the page transition shared its frames)
     useOnFreshOpen(() => update(current => freshSearchState(current, linkParams.get("q"))))
     const focusStamp = linkParams.get("focus")
     React.useEffect(() => {
@@ -279,60 +249,16 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
         </PhoneEmpty>
     }
     const gridItems = body ? EMPTY : items
-    // The first results of a search come in over a few frames: the rows the screen shows under the head first, then one
-    // more row per frame (S22 trace 26.11., "naruto": all cells in one commit, 114–133 ms JS, a 34 ms frame; 27.11., first
-    // open: the rest of the draw range in the second frame, 38–40 ms on the UI thread).
-    // Only when the grid had no cards before; new results over dimmed ones reuse the mounted cells.
-    const showing = gridItems.length > 0
-    const [wasShowing, setWasShowing] = React.useState(showing)
-    const [stagedRows, setStagedRows] = React.useState(0)
-    // New results over shown cards (a sort chip, a filter, a typed title) reach the mounted cells a few rows per frame: the
-    // rows under the head first, the cells further down keep their dimmed card until their turn (S22 26.11., sort chip:
-    // every cell's new card in one commit, 37–48 ms on the UI thread)
-    // The cards before come from here, not from each cell: a cell keeping its card in state set it again on every recycle
-    // while scrolling (a second render per cell, S22 27.11.: Search's first open 36–46 % janky)
-    const shownKey = shown?.key
-    const [seen, setSeen] = React.useState({ key: shownKey, items: gridItems, type: cellType })
-    const [swap, setSwap] = React.useState<Swap>(NO_SWAP)
-    if (shownKey !== seen.key || gridItems !== seen.items || cellType !== seen.type) {
-        setSeen({ key: shownKey, items: gridItems, type: cellType })
-        if (shownKey !== seen.key) {
-            setSwap(wasShowing && showing && !stale && seen.items.length
-                ? { from: nextSwapFrom(0, grid.columns * SWAP_ROWS, gridItems.length), before: seen.items, type: seen.type }
-                : NO_SWAP)
-        }
-    }
-    const swapping = swap.from !== Infinity
-    const swapLength = gridItems.length
-    React.useEffect(() => {
-        if (!swapping) return
-        const frame = requestAnimationFrame(() => setSwap(current => {
-            const from = nextSwapFrom(current.from, grid.columns * SWAP_ROWS, swapLength)
-            return from === Infinity ? NO_SWAP : { ...current, from }
-        }))
-        return () => cancelAnimationFrame(frame)
-    }, [swapping, swap.from, swapLength, grid.columns])
-    if (showing !== wasShowing) {
-        setWasShowing(showing)
-        setStagedRows(showing ? FIRST_ROWS : 0)
-    }
-    const firstBatch = stagedRows > 0 && stagedRows * grid.columns < gridItems.length
-    if (stagedRows && !firstBatch) setStagedRows(0)
-    React.useEffect(() => {
-        if (!firstBatch) return
-        const frame = requestAnimationFrame(() => setStagedRows(rows => rows && rows < STAGED_ROWS ? rows + 1 : 0))
-        return () => cancelAnimationFrame(frame)
-    }, [stagedRows, firstBatch])
-    const listItems = firstBatch ? gridItems.slice(0, grid.columns * stagedRows) : gridItems
+    const { listItems, firstBatch, swap } = useStagedResults({ gridItems, columns: grid.columns, shownKey: shown?.key, cellType, stale })
 
     const filterButton = <HomeHeaderAction icon={SlidersHorizontal} label={t("Filter", "Filter")} dot={chips.length > 0} onPress={() => onSheetChange(true)}
                             accessibilityLabel={chips.length ? `${t("Filters", "Filter")}, ${chips.length} ${t("active", "aktiv")}` : t("Filters", "Filter")} />
-    // part "headers": Classic keeps the tab head, New the large title with the floating Back, tray and filter (Stresstest 1/22)
+    // part "headers": Classic keeps the tab head, New the large title with the floating Back, tray and filter
     const pageHead = usePageHead({
         title: t("Search", "Suche"), subtitle: searchTitle(t, state), actions: filterButton, tray: true,
         classic: (
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
-                {/* R17 (V20): Classic gets Back to where Search was opened from, as New's floating head */}
+                {/* Classic gets Back to where Search was opened from, as New's floating head */}
                 <View className="-ml-2">
                     <Button intent="icon" accessibilityLabel={t("Back", "Zurück")} onPress={() => router.canGoBack() ? router.back() : router.replace("/discover")}>
                         <ArrowLeft size={22} color={colors.smText} />
@@ -354,7 +280,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
         <View className="gap-6 pb-3">
             {pageHead.head}
 
-            {/* Anime / manga first, then the field, as on My lists; on a wide tablet side by side (r16, Nick 10.11., not in 2.0.33) */}
+            {/* Anime / manga first, then the field, as on My lists; on a wide tablet side by side */}
             <View className="gap-3">
                 <View className={cn(beside && "flex-row items-center gap-3")}>
                     <View className={cn(rail && !beside && "w-full max-w-[416px]", beside && "shrink")} style={beside ? { width: TABLET_SEGMENT_WIDTH } : undefined}>
@@ -379,7 +305,6 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
 
             <PhoneSection title={t("Results", "Treffer")}
                 count={!stale && items.length ? numberRun(`${items.length}${canLoadMore || results.isFetchingNextPage ? "+" : ""}`, language) : undefined}
-                
                 note={title && !!items.length && sort === "SEARCH_MATCH" ? t("Best matches first", "Beste Treffer zuerst") : undefined}>
                 {body}
             </PhoneSection>
@@ -419,8 +344,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     return (
         <View className="flex-1">
             {/* the page tint of the phone tabs (the tablet's ground carries its own) */}
-            {!rail && <View pointerEvents="none" className="absolute inset-x-0 top-0 h-[568px]"
-                style={{ backgroundImage: pageTint }} />}
+            <PageTint />
             <View className={cn("w-full flex-1", !rail && "max-w-[1152px] self-center")} style={{ paddingHorizontal: gutter }}
                 onLayout={event => setContentWidth(event.nativeEvent.layout.width - gutter * 2)}>
                 <StaleContext value={stale}>
@@ -469,17 +393,6 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     )
 }
 
-const EMPTY: Media[] = []
-/** rows of cards in the first commit of new results: what a phone shows under the search head (S22: about 1.5 rows) */
-const FIRST_ROWS = 2
-/** Rows that come in one per frame after them; past these the list's draw range is full and the rest costs no views */
-const STAGED_ROWS = 8
-/** rows of cells per frame that take their new card when new results replace shown ones */
-const SWAP_ROWS = 1
-/** A cell is its place in the grid (results are only appended): keyed by title, FlashList handed the mounted cells to other
- * places when new results came, so every cell rendered another card in the first commit (S22 27.11.: 38–43 ms frame per sort chip) */
-const cellKey = (_media: Media, index: number) => String(index)
-
 /** AniList pages of the search, 48 at a time; the server caches each page for ten minutes. */
 function useSearchResults(type: SearchType, variables: ReturnType<typeof searchVariables>) {
     const password = useAtomValue(serverAuthTokenAtom)
@@ -496,190 +409,4 @@ function useSearchResults(type: SearchType, variables: ReturnType<typeof searchV
         // Back from an entry page shows the loaded pages again instead of asking AniList for each of them.
         staleTime: 5 * 60 * 1000,
     })
-}
-
-/**
- * The active filters as removable chips ("Remove Action" for screen readers) in one sideways row, and one way to clear
- * them all at its end. Unlike the chosen sort they sit on the raised surface with the accent only on their ✕.
- */
-function ActiveFilters({ t, chips, onRemove, onClear }: { t: Translate, chips: SearchFilterChip[], onRemove: (id: string) => void, onClear: () => void }) {
-    const colors = useThemeColors()
-    return (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityLabel={t("Active filters", "Aktive Filter")}
-            className="-mx-4 grow-0" contentContainerClassName="items-center gap-2 px-4">
-            {chips.map(chip => (
-                <Pressable key={chip.id} accessibilityRole="button" accessibilityLabel={t(`Remove ${chip.name}`, `${chip.name} entfernen`)} onPress={() => onRemove(chip.id)}
-                    className="min-h-12 max-w-[80vw] flex-row items-center gap-1.5 rounded-full bg-sm-surface-raised py-1 pl-4 pr-3 active:bg-sm-surface-control">
-                    {chip.kind === "minScore" && <Star size={16} color={colors.smTextMuted} />}
-                    <Text numberOfLines={1} className="shrink text-sm font-semibold leading-[18px]">{chip.label}</Text>
-                    <X size={16} color={colors.smAccent} />
-                </Pressable>
-            ))}
-            <View className="-ml-1"><TextAction label={t("Clear filters", "Filter zurücksetzen")} onPress={onClear} /></View>
-        </ScrollView>
-    )
-}
-
-/** The search field with its own text: typing re-renders this alone; the title is committed after a 400 ms pause */
-function SearchTitleInput({ title, onCommit, onSubmit, onEmptyChange, inputRef, autoFocus, placeholder }: {
-    title: string
-    onCommit: (title: string) => void
-    onSubmit: (text: string) => void
-    onEmptyChange: (empty: boolean) => void
-    inputRef: React.RefObject<TextInputInstance | null>
-    autoFocus: boolean
-    placeholder: string
-}) {
-    const [input, setInput] = React.useState(title)
-    const [shownTitle, setShownTitle] = React.useState(title)
-    if (title !== shownTitle) {
-        setShownTitle(title)
-        if (title.trim() !== input.trim()) setInput(title)
-    }
-    const debouncedInput = useDebounce(input, 400)
-    React.useEffect(() => {
-        onCommit(debouncedInput)
-    }, [debouncedInput, onCommit])
-    const empty = input === ""
-    React.useEffect(() => {
-        onEmptyChange(empty)
-    }, [empty, onEmptyChange])
-    const onInput = (value: string) => {
-        setInput(value)
-        if (value) return
-        onCommit("")
-        // The ✕ goes away with the words; the field keeps the focus (and the keyboard) for new ones.
-        inputRef.current?.focus()
-    }
-    return <SearchField value={input} onChangeText={onInput} onSubmit={() => onSubmit(input)} inputRef={inputRef} autoFocus={autoFocus} placeholder={placeholder} />
-}
-
-/** The last searches under the empty field: a tap searches again, the ✕ forgets one, "Clear" all (recent-searches.ts) */
-function RecentSearches({ t, terms, onSearch, onRemove, onClear, list }: {
-    t: Translate, terms: string[], onSearch: (term: string) => void, onRemove: (term: string) => void, onClear: () => void
-    /** New (Stresstest 22): a "Recent" list as iOS 27's search, so an old word does not look like a running filter chip */
-    list?: boolean
-}) {
-    const colors = useThemeColors()
-    if (list) return (
-        <View accessibilityLabel={t("Recent searches", "Letzte Suchen")}>
-            <View className="min-h-10 flex-row items-center justify-between">
-                <Text className="text-[15px] font-semibold text-sm-text-muted">{t("Recent", "Zuletzt gesucht")}</Text>
-                <View className="-mr-2"><TextAction label={t("Clear", "Leeren")} onPress={onClear} /></View>
-            </View>
-            {terms.slice(0, 5).map(term => (
-                <View key={term} className="min-h-12 flex-row items-center">
-                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Search ${term}`, `${term} suchen`)} onPress={() => onSearch(term)}
-                        className="min-h-12 flex-1 flex-row items-center gap-3 rounded-xl active:bg-sm-surface-control">
-                        <History size={18} color={colors.smTextMuted} />
-                        <Text numberOfLines={1} className="shrink text-base">{term}</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Remove ${term} from recent searches`, `${term} aus den letzten Suchen entfernen`)}
-                        onPress={() => onRemove(term)} className="-mr-3 min-h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
-                        <X size={16} color={colors.smTextMuted} />
-                    </Pressable>
-                </View>
-            ))}
-        </View>
-    )
-    return (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Recent searches", "Letzte Suchen")}
-            keyboardShouldPersistTaps="handled" className="-mx-4 grow-0" contentContainerClassName="items-center gap-2 px-4">
-            {terms.map(term => (
-                <View key={term} className="min-h-12 max-w-[80vw] flex-row items-center overflow-hidden rounded-full bg-sm-surface-raised">
-                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Search ${term}`, `${term} suchen`)} onPress={() => onSearch(term)}
-                        className="min-h-12 shrink flex-row items-center gap-1.5 py-1 pl-4 pr-1 active:bg-sm-surface-control">
-                        <History size={16} color={colors.smTextMuted} />
-                        <Text numberOfLines={1} className="shrink text-sm font-semibold leading-[18px]">{term}</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Remove ${term} from recent searches`, `${term} aus den letzten Suchen entfernen`)}
-                        onPress={() => onRemove(term)} className="min-h-12 w-12 items-center justify-center active:bg-sm-surface-control">
-                        <X size={16} color={colors.smTextMuted} />
-                    </Pressable>
-                </View>
-            ))}
-            <View className="-ml-1"><TextAction label={t("Clear", "Leeren")} onPress={onClear} /></View>
-        </ScrollView>
-    )
-}
-
-/** What the collections know about a result (list status, progress, score, local files), read per cell from the atoms. */
-/** Whether the shown results belong to the search before (a new one loads): their cells are dimmed. */
-const StaleContext = React.createContext(false)
-
-/** A switch of new results over shown cards: from index `from` on, the cells still show their card of `before` */
-type Swap = { from: number, before: readonly Media[], type: SearchType }
-const NO_SWAP: Swap = { from: Infinity, before: [], type: "anime" }
-/** From which cell index on the cells still show their card before (new results reach them a few rows per frame) */
-const SwapContext = React.createContext<Swap>(NO_SWAP)
-
-/** A grid cell: dimmed while its results are stale, and until its turn in a switch it keeps its card before, dimmed too */
-function ResultSlot({ media, index, type, width, paddingHorizontal, paddingBottom }: {
-    media: Media
-    index: number
-    type: SearchType
-    width: number
-    paddingHorizontal: number
-    paddingBottom: number
-}) {
-    const stale = React.use(StaleContext)
-    const swap = React.use(SwapContext)
-    const before = index >= swap.from ? swap.before[index] : undefined
-    const waiting = !!before && before.id !== media.id
-    return <View style={{ paddingHorizontal, paddingBottom, opacity: stale || waiting ? 0.45 : 1 }}>
-        <ResultCell media={waiting ? before : media} type={waiting ? swap.type : type} width={width} />
-    </View>
-}
-
-export const ResultCell = React.memo(function ResultCell({ media, type, width }: { media: Media, type: SearchType, width: number }) {
-    const serverStatus = useServerStatus()
-    const { showAnimeUnwatchedCount, showMangaUnreadCount } = useThemeSettings()
-    const chapters = useAtomValue(mangaLibraryLatestChapterNumbersAtom)
-    // List data as MediaEntryCard finds it: the AniList collection first, then the local library; manga from the manga collection.
-    const animeListData = useAtomValue(anilistUserAnimeListDataAtom)
-    // the collections' id indexes (one lookup, not a walk through every list per cell)
-    const animeEntry = useAtomValue(getAnimeLibraryEntryAtom(media.id))
-    const mangaCollectionEntry = useAtomValue(getMangaCollectionEntryAtom(media.id))
-    const libraryEntry = type === "anime" ? animeEntry : undefined
-    const mangaEntry = type === "manga" ? mangaCollectionEntry : undefined
-    const libraryData: AnimeFilesSummary | undefined = libraryEntry?.libraryData
-    const listData: AnimeListState | MangaListState | undefined = type === "anime" ? animeListData[String(media.id)] ?? libraryEntry?.listData : mangaEntry?.listData
-    const unseen = unseenCount(type, media, listData, { anime: showAnimeUnwatchedCount, manga: showMangaUnreadCount, library: libraryData, chapters })
-    return <ResultCard media={media} type={type} width={width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
-        listData={listData} local={!!libraryData?.mainFileCount} sharedPath={libraryData?.sharedPath} unseen={unseen} />
-})
-
-/**
- * A result: progress (else airing / upcoming) and episodes left or new chapters on the cover; under the title the list
- * status and year in the accent, else season or form and year, with a mark for local files and the user's own score.
- */
-function ResultCard({ media, type, width, blurAdult, listData, local, sharedPath, unseen }: {
-    media: Media
-    type: SearchType
-    width: number
-    blurAdult: boolean
-    listData: AnimeListState | MangaListState | undefined
-    local: boolean
-    /** the title's folder in the local library */
-    sharedPath?: string
-    unseen: number
-}) {
-    const colors = useThemeColors()
-    const t = useTr()
-    const facts = resultCardFacts(t, type, media, listData, { unseen, local })
-    const total = type === "anime" ? (media as AnilistAnime).episodes : (media as AnilistManga).chapters
-    const progress = listData?.status !== "COMPLETED" && listData?.progress && total ? { value: listData.progress, total } : undefined
-    const { openDirInLibraryExplorer } = useLibraryExplorer()
-    // "Open in library explorer" for a title with local files, at its folder (search-phone.tsx onExplorer)
-    const menuItems = React.useMemo(() => sharedPath ? [{ id: "explorer", label: t("Open in library explorer", "Im Bibliotheks-Explorer öffnen"), icon: FolderOpen,
-        onPress: () => openDirInLibraryExplorer(sharedPath) }] : undefined, [sharedPath, openDirInLibraryExplorer, t])
-    return <PhoneCoverCard media={media} type={type} width={width} blurAdult={blurAdult} progress={progress} badge={facts.badge} badgeFirst={facts.badgeFirst} tag={facts.tag} ownScore={facts.score}
-        meta={facts.meta} metaTone={facts.onList ? "accent" : undefined} label={facts.label} menuItems={menuItems}
-        metaIcon={local ? <View className="mr-1"><Library size={12} color={facts.onList ? colors.smAccent : colors.smTextSubtle} /></View> : undefined} />
-}
-
-/** A title of TVmaze (negative id): its source and year under the title; no list or library marks, AniList has no entry */
-function OtherSourceCard({ media, width }: { media: Media, width: number }) {
-    const year = media.startDate?.year
-    return <PhoneCoverCard media={media} type="anime" width={width} blurAdult={false} meta={["TVmaze", year].filter(Boolean).join(" · ")} />
 }

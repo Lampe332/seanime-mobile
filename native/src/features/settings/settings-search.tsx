@@ -5,19 +5,19 @@ import { useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
 import { traktClientId } from "@/core/trackers/config"
 import { accountAtom, lastSyncAtom } from "@/lib/account/account-app"
-import { hasSafetyBackup } from "@/lib/app-backup"
+import { hasSafetyBackup } from "@/lib/backup/app-backup"
 import { malFallback } from "@/features/settings/logic/settings-mal"
 import { shownTrackers } from "@/features/settings/logic/settings-trackers"
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type AppLanguage, translate, type Translate, useAppLanguage } from "@/lib/app-language"
+import { type AppLanguage, translate, type Translate, useAppLanguage } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { BANNER_PRESET_ASSETS } from "@/lib/theme/banner-presets"
 import { resolveBanner } from "@/lib/theme/home-banner"
 import { stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { subtitleLook } from "@/features/player/logic/player-menu-logic"
-import { playerSettingsAtom } from "@/features/video-core/logic/video-core.atoms"
-import { useSettingValue, useThemeValue } from "@/features/settings/settings-kit"
+import { playerSettingsAtom } from "@/features/player/logic/video-core.atoms"
+import { useSettingValue, useThemeValue } from "@/features/settings/settings-values"
 import type { SettingsSectionId } from "@/features/settings/logic/settings-phone"
 import { buildSearchDocs, type SearchConditions, searchSettings, type SettingsSearchDoc, type SettingsSearchSection } from "@/features/settings/logic/settings-search"
 import { SETTINGS_SEARCH_INDEX } from "@/features/settings/logic/settings-search-index"
@@ -144,7 +144,7 @@ const NO_HITS: SettingsSearchDoc[] = []
 const HIDDEN = { display: "none" } as const
 /** the hits above the open keyboard (S22: about four); the rest follow a few per frame */
 const FIRST_HITS = 5
-/** hits mounted per further frame: eight with their three-line notes in one frame were too much (S22 26.11., typing "player" 27 % janky) */
+/** hits mounted per further frame: eight with their three-line notes in one frame dropped frames while typing (S22) */
 const HITS_PER_FRAME = 4
 
 const SearchHits = React.memo(function SearchHits({ t, hits, sections, onOpen, compact }: {

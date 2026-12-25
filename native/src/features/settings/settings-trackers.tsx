@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, type Translate } from "@/lib/app-language"
-import { haptic } from "@/lib/feedback"
+import { plural, type Translate } from "@/lib/language/app-language"
+import { haptic } from "@/lib/device/feedback"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { MalSection } from "@/features/settings/mal-section"
 import { MdblistListSheet } from "@/features/settings/mdblist-list-sheet"
-import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
+import { InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { TextSettingRow } from "@/features/settings/settings-text-row"
 import { type DeviceFailure, deviceFailureOf, devicePollMs, typedAddress, disconnectText, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/features/settings/logic/settings-trackers"
 import React from "react"
 import { ActivityIndicator, View } from "react-native"
@@ -45,7 +47,7 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
                 ? t("Trakt, SIMKL and MDBList are sites that log what you watch. The app sends them your progress. AniList stays your main list.", "Trakt, SIMKL und MDBList sind Seiten, die festhalten, was du schaust. Die App sendet ihnen deinen Fortschritt. AniList bleibt deine Hauptliste.")
                 : t("SIMKL and MDBList are sites that log what you watch. The app sends them your progress. AniList stays your main list.", "SIMKL und MDBList sind Seiten, die festhalten, was du schaust. Die App sendet ihnen deinen Fortschritt. AniList bleibt deine Hauptliste.")}
         </Text>
-        {/* Trakt only with its client ID in the build (Production access comes after 4.5.0): without it the page looks as before Trakt */}
+        {/* Trakt only with its client ID in the build */}
         {trakt.available && <SettingsGroup title="Trakt">
             <DeviceRows t={t} status={trakt} />
         </SettingsGroup>}

@@ -1,6 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 
 import { accentRgba, glowGround } from "@/lib/theme/palette"
@@ -8,8 +8,8 @@ import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useHomeBanner } from "@/lib/theme/banner-presets"
 import type { BannerSource } from "@/lib/theme/home-banner"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { useRouter } from "@/lib/navigation"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
+import { useRouter } from "@/lib/nav/navigation"
 import { searchHeadLink } from "@/features/search/logic/search-phone"
 import { Image } from "expo-image"
 import Search from "lucide-react-native/icons/search"
@@ -21,9 +21,9 @@ import { useHomeGround } from "./logic/home-ground"
 import { homeBannerOpacity, homeBannerPosition } from "./logic/home-layout"
 
 /*
- * Android Home's head (home-mobile-header.tsx + home-mobile.css [data-home-navbar]): the small "Seanime" over the title
- * "Home", the actions on the right as plain 48dp icons. Phones show the banner image of Settings > Appearance behind it;
- * tablets do not (removed in 2.0.33), and the rail already shows the app's mark, so the small "Seanime" goes too.
+ * The head of Home: the small "Seanime" over the title "Home", the actions on the right as plain 48dp icons. Phones
+ * show the banner image of Settings > Appearance behind it; tablets do not, and the rail already shows the app's
+ * mark, so the small "Seanime" goes too.
  */
 export function HomeMobileHeader({ actions }: { actions?: React.ReactNode }) {
     const t = useTr()
@@ -32,7 +32,7 @@ export function HomeMobileHeader({ actions }: { actions?: React.ReactNode }) {
     const ts = useThemeSettings()
     const banner = useHomeBanner()
     const image = rail ? undefined : banner
-    // the New hero right below covers what the banner lets hang under the head: there its fade ends with the head (O1)
+    // the New hero right below covers what the banner lets hang under the head: there its fade ends with the head
     const heroBelow = usePart("home-header") === "new"
 
     return (
@@ -108,8 +108,8 @@ function HomeBanner({ image, top, opacity, position, bleed }: { image: BannerSou
 }
 
 /**
- * Search in a page head (Home, Discover; 4.2.0): Search left the default bar, so its magnifier sits where the page starts.
- * The same 48dp icon (a word pill on a tablet) as the other head actions. `href`: "/search" or "/search?type=manga".
+ * Search in a page head (Home, Discover). The same 48dp icon (a word pill on a tablet) as the other head actions.
+ * `href`: "/search" or "/search?type=manga".
  */
 export function SearchHeadAction({ href }: { href: string }) {
     const t = useTr()
@@ -118,17 +118,16 @@ export function SearchHeadAction({ href }: { href: string }) {
     const { rail } = useTabletLayout()
     const palette = useThemeColors()
     const ground = usePalette()
-    // 4.5.1 (Nick): a real button, framed like the bottom bar (its line and ground), at the far right of the head; the bare
-    // magnifier was hard to see over the banner
+    // a framed button at the far right of the head: a bare magnifier was hard to see over the banner
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("Search", "Suche")}
             onPress={() => router.push(searchHeadLink(href, Date.now()))}
-            // the pressed colour and the round shape in the style, not as an active: class: a background switched on by a
-            // class lost the rounding on Android and stayed on after the tap opened Search (S22, 4.5.1)
-            // 4.6.0 (Nick): a rounded square framed in the app's accent colour (Settings > Appearance), its ground lightly
-            // tinted with it and the magnifier in it, as tall as the neighbours (48dp)
+            // the pressed colour and the round shape in the style, not as an active: class: a background switched on
+            // by a class lost the rounding on Android and stayed on after the tap opened Search (S22). A rounded
+            // square framed in the app's accent colour (Settings > Appearance), its ground lightly tinted with it, as
+            // tall as the neighbours (48dp)
             style={({ pressed }) => ({ borderRadius: 14, borderWidth: 1.5, borderColor: palette.smAccent, backgroundColor: accentRgba(pressed ? 0.26 : 0.14, ground) })}
             className={cn("ml-1 h-12 min-w-12 flex-row items-center justify-center", rail && "gap-2 pl-3.5 pr-[18px]")}
         >

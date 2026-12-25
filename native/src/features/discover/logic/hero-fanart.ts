@@ -20,7 +20,7 @@ type HeroAnime = { id: number, bannerImage?: Nullish<string>, coverImage?: Nulli
 /**
  * - "ask": asks for the entry and waits up to HERO_FANART_WAIT_MS before the banner shows
  * - "hold": no question yet (a card out of view); shows what the cache already has, else the banner or cover, never an empty
- *   card (Kritik 12). That fallback is not kept, so the Fanart can still follow once the card asks
+ *   card. That fallback is not kept, so the Fanart can still follow once the card asks
  * - "skip": never asks (manga); AniList's banner right away
  */
 export type HeroFanartMode = "ask" | "hold" | "skip"

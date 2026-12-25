@@ -4,13 +4,13 @@ import { useUpcomingEpisodes } from "@/api/hooks/anime-entries.hooks"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { cardLook } from "@/components/shared/card-look"
 import { GlassTile } from "@/components/shared/glass-tile"
-import { useRowCoverWidth } from "@/components/shared/phone-cards"
+import { useRowCoverWidth } from "@/components/shared/cover-sizes"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { backdropImageOf } from "@/lib/helpers/media-images"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { getSpoilerFreeAnimeImage, useContinueWatchingSpoilers, useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -33,9 +33,9 @@ import { airingToday, carouselVariables, clockTime, countdownParts, type HomeRow
 import { FreshChip, useFreshLabel, useResumeTileFit } from "./resume-tile-parts"
 
 /**
- * Part "home-rows" New (plan package 10b, template vorlage1_neu_home.png): Continue watching as wide stills with the play knob
- * and the progress, Airing today as small tiles with a countdown, the trending carousel as a Top 10 with big numerals.
- * Each falls back to the section as it was (`classic`) while it has nothing of its own to show.
+ * Part "home-rows" New: Continue watching as wide stills with the play knob and the progress, Airing today as small
+ * tiles with a countdown, the trending carousel as a Top 10 with big numerals. Each falls back to the section as it
+ * was (`classic`) while it has nothing of its own to show.
  */
 export function HomeRowNew({ kind, item, episodes, hasEntries, classic }: {
     kind: HomeRowKind

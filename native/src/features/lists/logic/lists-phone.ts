@@ -10,7 +10,7 @@ import {
     AnilistMangaStats,
 } from "@/api/types"
 import { MEDIA_TAGS } from "@/features/search/logic/anilist-names"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { cardProgressLabel } from "@/features/media/logic/media-card"
 import { COLLECTION_SORTING_OPTIONS, CollectionParams, filterEntriesByTitle, filterListEntries } from "@/lib/helpers/filtering"
 
@@ -37,12 +37,6 @@ const STATUS_LABELS: Record<string, Record<ListType, [string, string]>> = {
 
 export function statusLabel(status: string, type: ListType): [string, string] {
     return STATUS_LABELS[status]?.[type] ?? [status, status]
-}
-
-/** AniList's release status; German "Pausiert" and "Abgebrochen" already name list statuses on this screen. */
-export const RELEASE_LABELS: Record<string, [string, string]> = {
-    FINISHED: ["Finished", "Beendet"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
-    HIATUS: ["Hiatus", "Unterbrochen"], CANCELLED: ["Cancelled", "Eingestellt"],
 }
 
 /** Status lists in a fixed order, then custom lists in AniList's order; entries without media or hidden adult ones are left out. */
@@ -75,10 +69,10 @@ export const EMPTY_LISTS_FILTERS: ListsFilters = { genres: [], tags: [], format:
 
 export const DEFAULT_LISTS_SORTING = "SCORE_DESC"
 
-// Sorting by completion or release date drops entries without that date (desktop behaviour); the phone lists them last instead.
+// Sorting by completion or release date lists entries without that date last instead of dropping them.
 const DATED_SORTS = ["END_DATE", "END_DATE_DESC", "RELEASE_DATE", "RELEASE_DATE_DESC"]
 
-/** Desktop filter and sort semantics (filterListEntries), per list. */
+/** Filter and sort of the list entries, per list. */
 export function filterPhoneLists(type: ListType, lists: PhoneList[], filters: ListsFilters, sorting: string, showAdult: boolean,
     tagMap: Record<number, string[]> | null | undefined): PhoneList[] {
     const params = {
@@ -138,7 +132,7 @@ export function airedEpisodes(media: AnilistAnime | null | undefined, now: numbe
     return null
 }
 
-/** Aired episodes not watched yet: the desktop card's unwatched count (without local files). */
+/** Aired episodes not watched yet (without local files). */
 function unwatchedEpisodes(media: AnilistAnime | null | undefined, progress: number | null | undefined, now: number) {
     const aired = airedEpisodes(media, now)
     return aired == null ? 0 : Math.max(0, aired - (progress ?? 0))
@@ -161,12 +155,13 @@ const CUSTOM_SOURCE_ID_FROM = 2 ** 31
 const isCustomSourceId = (id: number) => id >= CUSTOM_SOURCE_ID_FROM
 
 /**
- * Header facts: titles on the list (custom lists included, each title once), the watching / reading list, and the watched
- * titles with something new: aired episodes of running shows, or (manga) unread chapters as `unread` reports them.
+ * Header facts: titles on the list (custom lists included, each title once), the watching / reading list, and the
+ * watched titles with something new: aired episodes of running shows, or (manga) unread chapters as `unread` reports
+ * them.
  *
- * `planned` and `customSource` are the titles AniList's own stats leave out: AniList counts every entry except Planning
- * (`statistics.count` = the started titles), and custom-source entries are not on AniList at all. The 2.0.33 tab showed
- * "336" on the list and "312" in the stats without saying why; the stats now name the difference (see `getStatsView`).
+ * `planned` and `customSource` are the titles AniList's own stats leave out: AniList counts every entry except
+ * Planning (`statistics.count` = the started titles), and custom-source entries are not on AniList at all. So the
+ * list can say "336" and the stats "312"; the stats name the difference (see `getStatsView`).
  */
 export function getListFacts(type: ListType, lists: PhoneList[], now: number, unread?: (entry: ListEntry) => number) {
     const all = new Map<number, ListEntry>()
@@ -227,7 +222,7 @@ export function getCardInfo(type: ListType, entry: ListEntry, now: number): Card
             info.unwatched = unwatchedEpisodes(anime, progress, now)
             if (status === "CURRENT") info.fresh = newEpisodes(anime, progress, now)
         }
-        // A running show says when its next episode comes, in every list (the desktop's releasing badge).
+        // A running show says when its next episode comes, in every list.
         const next = nextAiring(anime, now)
         if (next) info.meta = { kind: "airing", ...next }
         if (progress > 0 && (watching || status === "PAUSED" || status === "DROPPED")) info.tag = cardProgressLabel("anime", progress, known, anime.nextAiringEpisode?.episode) ?? undefined
@@ -360,8 +355,6 @@ export function genreFacet(counts: Map<string, number>, selected: string[]): Fac
 
 export const ANIME_FORMATS = ["TV", "MOVIE", "ONA", "OVA", "TV_SHORT", "SPECIAL"] as const
 export const RELEASE_STATUSES = ["FINISHED", "RELEASING", "NOT_YET_RELEASED", "HIATUS", "CANCELLED"] as const
-export const SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
-
 /** Years the year filter can match (anime: season year or start year), newest first. */
 export function getListYears(type: ListType, lists: PhoneList[]): string[] {
     const years = new Set<number>()
@@ -420,7 +413,7 @@ const SORTING_DE: Record<string, string> = {
     UPDATED_AT_DESC: "Zuletzt aktualisiert",
 }
 
-/** The desktop list's 16 sorting options with German labels. */
+/** The list's 16 sorting options with German labels. */
 export const LISTS_SORTING_OPTIONS = COLLECTION_SORTING_OPTIONS.map(option => ({
     value: option.value,
     en: option.value === "TITLE" ? "Title (A-Z)" : option.label,
@@ -432,7 +425,7 @@ export function validSorting(value: string | null | undefined) {
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Stats: the math of the desktop stats tab (anilist-stats.tsx), as ranked rows for bars.
+// Stats: ranked rows for bars.
 
 type UserStats = AnilistAnimeStats | AnilistMangaStats
 

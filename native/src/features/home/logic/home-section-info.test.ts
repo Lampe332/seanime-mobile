@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { describe, expect, it } from "vitest"
 import { HOME_ITEM_IDS, HOME_ITEMS } from "./home-items.utils"
 import { HOME_OPTION_LABELS, HOME_SECTION_INFO, homeOptionLabel } from "./home-section-info"

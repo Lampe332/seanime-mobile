@@ -8,9 +8,9 @@ import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { usePalette } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
@@ -33,12 +33,13 @@ import { resumeHomeEpisode } from "./logic/home-playback"
 import { useFreshLabel } from "./resume-tile-parts"
 
 /*
- * 4.6.0 package 10a, part "home-header" New (template 2 home): a hero carousel at the top of Home, up to 5 pages you swipe
- * through, each the title's picture fading into the page with its name, a short line about it and one button that opens
- * its anime page, or for a title from Continue watching starts its next episode. Part "cover-color" New tints the hero and the screen's glass light with the title's AniList cover colour.
+ * Part "home-header" New: a hero carousel at the top of Home, up to 5 pages you swipe through, each the title's
+ * picture fading into the page with its name, a short line about it and one button that opens its anime page, or for
+ * a title from Continue watching starts its next episode. Part "cover-color" New tints the hero and the screen's
+ * glass light with the title's AniList cover colour.
  */
 
-/** Home's screen light (package 5): the accent, with the hero page's cover colour while the hero shows one */
+/** Home's screen light: the accent, with the hero page's cover colour while the hero shows one */
 export function HomeGlow() {
     return <ScreenGlow color={useAtomValue(homeHeroColorAtom)} />
 }
@@ -124,7 +125,8 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
         )
     }
     const light = palette.mode === "light"
-    // the picture ends in the page's ground right below the hero; below the Classic head it also starts in the ground there (O1)
+    // the picture ends in the page's ground right below the hero; below the Classic head it also starts in the ground
+    // there
     const ground = groundAt(offset + height)
     const head = heroHeadFade(groundAt(offset))
     const fade = top ? heroFade(ground, light, height) : `${head}, ${heroFade(ground, light, height)}`
@@ -178,7 +180,7 @@ function HeroSlide({ page, width, height, topPad, fade, near, position, watchHis
     const tall = isTallHero({ width, height })
     const backdrop = useHeroBackdrop(media, near && !tall ? "ask" : "skip")
     const picture = heroPictureOf(media, { width, height }, backdrop)
-    // Kritik 9: always a sharp picture. With spoiler pictures hidden the scene picture gives way to the cover (key art, no
+    // Always a sharp picture. With spoiler pictures hidden the scene picture gives way to the cover (key art, no
     // spoiler) instead of a blurred colour fog; the cover shows its upper part (faces, logo)
     const hideScene = !!ts.hideAnimeSpoilers && !!ts.hideAnimeSpoilerThumbnails
     const cover = media.coverImage?.extraLarge || media.coverImage?.large || ""

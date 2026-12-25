@@ -5,16 +5,16 @@ import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { cn } from "@/components/ui/core/styling"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/language/app-language"
 import { updateNoticeOpens } from "@/lib/app-updates/update-notice"
-import { updateModalOpenAtom } from "@/features/update/mobile-update"
-import { haptic } from "@/lib/feedback"
+import { updateModalOpenAtom } from "@/features/app-update/mobile-update"
+import { haptic } from "@/lib/device/feedback"
 import { openTab } from "@/lib/helpers/browser"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { accentColorAtom, useThemeColors } from "@/lib/theme/appearance"
 import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useServerStatus } from "@/state/use-server-status"
 import { SakuraBurst } from "@/features/settings/sakura-burst"
 import { UpdateCheckRow } from "@/features/settings/settings-app-services"
@@ -46,7 +46,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import Constants from "expo-constants"
 import { useAtom, useSetAtom } from "jotai"
 import { useIsFocused, useLocalSearchParams } from "expo-router"
-import { useSetRouteParams } from "@/lib/route-params"
+import { useSetRouteParams } from "@/lib/nav/route-params"
 import { useOnFreshOpen } from "@/lib/nav/fresh-open"
 import type { LucideIcon } from "lucide-react-native"
 import BookKey from "lucide-react-native/icons/book-key"
@@ -71,12 +71,12 @@ import { Keyboard, Pressable, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * Settings (settings-phone.tsx + .css, tablet.css): a list of areas, each opening its page in the same screen. Every change
- * saves at once (no Save button at the end of a long page, nothing lost on leaving); Android Back closes an open sheet first,
- * then the area, then the screen. Only settings that work in the app are here: desktop players, transcoding, the
- * auto-downloader, Discord, sidebar and keyboard settings stay on the desktop page.
- * Tablet with room for two panes (≥ 720dp): the list of areas on the left and the open area beside it, each scrolling on its
- * own, so the list always stays where it is (settings audit ca7374a/75d7fca).
+ * Settings: a list of areas, each opening its page in the same screen. Every change saves at once (no Save button at
+ * the end of a long page, nothing lost on leaving); Android Back closes an open sheet first, then the area, then the
+ * screen. Only settings that work in the app are here.
+ *
+ * Tablet with room for two panes (≥ 720dp): the list of areas on the left and the open area beside it, each scrolling
+ * on its own, so the list always stays where it is.
  */
 
 type SectionInfo = { icon: LucideIcon, titleEn: string, titleDe: string, summaryEn: string, summaryDe: string, tabletSummaryEn?: string, tabletSummaryDe?: string }
@@ -131,7 +131,7 @@ function focusFromLink(section: SettingsSectionId, group: string | undefined, t:
 
 const appVersion = () => Constants.expoConfig?.version ?? ""
 
-/** The head line under "Settings": only the app's own version, never the Seanime desktop version */
+/** The head line under "Settings": the app's own version */
 function versionLine() {
     const app = appVersion()
     return app ? `Seanime Mobile ${app}` : ""
@@ -144,7 +144,7 @@ export function SettingsPhone() {
     const setRouteParams = useSetRouteParams()
     const { twoPanes } = useTabletLayout()
     const [section, setSection] = React.useState<SettingsSectionId | null>(() => sectionFromTab(tab))
-    // Stresstest 9: an area opened by a link (the avatar's Account) goes Back to where the link was, not to the overview
+    // An area opened by a link (the avatar's Account) goes Back to where the link was, not to the overview
     const [linked, setLinked] = React.useState(() => !!sectionFromTab(tab))
     const router = useRouter()
     // The search word stays while an area is open, so Back from a hit returns to the hits
@@ -190,7 +190,7 @@ export function SettingsPhone() {
             setLinked(false)
         }
     }
-    // …and the address goes back to /settings, as on the desktop page, so the same link works again
+    // …and the address goes back to /settings, so the same link works again
     React.useEffect(() => {
         if (tab) setRouteParams({ tab: undefined, group: undefined })
     }, [tab, setRouteParams])
@@ -236,7 +236,7 @@ export function SettingsPhone() {
     </PhoneScreen>
 }
 
-/** `.pst-nav`: icon, name, what is inside, chevron; on a tablet the open area is marked and the chevrons go */
+/** Icon, name, what is inside, chevron; on a tablet the open area is marked and the chevrons go */
 function SectionList({ t, onOpen, current, compact, notes = true }: {
     t: Translate
     onOpen: (id: SettingsSectionId) => void
@@ -269,8 +269,8 @@ function SectionList({ t, onOpen, current, compact, notes = true }: {
 }
 
 /**
- * Two panes (tablet.css `.pst-panes`): 14rem list from 720dp, 19rem with the notes from 1024dp, 21rem from 1400dp; the
- * open area beside it with its title. The head stays above both.
+ * Two panes: 14rem list from 720dp, 19rem with the notes from 1024dp, 21rem from 1400dp; the open area beside it with
+ * its title. The head stays above both.
  */
 function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
     t: Translate
@@ -291,7 +291,7 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
     const previewColumn = shown === "interface" && wide
     const open = onOpen
     const current = SECTIONS[shown]
-    // V3 (R21a): opened anew from More the list of areas starts at its top too (the area beside it resets itself)
+    // Opened anew from More the list of areas starts at its top too (the area beside it resets itself)
     const listRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     useOnFreshOpen(() => listRef.current?.scrollTo({ y: 0, animated: false }))
     return <View className="flex-1" style={{ paddingTop: top }}>
@@ -312,7 +312,7 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
                 bottomPad={paneBottom} focus={focus}>
                 <SectionContent id={shown} t={t} onOpen={open} tablet previewColumn={previewColumn} />
             </SettingsPage>
-            {/* R22: the live preview of UI stays in view beside the area on a wide tablet */}
+            {/* the live preview of UI stays in view beside the area on a wide tablet */}
             {previewColumn && <ScrollView style={{ width: PREVIEW_COLUMN_WIDTH, flexGrow: 0 }} showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
                 <UiLivePreview t={t} column focus={focus} />
@@ -359,9 +359,9 @@ function SectionContent({ id, t, onOpen, tablet, previewColumn = false }: {
 }
 
 /**
- * "Check for updates now" (E4 updater, works also when Look for new versions is off). A found release becomes the known
- * update (APP_UPDATE_QUERY_KEY, read by the update notice) and opens the update dialog (2.14 `updateModalOpenAtom`) as
- * updateNoticeOpens("manual", …) says; otherwise a toast says the app is current.
+ * "Check for updates now" (works also when Look for new versions is off). A found release becomes the known update
+ * (APP_UPDATE_QUERY_KEY, read by the update notice) and opens the update dialog as updateNoticeOpens("manual", …)
+ * says; otherwise a toast says the app is current.
  */
 function UpdateCheck({ t }: { t: Translate }) {
     const queryClient = useQueryClient()

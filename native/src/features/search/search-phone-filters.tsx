@@ -4,7 +4,7 @@ import { Select } from "@/components/ui/select/select"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/language/app-language"
 import {
     clearSearchFilters,
     isAdultTag,
@@ -28,8 +28,8 @@ import { View } from "react-native"
 type Draft = (change: (draft: SearchPhoneState) => SearchPhoneState) => void
 
 /**
- * The phone search's filter sheet (search-phone-filters.tsx): every filter but the type, the title and the sort, which
- * sit on the page. It edits a draft that the screen applies when the sheet closes (Show results, Back, ✕).
+ * The phone search's filter sheet: every filter but the type, the title and the sort, which sit on the page. It edits
+ * a draft that the screen applies when the sheet closes (Show results, Back, ✕).
  */
 export function SearchPhoneFilters({ open, onOpenChange, draft, onDraft, adultAllowed }: {
     open: boolean

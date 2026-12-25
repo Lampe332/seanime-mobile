@@ -57,7 +57,7 @@ describe("hero light scrim (N3)", () => {
             + "rgba(243, 243, 246, 0.62) 46.3%, rgba(243, 243, 246, 0.88) 65%, rgba(243, 243, 246, 0.97) 77.5%, rgba(243, 243, 246, 1) 100%)")
         // a short hero clamps the first stops to the top instead of going negative
         expect(heroFade("#f3f3f6", true, 252)).toContain("rgba(243, 243, 246, 0) 0%, rgba(243, 243, 246, 0) 0%")
-        // Stresstest 4: dark mode with a height uses the same dp stops; without one it keeps its fade from 55 %
+        // dark mode with a height uses the same dp stops; without one it keeps its fade from 55 %
         expect(heroFade("#070707", false, 400)).toContain("rgba(7, 7, 7, 0.62) 46.3%")
         expect(footScrim([7, 7, 7], 400)).toBe(heroFade("#070707", false, 400))
     })

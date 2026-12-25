@@ -1,10 +1,7 @@
 import type { HomeItem, Nullish } from "@/api/types"
 import { DEFAULT_HOME_ITEMS, HOME_ITEM_IDS, HOME_ITEMS, isAnimeLibraryItemsOnly } from "./home-items.utils"
 
-/*
- * Home's layout as data, from home-screen.tsx and home-settings-modal.tsx of the web app (kept out of the screens so it
- * can be tested without React Native).
- */
+/* Home's layout as data, kept out of the screens so it can be tested without React Native. */
 
 /** Continue watching and its banner are one kind of section: Android draws the banner as the row (resolveHomeItems). */
 function sectionKind(type: string): string {
@@ -12,7 +9,7 @@ function sectionKind(type: string): string {
 }
 
 /**
- * Home's rules for its sections, kept on every load and save (so they also put right lists saved before 4.3.1):
+ * Home's rules for its sections, kept on every load and save (so they also put right older lists):
  * - every kind of section once; of two, the upper one stays;
  * - a banner (kind "header") only shows as the first section, so it is moved there. Only one can be first: the Discover
  *   banner. With it on Home, the Continue watching banner becomes the Continue watching row where it stands.
@@ -163,10 +160,7 @@ export function hasSectionGapBefore(type: string, index: number) {
     return index !== 0 && !["manga-library", "anime-library", "anime-continue-watching", "anime-library-stats"].includes(type)
 }
 
-/**
- * Sections drawn by screens that are not native yet. Home leaves them out until their group lands (Umbau-Karte §6, Start).
- * Empty since 2.7: the schedule calendar (the last one) is the native schedule screen.
- */
+/** Sections without a screen of their own yet; Home leaves them out. Empty now: every section is drawn. */
 export const HOME_ITEMS_PENDING: Record<string, string> = {}
 
 /** The Home banner's stored opacity (Settings > Appearance, 0–100; unset or 0 means full) as 0–1. */

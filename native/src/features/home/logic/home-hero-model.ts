@@ -4,8 +4,8 @@ import type { GlowStop, Palette, RGB } from "@/lib/theme/palette"
 import type { PartVariant } from "@/lib/theme/ui-settings"
 
 /*
- * 4.6.0 package 10a, part "home-header" (plan decision 5): what Home's head is made of and which titles the New hero shows.
- * No React Native here, so the switch point and the page choice are tested on their own (home-hero-model.test.ts).
+ * Part "home-header": what Home's head is made of and which titles the New hero shows. No React Native here, so the
+ * switch point and the page choice are tested on their own (home-hero-model.test.ts).
  */
 
 /** The hero shows at most 5 pages: up to 2 from your list first, then what is trending */
@@ -56,12 +56,12 @@ export function heroWordsOpacity(scroll: number, top: number, headEnd: number): 
     return Math.min(1, Math.max(0, 1 - (scroll - from) / HERO_WORDS_FADE))
 }
 
-/** Where the hero's picture starts to fade (Kritik 9): clear above it, the page's own colour at the foot */
+/** Where the hero's picture starts to fade: clear above it, the page's own colour at the foot */
 export const HERO_FADE_FROM = 55
 
 /**
- * The hero's ground (Kritik 9/11): the picture stays sharp and unveiled down to HERO_FADE_FROM %, then fades into the page so
- * the words and the button stand on the page's own colour in both modes. No colour wash over the picture.
+ * The hero's ground: the picture stays sharp and unveiled down to HERO_FADE_FROM %, then fades into the page so the
+ * words and the button stand on the page's own colour in both modes. No colour wash over the picture.
  */
 export function heroFade(page: string | RGB, light: boolean, height?: number): string {
     const p = (typeof page === "string" ? colorChannels(page) : [page[0], page[1], page[2]] as [number, number, number]) ?? (light ? [243, 243, 246] : [7, 7, 7])
@@ -70,7 +70,7 @@ export function heroFade(page: string | RGB, light: boolean, height?: number): s
     return `linear-gradient(180deg, ${rgba(0)} 0%, ${rgba(0)} ${HERO_FADE_FROM}%, ${rgba(0.62)} 70%, ${rgba(0.9)} 84%, ${rgba(1)} 100%)`
 }
 
-/** Below a Classic head the hero's picture comes up out of the page over this many dp (O1); eased like the banner's fade */
+/** Below a Classic head the hero's picture comes up out of the page over this many dp; eased like the banner's fade */
 const HERO_HEAD_FADE: readonly (readonly [number, number])[] = [[1, 0], [0.86, 10], [0.5, 30], [0.16, 52], [0, 72]]
 
 /** The fade at the hero's top edge, from the ground right above it to clear: without it the picture starts with a hard edge */
@@ -87,8 +87,8 @@ export function heroHeadFade(ground: RGB | readonly number[]): string {
 export const HERO_LIGHT_SCRIM: readonly (readonly [number, number])[] = [[270, 0], [215, 0.62], [140, 0.88], [90, 0.97]]
 
 /**
- * Stresstest 4: the same ground in dp up from the foot in dark mode too, for the hero and the anime page's banner, so the
- * light title and the meta row get 4.5:1 over a white picture (alpha 0.62: smText; 0.88: smTextMuted 182, 182, 188).
+ * The same ground in dp up from the foot in dark mode, for the hero and the anime page's banner, so the light title
+ * and the meta row get 4.5:1 over a white picture (alpha 0.62: smText; 0.88: smTextMuted 182, 182, 188).
  */
 export function footScrim(ground: readonly [number, number, number] | readonly number[], height: number): string {
     const rgba = (a: number) => `rgba(${ground[0]}, ${ground[1]}, ${ground[2]}, ${a})`
@@ -96,7 +96,7 @@ export function footScrim(ground: readonly [number, number, number] | readonly n
     return `linear-gradient(180deg, ${rgba(0)} 0%, ${stops.join(", ")}, ${rgba(1)} 100%)`
 }
 
-/** V2: the wide anime page's banner under its right column, where words stand on it: 4.5:1 for smText in both modes */
+/** The wide anime page's banner under its right column, where words stand on it: 4.5:1 for smText in both modes */
 export const ENTRY_COLUMN_VEIL = 0.66
 
 /** Home's faint accent tint from the top of its content (home-screen.tsx, accentGlow): [alpha, dp], clear at HOME_TINT_CLEAR */

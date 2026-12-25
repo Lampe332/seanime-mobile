@@ -1,10 +1,10 @@
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import { InfoRow, SettingsGroup } from "@/features/settings/settings-kit"
 import { TMDB_LOGO_SVG } from "@/features/settings/logic/tmdb-logo"
 import { View } from "react-native"
 import { SvgXml } from "react-native-svg"
 
-/** The attribution TMDB asks for (plan "Medienserver und Metadaten" §7): its logo, when the file is there, and the sentence */
+/** The attribution TMDB asks for: its logo, when the file is there, and the sentence */
 export function TmdbAttributionGroup({ t }: { t: Translate }) {
     return <SettingsGroup title="TMDB">
         {TMDB_LOGO_SVG && <View className="w-full bg-sm-surface-raised px-4 py-3" accessible accessibilityLabel="TMDB">

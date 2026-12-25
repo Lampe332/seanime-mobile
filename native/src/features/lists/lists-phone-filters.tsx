@@ -1,11 +1,13 @@
+import { MEDIA_STATUS_LABELS } from "@/features/media/logic/media-labels"
 import { Choices, FORMAT_LABELS, SearchField, TextAction } from "@/components/shared/phone-kit"
-import { SEASON_LABELS, useLastData } from "@/components/shared/phone-cards"
+import { SEASON_LABELS } from "@/features/media/logic/media-labels"
+import { useLastData } from "@/hooks/use-last-data"
 import { Button } from "@/components/ui/button/button"
 import { Select } from "@/components/ui/select/select"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted } from "@/components/ui/text/text"
-import { useAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
 import { formatNumber } from "@/lib/i18n/format"
 import {
     adultFilter,
@@ -20,12 +22,10 @@ import {
     type ListType,
     orderedFacet,
     type PhoneList,
-    RELEASE_LABELS,
     RELEASE_STATUSES,
-    SEASONS,
     TAG_CHIP_LIMIT,
 } from "@/features/lists/logic/lists-phone"
-import { genreLabel } from "@/features/discover/logic/discover-phone"
+import { genreLabel, SEASONS } from "@/features/discover/logic/discover-phone"
 import React from "react"
 import { View } from "react-native"
 
@@ -53,7 +53,7 @@ type FilterSheetProps = {
     onReset: () => void
 }
 
-/** "Filter & sort" (lists-phone-filters.tsx): every desktop filter and sort, as chips and selects; changes apply at once. */
+/** "Filter & sort": every filter and sort, as chips and selects; changes apply at once. */
 export function ListsFilterSheet(props: FilterSheetProps) {
     const language = useAppLanguage()
     const t = useTr()
@@ -108,7 +108,7 @@ export function ListsFilterSheet(props: FilterSheetProps) {
                 {type === "anime" ? t(`Show ${count} anime`, `${count} Anime anzeigen`) : t(`Show ${count} manga`, `${count} Manga anzeigen`)}
             </Button>}>
             {/* What the numbers count, and the reset up here: a two-button footer took a third of the screen with large text. */}
-            {/* no -.5rem pull-up as in .pl-sheet-intro: here the title sits outside the scroll view, which clipped the line */}
+            {/* no pull-up here: the title sits outside the scroll view, which clipped the line */}
             <View className="flex-row flex-wrap items-center justify-between gap-x-3">
                 <Muted style={{ flexGrow: 1, flexBasis: 192 }} className="leading-[19.5px]">{statusName
                     ? t(`The numbers are for ${statusName}. Filters apply to every list.`, `Die Zahlen gelten für „${statusName}“, die Filter für alle Listen.`)
@@ -138,7 +138,7 @@ export function ListsFilterSheet(props: FilterSheetProps) {
 
             {releases.length > 0 && (
                 <SheetGroup title={releaseTitle}>
-                    <SplitChips label={releaseTitle} chips={releases.map(named(RELEASE_LABELS))} selected={filters.status ? [filters.status] : []}
+                    <SplitChips label={releaseTitle} chips={releases.map(named(MEDIA_STATUS_LABELS))} selected={filters.status ? [filters.status] : []}
                         onToggle={value => setFilters(current => ({ ...current, status: single(current.status, value) }))} />
                 </SheetGroup>
             )}

@@ -1,26 +1,27 @@
-import { type Translate } from "@/lib/app-language"
+import { type Translate } from "@/lib/language/app-language"
 import {
     chooseLayoutPresetAtom, glassLevelAtom, type GlassLevel, isPartAvailable, layoutPresetAtom, type LayoutPreset,
     entryBannerAtom, motionSettingAtom, type MotionSetting, partsBaseline, setUiPartAtom, styleChoices, type UiPart, uiPartsAtom,
 } from "@/lib/theme/ui-settings"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { useServerStatus } from "@/state/use-server-status"
 import { animeHiddenEntryViewsAtom, getEntryTabSettings } from "@/features/entry/logic/anime-entry-view"
 import { thisDeviceGlassLevel } from "@/lib/theme/use-ui-settings"
-import { InfoRow, LinkRow, LocalSwitch, SelectRow, SettingsGroup } from "@/features/settings/settings-kit"
+import { InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
+import { SelectRow } from "@/features/settings/settings-choice-rows"
 import { usePageFocus } from "@/features/settings/settings-page"
 import { UiLivePreview } from "@/features/settings/ui-live-preview"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 
 /*
- * Settings → UI (4.6.0 plan, package 1): the layout kit, Liquid Glass and the animations, all only on this device.
- * R19 (V9): Appearance only links here, so every setting has one place. The anime page's banner and tabs (were in the
- * page's More sheet, V11) apply to every anime page and live here too.
+ * Settings → UI: the layout kit, Liquid Glass and the animations, all only on this device. Appearance only links
+ * here, so every setting has one place. The anime page's banner and tabs apply to every anime page and live here too.
  */
 export function SettingsInterfaceSection({ t, previewColumn = false }: { t: Translate, previewColumn?: boolean }) {
     const pageFocus = usePageFocus()?.focus
     return <>
-        {/* R22: the live preview of the real pages; on a wide tablet it stands in its own column beside the area (settings-phone.tsx) */}
+        {/* the live preview of the real pages; on a wide tablet it stands in its own column beside the area
+            (settings-phone.tsx) */}
         {!previewColumn && <UiLivePreview t={t} focus={pageFocus} />}
         <LayoutGroups t={t} />
         <AnimePageGroup t={t} />
@@ -33,7 +34,7 @@ export function SettingsInterfaceSection({ t, previewColumn = false }: { t: Tran
 function LayoutGroups({ t }: { t: Translate }) {
     const preset = useAtomValue(layoutPresetAtom)
     const choosePreset = useSetAtom(chooseLayoutPresetAtom)
-    // V23: Custom is a state (parts differ), never a segment to tap; then the row opens the sheet with Classic and New
+    // Custom is a state (parts differ), never a segment to tap; then the row opens the sheet with Classic and New
     const { custom } = styleChoices(preset)
     return <>
         <SettingsGroup title={t("Layout", "Layout")}
@@ -81,7 +82,7 @@ function PartRow({ t, part, label, note }: { t: Translate, part: UiPart, label: 
         onChange={value => setPart(part, value === "new" ? "new" : "classic")} />
 }
 
-/** Liquid Glass; a stored setting whose effect comes in package 2 */
+/** Liquid Glass */
 function GlassGroup({ t }: { t: Translate }) {
     const [glass, setGlass] = useAtom(glassLevelAtom)
     const levels: Record<Exclude<GlassLevel, "off">, string> = {
@@ -89,7 +90,7 @@ function GlassGroup({ t }: { t: Translate }) {
         b: t("Blur", "Unschärfe"),
         c: t("Liquid", "Flüssig"),
     }
-    // R19 (8): short values keep the note full width; what a level needs stands in the sheet
+    // short values keep the note full width; what a level needs stands in the sheet
     return <SettingsGroup title={t("Liquid Glass", "Liquid Glass")}>
         <SelectRow label={t("Glass", "Glas")} value={glass} defaultValue="off"
             note={t("See-through glass on bars, sheets and cards. A device that cannot show a level uses the next lower one. Only on this device.",
@@ -122,7 +123,7 @@ function MotionGroup({ t }: { t: Translate }) {
     </SettingsGroup>
 }
 
-/** R19: the banner (Nick) and the tabs (V11, were in the page's More sheet) of every anime page on this device */
+/** The banner and the tabs of every anime page on this device */
 function AnimePageGroup({ t }: { t: Translate }) {
     const router = useRouter()
     const [banner, setBanner] = useAtom(entryBannerAtom)

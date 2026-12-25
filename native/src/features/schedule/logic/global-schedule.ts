@@ -1,5 +1,5 @@
 import type { AiringPage, ScheduleItem } from "@/api/types"
-import { tr } from "@/lib/app-language"
+import { tr } from "@/lib/language/app-language"
 import { addDays } from "date-fns/addDays"
 import { isValid } from "date-fns/isValid"
 import { parseISO } from "date-fns/parseISO"

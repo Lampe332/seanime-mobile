@@ -1,6 +1,6 @@
 // geschrieben nach: Bauplan MAL Teil A, S5 (Settings, Login-Ablauf, Rücksprung); Muster settings-trackers.ts
 import type { ListService, MalStatus, MalUnmatchedTitle } from "@/api/hooks/mal.hooks"
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 import { APP_VARIANT } from "@/lib/app-variant"
 import type { TrackerRowState } from "@/features/settings/logic/settings-trackers"
 
@@ -86,7 +86,8 @@ export function coreMessageOf(error: unknown): string {
     return typeof failure?.message === "string" ? failure.message : ""
 }
 
-const statusOf = (error: unknown) => (error as { response?: { status?: unknown } } | null)?.response?.status
+/** The core's answer status of a failed call */
+export const statusOf = (error: unknown) => (error as { response?: { status?: unknown } } | null)?.response?.status
 
 /** Connect failed before the browser opened */
 export function malStartFailureText(t: Translate, error: unknown): string {

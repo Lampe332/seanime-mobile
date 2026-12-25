@@ -1,15 +1,15 @@
-import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { useNavBarHeight } from "@/components/navigation/use-nav-items"
 import { useMiniPlayerFrame, usePageBottomPad, usePageTop, usePhonePageTint } from "@/components/shared/phone-screen"
 import { cn } from "@/components/ui/core/styling"
 import { useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
-import { haptic } from "@/lib/feedback"
-import { fieldBlockOf, pageKeyboardRoom } from "@/lib/keyboard-room"
+import { haptic } from "@/lib/device/feedback"
+import { fieldBlockOf, pageKeyboardRoom } from "@/lib/device/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { type TourScrollHost, TourScrollContext } from "@/features/tour/logic/tour-targets"
 import { isFocusedRow, revealsInSheet, type SettingsPageFocus, sheetFocusNonce } from "@/features/settings/logic/settings-focus"
 import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, type JumpScrollEvent, miniCardRightPad, renamedChip, SETTINGS_WIDE_COLUMN_WIDTH, settingsColumnMaxWidth } from "@/features/settings/logic/settings-page-layout"
@@ -221,15 +221,15 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     // The throttled onScroll can miss where a fling settles; its end reports it, so the end of the rows lights the last chip
     const reportPill = useNavPillReport()
 
-    // V3 (tablet pane, R21a): opened anew from More (not by Back) the rows start at their top again
+    // Tablet pane: opened anew from More (not by Back) the rows start at their top again
     useOnFreshOpen(() => {
         offset.current = 0
         scrollRef.current?.scrollTo({ y: 0, animated: false })
     })
 
     /*
-     * Stresstest 12 (R21a): on the phone the big head folds to its one line (Back and title) as the rows scroll, on the UI
-     * thread; the chips below it stay. Only when the rows reach well past the fold, so a short page cannot rock at its end.
+     * On the phone the big head folds to its one line (Back and title) as the rows scroll, on the UI thread; the
+     * chips below it stay. Only when the rows reach well past the fold, so a short page cannot rock at its end.
      */
     const scrollY = useScrollOffset(scrollRef)
     const fold = useSharedValue(0)
@@ -252,8 +252,8 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     }
 
     /*
-     * Stresstest 20 (R21a): room under the rows so the last group can reach the top and its chip ("Motion") lights; the
-     * end room counts the folded head too. `endRoomShown`: the room in the content height last laid out.
+     * Room under the rows so the last group can reach the top and its chip ("Motion") lights; the end room counts the
+     * folded head too. `endRoomShown`: the room in the content height last laid out.
      */
     const [endRoom, setEndRoom] = React.useState(0)
     const endRoomShown = React.useRef(0)
@@ -435,7 +435,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                             const { scrollBy } = pageKeyboardRoom({ keyboardTop, frameBottom, fieldBottom: y + fieldHeight, frameTop: frameY, block })
                             if (scrollBy > 0) scrollRef.current?.scrollTo({ y: offset.current + scrollBy, animated: !reducedMotion })
                         }
-                        // a field's row with its hint comes up whole, not only the text box (tablet run 4.5.0 R2)
+                        // a field's row with its hint comes up whole, not only the text box
                         const block = fieldBlockOf(field) as ViewRef | null
                         if (block) block.measureInWindow((_bx, blockY, _bw, blockHeight) => scroll({ top: blockY, bottom: blockY + blockHeight }))
                         else scroll()
@@ -486,7 +486,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
         frameWidth.current = width
     })
 
-    // part "headers" New (Kritik 21): the round glass Back of the other New pages, the title under its free row
+    // part "headers" New: the round glass Back of the other New pages, the title under its free row
     const { floating } = headSlots(usePart("headers"))
     const page = (
         <View className="flex-1" style={pane ? { width: "100%", maxWidth: SETTINGS_WIDE_COLUMN_WIDTH } : { paddingTop: top, ...(!rail && pageTint ? { backgroundImage: pageTint } : null) }}>
@@ -547,7 +547,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                         contentContainerClassName={`gap-2 pb-3 ${side}`}>
                         {chips.map(target => {
                             const selected = target.id === activeId
-                            // with glass the chosen chip is lightened glass like the segments (Kritik 6, 32), not the accent tint
+                            // with glass the chosen chip is lightened glass like the segments, not the accent tint
                             const look = glass ? (selected ? glass.capsule : glass.small) : selected ? { backgroundColor: colors.smAccentSoft } : undefined
                             return <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={target.label} accessibilityState={{ selected }}
                                 hitSlop={{ top: 6, bottom: 6 }} onPress={() => jumpTo(target)}
@@ -569,7 +569,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 <Animated.ScrollView
                     ref={scrollRef}
                     className="flex-1"
-                    // a tap on a button reaches it while the keyboard is open, instead of only closing the keyboard (stress test 4.5.0 C-F6)
+                    // a tap on a button reaches it while the keyboard is open, instead of only closing the keyboard
                     keyboardShouldPersistTaps="handled"
                     // A new area starts at its top: Android reuses the native scroll view of the area before, with its offset
                     contentOffset={AT_START}

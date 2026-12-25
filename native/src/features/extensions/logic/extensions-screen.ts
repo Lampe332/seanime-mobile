@@ -1,11 +1,10 @@
 import type { ExtensionInfo, BrokenExtension, ExtensionOverview } from "@/api/types"
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 import { filterMarketplace, isMarketplaceExtension, languageKey, MARKETPLACE_EXTENSION_TYPES, PHONE_EXTENSION_TYPES } from "./extensions-phone"
 
 /*
- * Logic of the Extensions tab (web extensions-phone.tsx, -marketplace.tsx, extension-code.tsx) without the screen:
- * the selection behind a row, the marketplace's groups and chips, the repository link check and the line diff of an
- * update's code.
+ * Logic of the Extensions tab without the screen: the selection behind a row, the marketplace's groups and chips, the
+ * repository link check and the line diff of an update's code.
  */
 
 export type ExtensionSelection = {
@@ -52,8 +51,8 @@ export function linkOffer(all: ExtensionOverview | undefined, found: { id: strin
 }
 
 /**
- * A full http(s) link (web isWebUrl via `new URL`; Hermes' URL has no reliable `protocol`, so the same rule as a pattern:
- * the scheme, a host without spaces, anything after it).
+ * A full http(s) link (Hermes' URL has no reliable `protocol`, so a pattern: the scheme, a host without spaces,
+ * anything after it).
  */
 export function isWebUrl(value: string) {
     return /^https?:\/\/[^\s/?#]+(?:[/?#]\S*)?$/i.test(value.trim())
@@ -115,7 +114,7 @@ export function marketplaceView(data: ExtensionInfo[] | undefined, filters: Mark
 
 type DiffLine = { kind: "same" | "add" | "del", text: string }
 
-/** The editor's normalisation before a diff (extension-code.tsx normalizeDiffCode): no BOM, LF line ends. */
+/** Normalisation before a diff: no BOM, LF line ends. */
 export function normalizeDiffCode(code: string) {
     return code.replace(/^﻿/, "").replace(/\r\n?/g, "\n")
 }
@@ -124,8 +123,8 @@ export function normalizeDiffCode(code: string) {
 const MAX_DIFF_CELLS = 4_000_000
 
 /**
- * The unified diff of an update (web: CodeMirror's unifiedMergeView), line by line: common start and end stay, the
- * changed middle by longest common subsequence. A very large middle stays correct but coarse (all removed, all added).
+ * The unified diff of an update, line by line: common start and end stay, the changed middle by longest common
+ * subsequence. A very large middle stays correct but coarse (all removed, all added).
  */
 export function lineDiff(oldCode: string, newCode: string): DiffLine[] {
     const a = normalizeDiffCode(oldCode).split("\n")
@@ -170,7 +169,7 @@ export function lineDiff(oldCode: string, newCode: string): DiffLine[] {
     return out
 }
 
-/** The extension's preference values to save: every field, the typed value or its default (extension-user-config.tsx). */
+/** The extension's preference values to save: every field, the typed value or its default. */
 export function userConfigValues(fields: { name: string, default?: string }[] | undefined, typed: Record<string, string>) {
     const values: Record<string, string> = {}
     for (const field of fields ?? []) values[field.name] = typed[field.name] || field.default || ""

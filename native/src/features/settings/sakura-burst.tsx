@@ -1,6 +1,6 @@
 import { Text } from "@/components/ui/text/text"
-import { haptic, playSound } from "@/lib/feedback"
-import { MOTION_EASE_OUT, POP_EASE } from "@/lib/motion"
+import { haptic, playSound } from "@/lib/device/feedback"
+import { MOTION_EASE_OUT, POP_EASE } from "@/lib/theme/motion"
 import { usePalette } from "@/lib/theme/appearance"
 import {
     ANTHERS,

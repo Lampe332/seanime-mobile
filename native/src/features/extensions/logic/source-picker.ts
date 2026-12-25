@@ -1,5 +1,5 @@
 import type { ExtensionInfo } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { extensionLanguageLabel, languageKey } from "./extensions-phone"
 
 /*
