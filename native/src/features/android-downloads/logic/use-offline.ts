@@ -1,6 +1,6 @@
 import type { SavedMediaItem } from "@/api/types"
 import { useOfflineSnapshot } from "@/api/hooks/mobile-offline.hooks"
-import { emptyPlayerSession, playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
+import { emptyPlayerSession, playerSessionAtom } from "@/features/player/logic/native-player.atoms"
 import { playerMiniAtom, playerOfflineItemAtom } from "@/features/player/logic/player.atoms"
 import { useSetAtom } from "jotai"
 import React from "react"

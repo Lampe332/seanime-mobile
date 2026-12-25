@@ -3,11 +3,12 @@ import type { LocalFile } from "@/api/types"
 import { useAnimeLibrary } from "@/api/hooks/anime-collection.hooks"
 import { useDeleteLocalFiles, useEditLocalFiles } from "@/api/hooks/localfiles.hooks"
 import { ActionRow, Facts, LoadingRows, RowGroup, SearchField } from "@/components/shared/phone-kit"
-import { ChipRow, PhoneEmpty } from "@/components/shared/phone-cards"
+import { ChipRow } from "@/components/shared/chip-row"
+import { PhoneEmpty } from "@/components/shared/phone-section"
 import { Button } from "@/components/ui/button/button"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { plural, useAppLanguage, useTr } from "@/lib/app-language"
+import { plural, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { upath } from "@/lib/helpers/upath"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { UnmatchedPhoneSheet } from "@/features/anime-library/library-phone"
@@ -38,12 +39,12 @@ import React from "react"
 import { ActivityIndicator, BackHandler, Pressable, View } from "react-native"
 
 /*
- * The library explorer on Android phones (library-explorer-phone.tsx + .css), a sheet over the page like in 2.0.33: the
+ * The library explorer on Android phones, a sheet over the page: the
  * library's folders one level at a time, files with their anime, episode and state, filters that list every file without an
  * anime, ignored or not locked, a name search, and each file's jobs (match, unmatch, lock, ignore, delete) in its own view.
  * Opened from Local library › Folders and files and from a card's "Open in library explorer" (at the title's folder).
  *
- * The web app waited 150 ms between closing this sheet and opening the match sheet (library-explorer-phone.tsx:173); the
+ * Without a pause between closing this sheet and opening the match sheet: the
  * native sheets hand over directly.
  */
 
@@ -240,7 +241,7 @@ function ExplorerSheet() {
                 chips={[{ value: "unmatched", label: t("No anime", "Ohne Anime"), count: counts.unmatched }, { value: "ignored", label: t("Ignored", "Ignoriert"), count: counts.ignored },
                     { value: "unlocked", label: t("Not locked", "Nicht gesperrt"), count: counts.unlocked }]} />
             {isLoading ? <LoadingRows label={t("Loading files", "Dateien werden geladen")} />
-                // a failed read is not "no folder" (4.3.1)
+                // a failed read is not "no folder"
                 : !root && isError ? <PhoneEmpty title={t("Files could not be read", "Dateien konnten nicht gelesen werden")}
                     text={t("The library folder may be missing or not readable right now.", "Der Bibliotheksordner fehlt vielleicht oder ist gerade nicht lesbar.")}>
                     <Button intent="secondary" onPress={() => void refetch()}>{t("Try again", "Erneut versuchen")}</Button>

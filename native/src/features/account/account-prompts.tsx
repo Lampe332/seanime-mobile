@@ -10,12 +10,12 @@ import {
     accountAtom, answerApproval, approvalRequestsAtom, approveApproval, compareApproval, denyApproval, importDismissedAtom,
     importFromAccount, lastSyncAtom,
 } from "@/lib/account/account-app"
-import { confirmWithDeviceLock } from "@/lib/device-lock"
+import { confirmWithDeviceLock } from "@/lib/device/device-lock"
 import { accountErrorText, accountPhase, formatSas, importFailureText } from "@/lib/account/account-view"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { fillParts } from "@/lib/i18n/format"
 import { reloadAppAsync } from "expo"
-import { markAppReload } from "@/lib/reload-mark"
+import { markAppReload } from "@/lib/device/reload-mark"
 import { usePreventScreenCapture } from "expo-screen-capture"
 import { useAtom, useAtomValue } from "jotai"
 import React from "react"

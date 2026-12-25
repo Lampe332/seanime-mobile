@@ -1,12 +1,12 @@
 import type { TrayIcon } from "./plugin-events"
 
 /*
- * The plugin UI's rules without React (web _features/plugin/*): merging what each plugin reports, the tray's pins, the
+ * The plugin UI's rules without React: merging what each plugin reports, the tray's pins, the
  * page buttons' symbols, select values, the plugin styles a native view can take, the plugin HTML's bridge and its
  * messages, and the paths a plugin may open.
  */
 
-/** Items in plugin order (web sortItems: extension ID, numbers by value) */
+/** Items in plugin order */
 function sortByExtension<T extends { extensionId: string }>(items: T[]) {
     return [...items].sort((a, b) => a.extensionId.localeCompare(b.extensionId, undefined, { numeric: true }))
 }
@@ -123,9 +123,9 @@ const ENUM_KEYS: Record<string, string[]> = {
 const CSS_ALIASES: Record<string, string> = { start: "flex-start", end: "flex-end" }
 
 /**
- * The part of a plugin's inline style (web CSSProperties) a native view can take. Unknown or web-only values are left
+ * The part of a plugin's inline style a native view can take. Unknown or web-only values are left
  * out instead of breaking the layout. A fixed-height scroll box flows instead: the window scrolls, one scroll and no
- * second scrollbar (mobile-plugin-runtime.css).
+ * second scrollbar.
  */
 export function toNativeStyle(style: unknown): Record<string, string | number> {
     if (!style || typeof style !== "object") return {}
@@ -195,7 +195,7 @@ export function generateWebviewToken() {
 }
 
 /**
- * The `window.webview` API of the web bridge (send, on, requestContainerWidth, resize reports) over react-native-webview's
+ * The pages' `window.webview` API (send, on, requestContainerWidth, resize reports) over react-native-webview's
  * `ReactNativeWebView.postMessage`. Messages to the page arrive as `message` events carrying the token.
  */
 function bridgeScript(token: string, webviewId: string) {
@@ -253,7 +253,7 @@ export function parseWebviewMessage(raw: string, webviewId: string, token: strin
     }
 }
 
-/** The script that hands a message to the page (as the web's `contentWindow.postMessage`) */
+/** The script that hands a message to the page (like `contentWindow.postMessage`) */
 export function deliverToWebviewScript(data: Record<string, unknown>) {
     return `window.dispatchEvent(new MessageEvent("message",{data:${JSON.stringify(data)}}));true;`
 }

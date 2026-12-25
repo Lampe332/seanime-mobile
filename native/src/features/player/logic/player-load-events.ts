@@ -1,16 +1,12 @@
 import React from "react"
 
 /**
- * The order in which the player tells the server that a stream loads, as the web player does it (video-core.tsx sends
- * "video-loaded" when a new stream is handed to the player, video-core-events.ts "video-loaded-metadata" and
- * "video-can-play" once the media has opened):
- *   source  → "video-loaded", once per playback id
- *   opened  → "video-loaded-metadata" + "video-can-play" (expo-mpv onLoad), once, always after "video-loaded"
- * The server hands every client event to its own goroutine (backend events/websocket.go OnClientEvent), so two events
- * sent in the same instant are processed in either order. "video-loaded-metadata" before "video-loaded" is dropped
- * (videocore has no playback yet, or still the previous one); the playlist then never counts the episode as started and
- * closing the player does not end it (playlist/manager.go). The web has the media's load time between the two; the
- * native player sent both from onLoad. docs/NATIVE-UMBAU.md §9 09.11.2026.
+ * The order in which the player tells the server that a stream loads:
+ *   source → "video-loaded", once per playback id
+ *   opened → "video-loaded-metadata" + "video-can-play" (expo-mpv onLoad), once, always after "video-loaded"
+ * The server handles every client event on its own goroutine, so two events sent in the same instant are processed in
+ * either order. "video-loaded-metadata" before "video-loaded" is dropped; the playlist then never counts the episode as
+ * started and closing the player does not end it. So "video-loaded" goes out with the source, not from onLoad.
  */
 type PlayerLoadEvent = "loaded" | "metadata" | "canPlay"
 

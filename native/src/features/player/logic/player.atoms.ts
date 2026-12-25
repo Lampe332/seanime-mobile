@@ -8,7 +8,7 @@ import { VIDEO_DECODING_DEFAULT, VIDEO_OUTPUT_DEFAULT, type VideoDecoding, type 
 import type { HeardStreamState } from "./torrent-stream-state"
 
 /**
- * The player is small (r22): it plays in the box of its anime page while that page is on screen, else in the mini player
+ * The player is small: it plays in the box of its anime page while that page is on screen, else in the mini player
  * (player-chrome playerView); false = fullscreen. Set by the bottom-right button and Back; a new stream decides it on start.
  */
 export const playerMiniAtom = atom(false)

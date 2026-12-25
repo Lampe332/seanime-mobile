@@ -1,14 +1,13 @@
 /*
- * The player's frame (r21/r22, Nick 11.11.): where the one player shows, how it is left, how fullscreen turns, where the
- * box and the mini player sit. Pure rules, tested in player-chrome.test.ts; player-screen.tsx, player-box.tsx and
- * player-system.ts apply them.
+ * The player's frame: where the one player shows, how it is left, how fullscreen turns, where the box and the mini player
+ * sit. Pure rules.
  */
 
 /**
- * r22 (Nick 11.11.): one player in three places, whatever plays (online, library file, torrent, debrid, saved episode).
+ * One player in three places, whatever plays (online, library file, torrent, debrid, saved episode).
  * - "full": over the whole window (a phone turns to landscape; a tablet keeps its own orientation, Android 16 ignores
- *   an app's lock there).
- * - "box": in the 16:9 box at the top of the episodes of its own anime page (2.0.x inline player of the online stream page).
+ * an app's lock there).
+ * - "box": in the 16:9 box at the top of the episodes of its own anime page.
  * - "mini": anywhere else, the bar above the navigation (phone) or the card (tablet).
  * `small` is the user's choice (the bottom-right button, Back); `boxShown` whether the page with the box is on screen.
  */
@@ -25,7 +24,7 @@ export function boxOwner(online: boolean, mediaId: number | undefined): string |
     return mediaId ? `media:${mediaId}` : null
 }
 
-/** What the orientation lock becomes for a fullscreen target: a phone leaves upright and is held there until it is upright in the hand (MainActivity.holdUprightAfterFullscreen), a tablet stays upright while the player is open. */
+/** What the orientation lock becomes for a fullscreen target: a phone leaves upright and is held there until it is upright in the hand, a tablet stays upright while the player is open. */
 type OrientationTarget = "landscape" | "portrait-hold" | "portrait"
 
 export function orientationTarget(fullscreen: boolean, isTablet: boolean): OrientationTarget {
@@ -43,7 +42,7 @@ export function viewTurn(view: PlayerView, isTablet: boolean): "landscape" | "up
 }
 
 /**
- * PL2 A3: a phone turned to landscape (auto-rotate on) while the page's box plays goes fullscreen; turned upright again it
+ * A phone turned to landscape (auto-rotate on) while the page's box plays goes fullscreen; turned upright again it
  * goes back to the box. Only a fullscreen that came from such a turn goes back; a tablet and the mini player stay.
  * Called when the window's orientation changes; `rotated` says whether the current fullscreen came from a turn.
  */
@@ -77,7 +76,7 @@ const COVER_SETTLE_MS = 150
 const COVER_MAX_MS = 1200
 
 /** How long the cover waits for the window as it is now: fullscreen wants it sideways, the way back upright, where a page
- *  that kept its size (turnKeptFromPages) and its measured box has nothing left to settle. */
+ * that kept its size (turnKeptFromPages) and its measured box has nothing left to settle. */
 export function coverWaitMs(leaving: boolean, landscape: boolean, boxKnown = false) {
     if (leaving && !landscape && boxKnown) return 0
     return leaving !== landscape ? COVER_SETTLE_MS : COVER_MAX_MS
@@ -108,7 +107,7 @@ export type PlaceEvent =
 type PlaceStep = { handled: boolean, small: boolean, openBoxPage: boolean }
 
 /**
- * r22 + 4.3.1 device test: Back in the full player makes it small (the box on its page, else the mini player) and it plays
+ * Back in the full player makes it small (the box on its page, else the mini player) and it plays
  * on, like the bottom-right button; an open menu or sheet answers Back itself (it is passed on); in the box or the mini
  * player Back belongs to the page (leaving the anime page turns the box into the mini player). A tap on the mini player
  * goes back to where it was before: the box on its anime page (the page is opened again) or fullscreen. The player is
@@ -167,7 +166,7 @@ export function sameRect(a: Rect | null | undefined, b: Rect) {
 /**
  * The page's real scroll offset from where its scroll area and its content wrapper are in the window (measured in one go).
  * The offset from the scroll events alone goes stale when the page's ScrollView is mounted again at the top (the page's
- * loading state) or moved without an event: the box then lay over the page's head (4.3.2). Null when not measurable.
+ * loading state) or moved without an event: the box then lay over the page's head. Null when not measurable.
  */
 export function measuredScroll(viewportPageY: number, contentY: number, contentPageY: number) {
     const y = viewportPageY + contentY - contentPageY
@@ -185,7 +184,7 @@ export const SCROLL_SETTLED_MS = 300
 /**
  * What to do with an offset that was measured: `take` it when it is off the known one and no scroll just happened, and
  * `again` whenever they differ. A measure from before the jump to the box, taken as the page's place, left the player
- * beside its box: sound, but a black card until the page was scrolled by hand (S22).
+ * beside its box: sound, but a black card until the page was scrolled by hand.
  */
 export function scrollCheck(known: number, measured: number | null, sinceScrollMs: number) {
     const again = scrollIsStale(known, measured)
@@ -272,8 +271,8 @@ export type MiniFrame =
 
 /**
  * Phone: a bar docked above the navigation bar (video, titles, play/pause, close), as wide as the screen up to 480dp at
- * the right edge. Tablet with the rail: 2.0.33's floating card at 20dp from the right and bottom edges
- * (media-core-drawer.tsx), now 320dp with a row of titles and buttons under the video.
+ * the right edge. Tablet with the rail: a floating card at 20dp from the right and bottom edges,
+ * 320dp wide with a row of titles and buttons under the video.
  */
 export function miniFrame(s: { width: number, rail: boolean, navBar: number, insets: { bottom: number, left: number, right: number } }): MiniFrame {
     if (s.rail) {
@@ -326,8 +325,8 @@ export function pageBottomPad(base: number, mini: MiniFrame | null): number {
 
 /**
  * What a loaded file does first. mpv keeps its pause flag across files, so an episode picked while the last one was paused
- * loaded paused (r21 test); with "Auto play" a new episode starts (old `<video autoplay>`) unless a pause came in while it
- * loaded (`playOnLoad` false); without it the file waits paused (2.0.x "Auto play" off).
+ * loaded paused; with "Auto play" a new episode starts unless a pause came in while it
+ * loaded (`playOnLoad` false); without it the file waits paused.
  */
 let playAsked: boolean | string = false
 

@@ -5,15 +5,15 @@ import { heldUpright, orientationDegrees } from "./upright"
 import { orientationTarget, type PlayerView, viewTurn } from "./player-chrome"
 
 /*
- * The Android bits the old player reached through Kotlin bridges, now through libraries (docs/NATIVE-UMBAU.md §5):
+ * The Android bits the old player reached through Kotlin bridges, now through libraries:
  * OrientationBridge.setVideoFullscreen → expo-screen-orientation.
  */
 
 /*
  * Fullscreen turns the screen sideways (MainActivity.setVideoFullscreenOrientation: SENSOR_LANDSCAPE, phones and tablets).
- * Leaving it turns it upright (r21, player-chrome.ts orientationTarget): a phone is held upright even while it is still
+ * Leaving it turns it upright (player-chrome.ts orientationTarget): a phone is held upright even while it is still
  * held sideways (as video apps do), until the accelerometer sees it upright again (holdUprightAfterFullscreen); a phone
- * lying flat decides nothing and so stays upright. The hold outlives the player, as in the old app; a new fullscreen ends
+ * lying flat decides nothing and so stays upright. The hold outlives the player; a new fullscreen ends
  * it. A tablet stays upright until the player closes.
  */
 /** the app's own lock: landscape (fullscreen) on either device, portrait on a tablet that left fullscreen */
@@ -38,7 +38,7 @@ async function holdUprightAfterFullscreen() {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {})
     const available = await Accelerometer.isAvailableAsync().catch(() => false)
     if (holding !== run) return // a new fullscreen took over meanwhile
-    if (!available) { // no sensor: the previous (free) orientation at once, as the old app did
+    if (!available) { // no sensor: the previous (free) orientation at once
         stopHoldingUpright()
         ScreenOrientation.unlockAsync().catch(() => {})
         return

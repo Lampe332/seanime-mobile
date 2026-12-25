@@ -1,6 +1,6 @@
 import type { PlaybackInfo } from "@/api/types"
 import { coreErrorText } from "@/api/client/core-error-text"
-import type { NativePlayerState } from "@/features/native-player/logic/native-player.atoms"
+import type { NativePlayerState } from "@/features/player/logic/native-player.atoms"
 
 export type CoreStreamEvent =
     /** a stream is on its way, with the text to wait by */

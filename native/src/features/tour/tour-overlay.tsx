@@ -1,10 +1,10 @@
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
-import { PHONE_EASE, POP_EASE, TOUR_FINALE, TOUR_MOTION, type TourMotion, tourRingDelayMs, tourSparks, tourTravelMs } from "@/lib/motion"
+import { useTr } from "@/lib/language/app-language"
+import { PHONE_EASE, POP_EASE, TOUR_FINALE, TOUR_MOTION, type TourMotion, tourRingDelayMs, tourSparks, tourTravelMs } from "@/lib/theme/motion"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentShiftRgba, type Palette } from "@/lib/theme/palette"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import Sparkles from "lucide-react-native/icons/sparkles"
 import React from "react"
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
@@ -22,9 +22,9 @@ import {
 import { findTourTarget, hasTourTarget, subscribeTourPresses, subscribeTourTargets } from "./logic/tour-targets"
 
 /*
- * The tour's layer (web tour-overlay.tsx) over everything, sheets included (it sits after the PortalHost): one dim layer
+ * The tour's layer over everything, sheets included (it sits after the PortalHost): one dim layer
  * for the whole tour with a cutout over the target, the card next to it or centred, "Loading…" only after a felt wait.
- * The fixes of 2.0.32 (Desktop/…/Seanime-Tutorial-Animationen.md):
+ * What keeps the moves calm:
  *   F1  the card is measured before it is shown, at its own height (not the previous card's), and again when it rewraps
  *   F2  the target gone for good (≥ 0.5 s: Back closed the menu or the sheet, left the tab) → back to the latest earlier
  *       step whose target is shown, else the end; Back on a centred card closes the tour instead of leaving the screen
@@ -34,7 +34,7 @@ import { findTourTarget, hasTourTarget, subscribeTourPresses, subscribeTourTarge
  *   F6  Back on a target step, or the target leaving, closes the cutout at once: nothing below can be tapped through
  *   T1  a target that leaves (the menu folding away) counts as gone from the moment it unmounts
  *   F7  "Loading…" only after TOUR_MOTION.wait
- * The moves (TOUR_MOTION / TOUR_FINALE per device, E5): the cutout glides from target to target (one path, drawn on the UI
+ * The moves (TOUR_MOTION / TOUR_FINALE per device): the cutout glides from target to target (one path, drawn on the UI
  * thread), opens out of the target's centre after a centred card and closes into it before one (iris); a ring beats round a
  * target that waits for its tap; a card comes out of its target's side (tablet: on a spring), a centred card rises; its
  * content follows part by part, the progress pill moves on from the last step's place; the badge lands, the finale's check
@@ -372,7 +372,7 @@ function TapRing({ hole, m }: { hole: Rect, m: TourMotion }) {
 type CardMoves = ReturnType<typeof cardMoves>
 
 /**
- * The card's moves (web cardMoves): next to its target it comes out of the target's side (translate cardShift + scale .94,
+ * The card's moves: next to its target it comes out of the target's side (translate cardShift + scale .94,
  * cardDelay into the spotlight's flight; tablet on a spring with a little bounce), a centred card rises with presence
  * (28dp + scale .9); out it goes quicker back towards its target. Reduced motion: the card is simply there.
  */

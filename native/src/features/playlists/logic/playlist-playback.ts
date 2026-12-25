@@ -1,5 +1,5 @@
 import type { AnimeEntry, AnimeEpisode, AnimePlaylist, PlaylistEpisode, TorrentResult, BatchEpisodeFiles } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { getBatchSelectionParams } from "@/features/autoplay/logic/batches"
 import { samePlaylistEpisode } from "@/features/playlists/logic/mobile-playlist-state"
 

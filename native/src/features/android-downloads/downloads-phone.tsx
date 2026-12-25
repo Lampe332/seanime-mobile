@@ -1,11 +1,12 @@
 import { useAppSwitches, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
-import { SelectRow } from "@/features/settings/settings-kit"
+import { SelectRow } from "@/features/settings/settings-choice-rows"
 import { useTorrentSources } from "@/api/hooks/extensions.hooks"
 import { useOfflineSnapshot, useOfflineAction, useSaveOfflineSettings } from "@/api/hooks/mobile-offline.hooks"
 import { offlineFailureText, offlineWaitingText } from "@/api/hooks/mobile-offline.helpers"
-import { PhoneEmpty, PhoneSection, useTextZoom } from "@/components/shared/phone-cards"
+import { useTextZoom } from "@/components/shared/cover-sizes"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
 import { cardSizeFactor } from "@/components/shared/cover-layout"
-import { cardSizeAtom } from "@/lib/card-size-setting"
+import { cardSizeAtom } from "@/lib/theme/card-size-setting"
 import { Notice, RowGroup } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
@@ -15,10 +16,10 @@ import { Dialog } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { appLanguageAtom, plural, useTr } from "@/lib/app-language"
+import { appLanguageAtom, plural, useTr } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { formatAverageScore } from "@/lib/helpers/score"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { MANGA_FOLDER } from "@/api/client/core-offline"
 import { OLD_MANGA_FOLDER } from "@/core"
@@ -46,13 +47,13 @@ import { newCoverRadius } from "@/components/shared/card-look"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line"
 import { MangaDownloads, useNoMangaDownloads } from "./manga-downloads"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { readingColumn } from "@/lib/tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
+import { readingColumn } from "@/lib/device/tablet-ui"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { TorrentDownloads } from "./torrent-downloads"
 
 /*
- * The Downloads tab (web android-downloads/page.tsx + downloads-mobile.css, OfflineActivity.kt): episodes saved on the
+ * The Downloads tab: episodes saved on the
  * phone by the Go server (backend/internal/mobileoffline), kept current by the "mobile-offline-updated" events.
  *   Overview: what loads (pause / resume / retry / remove), "Continue offline", the anime as cover cards (select and
  *   delete several), the "Wi-Fi only" switch and the storage.
@@ -77,7 +78,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const { rail } = useTabletLayout()
     const router = useRouter()
     const focused = useIsFocused()
-    // part "downloads" (4.6.0 package 12c): the tab's one switch point, handed down as a plain look
+    // part "downloads": the tab's one switch point, handed down as a plain look
     const look = downloadsLook(usePart("downloads"))
     const { data: torrentProviders } = useTorrentSources()
     // Torrents get a tab once the app can find them (a torrent provider is installed) or one is already open
@@ -111,7 +112,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     // Android back: the dialogs close themselves; then the selection ends, then the anime goes back to the overview
     useCloseOnBack(focused && selecting, endSelection)
     useCloseOnBack(focused && !selecting && !!selectedKey, () => router.replace(PATH))
-    // a manga (?kind=manga&manga=ID) goes back to the Manga tab's overview, not to the tab visited before (4.3.1)
+    // a manga (?kind=manga&manga=ID) goes back to the Manga tab's overview, not to the tab visited before
     useCloseOnBack(focused && kind === "manga" && mangaId > 0, () => router.replace(`${PATH}?kind=manga`))
 
     const { mutate: runAction } = useOfflineAction()
@@ -165,15 +166,15 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const deletingGroups = groups.filter(group => deletingAnime.includes(group.key))
 
     return <PhoneScreen title={overview ? t("Downloads", "Downloads") : undefined} subtitle={overview ? facts : undefined}>
-        {/* tablet.css: the tabs keep 26rem instead of the full width (.mdl-tabs) */}
-        {/* 2.0.32 drew the tabs 8dp closer under the facts line (downloads-mobile.css); r16 (Nick 10.11.): the same 24dp as every tab */}
+        {/* on the tablet the tabs keep 26rem instead of the full width */}
+        {/* the same 24dp under the facts line as every tab */}
         {overview && <Tabs className={cn(rail && "w-full max-w-[416px]")} value={kind} onValueChange={value => router.replace(value === "anime" ? PATH : `${PATH}?kind=${value}`)}
             items={[
                 { value: "anime", label: t("Anime", "Anime") },
                 ...(showManga ? [{ value: "manga", label: t("Manga", "Manga") }] : []),
                 ...(showTorrents ? [{ value: "torrents", label: t("Torrents", "Torrents") }] : []),
             ]} />}
-        {/* Kritik 30: the lists use the tablet's whole width; only the settings rows and the empty note keep the reading width, so a switch stays near its label */}
+        {/* The lists use the tablet's whole width; only the settings rows and the empty note keep the reading width, so a switch stays near its label */}
         {body}
 
         <Dialog title={t("Delete anime from device?", "Anime vom Gerät löschen?")} open={deletingAnime.length > 0} onOpenChange={open => { if (!open) setDeletingAnime([]) }}
@@ -254,8 +255,8 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
     const chosen = [...picked].filter(key => groups.some(group => group.key === key))
     const counts = { all: groups.length, ready: filterGroups(groups, "ready").length, active: filterGroups(groups, "active").length }
     const waitingText = offlineWaitingText(waiting, t)
-    // `.mdl-grid`: covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %);
-    // the tablet's are My lists' (V3-4)
+    // Covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %);
+    // the tablet's are My lists'
     const { gap, rowGap, width: cardWidth } = downloadsGrid(width, rail, zoom, cardSize)
     const toggle = (key: string) => setPicked(previous => {
         const next = new Set(previous)
@@ -300,7 +301,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 grow-0" contentContainerClassName="gap-3 px-4">
                 {started.map(item => {
                     const share = watchedShare(item)
-                    // New (#17): no tile, the picture is the card, rounded like the posters, its title 12dp below
+                    // no tile, the picture is the card, rounded like the posters, its title 12dp below
                     const card = <Pressable key={item.id} accessibilityRole="button" onPress={() => onPlay(item)}
                         className="w-64 gap-1 active:opacity-85"
                         accessibilityLabel={t(`${item.title}: resume episode ${item.episode} at ${clock(item.position)}`, `${item.title}: Folge ${item.episode} bei ${clock(item.position)} fortsetzen`)}>
@@ -442,7 +443,7 @@ function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOn
                     {[t(`${size(usedBytes)} used by downloads`, `${size(usedBytes)} durch Downloads belegt`), free !== null ? t(`${size(free)} free`, `${size(free)} frei`) : null].filter(Boolean).join(" · ")}
                 </Muted>
                 {free !== null && free < MIN_FREE && <Text className="text-[13px] text-sm-danger">
-                    {/* 4.3.1: nothing restarts by itself after a full storage (core/download/loader.ts worthAnotherTry) */}
+                    {/* Nothing restarts by itself after a full storage (core/download/loader.ts worthAnotherTry) */}
                     {t("Less than 256 MB free. Free up storage, then try the failed downloads again.", "Weniger als 256 MB frei. Gib Speicher frei und versuche die fehlgeschlagenen Downloads dann erneut.")}
                 </Text>}
             </View>
@@ -469,7 +470,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
     const saved = savedSummary(items)
     const description = plainText(media.description)
     const facts = [media.year, media.format, media.duration ? t(`${media.duration} min`, `${media.duration} Min.`) : null, media.score ? `★ ${formatAverageScore(media.score, t("en", "de") === "de")}` : null].filter(Boolean).join(" · ")
-    // OfflineActivity.kt: one column on phones, a grid from 600dp (tablets, landscape foldables)
+    // one column on phones, a grid from 600dp (tablets, landscape foldables)
     const columns = offlineColumns(width)
     const gap = 12
     const cellWidth = width ? (width - gap * (columns - 1)) / columns : 0

@@ -1,5 +1,5 @@
 /**
- * The core's "watch" for a stream the user already closed while it loaded must not open the player again (PL1-5).
+ * The core's "watch" for a stream the user already closed while it loaded must not open the player again.
  * Closing bumps a generation; "open-and-await" remembers the generation it started in; "watch" only opens the player
  * when no close happened since. A "watch" without a pending request (a file, a direct start) always opens.
  */

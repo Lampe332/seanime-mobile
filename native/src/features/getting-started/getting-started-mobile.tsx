@@ -2,8 +2,8 @@ import { useFinishSetup } from "@/api/hooks/settings.hooks"
 import type { Status } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { APP_LANGUAGES, type AppLanguage, appLanguageAtom, useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { APP_LANGUAGES, type AppLanguage, appLanguageAtom, useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { usePalette } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop } from "@/lib/theme/palette"
 import { buildGettingStartedPayload, DEFAULT_GETTING_STARTED_FEATURES } from "@/features/getting-started/logic/getting-started-payload"
@@ -15,7 +15,7 @@ import { Pressable, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
- * First start on Android (getting-started-page.tsx + getting-started-mobile.tsx/.css), kept to one step: language and
+ * First start on Android, kept to one step: language and
  * one start button. Streaming and manga start switched on (DEFAULT_GETTING_STARTED_FEATURES), both stay in Settings.
  * The core answers with the new status; useFinishSetup then opens the AniList sheet, the second and last step.
  * Look (`.gsm`): sunken page with a faint brand tint over the top 28rem, at most 32rem wide, the block centred.
@@ -42,7 +42,7 @@ export function MobileGettingStarted({ status, onPreviewStart }: { status: Statu
         if (!isPending && !!data?.settings) onStarted(data)
     }, [data, isPending])
 
-    // the service notification follows through client-providers (syncAppLanguageToAndroid in the web app)
+    // the service notification follows through client-providers
     const chooseLanguage = (next: AppLanguage) => setLanguage(next)
 
     const start = () => {

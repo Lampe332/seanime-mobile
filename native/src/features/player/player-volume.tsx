@@ -1,5 +1,5 @@
 /*
- * The player's own volume (web media-core-control-bar `MediaCoreVolumeButton` + playerStoredVolume/Muted), set in the player
+ * The player's own volume, set in the player
  * menu. It is mpv's volume, not the phone's media volume (the hardware keys change that one). Kept with the player
  * preferences (playerStoredVolumeAtom / playerStoredMutedAtom), the volume boost multiplies it.
  */

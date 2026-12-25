@@ -1,13 +1,13 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { ClientTorrent } from "@/api/types"
 import { useActiveTorrents, useTorrentAction } from "@/api/hooks/torrent-client.hooks"
-import { PhoneSection } from "@/components/shared/phone-cards"
+import { PhoneSection } from "@/components/shared/phone-section"
 import { ActionRow, Facts, Notice, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { percentOf } from "@/core/torrent/torrent-notice"
-import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { localSize } from "@/lib/i18n/format"
 import type { DownloadsLook } from "@/features/android-downloads/logic/downloads-look"
 import { type TorrentGroupKey, torrentGroups } from "@/features/android-downloads/logic/torrent-groups"
@@ -21,7 +21,7 @@ import { ActivityIndicator, Pressable, View } from "react-native"
 import { DownloadsEmpty, ProgressLine } from "./downloads-parts"
 
 /*
- * Torrents tab of Downloads (web android-downloads/torrent-downloads.tsx): the app's own torrent client with progress,
+ * Torrents tab of Downloads: the app's own torrent client with progress,
  * pause and resume, and removing a torrent with or without its files. Opened from the torrent sheet after "Download".
  */
 
@@ -101,7 +101,7 @@ export function TorrentDownloads({ active, look }: { active: boolean, look: Down
     </Notice>
     if (isLoading) return <View className="items-center py-12"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your torrents…", "Deine Torrents werden geladen …")} /></View>
 
-    // only the torrents that load count as downloading (4.2.0 E: five paused ones at 100 % said "Downloading 5")
+    // only the torrents that load count as downloading (five paused ones at 100 % said "Downloading 5")
     const titles: Record<TorrentGroupKey, string> = {
         downloading: t("Downloading", "Wird heruntergeladen"),
         waiting: t("Waiting", "Wartet"),

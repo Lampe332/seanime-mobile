@@ -1,7 +1,7 @@
 import { atomWithStorage } from "@/lib/storage"
 import { atomWithImmer } from "jotai-immer"
 
-/* The custom sources screen's query and its source (web custom-sources.atom.ts; the source is kept in MMKV under the same key). */
+/* The custom sources screen's query and its source. */
 
 export type CustomSourcesParams = {
     search: string

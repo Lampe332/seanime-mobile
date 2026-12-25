@@ -2,17 +2,19 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import { headSlots } from "@/components/shared/page-head"
 import { useFullAnimeLists } from "@/api/hooks/anilist.hooks"
 import { useAnilistMangaLists } from "@/api/hooks/manga.hooks"
-import { ChipRow, PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
+import { ChipRow } from "@/components/shared/chip-row"
+import { PhoneEmpty } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { useAfterPageEnter } from "@/components/shared/cover-flight"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Heading, Muted } from "@/components/ui/text/text"
-import { plural, type Translate, useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useServerStatus } from "@/state/use-server-status"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { getWrappedView, type WrappedView, wrappedUndated, wrappedYears } from "@/features/lists/logic/wrapped"
@@ -88,7 +90,7 @@ export function WrappedPhone() {
     const refresh = () => Promise.all([animeQuery.refetch(), enableManga ? mangaQuery.refetch() : null])
 
     return (
-        // part "headers" New: the large title with the floating round Back of every page under a tab (Stresstest 1)
+        // part "headers" New: the large title with the floating round Back of every page under a tab
         <PhoneScreen key={visit} onRefresh={hasUser ? refresh : undefined} title={newHead ? t("Your year", "Dein Jahr") : undefined}>
             <View className="gap-1">
                 {!newHead && <BackRow label={t("Back", "Zurück")} onPress={goBack} />}

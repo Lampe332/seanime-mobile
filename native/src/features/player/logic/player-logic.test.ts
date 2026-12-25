@@ -63,7 +63,7 @@ import {
 } from "./player-logic"
 import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"
 import { colourProperties, subtitleLookProperties } from "./player-menu-logic"
-import { playerDefaults } from "@/features/video-core/logic/video-core.atoms"
+import { playerDefaults } from "@/features/player/logic/video-core.atoms"
 
 describe("time bar", () => {
     it("does not scrub before 10 px sideways", () => {
@@ -102,7 +102,7 @@ describe("time bar", () => {
     })
 
     it("a tap in the box jumps to where the finger went down, even when the lift reports x 0", () => {
-        // S22 4.4.0: a tap in the middle of the box's bar went to 0:01
+        // A tap in the middle of the box's bar went to 0:01
         expect(scrubUp(scrubDown(200, 10), 0, 400, 1440)).toBe(720)
         // a bar not measured yet never jumps to the start
         expect(scrubUp(scrubDown(200, 10), 200, 0, 1440)).toBeNull()
@@ -216,7 +216,7 @@ describe("AniList progress only at the end", () => {
         expect(shouldSendCompleted(false, 10, 0)).toBe(false)
     })
 
-    // S22 06.11.: a KickAssAnime HLS stream whose segments mpv refused jumped from 0:03 to 24:01 and "ended"; the
+    // A KickAssAnime HLS stream whose segments mpv refused jumped from 0:03 to 24:01 and "ended"; the
     // player counted it as watched and auto next ran through episodes 1–8
     it("does not count a jump of a broken stream to its end as played", () => {
         let played = 0
@@ -462,7 +462,7 @@ describe("track memory per anime", () => {
         expect(pick(twins[0], twins, ["signs"])).toBe(1)
         // the next episode names them differently: the language counts as before
         expect(pick({ ...twins[1], title: "Full" })).toBe(1)
-        // only the language is known (4.6.0)
+        // only the language is known
         expect(pickTrack(twins, "sub", "eng", ["ger"])).toBe(1)
         expect(rememberTrack({ "21": { sub: "eng", subTitle: "Full", audio: "jpn" } }, 21, "sub", null)).toEqual({ "21": { sub: "off", audio: "jpn" } })
     })

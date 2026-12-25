@@ -11,7 +11,7 @@ import React from "react"
 
 const log = logger("PLAYER")
 
-/** What the server may ask of the player (web video-core-events.ts, VIDEOCORE server events). */
+/** What the server may ask of the player (VIDEOCORE server events). */
 export type PlayerCommands = {
     getTime: () => { currentTime: number, duration: number, paused: boolean }
     pause: () => void
@@ -30,11 +30,11 @@ export type PlayerCommands = {
 
 /**
  * How the server should file a playback that did not come through its native player channel: an online stream is
- * "onlinestream" with its params (web VideoCore onlinestreamParams; continuity is kept as kind "onlinestream").
+ * "onlinestream" with its params (continuity is kept as kind "onlinestream").
  */
 type PlayerServerOrigin = { playbackType: "onlinestream", onlinestreamParams: OnlinestreamParams }
 
-/** The VideoCore playback info the server expects from the native player (web native-player.tsx `ps`). */
+/** The VideoCore playback info the server expects from the native player. */
 function toVideoCorePlaybackInfo(info: PlaybackInfo, origin?: PlayerServerOrigin) {
     return {
         id: info.id,
@@ -53,10 +53,10 @@ function toVideoCorePlaybackInfo(info: PlaybackInfo, origin?: PlayerServerOrigin
 
 /**
  * The player's side of the VIDEOCORE channel: the events the server tracks progress, continuity, auto play and the
- * AniList update with (sent like the web player: status every second, video-completed once at 80 %), and the commands it
+ * AniList update with (status every second, video-completed once at 80 %), and the commands it
  * sends back (pause, seek, track changes, terminate …).
  * enabled false (an episode from the offline library): the server knows nothing of this playback, so the player tells it
- * nothing and takes no commands; offline playback never updates AniList or continuity (as in the old OfflineActivity).
+ * nothing and takes no commands; offline playback never updates AniList or continuity.
  */
 export function usePlayerServer(info: PlaybackInfo | null, commands: React.RefObject<PlayerCommands | null>, enabled = true, origin?: PlayerServerOrigin) {
     const clientId = useAtomValue(clientIdAtom)
@@ -106,7 +106,7 @@ export function usePlayerServer(info: PlaybackInfo | null, commands: React.RefOb
         return { clientId, playerType: "native", playbackInfo: toVideoCorePlaybackInfo(current, originRef.current) }
     }, [clientId])
 
-    // Status every second while something plays (web: setInterval in useVideoCoreSetupEvents)
+    // Status every second while something plays
     React.useEffect(() => {
         if (!info?.id || !clientId || !enabled) return
         const timer = setInterval(() => send("video-status", timePayload()), 1000)

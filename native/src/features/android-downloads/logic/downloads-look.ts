@@ -1,7 +1,7 @@
 import { coverColumns, gridLayout } from "@/components/shared/cover-layout"
 
 /*
- * 4.6.0 package 12c, part "downloads": the one decision of the Downloads tab. Classic keeps it as it is. New sets the
+ * The one decision of the Downloads tab. Classic keeps it as it is. New sets the
  * "Continue offline" pictures and the anime covers on glass tiles like Discover New, gives the section titles Discover
  * New's bolder size and turns the empty states into a glass panel with a mark in the accent.
  */
@@ -19,7 +19,7 @@ export function downloadsLook(variant: "classic" | "new"): DownloadsLook {
     return { fresh: true, titleClass: "text-[22px] leading-[28px] font-bold", emptyRadius: 24 }
 }
 
-/** The anime covers of the Downloads tab: on the tablet (`rail`) My lists' grid (V3-4), on the phone 84dp cells of their own */
+/** The anime covers of the Downloads tab: on the tablet (`rail`) My lists' grid, on the phone 84dp cells of their own */
 export function downloadsGrid(contentWidth: number, rail: boolean, zoom: number, factor = 1) {
     if (rail) return gridLayout(contentWidth, true, zoom, factor)
     const gap = 12

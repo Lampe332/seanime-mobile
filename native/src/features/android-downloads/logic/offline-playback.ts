@@ -4,7 +4,7 @@ import { COMPLETION_RATIO } from "@/features/player/logic/player-logic"
 import type { OfflineItem } from "./offline-library"
 
 /*
- * Playing a saved episode in the app's player (E3, mpv) instead of the old OfflineActivity/ExoPlayer. The files come from
+ * Playing a saved episode in the app's player (mpv) instead of the old OfflineActivity/ExoPlayer. The files come from
  * GET /api/v1/mobile-offline/file/{id}/{name}. The position goes to the offline library (POST …/position) and to the watch
  * continuity, where streams keep theirs, so a download and its stream are one episode: the newer of the two counts.
  */
@@ -27,7 +27,7 @@ export type OfflinePlayback = {
 export const canPlayOffline = (item: OfflineItem) => item.ready && !!item.files?.video
 
 /**
- * Start position: the stored one, however short (OfflineActivity.kt seeks to any saved position); from the beginning
+ * Start position: the stored one, however short; from the beginning
  * when the episode was finished (stored 0). The 10 s of STARTED_MS only decide which episode the page offers.
  */
 export function offlineStartSeconds(item: OfflineItem): number {

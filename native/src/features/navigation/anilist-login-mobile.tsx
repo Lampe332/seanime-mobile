@@ -2,7 +2,7 @@ import { useLogin } from "@/api/hooks/auth.hooks"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { anilistLoginStep, extractAnilistToken, manualAnilistToken } from "@/features/navigation/logic/anilist-login-steps"
 import { ANILIST_PIN_URL } from "@/lib/server/config"
 import { sameAccount } from "@/lib/anilist/anilist-accounts"
@@ -21,7 +21,7 @@ const ANILIST_LOGO = "M6.361 2.943 0 21.056h4.942l1.077-3.133H11.4l1.052 3.133H2
 const VIEWER_WAIT_MS = 10_000
 
 /*
- * Android: connect AniList on a bottom sheet (anilist-login-mobile.tsx/.css), with one main button per step
+ * Android: connect AniList on a bottom sheet, with one main button per step
  * (anilist-login-steps.ts): "Log in with AniList" opens AniList's PIN page (ANILIST_PIN_URL, client 13985), which shows
  * the token on AniList's own page instead of redirecting, so it works without a deep link. When the user comes back to
  * the app, the sheet looks for the copied token on the clipboard and offers "Connect"; pasting by hand stays as a small
@@ -81,7 +81,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
 
     const openAnilist = () => {
         setOpened(true)
-        // a Custom Tab over the app (PopupWebViewSheet.kt was a sheet over the WebView); AniList keeps its own login
+        // a Custom Tab over the app; AniList keeps its own login
         void WebBrowser.openBrowserAsync(ANILIST_PIN_URL)
     }
 

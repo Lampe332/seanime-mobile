@@ -1,6 +1,6 @@
-import type { VideoCoreSettings } from "@/features/video-core/logic/video-core.atoms"
-import type { Translate } from "@/lib/app-language"
-import { isTabletScreen, type Size } from "@/lib/tablet-ui"
+import type { VideoCoreFit, VideoCoreSettings } from "@/features/player/logic/video-core.atoms"
+import type { Translate } from "@/lib/language/app-language"
+import { isTabletScreen, type Size } from "@/lib/device/tablet-ui"
 import { assSubtitlePos, SUB_MARGIN_Y } from "./control-sizes"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
@@ -403,3 +403,14 @@ export function translateProviderChanges(
 export function translateModelValue(provider: string, model: string): string {
     return provider === "openai" && (!model || model === LOCAL_MODEL) ? OPENAI_MODEL : model
 }
+
+/** "1x", "1.25x": the same words as on the player's button */
+export const speedName = (speed: number) => `${Number(speed.toFixed(2))}x`
+
+export function fitLabel(fit: VideoCoreFit, t: Translate) {
+    if (fit === "cover") return t("Zoom to fill", "Zoomen (füllen)")
+    if (fit === "fill") return t("Stretch", "Strecken")
+    return t("Fit", "Anpassen")
+}
+
+export const boostLabel = (boost: number, t: Translate) => boost <= 1 ? t("Off", "Aus") : `${Math.round(boost * 100)} %`

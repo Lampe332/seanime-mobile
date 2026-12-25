@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { Image } from "expo-image"
 import { atom, getDefaultStore, useAtomValue } from "jotai"
@@ -16,7 +16,7 @@ import { PluginClientEvents, PluginServerEvents, usePluginListen, usePluginSend 
 import { animeButtonSymbol, backgroundImageUrl, forMediaKind, mangaButtonSymbol, replaceExtensionItems } from "./logic/plugin-logic"
 
 /*
- * What plugins add to the app's own buttons and menus (web actions/plugin-actions.tsx): round buttons on the anime and
+ * What plugins add to the app's own buttons and menus: round buttons on the anime and
  * manga pages, items in the pages' "More" sheets, the manga and anime library menus, a card's long-press menu and the
  * episode menus (library, not downloaded, online tab, torrent/debrid streams). A place asks the plugins for their items when it appears (`…:render`); every plugin answers
  * with its whole list (`…:updated`), which replaces its old one. One listener (PluginActionsListener, main layout) keeps

@@ -2,9 +2,9 @@ import { useWebsocketPluginMessageListener, useWebsocketSender } from "@/state/h
 import React from "react"
 
 /*
- * The plugin protocol over the app's WebSocket (web _features/plugin/generated/plugin-events.ts, generated from
- * backend/internal/plugin/ui/events.go). Only the events the native app takes part in; the DOM events of the web's
- * dom-manager are not answered (no DOM, docs §9).
+ * The plugin protocol over the app's WebSocket (the server's side:
+ * backend/internal/plugin/ui/events.go). Only the events the native app takes part in; DOM events
+ * are not answered (no DOM, docs §9).
  */
 export const PluginClientEvents = {
     ModalClosed: "modal:closed",
@@ -89,7 +89,7 @@ export type PluginWebviewOptions = {
     autoHeight?: boolean, fullWidth?: boolean, hidden?: boolean
 }
 
-/** Sends a plugin event (batched by the socket, as on the web); no extension = every plugin */
+/** Sends a plugin event (batched by the socket); no extension = every plugin */
 export function usePluginSend() {
     const { sendPluginMessage } = useWebsocketSender()
     const latest = React.useRef(sendPluginMessage)

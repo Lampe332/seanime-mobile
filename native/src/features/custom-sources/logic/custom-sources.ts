@@ -1,4 +1,4 @@
-/* Choices of the custom sources screen (web custom-sources-phone.tsx) without the screen. */
+/* Choices of the custom sources screen without the screen. */
 
 /** The type the source can show: the asked one, else the other one it supports */
 export function customSourceType(asked: "anime" | "manga", supportsAnime: boolean, supportsManga: boolean): "anime" | "manga" {

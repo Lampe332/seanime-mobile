@@ -1,8 +1,8 @@
 import type { SavedMediaOverview } from "@/api/types"
 import { useOfflineSnapshot } from "@/api/hooks/mobile-offline.hooks"
 import { offlineFailureText } from "@/api/hooks/mobile-offline.helpers"
-import { tr } from "@/lib/app-language"
-import { shortcutLink } from "@/lib/app-links"
+import { tr } from "@/lib/language/app-language"
+import { shortcutLink } from "@/lib/nav/app-links"
 import * as Notifications from "expo-notifications"
 import { AndroidImportance } from "expo-notifications"
 import React from "react"
@@ -11,7 +11,7 @@ import { DOWNLOAD_NOTICE_KIND } from "./notice-behavior"
 import { noticeName, type OfflineNotice, offlineNotices } from "./offline-library"
 
 /*
- * Download notices (EpisodeDownloads.kt notifyResult / updateWaitingNotice): "Download finished", "Download failed" with
+ * Download notices: "Download finished", "Download failed" with
  * the reason, and "Waiting for Wi-Fi" while queued episodes wait on mobile data (removed once they run). They follow the
  * server's "mobile-offline-updated" snapshots while the app runs. Tapping one opens Downloads (app-links-handler).
  * Quiet channel like the old one (IMPORTANCE_LOW, named in the app language); posted only with the permission, which

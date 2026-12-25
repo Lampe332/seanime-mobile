@@ -16,12 +16,12 @@ import React from "react"
 import { Pressable, ScrollView, TextInput, View } from "react-native"
 import { PluginClientEvents, PluginServerEvents, usePluginListen, usePluginSend } from "./logic/plugin-events"
 import { cssLength, pluginBoxLook, pluginIconButton, pluginSelectOptions, type PluginSelectValue, toNativeStyle } from "./logic/plugin-logic"
-import { useAppLanguage } from "@/lib/app-language"
+import { useAppLanguage } from "@/lib/language/app-language"
 import { formatDate } from "@/lib/i18n/format"
 
 /*
- * The components a plugin draws (web components/registry.tsx + registry-components.tsx), as native views in the phone
- * kit's look (mobile-plugin-runtime.css: raised surfaces instead of outlines, 48dp fields, pill buttons, wrapping rows).
+ * The components a plugin draws, as native views in the phone
+ * kit's look (raised surfaces instead of outlines, 48dp fields, pill buttons, wrapping rows).
  * Every handler goes back to the plugin as `handler:triggered`, fields report through their field ref, forms submit
  * their values. A plugin's `className` is web CSS and does not apply here; its inline style is taken as far as a native
  * view can (toNativeStyle); its `css` component has nothing to style (docs §9).
@@ -31,7 +31,7 @@ type PluginComponent = { type: string, props?: Record<string, unknown>, id?: str
 type PluginScope = { extensionId: string, extensionName: string }
 export const PluginScopeContext = React.createContext<PluginScope>({ extensionId: "", extensionName: "" })
 
-/** Inside a trigger (modal, popover, menu): a tap on the plugin's own button also opens what it triggers, as the web's nested click did */
+/** Inside a trigger (modal, popover, menu): a tap on the plugin's own button also opens what it triggers */
 const TriggerContext = React.createContext<(() => void) | undefined>(undefined)
 
 function useHandler() {

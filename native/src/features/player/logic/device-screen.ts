@@ -1,4 +1,4 @@
-import type { Size } from "@/lib/tablet-ui"
+import type { Size } from "@/lib/device/tablet-ui"
 
 /**
  * The device's screen in dp, for defaults that depend on phone or tablet (player-menu-logic captionDefaultFontSize).

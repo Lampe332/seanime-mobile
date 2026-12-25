@@ -4,11 +4,11 @@ import { useStremioAddons } from "@/api/hooks/stremio.hooks"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
-import { tr, useTr } from "@/lib/app-language"
+import { tr, useTr } from "@/lib/language/app-language"
 import { fillParts } from "@/lib/i18n/format"
-import { usePathname } from "@/lib/navigation"
+import { usePathname } from "@/lib/nav/navigation"
 import { atomWithStorage } from "@/lib/storage"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { anilistPromptPendingAtom, isLoginModalOpenAtom } from "@/state/server-status.atoms"
 import { useServerStatus } from "@/state/use-server-status"
 import { extensionsCurrentPageAtom } from "@/features/extensions/logic/marketplace.atoms"
@@ -27,12 +27,12 @@ import {
 import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone } from "./logic/tour-targets"
 
 /*
- * The first-run walkthrough of the Android app (web mobile-tutorial.tsx): how to get a marketplace link, add it and
+ * The first-run walkthrough of the Android app: how to get a marketplace link, add it and
  * pick sources from it, since the app ships without any. Texts follow the app language; button names are written
  * as the screen shows them. It opens the marketplace itself; its targets are registered there and by its sheets.
  */
 const mobileTutorialSeenAtom = atomWithStorage<boolean>("sea-mobile-tutorial-seen", false)
-/** The account card was shown, in the setup tour or on its own after the update to 4.2.0 (accountTourAction) */
+/** The account card was shown, in the setup tour or on its own after an update (accountTourAction) */
 const accountTourSeenAtom = atomWithStorage<boolean>("sea-account-tour-seen", false)
 
 const TUTORIAL_ID = "mobile-tutorial"
@@ -483,7 +483,7 @@ export function MobileTutorialListener() {
 
     React.useEffect(() => {
         if (!ready || active || started.current) return
-        // after a moment on screen, as the web waited for a free screen at its next 1.5 s check
+        // after a moment on screen
         const timer = setTimeout(() => {
             started.current = true
             startTutorial()

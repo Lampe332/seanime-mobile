@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button/button"
 import { Dialog } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { type ExtensionPrompt, promptsAfter, withoutPrompt } from "@/features/plugin/logic/plugin-manager-logic"
 import { useWebsocketMessageListener, useWebsocketSender } from "@/state/handle-websockets"

@@ -1,6 +1,6 @@
 import type { ScanSummaryFile, ScanSummaryGroup } from "@/api/types"
 import { useScanSummaries } from "@/api/hooks/scan-summary.hooks"
-import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
 import { LoadingRows, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
@@ -8,9 +8,9 @@ import { cn } from "@/components/ui/core/styling"
 import { Select } from "@/components/ui/select/select"
 import { Text } from "@/components/ui/text/text"
 import { useDebounce } from "@/hooks/use-debounce"
-import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
+import { getAppLanguage, plural, type Translate, useTr } from "@/lib/language/app-language"
 import { upath } from "@/lib/helpers/upath"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { scannerOpenAtom } from "@/features/anime-library/logic/library-phone.atoms"
 import { useServerStatus } from "@/state/use-server-status"
@@ -26,7 +26,7 @@ import { levelOf, logText, matchesQuery, newestScans, readFromName, visibleGroup
 import { formatDate } from "@/lib/i18n/format"
 
 /*
- * Scan summaries (web scan-summaries-phone.tsx + .css `.pss-*`): which anime the last scan found and the files it could
+ * Scan summaries: which anime the last scan found and the files it could
  * not match, each file with what was read from its name and the scanner's notes. Older scans in a picker, a filename
  * search over the chosen one (it opens every block that matches). Errors take the danger tone, warnings the accent.
  */
@@ -39,7 +39,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 /**
- * Open or closed; a new search opens every block that matches (4.3.1: it used to force them open, and the buttons did
+ * Open or closed; a new search opens every block that matches (it used to force them open, and the buttons did
  * nothing while a search was active), and the user can still close one.
  */
 function useOpenForSearch(query: string) {
@@ -158,7 +158,7 @@ export function ScanSummariesPhone() {
     return (
         <PhoneScreen title={t("Scan summaries", "Scan-Berichte")} subtitle={facts}>
             {isLoading ? <LoadingRows label={t("Loading scan summaries", "Scan-Berichte werden geladen")} count={4} />
-                // a failed read is not "no scans yet" (4.3.1)
+                // a failed read is not "no scans yet"
                 : !summary && isError ? (
                     <PhoneEmpty title={t("Scan summaries could not be loaded", "Scan-Berichte konnten nicht geladen werden")}>
                         <Button intent="secondary" onPress={() => void refetch()}>{t("Try again", "Erneut versuchen")}</Button>

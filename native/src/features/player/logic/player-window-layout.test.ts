@@ -1,5 +1,5 @@
-import { APP_LANGUAGES, type AppLanguage, translate } from "@/lib/app-language"
-import { playerDefaults, type VideoCoreSettings } from "@/features/video-core/logic/video-core.atoms"
+import { APP_LANGUAGES, type AppLanguage, translate } from "@/lib/language/app-language"
+import { playerDefaults, type VideoCoreSettings } from "@/features/player/logic/video-core.atoms"
 import { describe, expect, it } from "vitest"
 import { textRoom } from "./control-sizes"
 import type { PlayerTrack } from "./player-logic"

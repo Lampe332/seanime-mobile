@@ -1,6 +1,7 @@
 import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import { useAnimeEntryData } from "@/api/hooks/anime-entries.hooks"
-import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/phone-cards"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
@@ -8,11 +9,11 @@ import { PageFocusContext } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/language/app-language"
 import { ExternalPlayerLink } from "@/lib/external-player-link/external-player-link"
 import { openExternalPlayer } from "@/lib/external-player-link/open-external-player"
 import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-player"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useExternalPlayerLink } from "@/state/playback.atoms"
 import { currentPlayerLinkAtom } from "@/features/progress-tracking/logic/progress-tracking.atoms"
@@ -28,7 +29,7 @@ import { Pressable, View } from "react-native"
 import { downloadedEpisodeGroups, encodeFilePath, episodeFacts, isWatched } from "./logic/medialinks"
 
 /*
- * The external player's page (web medialinks/page.tsx + medialinks-phone.tsx/.css `.pml-*`): the anime's downloaded
+ * The external player's page: the anime's downloaded
  * episodes as rows; a tap opens one in the external player (VLC, mpv …, the saved player link, as an Android intent
  * through openExternalPlayer) with its subtitle files; back in the app it asks "Mark episode N as watched?"
  * (watched-after-player.ts, the server's tracking of the other player is not in the app). The anime page sends the chosen file

@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { PhoneEmpty } from "@/components/shared/phone-section"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Text } from "@/components/ui/text/text"
 import type { DownloadsLook } from "@/features/android-downloads/logic/downloads-look"
@@ -14,11 +14,11 @@ import React from "react"
 import { View } from "react-native"
 
 /*
- * Small parts of the Downloads tab (downloads-mobile.css): offline artwork with a neutral tile when none is saved, the
+ * Small parts of the Downloads tab: offline artwork with a neutral tile when none is saved, the
  * thin accent line for download or watch progress, the round play mark over a picture, the empty state of each tab.
  */
 
-/** `.mdl-art`: saved artwork (from the Go server, or the file itself with the core's downloads), else the online URL, else the download icon on the control surface. */
+/** Saved artwork (from the Go server, or the file itself with the core's downloads), else the online URL, else the download icon on the control surface. */
 export function Artwork({ asset, url, className, iconSize = 24 }: { asset?: string, url?: string, className?: string, iconSize?: number }) {
     const colors = useThemeColors()
     const [failed, setFailed] = React.useState<string | null>(null)
@@ -35,7 +35,7 @@ export function Artwork({ asset, url, className, iconSize = 24 }: { asset?: stri
     </View>
 }
 
-/** `.mdl-progress`: 3dp accent line; over a picture it sits on its bottom edge without rounding. */
+/** 3dp accent line; over a picture it sits on its bottom edge without rounding. */
 export function ProgressLine({ value, label, overlay }: { value: number, label: string, overlay?: boolean }) {
     const share = Math.min(100, Math.max(0, value))
     return <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(share) }}
@@ -44,7 +44,7 @@ export function ProgressLine({ value, label, overlay }: { value: number, label: 
     </View>
 }
 
-/** `.mdl-play`: the round dark mark with a play triangle, centred over a picture. */
+/** The round dark mark with a play triangle, centred over a picture. */
 export function PlayMark({ size = 32 }: { size?: number }) {
     return <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
         <View className="items-center justify-center rounded-full bg-black/60" style={{ width: size, height: size }}>
@@ -54,7 +54,7 @@ export function PlayMark({ size = 32 }: { size?: number }) {
 }
 
 /**
- * An empty tab: Classic keeps `.ps-empty`; New is a glass panel (the raised surface without glass) with the tab's mark in
+ * An empty tab: Classic keeps the raised card; New is a glass panel (the raised surface without glass) with the tab's mark in
  * an accent disc, a bolder title and the way on under it, so an empty Downloads tab reads as a start, not a gap.
  */
 export function DownloadsEmpty({ look, icon: Icon, title, text, children }: {
@@ -63,7 +63,7 @@ export function DownloadsEmpty({ look, icon: Icon, title, text, children }: {
     const colors = useThemeColors()
     const glass = useGlassParts()
     if (!look.fresh) return <PhoneEmpty title={title} text={text}>{children}</PhoneEmpty>
-    // Kritik 36: a compact note (at most 30 % of the phone's height), like iOS's unavailable-content view
+    // a compact note (at most 30 % of the phone's height), like iOS's unavailable-content view
     return <View className={cn("items-center gap-1.5 px-5 py-5", !glass && "bg-sm-surface-raised")} style={[{ borderRadius: look.emptyRadius }, glass?.carrier]}>
         <View className="mb-1 h-11 w-11 items-center justify-center rounded-full bg-sm-accent-soft">
             <Icon size={22} color={colors.smAccent} strokeWidth={1.75} />

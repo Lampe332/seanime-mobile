@@ -1,9 +1,8 @@
 import type { NakamaStatus, WatchPartyMember as Nakama_WatchPartyParticipant } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /*
- * What the Nakama sheet and the watch party read from the status (web nakama-manager.tsx useNakamaWatchParty and
- * nakama-phone.tsx), without the screen.
+ * What the Nakama sheet and the watch party read from the status (nakama-manager.tsx), without the screen.
  */
 
 type WatchPartyMembership = {
@@ -39,7 +38,7 @@ export function participantTags(participant: Nakama_WatchPartyParticipant, relay
     ].filter(Boolean).join(" · ")
 }
 
-/** The Menu's Nakama entry badge: devices connected to this host (main-sidebar.tsx) */
+/** The Menu's Nakama entry badge: devices connected to this host */
 export function nakamaBadge(status: NakamaStatus | null | undefined) {
     return status?.isHost ? status.connectedPeers?.length ?? 0 : 0
 }

@@ -1,11 +1,11 @@
 import type { OfflineBatchInput } from "@/api/types/variables"
 import type { AnilistAnime, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { heightOf, qualityName } from "@/core/offline/quality"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
 
 /*
- * Rules of the Downloads tab (web android-downloads/offline-library.ts + page.tsx, OfflineActivity.kt), on the Go
+ * Rules of the Downloads tab, on the Go
  * server's items (backend/internal/mobileoffline). Pure functions, tested in offline-library.test.ts.
  */
 
@@ -146,7 +146,7 @@ export function folderBytes(folders: { readonly size: number | null }[]): number
     }, 0)
 }
 
-/** Columns of the saved episodes (OfflineActivity.kt columns()): one on phones, a grid of 320dp cells from 600dp. */
+/** Columns of the saved episodes: one on phones, a grid of 320dp cells from 600dp. */
 export function offlineColumns(widthDp: number): number {
     if (widthDp < 600) return 1
     return Math.min(4, Math.max(2, Math.floor(widthDp / 320)))
@@ -251,7 +251,7 @@ export type OfflineNotice =
     | { kind: "waiting-wifi-over" }
 
 /**
- * What the download notices (EpisodeDownloads.kt notifyResult / updateWaitingNotice) announce between two snapshots:
+ * What the download notices announce between two snapshots:
  * an episode that became ready, one that failed (once per failure), and the start and end of "waiting for Wi-Fi".
  * The first snapshot after the app starts only sets the baseline, so old results are not announced again.
  */

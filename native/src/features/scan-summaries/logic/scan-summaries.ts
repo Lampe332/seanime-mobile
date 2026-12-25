@@ -1,7 +1,7 @@
 import type { ScanSummaryFile, ScanSummaryGroup, ScanSummaryItem } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
-/* Logic of the scan summaries screen (web scan-summaries-phone.tsx) without the screen. */
+/* Logic of the scan summaries screen without the screen. */
 
 type FileLevel = "error" | "warning" | undefined
 
@@ -16,7 +16,7 @@ export function matchesQuery(file: ScanSummaryFile, query: string) {
     return !query || !!file.localFile?.path?.toLowerCase().includes(query)
 }
 
-/** Scans with a summary, newest first (web `.toReversed()`; Hermes has none, so a copy is reversed) */
+/** Scans with a summary, newest first */
 export function newestScans(items: ScanSummaryItem[] | undefined) {
     return (items ?? []).filter(item => !!item.scanSummary?.id && !!item.createdAt).slice().reverse()
 }

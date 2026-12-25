@@ -1,4 +1,4 @@
-import { playerDefaults, playerSettingsAtom, type VideoCoreSettings } from "@/features/video-core/logic/video-core.atoms"
+import { playerDefaults, playerSettingsAtom, type VideoCoreSettings } from "@/features/player/logic/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {

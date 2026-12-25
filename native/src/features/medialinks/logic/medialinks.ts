@@ -1,8 +1,8 @@
 import type { AnimeEntry, AnimeEpisode } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { utf8ToBase64 } from "@/lib/helpers/base64"
 
-/* The external player's page (web medialinks/page.tsx + medialinks-phone.tsx) without the screen. */
+/* The external player's page without the screen. */
 
 type EpisodeGroup = { key: "main" | "special" | "nc", title: string, episodes: AnimeEpisode[] }
 

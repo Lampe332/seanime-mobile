@@ -2,15 +2,18 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import type { AnilistAnime, AnilistManga } from "@/api/types"
 import { useCustomSourceAnime, useCustomSourceManga } from "@/api/hooks/custom-source.hooks"
 import { useCustomSources } from "@/api/hooks/extensions.hooks"
-import { GridBones, PhoneCoverCard, PhoneEmpty, useGridColumns } from "@/components/shared/phone-cards"
+import { GridBones } from "@/components/shared/cover-bones"
+import { PhoneCoverCard } from "@/components/shared/cover-card"
+import { useGridColumns } from "@/components/shared/cover-sizes"
+import { PhoneEmpty } from "@/components/shared/phone-section"
 import { FORMAT_LABELS, LoadingRows, Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
 import { Select } from "@/components/ui/select/select"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useServerStatus } from "@/state/use-server-status"
 import { useAtom } from "jotai"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
@@ -21,7 +24,7 @@ import { customSourceType, pickCustomSource } from "./logic/custom-sources"
 import { customSourcesParamsAtom, customSourcesProviderAtom, type CustomSourcesParams } from "./logic/custom-sources.atoms"
 
 /*
- * Custom sources (web custom-sources-phone.tsx + .css `.pcs-*`): a source's anime or manga as the phone tabs' cover grid,
+ * Custom sources: a source's anime or manga as the phone tabs' cover grid,
  * a title search, the source and the type as the screen's only controls, and pages as Previous / Next under the grid.
  * `?provider=` (an extension's "Browse this source") picks the source.
  */

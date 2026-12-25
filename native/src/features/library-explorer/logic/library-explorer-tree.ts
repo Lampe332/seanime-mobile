@@ -1,7 +1,7 @@
 import type { LocalFile, LibraryFileTreeNode } from "@/api/types"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
 
-/** Pure parts of the phone library explorer (library-explorer-phone.tsx, here and on the web): the tree walk, the filters, sizes. */
+/** Pure parts of the phone library explorer (library-explorer-phone.tsx): the tree walk, the filters, sizes. */
 
 export type ExplorerFilter = "unmatched" | "ignored" | "unlocked"
 export type ExplorerNode = LibraryFileTreeNode

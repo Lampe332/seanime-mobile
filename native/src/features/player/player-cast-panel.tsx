@@ -6,11 +6,11 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Slider } from "@/components/ui/slider/slider"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/language/app-language"
 import { castController } from "@/lib/cast/cast-controller"
 import { type CastDevice, castErrorText, type CastState } from "@/lib/cast/cast-state"
 import { useCast } from "@/lib/cast/use-cast"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { useThemeColors } from "@/lib/theme/appearance"
 import Cast from "lucide-react-native/icons/cast"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -30,7 +30,7 @@ import { castFollowUp, castKindLabel, castPollMs, castSeekValue, castVolumeStep,
 import { formatTime } from "./logic/player-logic"
 
 /*
- * Casting from the player (web video-core-cast.tsx): the bar's cast button, the "Playing on …" pill and one sheet with the
+ * Casting from the player: the bar's cast button, the "Playing on …" pill and one sheet with the
  * search, the device list, connecting, the remote and errors. The session is the shared castController (DLNA in Go,
  * Google Cast through react-native-google-cast); this file keeps the player in step with it:
  * - a cast starts from the phone's position with the tracks playing here; the phone pauses while the TV plays

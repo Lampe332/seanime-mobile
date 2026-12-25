@@ -1,5 +1,5 @@
 /*
- * The tour's rules without React (web tour.tsx + tour-overlay.tsx): where a card sits next to its target, which side it
+ * The tour's rules without React: where a card sits next to its target, which side it
  * takes when the preferred one has no room, which step Back returns to, the cutout's shape. Everything in window dp.
  */
 
@@ -60,7 +60,7 @@ export function resolvePlacement(target: Rect, width: number, height: number, pr
     }
     const fits = (p: TourStepPlacement) => p === "top" || p === "bottom" ? spaces[p] >= height : spaces[p] >= width
     if (fits(preferred)) return preferred
-    // sort without toSorted (Hermes has none); ties keep this order like the web's stable sort
+    // sort without toSorted (Hermes has none); ties keep this order
     const order: TourStepPlacement[] = ["bottom", "top", "right", "left"]
     return [...order].sort((a, b) => spaces[b] - spaces[a])[0]
 }
@@ -131,7 +131,7 @@ export const sameRect = (a: Rect | null, b: Rect | null) => a === b || (!!a && !
 
 /**
  * The four dim strips around a cutout, which take the taps outside it; the cutout itself lets taps reach the element below
- * (web: the SVG's even-odd path with pointer-events on the painted area only)
+ * (only the painted area takes touches)
  */
 export function dimStrips(hole: Rect, viewport: Viewport): Rect[] {
     const top = Math.max(0, hole.top)
@@ -186,7 +186,7 @@ export function cardButtons(step: { hideNextButton?: boolean, disableBack?: bool
 }
 
 /**
- * The account card on its own (4.2.0): who finished or skipped the setup tour before it had the account step (an update
+ * The account card on its own: who finished or skipped the setup tour before it had the account step (an update
  * from 4.1.0) sees that card once. A fresh install sees it inside the setup tour, whose end marks it seen too; a device
  * already signed in to an account needs no card and is marked seen silently. null: wait (or nothing to do).
  */

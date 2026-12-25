@@ -1,8 +1,8 @@
 import type { ClientTorrent } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /*
- * What a torrent of the Torrents tab (torrent-downloads.tsx) is doing, in plain words. 4.2.0: "Done · sharing" left people
+ * What a torrent of the Torrents tab (torrent-downloads.tsx) is doing, in plain words. "Done · sharing" left people
  * asking whether they were seeding. A finished torrent seeds only while it is not paused, and only while the app runs:
  * the process is held in the background (core/torrent/client.ts `hold`) for loading and queued torrents, not for seeding.
  */

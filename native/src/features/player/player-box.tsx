@@ -19,7 +19,7 @@ import {
 import { playerFullscreenAtom } from "./logic/player.atoms"
 
 /*
- * r22 (Nick 11.11.): the player's box on the anime page (2.0.x: the online stream page's inline VideoCore). There is still
+ * The player's box on the anime page. There is still
  * one player over all pages (NativePlayer): a remount of its mpv view would load the stream again (pause, black picture),
  * so the box is a 16:9 place in the page (PlayerBoxSlot) that the player lies over. The page tells where that place is
  * (playerBoxSlotAtom: the scroll area in the window, the box in the scroll content) and its scroll offset on the UI
@@ -215,11 +215,11 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
     React.useEffect(() => () => clearTimeout(recheck.current), [])
     const measureViewport = React.useCallback(function measureAgain() {
         // measure's page offset is relative to the root view; measureInWindow subtracts the status bar while it shows for a
-        // moment (a turn back from fullscreen), so the box sat a bar's height too high until the page laid out again (4.3.1)
+        // moment (a turn back from fullscreen), so the box sat a bar's height too high until the page laid out again
         const view = scrollRef.current as unknown as { measure?: (cb: (x: number, y: number, w: number, h: number, pageX: number, pageY: number) => void) => void } | null
         view?.measure?.((_x, _y, width, height, pageX, pageY) => {
             // the real scroll offset: a ScrollView mounted again (the page's loading state) starts at the top without a
-            // scroll event, boxScroll kept the old offset and the box lay over the page's head (4.3.2)
+            // scroll event, boxScroll kept the old offset and the box lay over the page's head
             contentRef.current?.measure((_cx, _cy, _cw, _ch, _cpx, contentPageY) => {
                 const real = measuredScroll(pageY, contentOffset.current.y, contentPageY)
                 if (real === null || !onScreen.get()) return
@@ -244,7 +244,7 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
         laidOutWidth.current = pageWidth
         measureViewport()
     }, [pageWidth, measureViewport])
-    // the page rises in when it comes (page-transition.tsx): measured again once it settled
+    // the page rises in when it comes: measured again once it settled
     React.useEffect(() => {
         if (!focused) return
         const timers = [0, 450].map(ms => setTimeout(measureViewport, ms))

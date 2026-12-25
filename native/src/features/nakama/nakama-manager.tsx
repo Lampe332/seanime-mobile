@@ -12,17 +12,17 @@ import {
     useDropStaleConnections,
     useRoomsAvailable,
 } from "@/api/hooks/nakama.hooks"
-import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { PhoneEmpty } from "@/components/shared/phone-section"
 import { ActionRow, LoadingRows, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
-import { successFeedback } from "@/lib/feedback"
+import { type Translate, useAppLanguage, useTr } from "@/lib/language/app-language"
+import { successFeedback } from "@/lib/device/feedback"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { coreAskNakamaStatus } from "@/api/client/core-switch"
 import { useWebsocketMessageListener, useWebsocketSender } from "@/state/handle-websockets"
 import { useServerStatus } from "@/state/use-server-status"
@@ -48,7 +48,7 @@ import { hasNakamaHost, participantTags, watchPartyMembership } from "./logic/na
 import { formatDate } from "@/lib/i18n/format"
 
 /*
- * Nakama (web _features/nakama/nakama-manager.tsx + nakama-phone.tsx/.css): the status from the server's websocket, the
+ * Nakama: the status from the server's websocket, the
  * reloads when the host comes or goes (library and an open anime page get the host's anime and episodes, including the
  * host's stream entries the fork keeps, docs §3.1) and the sheet: who the host is and how this device is connected,
  * the watch party (start, join, its people, relay, leave) and the way to the settings. The phone never hosts: its server
@@ -84,7 +84,7 @@ export function NakamaManager() {
     const [confirmRoom, setConfirmRoom] = React.useState(false)
 
     const refetchStatus = React.useCallback(() => {
-        // the app's own core holds the guest's connection (phase 7e): it answers with the event "nakama-status"
+        // the app's own core holds the guest's connection: it answers with the event "nakama-status"
         coreAskNakamaStatus()
     }, [])
 

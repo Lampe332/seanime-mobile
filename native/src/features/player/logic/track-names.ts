@@ -1,5 +1,5 @@
-import type { Translate } from "@/lib/app-language"
-import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
+import type { Translate } from "@/lib/language/app-language"
+import { LANGUAGE_NAMES } from "@/lib/language/language-names.generated"
 import type { PlayerTrack } from "./player-logic"
 
 /*

@@ -1,12 +1,11 @@
 import { castStreamUrl, withQueryValues } from "@/api/hooks/dlna-cast.helpers"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import type { CastKind } from "@/lib/cast/cast-state"
 import { mpvIdToMkvNumber } from "./player-logic"
 
 /*
- * Rules of the player's cast panel (web video-core-cast.tsx), without React: which stream can go to a TV, which tracks it
- * carries, how the panel names devices, and what the phone does when casting ends. The session itself is
- * lib/cast/cast-controller.ts (DLNA in Go, Google Cast through react-native-google-cast).
+ * Rules of the player's cast panel, without React: which stream can go to a TV, which tracks it carries, how the panel
+ * names devices, and what the phone does when casting ends. The session itself is lib/cast/cast-controller.ts.
  */
 
 type MkvTracks = { number: number }[] | null | undefined
@@ -22,15 +21,15 @@ export function castTrackNumbers(mkvAudio: MkvTracks, mkvSubs: MkvTracks, audioI
     return { audioTrack: audio >= 0 ? audio : null, subtitleTrack }
 }
 
-/** The core's torrent stream for this player (phase 6b-2): `http://127.0.0.1:<port>/<token>/<info hash>/<index>/<name>` */
+/** The core's torrent stream for this player: `http://127.0.0.1:<port>/<token>/<info hash>/<index>/<name>` */
 const CORE_TORRENT_STREAM = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[0-9a-f]{32}\/[0-9a-f]{40}\/\d+\/[^/?#]+$/
 
 /**
- * The stream the player hands to the cast panel (phase 7c-2), null = the cast button stays off. Only what the core's
+ * The stream the player hands to the cast panel, null = the cast button stays off. Only what the core's
  * outlet can share into the Wi-Fi (core/cast/cast.ts castSource): a file of the device (offline episode, local library,
  * `file://` or a path) and the core's torrent stream. Not an online stream or a file that needs request headers (a
  * Nakama host's token): the TV cannot send them, that needs a forwarder of its own. The URL goes as it is: the outlet
- * has no track remux (the server's ?audioTrack is gone since phase 7b), the TV plays the file's own default tracks.
+ * has no track remux, the TV plays the file's own default tracks.
  */
 export function playerCastUrl(streamUrl: string | null | undefined, { online, headers }: { online: boolean, headers?: Record<string, string> }) {
     if (!streamUrl || online || (headers && Object.keys(headers).length > 0)) return null

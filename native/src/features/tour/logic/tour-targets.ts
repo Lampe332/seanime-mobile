@@ -2,10 +2,10 @@ import React from "react"
 import type { Rect } from "./tour-logic"
 
 /*
- * What the web tour found with CSS selectors (`document.querySelectorAll` + `findShown`): elements that take part in the
+ * What the tour points at: elements that take part in the
  * tour register under a name. A target counts as shown while it is mounted and measures more than 0×0 in the window; an
  * unmounted one (the menu closed, the sheet went) is gone at once, so the cutout never stands over what comes next (fix F6).
- * Taps on a target are reported by the element itself (the web listened for clicks in the capture phase).
+ * Taps on a target are reported by the element itself.
  */
 
 /** The names the setup tour (mobile-tutorial.tsx) points at */
@@ -27,7 +27,7 @@ export const TOUR_TARGETS = {
 type Measurable = { measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void }
 type Entry = { node: Measurable, data?: string, scroll?: TourScrollHost }
 
-/** A scroll view that can bring a target into the middle of the window (the web's `scrollIntoView({ block: "center" })`) */
+/** A scroll view that can bring a target into the middle of the window */
 export type TourScrollHost = { centre: (rect: Rect) => void }
 
 const targets = new Map<string, Set<Entry>>()
@@ -114,7 +114,7 @@ export function tourTargetData(id: string) {
     return first?.data
 }
 
-/** Waits until target `id` is shown, or null after `timeout` ms (web waitForElement, with a 100 ms check instead of a MutationObserver) */
+/** Waits until target `id` is shown, or null after `timeout` ms */
 export function waitForTourTarget(id: string, timeout: number, isCancelled: () => boolean) {
     return new Promise<Rect | null>(resolve => {
         const started = Date.now()

@@ -1,11 +1,9 @@
 import { detectTrackLanguage } from "@/lib/helpers/language"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { mpvIdToMkvNumber, type PlayerTrack } from "./player-logic"
 
 /*
- * "Translate subtitles" (2.0.x video-core-subtitles.ts / video-core-media-captions.ts + videocore/translator.go). The old
- * web player sent each MKV line ("translate-text") or a whole subtitle file ("translate-subtitle-file-track") to the
- * server and showed the answer in its own renderer. mpv draws the subtitles here and cannot hand out their text, so the
+ * "Translate subtitles". mpv draws the subtitles and cannot hand out their text, so the
  * player translates a whole track as a file: it gets the track's file (embedded MKV tracks from the server, the server's
  * MP4 text tracks from the playback info, subtitle files from their URL), sends its lines to the server in small batches
  * (the server translates with the saved provider and keeps its line cache) and loads the translated file as an extra mpv
@@ -185,7 +183,7 @@ export function translationBatches(order: readonly number[], first = TRANSLATE_B
 /* ── What this playback translated ─────────────────────────────────────── */
 
 /**
- * The player's memory of translations for one playback (2.0.x `translatedFileTracks` + the event cache): which mpv track
+ * The player's memory of translations for one playback: which mpv track
  * shows a source in a language, which tracks are translations and of what, and what failed (not tried again on its own).
  * The translated lines themselves are cached twice more: by the server (per line) and as files in the app's cache.
  */
@@ -300,7 +298,7 @@ export function translationStep({ enabled, why, provider, target, subId, tracks,
     }
     if (running === key || (memory.failed(key) && why === "auto")) return { do: "keep" }
 
-    // 2.0.x for subtitle files: another file already in the target language is shown instead of translating
+    // another file already in the target language is shown instead of translating
     if (source.kind === "url") {
         const other = tracks.find(tr => tr.type === "sub" && tr.id !== track.id && !memory.isTranslation(tr.id) && isInLanguage(tr, target))
         if (other) {
@@ -331,7 +329,7 @@ export function baseLanguage(code: string | null | undefined) {
     return detectTrackLanguage({ language: first }) ?? first
 }
 
-/** True when the track already is in the target language (then it is not translated, 2.0.x selectTrack). */
+/** True when the track already is in the target language (then it is not translated). */
 export function isInLanguage(track: Pick<PlayerTrack, "lang" | "title">, target: string) {
     const language = detectTrackLanguage({ language: track.lang || undefined, label: track.title || undefined })
     return !!language && language === baseLanguage(target)

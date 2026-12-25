@@ -1,5 +1,5 @@
 import type { PlaybackInfo } from "@/api/types"
-import { emptyPlayerSession, type NativePlayerState } from "@/features/native-player/logic/native-player.atoms"
+import { emptyPlayerSession, type NativePlayerState } from "@/features/player/logic/native-player.atoms"
 import { errorReason, startsFresh, stateAfter } from "@/features/player/logic/native-player-events"
 import { describe, expect, it } from "vitest"
 

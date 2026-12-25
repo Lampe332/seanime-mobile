@@ -2,7 +2,7 @@ import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { TranslatedLines } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { serverAuthTokenAtom } from "@/state/server-status.atoms"
 import { useServerStatus } from "@/state/use-server-status"
 import { isAxiosError } from "axios"
@@ -102,8 +102,8 @@ type SubtitleTranslationOptions = {
 
 /**
  * "Translate subtitles" in the native player. While the server setting `vcTranslate` is on, the playing subtitle track
- * is translated into `vcTranslateTargetLanguage` and the translation is shown as an extra track "<name> (translated)"
- * (2.0.x: every selected track was translated while the switch was on). Turning the switch off goes back to the original.
+ * is translated into `vcTranslateTargetLanguage` and the translation is shown as an extra track "<name> (translated)".
+ * Turning the switch off goes back to the original.
  * Picking the original by hand keeps it. One translation runs at a time; a new one stops the old.
  */
 export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {

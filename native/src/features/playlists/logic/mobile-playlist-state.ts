@@ -1,7 +1,7 @@
 import type { AnilistAnimeLists, AnimeLibrary, AnimeLibraryEntry, AnimeLibraryList, PlaylistEpisode, WatchKind, Nullish } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
-/* The playlist editor's rules (web playlists/lib/mobile-playlist-state.ts + playlist-list-modal.tsx), without the screen. */
+/* The playlist editor's rules, without the screen. */
 
 export const MAX_PLAYLIST_EPISODES = 200
 
@@ -20,9 +20,8 @@ export function samePlaylistEpisode(a: Nullish<PlaylistEpisode>, b: Nullish<Play
 }
 
 /**
- * Previous/next while a playlist runs (web video-core-playlist.tsx VideoCorePlaylistControl, onlinestream-page.tsx
- * goToNextEpisode/goToPreviousEpisode): the playlist's neighbours decide, not the anime's episodes, and the request
- * goes out as "current completed" like on the web (no progress question).
+ * Previous/next while a playlist runs: the playlist's neighbours decide, not the anime's episodes, and the request
+ * goes out as "current completed" (no progress question).
  */
 export function playlistNavigation(
     next: Nullish<PlaylistEpisode>,
@@ -125,7 +124,7 @@ export function createPlaylistMutationGate() {
 }
 
 /**
- * The library the editor picks from (playlist-list-modal.tsx): streamed anime (no files) join the "Current" list, so
+ * The library the editor picks from: streamed anime (no files) join the "Current" list, so
  * playlists can hold torrent, debrid and online episodes too. The stream part holds only what is being watched, so the
  * planned and paused anime without files come from the user's lists; without them both filters stayed empty.
  */

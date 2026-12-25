@@ -1,5 +1,5 @@
 /** Pure helpers of the shareable "Your year" image (wrapped-share-section.tsx): what the image says and where it goes. */
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import type { WrappedView } from "@/features/lists/logic/wrapped"
 import { watchTime } from "@/features/wrapped/logic/wrapped-phone"

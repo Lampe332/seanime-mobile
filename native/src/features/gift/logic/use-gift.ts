@@ -2,8 +2,8 @@
 import { useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { AnilistAnimeLists, AnilistMangaLists, AnimeEntry, MangaEntry } from "@/api/types"
-import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
-import { useToday } from "@/lib/use-clock"
+import { getEntryPreloadStaleTime } from "@/lib/nav/entry-preloader"
+import { useToday } from "@/lib/helpers/use-clock"
 import {
     favoritePool, giftDismissed, giftExchanged, giftLanded, giftOpened, giftSeason, giftView, nextGift, popularPool, winterGiftAtom,
     type Gift, type GiftKind, type GiftMedia,

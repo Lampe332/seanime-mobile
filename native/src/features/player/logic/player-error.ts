@@ -1,7 +1,7 @@
 import { coreErrorText } from "@/api/client/core-error-text"
 import type { PlaybackInfo } from "@/api/types"
-import type { Translate } from "@/lib/app-language"
-import { streamStartError } from "@/features/native-player/logic/stream-start-error"
+import type { Translate } from "@/lib/language/app-language"
+import { streamStartError } from "@/features/player/logic/stream-start-error"
 import { noConnectionText } from "./player-connection"
 import { isMediaServerEpisode, mediaServerStreamError } from "@/features/entry/logic/media-server-play"
 

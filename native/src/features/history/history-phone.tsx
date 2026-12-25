@@ -2,18 +2,19 @@
 
 import { useClearWatchPositions, useHistoryMedia, useIncognito, useForgetWatchPosition } from "@/api/hooks/app-switches.hooks"
 import { useWatchPositions } from "@/api/hooks/continuity.hooks"
-import { PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
+import { PhoneEmpty } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
 import { Text } from "@/components/ui/text/text"
-import { appLanguageAtom, plural, type Translate, useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { appLanguageAtom, plural, type Translate, useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { useClock } from "@/lib/use-clock"
+import { useClock } from "@/lib/helpers/use-clock"
 import { usePlayNext } from "@/state/playback.atoms"
 import { mangaResumeLocationsAtom } from "@/features/manga/logic/manga-chapter-reader.atoms"
-import { ConfirmSheet } from "@/features/settings/settings-kit"
+import { ConfirmSheet } from "@/features/settings/settings-confirm"
 import { Image } from "expo-image"
 import { useAtom, useAtomValue } from "jotai"
 import HatGlasses from "lucide-react-native/icons/hat-glasses"
@@ -41,7 +42,7 @@ export function HistoryPhone() {
     const ids = React.useMemo(() => [...new Set(entries.map(entry => entry.mediaId))].sort((a, b) => a - b), [entries])
     const { data, isFetched: mediaLoaded, refetch: refetchMedia } = useHistoryMedia(ids)
     const media = data as Record<string, HistoryMedia> | undefined
-    // V14: an entry shows with its title and cover from the core's kept copy; one without (never seen, offline) waits
+    // an entry shows with its title and cover from the core's kept copy; one without (never seen, offline) waits
     const { shown, hidden } = React.useMemo(() => titledEntries(entries, media, mediaLoaded), [entries, media, mediaLoaded])
     // pull to refresh: the watch history and the titles again (read only); manga places live on this device
     const refresh = () => Promise.all([refetchHistory(), ids.length > 0 ? refetchMedia() : null])

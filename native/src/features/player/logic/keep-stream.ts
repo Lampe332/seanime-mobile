@@ -1,10 +1,10 @@
 import { spaceText } from "@/core/torrent/torrent-notice"
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 
 /**
- * "Keep in library" (4.2.0): the running torrent stream's torrent goes into the app's torrent client, its files into the
+ * "Keep in library": the running torrent stream's torrent goes into the app's torrent client, its files into the
  * anime's folder in the library (core/torrent/client.ts keepTorrentStream). The row sits in the player menu's "More"
- * group (player-menu.tsx), which places itself for phones, tablets and landscape (player-menu-logic.ts).
+ * group, which places itself for phones, tablets and landscape (player-menu-logic.ts).
  */
 
 export type KeepState = "idle" | "keeping" | "kept"

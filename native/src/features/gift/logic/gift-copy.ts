@@ -1,5 +1,5 @@
 // geschrieben nach: eigener Entwurf (Winter-Special "Das Geschenk")
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 import { formatDate, formatNumber } from "@/lib/i18n/format"
 import { isCustomSource } from "@/lib/server/utils"
 import { giftWidth } from "@/lib/winter/gift-shapes"

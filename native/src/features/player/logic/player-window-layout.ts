@@ -1,5 +1,5 @@
-import type { Size } from "@/lib/tablet-ui"
-import type { VideoCoreSettings } from "@/features/video-core/logic/video-core.atoms"
+import type { Size } from "@/lib/device/tablet-ui"
+import type { VideoCoreSettings } from "@/features/player/logic/video-core.atoms"
 import { textRoom } from "./control-sizes"
 import { languageList, type PlayerTrack } from "./player-logic"
 import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"

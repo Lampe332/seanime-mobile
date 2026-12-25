@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { toHex } from "@/lib/theme/palette"
 import {

@@ -3,7 +3,7 @@ import { SearchField, TextAction } from "@/components/shared/phone-kit"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useServerDisabledFeatures } from "@/state/use-server-status"
@@ -21,7 +21,7 @@ import { PluginClientEvents, PluginServerEvents, type TrayIcon, usePluginListen,
 import { pinnedTrayIcons, togglePin, withTrayBadge, withTrayIcon } from "./logic/plugin-logic"
 
 /*
- * The plugin tray of the phone (web tray/plugin-sidebar-tray.tsx, mobile-plugin-menu.tsx + .css, plugin-tray.tsx):
+ * The plugin tray of the phone:
  * a "Plugins" button with the puzzle opens the list of plugins with tray icons (search, pins, badges); pinned plugins sit
  * as shortcuts next to it. Opening a plugin tells it it was clicked; a plugin with content opens its window, a sheet
  * that renders what the plugin sends (tray:updated). The plugin can open and close its window itself.
@@ -112,7 +112,7 @@ function PluginTrayWindow({ icon }: { icon: TrayIcon }) {
     )
 }
 
-/** A plugin's tree that fails to render says so and offers a retry, instead of taking the app down (web ErrorBoundary) */
+/** A plugin's tree that fails to render says so and offers a retry, instead of taking the app down */
 export class PluginBoundary extends React.Component<{ t: (en: string, de: string) => string, onRetry?: () => void, children: React.ReactNode }, { error: Error | null }> {
     state = { error: null as Error | null }
     static getDerivedStateFromError(error: Error) {
@@ -170,7 +170,7 @@ export function PluginTrayButton({ variant }: { variant: "home" | "bar" }) {
     const pinned = pinnedTrayIcons(pins, icons)
 
     // nothing to open or pin: the button would only lead to an empty "No plugins available" sheet
-    // without the server no plugin runs (phase 7a): no icons, no development extensions, no button
+    // without the server no plugin runs: no icons, no development extensions, no button
     if (isFeatureDisabled("PluginTray") || (!icons.length && !developmentModeExtensions?.length)) return null
     return <View className="min-w-0 flex-row flex-wrap items-center gap-1.5">
         <Pressable accessibilityRole="button" accessibilityLabel={t("Open plugins", "Plugins öffnen")} onPress={() => setChooserOpen(true)}

@@ -5,19 +5,13 @@ import { useQueryClient } from "@tanstack/react-query"
 import React from "react"
 
 /**
- * Where a playback starts from the server's watch continuity, as the web player does it:
- * - every new playback id asks the server again (video-core.tsx invalidates GetContinuityWatchHistory and
- *   GetContinuityWatchHistoryItem on `playbackInfo.id`), for server and online streams alike. The native player only
- *   did it when the server's native-player state changed, so an online episode reopened after × started from the
- *   cached answer of an earlier opening (0:00, docs/NATIVE-UMBAU.md §9 09.11.2026);
- * - the position is the server's item for this episode (returned at 5–90 % watched, continuity/history.go) through the
- *   web's getEpisodeContinuitySeekTo.
- * The web seeks once the video can play, by when the new answer is in. mpv takes the start position when the file is
- * opened (loadfile start=…), so the native player hands over the source only once the answer asked for this playback
- * has arrived (or failed). After that the source stays, whatever the query does later.
+ * Where a playback starts from the server's watch continuity. Every new playback id asks the server again, for server and
+ * online streams alike: from the cached answer of an earlier opening a reopened episode started at 0:00. mpv takes the
+ * start position when the file is opened (loadfile start=…), so the source is handed over only once the answer asked for
+ * this playback has arrived (or failed). After that the source stays, whatever the query does later.
  */
 type ContinuityStartState = {
-    /** continuity is on and the playback belongs to an anime (otherwise nothing is waited for, as in the web) */
+    /** continuity is on and the playback belongs to an anime (otherwise nothing is waited for) */
     enabled: boolean
     /** the refetch this playback asked for has settled (done, failed or replaced by a newer one) */
     refreshed: boolean

@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select/select"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate, plural, useTr } from "@/lib/app-language"
+import { type Translate, plural, useTr } from "@/lib/language/app-language"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useHasDebridService, useHasOnlineStreaming, useHasTorrentStreaming } from "@/state/use-server-status"
@@ -33,7 +33,7 @@ import {
 import { usePlaylistEditorManager } from "./logic/playlist-editor-manager"
 
 /*
- * Playlists (web playlists/_components/mobile-playlists.tsx + mobile-playlists.css `.mp-*`, playlist-list-modal.tsx): one
+ * Playlists: one
  * sheet in steps. List (play or edit each playlist, create one) → editor (name, episodes in order with up/down/remove and
  * the source of streamed episodes) → anime (search and Current/Paused/Planning/All) → episodes (pick, select all) or
  * delete. Nothing is stored until "Save playlist"; a failed save keeps the draft. Opened from Home's header and from a
@@ -115,7 +115,7 @@ export function MobilePlaylists() {
     const defaultWatchType = defaultPlaylistWatchType({ torrent: hasTorrentStreaming, debrid: hasDebridService, online: hasOnlineStreaming })
     const entries = React.useMemo(() => playlistAnimeChoices(collection, category, search), [collection, category, search])
 
-    // "Add to playlist" of an anime that is neither in the library nor watched, planned or paused (playlist-list-modal.tsx)
+    // "Add to playlist" of an anime that is neither in the library nor watched, planned or paused
     const selected = manager.selectedMedia
     const known = !selected || libraryLoading || !collection || !!collection.lists?.some(list => list.entries?.some(e => e?.mediaId === selected))
     const { setModalOpen, setSelectedMedia } = manager

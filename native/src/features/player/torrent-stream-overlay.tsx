@@ -1,5 +1,5 @@
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr } from "@/lib/language/app-language"
 import { colors } from "@/lib/theme/tokens"
 import { torrentSearchSelectionAtom, torrentSearchSelectionEpisodeAtom } from "@/features/entry/torrent-search/logic/torrent-search.atoms"
 import { torrentStreamAutoSelectFileAtom, useTorrentSearchSelectedStreamEpisode } from "@/features/entry/torrent-stream/logic/torrent-stream.atoms"
@@ -9,7 +9,7 @@ import { ActivityIndicator, View } from "react-native"
 import { playerTorrentStateAtom } from "./logic/player.atoms"
 import { streamStateLines } from "./logic/torrent-stream-state"
 
-/** White text on the picture: a soft dark shadow keeps it readable on a bright scene (PL2) */
+/** White text on the picture: a soft dark shadow keeps it readable on a bright scene */
 export const PICTURE_TEXT_SHADOW = { textShadowColor: colors.smScrim, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }
 
 /** The spinner on a dark disc, like the play button's (no blur) */

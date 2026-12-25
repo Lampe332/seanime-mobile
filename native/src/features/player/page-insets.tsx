@@ -1,4 +1,4 @@
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { useAtomValue } from "jotai"
 import React from "react"
 import { type EdgeInsets, type Rect, SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context"

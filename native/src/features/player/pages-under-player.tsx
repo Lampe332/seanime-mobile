@@ -1,7 +1,7 @@
 import { glassBlurTarget } from "@/components/ui/glass/glass-surface"
-import { showNavigationBarAtom, showStatusBarAtom } from "@/lib/status-bar-setting"
-import { applySystemBars, systemBarsHidden } from "@/lib/system-bars"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { showNavigationBarAtom, showStatusBarAtom } from "@/lib/device/status-bar-setting"
+import { applySystemBars, systemBarsHidden } from "@/lib/device/system-bars"
+import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { LibraryStatus } from "@/features/anime-library/library-status"
 import { BlurTargetView } from "expo-blur"
 import { useAtomValue } from "jotai"
@@ -79,7 +79,7 @@ export function PagesUnderPlayer({ ground, blurSource, rail, liquid, bar, barLay
     const bars = systemBarsHidden(useAtomValue(showStatusBarAtom), useAtomValue(showNavigationBarAtom), playerHolds)
     const keepBars = React.useEffectEvent(() => applySystemBars({ statusBar: bars.statusBar, navigationBar: bars.navigationBar }))
     React.useEffect(() => keepBars(), [sideways])
-    // PL5 1: Android draws every view under the fullscreen player each frame, so the bars' fade redrew the whole page
+    // Android draws every view under the fullscreen player each frame, so the bars' fade redrew the whole page
     // (its icon paths) under the video. Once the player has settled full, the pages and rail are not drawn (opacity 0
     // skips them); they come back with the first step out of fullscreen
     const [pagesCovered, setPagesCovered] = React.useState(false)
@@ -92,7 +92,7 @@ export function PagesUnderPlayer({ ground, blurSource, rail, liquid, bar, barLay
         }
     }, [playerFullscreen])
     const pagesUnseen = playerFullscreen && pagesCovered && !playerLeaving
-    // PL5 1: with the player in its box on the page, the page (and a plain bar) draw from a hardware layer, so a frame
+    // With the player in its box on the page, the page (and a plain bar) draw from a hardware layer, so a frame
     // of the bars' fade composites them as one picture instead of redrawing them
     const boxLive = boxShown && !playerFullscreen
     return (
@@ -107,12 +107,12 @@ export function PagesUnderPlayer({ ground, blurSource, rail, liquid, bar, barLay
                     </LiquidGlassHost>
                 </BlurTargetView>
             </View>
-            {/* The one player (E3, r22): full over everything (its own z-order), else the box on its anime page or the mini
+            {/* The one player: full over everything (its own z-order), else the box on its anime page or the mini
                 player – both under the bar, menu and sheets that follow */}
             <RealInsets><NativePlayer /></RealInsets>
             <LibraryStatus />
-            {/* the fullscreen player's picture lies over the bar by elevation only, yet the S22 drew the bar over the video
-                (4.5.0); under fullscreen the bar is not drawn at all. The holder always exists, so only its opacity changes
+            {/* the fullscreen player's picture lies over the bar by elevation only, yet the S22 drew the bar over the video;
+                under fullscreen the bar is not drawn at all. The holder always exists, so only its opacity changes
                 (no view moves, nothing lays out) */}
             {bar && <View collapsable={false} pointerEvents="box-none" renderToHardwareTextureAndroid={boxLive && barLayer}
                 style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerCovers ? 0 : 1 }}>

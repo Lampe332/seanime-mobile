@@ -1,4 +1,4 @@
-import { DURATION } from "@/lib/motion"
+import { DURATION } from "@/lib/theme/motion"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useLocalSearchParams } from "expo-router"
 import React from "react"
@@ -11,14 +11,14 @@ import {
 } from "./logic/plugin-logic"
 
 /*
- * Plugin HTML (web webview/plugin-webviews.tsx): the only WebView of the app (docs §2.8). A plugin sends its page for a
- * slot (`webview:iframe`); the slot shows it in react-native-webview, sandboxed like the web's iframe
+ * Plugin HTML: the only WebView of the app (docs §2.8). A plugin sends its page for a
+ * slot (`webview:iframe`); the slot shows it in react-native-webview, sandboxed like an iframe
  * (`sandbox="allow-scripts allow-forms"`, credentialless):
  *   - only the plugin's own page loads: every navigation is refused, links never leave for the browser (originWhitelist
  *     "*" so nothing goes to Linking, onShouldStartLoadWithRequest refuses all but the page itself)
  *   - no storage, cookies, cache, files, windows, location, camera/microphone or debugging; incognito
  *   - the page gets nothing from the app but its own state syncs: no server address, no token, no injected app object.
- *     It talks through `window.webview` (the web bridge's API) and only its own messages (this page's id + a random
+ *     It talks through `window.webview` and only its own messages (this page's id + a random
  *     per-instance value) are taken; `send` goes to its plugin as `webview:post-message`.
  * Not here: dragging the "fixed" window (a desktop window move), docs §9.
  */

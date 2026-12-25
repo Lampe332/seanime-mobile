@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { describe, expect, it } from "vitest"
 import { trackChoices, trackDisplayName, trackLanguageName } from "./track-names"
 

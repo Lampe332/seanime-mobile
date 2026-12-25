@@ -1,7 +1,7 @@
 /*
- * When a phone counts as held upright again after fullscreen (MainActivity.holdUprightAfterFullscreen): the old app read
- * android.view.OrientationEventListener and released the upright hold at 0° ± 30°; a phone lying flat (ORIENTATION_UNKNOWN)
- * decided nothing. These are the same rules on the raw accelerometer values (expo-sensors gives them in g, Android's signs).
+ * When a phone counts as held upright again after fullscreen, by the rules of
+ * android.view.OrientationEventListener: the upright hold ends at 0° ± 30°; a phone lying flat (ORIENTATION_UNKNOWN)
+ * decides nothing. They work on the raw accelerometer values (expo-sensors gives them in g, Android's signs).
  */
 
 /** OrientationEventListener's angle: 0 = upright, 90 = turned left, 270 = turned right; null = lying (nearly) flat. */

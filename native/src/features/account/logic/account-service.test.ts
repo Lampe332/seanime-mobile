@@ -8,7 +8,7 @@ const refreshAccount = vi.fn()
 vi.mock("react-native", () => ({ AppState: { currentState: "active", addEventListener: () => ({ remove: () => undefined }) } }))
 vi.mock("@/core", () => ({ onCoreEvent: () => () => undefined }))
 vi.mock("@/core/library/library", () => ({ TITLES_REFRESHED: "library-titles-refreshed" }))
-vi.mock("@/lib/app-backup", () => ({ finishUnfinishedRestore: async () => false }))
+vi.mock("@/lib/backup/app-backup", () => ({ finishUnfinishedRestore: async () => false }))
 vi.mock("@/lib/account/account-app", () => ({ refreshAccount: () => refreshAccount(), onAccountDataChange: () => undefined, startAccountClock: () => null }))
 
 const { accountLoadFailedAtom, reloadAfterSync, retryAccountLoad } = await import("./account-service")

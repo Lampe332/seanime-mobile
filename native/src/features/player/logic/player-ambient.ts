@@ -1,5 +1,5 @@
 /**
- * Ambient light (4.6.2): the black bars around the picture glow in its colours. "soft" is a calm, dim glow, "vivid" a strong
+ * Ambient light: the black bars around the picture glow in its colours. "soft" is a calm, dim glow, "vivid" a strong
  * and quick one; how each looks is native (modules/ambient-light AmbientStyle.kt).
  */
 export type AmbientLightMode = "off" | "soft" | "vivid"

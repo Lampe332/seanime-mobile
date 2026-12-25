@@ -1,7 +1,7 @@
 // geschrieben nach: Mihon/Kotatsu Verlauf (zuletzt gelesen, nach Tag gruppiert), Kern-Route GET /api/v1/continuity/history (playback.ts) und dem Manga-Lesestand der App (manga-chapter-reader.atoms.ts)
 
 import type { WatchPositions } from "@/api/types"
-import { type AppLanguage, translate } from "@/lib/app-language"
+import { type AppLanguage, translate } from "@/lib/language/app-language"
 import { formatDate, formatTime } from "@/lib/i18n/format"
 import type { MangaReaderResumeLocation } from "@/features/manga/logic/manga-chapter-reader.atoms"
 
@@ -108,20 +108,20 @@ export type HistoryMedia = {
     coverImage?: { extraLarge?: string | null, large?: string | null, medium?: string | null } | null
 }
 
-/** V14: the name shown for a kept title: the preferred one, else romaji, English, native; "" when none is kept */
+/** The name shown for a kept title: the preferred one, else romaji, English, native; "" when none is kept */
 export function historyTitle(media: HistoryMedia | null | undefined): string {
     const title = media?.title
     return title?.userPreferred || title?.romaji || title?.english || title?.native || ""
 }
 
-/** V14: its cover, the size the row needs first */
+/** Its cover, the size the row needs first */
 export function historyCover(media: HistoryMedia | null | undefined): string {
     const cover = media?.coverImage
     return cover?.large || cover?.medium || cover?.extraLarge || ""
 }
 
 /**
- * V14: the rows to show once the titles have loaded: an entry without a kept title (never opened, AniList out of reach)
+ * The rows to show once the titles have loaded: an entry without a kept title (never opened, AniList out of reach)
  * leaves the list instead of reading only "Anime" with a grey box; `hidden` says how many wait for their title.
  * While titles load, the ones known so far show (none yet: the page keeps its placeholder rows) and nothing counts as missing.
  */

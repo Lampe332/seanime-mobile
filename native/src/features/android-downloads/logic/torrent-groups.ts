@@ -2,7 +2,7 @@ import type { ClientTorrent } from "@/api/types"
 
 /*
  * The sections of the Torrents tab (torrent-downloads.tsx), by the status of core/torrent/client.ts `clientStatusOf`.
- * Before 4.2.0 E every torrent that was not sharing counted as "Downloading": five torrents that all said "Paused · 100 %"
+ * Once every torrent that was not sharing counted as "Downloading": five torrents that all said "Paused · 100 %"
  * (stopped by "Stop sharing when finished") stood under "Downloading 5".
  */
 

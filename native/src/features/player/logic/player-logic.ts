@@ -1,19 +1,14 @@
-import type { Translate } from "@/lib/app-language"
+import type { Translate } from "@/lib/language/app-language"
 import { episodeTitleText } from "@/features/entry/logic/episode-row"
 import { trackLanguage, trackLanguageName } from "./track-names"
 
 /*
- * Pure rules of the app's player (E3). No React, no native module: the player screen calls these, the tests in
- * player-logic.test.ts check them. Values come from the old player:
- * - centre buttons −5/+10 s (video-core-control-bar.tsx), double tap the same (E3 brief: −5/+10); both steps can be
- *   changed in the settings (Playback → Player), to one of SEEK_STEP_OPTIONS
- * - DOUBLE_TAP_MS 280, LONG_PRESS_MS 450, HIDE_DELAY_MS 5000, long press = 2x (VideoControlInjector.kt)
+ * Pure rules of the player, without React or a native module:
+ * - centre buttons and double tap −5/+10 s; both steps can be changed in the settings to one of SEEK_STEP_OPTIONS
  * - the time bar only scrubs after 10 px sideways; a vertical swipe or a cancelled touch never moves the video
- *   (video-core-time-range.tsx TOUCH_SLOP_PX)
- * - swipes change nothing: no swipe-to-seek (Nick's wish) and no brightness/volume swipes (Nick 24.11.)
- * - "video-completed" (the server's AniList update) once at 80 % (video-core.tsx handleTimeUpdate)
- * - auto next counts down 5 s (AUTO_NEXT_SECONDS)
- * - picture in picture never during cast and with the ratio clamped to 2.39:1 (PiPManager.kt)
+ * - swipes change nothing: no seeking, no brightness, no volume
+ * - "video-completed" (the server's AniList update) goes out once at 80 %
+ * - picture in picture never during cast, its ratio clamped to 2.39:1
  */
 
 export const SEEK_BACK_SECONDS = 5
@@ -191,13 +186,13 @@ export function endedEarly(played: number, duration: number) {
 
 /* ── Auto next and sleep timer ──────────────────────────────────────────── */
 
-type SleepTimer = number | "episode" | null
+export type SleepTimer = number | "episode" | null
 
 type EndAction = "stop-sleep" | "countdown" | "play-next" | "none"
 
 /**
  * What happens when an episode ends. The sleep timer "end of episode" wins and stops; with auto next the next episode
- * waits for a 5 s countdown when there is one, otherwise the playlist decides (web handleEnded).
+ * waits for a 5 s countdown when there is one, otherwise the playlist decides.
  */
 export function endAction(sleepTimer: SleepTimer, autoNext: boolean, hasNextEpisode: boolean, closing = false): EndAction {
     // a player the user closed (X, Back out of the mini player) starts nothing more: closed means stopped
@@ -245,7 +240,7 @@ export function runningQuality(quality: string | undefined, choices: { quality: 
 
 /**
  * Whether the episode still counts as ended after this mpv state. Playing again (after seeking back from the end) makes
- * the next end count again: auto next and the "end of episode" sleep timer fire each time, like the web video's ended event.
+ * the next end count again: auto next and the "end of episode" sleep timer fire each time.
  */
 export function stillEnded(ended: boolean, state: string): boolean {
     return state === "playing" ? false : ended
@@ -349,7 +344,7 @@ export function activeSkipSegment(segments: SkipSegment[], position: number) {
 /**
  * mpv adds subtitle files one after another on its own thread, each fetched over the network (an online stream brings
  * a dozen), and expo-mpv gives up on a track list read after 3 s with an empty list. A file always has a track, so an
- * empty list is read again (S22 06.11.: KickAssAnime, menu showed audio and subtitles "Off" while both played).
+ * empty list is read again (KickAssAnime, menu showed audio and subtitles "Off" while both played).
  */
 export const TRACK_LIST_READS = 6
 
@@ -388,7 +383,7 @@ const titleKey = (track: PlayerTrack) => track.title.trim()
 
 /**
  * The track to start with: the one remembered for this anime first (by language and name, which tells "Signs & Songs" from
- * the full subtitles; 4.6.0 stored no name), then its language, then the preferred languages in their order. A language's
+ * the full subtitles; older versions stored no name), then its language, then the preferred languages in their order. A language's
  * exact code wins over another writing of it ("ja", "en-US").
  * A remembered "off" or "none" in the preferred list (subtitles) returns -1. Without a match, subtitles fall back like the
  * web player (getDefaultSubtitleTrackNumber): the track flagged default, else the first one – mpv alone would show none for
@@ -452,7 +447,7 @@ export function mpvTrackValue(id: number) {
     return id > 0 ? String(id) : "no"
 }
 
-/** Per anime the picked language ("off" for no subtitles) and the track's name; 4.6.0 stored the language only */
+/** Per anime the picked language ("off" for no subtitles) and the track's name; older versions stored the language only */
 export type TrackMemory = Record<string, { audio?: string, sub?: string, audioTitle?: string, subTitle?: string }>
 
 /** Remembers the language and name of a picked track for this anime ("off" for no subtitles). */
@@ -485,7 +480,7 @@ export const MPV_OPEN_OPTIONS: [string, string][] = [
 
 /**
  * The mpv option for a stream whose provider wants its own headers (Referer, Origin, User-Agent), used when the stream
- * is played without the server's proxy (core area "streams", docs/EIGENER-KERN.md). mpv sends these fields with every
+ * is played without the server's proxy (core area "streams"). mpv sends these fields with every
  * request of the stream: playlist, keys, segments and subtitle files. `http-header-fields` is a list separated by
  * commas, so a comma inside a value ("(KHTML, like Gecko)") is escaped. undefined = the stream comes through the proxy:
  * nothing is set. {} clears the fields of the stream before.
@@ -572,7 +567,7 @@ export function holdHostWhilePlaying(holds: boolean, hold: () => Promise<number>
 }
 
 /**
- * The headers a played file brings (`requestHeaders`, a file of a Nakama host: its token, phase 7e), else {} so that the
+ * The headers a played file brings (`requestHeaders`, a file of a Nakama host: its token), else {} so that the
  * fields of a stream before are cleared; undefined while nothing plays.
  */
 export function streamHeadersOf(info: unknown): Record<string, string> | undefined {
@@ -616,7 +611,7 @@ export function pipAspectRatio(width: number, height: number) {
 /**
  * Whether mpv plays, from expo-mpv's onPlaybackStateChange. Its isPlaying can stay false for a playing file: the first
  * "pause" property event arrives before the source is set (isPlaying = hasSource && !pause) and the later file-loaded
- * event does not send the state again (S22, expo-mpv 0.1.27). So "playing"/"paused"/"ended"/"idle" decide; only while
+ * event does not send the state again (expo-mpv 0.1.27). So "playing"/"paused"/"ended"/"idle" decide; only while
  * loading or buffering the flag counts.
  */
 export function isPlayingState(state: string, isPlaying: boolean) {

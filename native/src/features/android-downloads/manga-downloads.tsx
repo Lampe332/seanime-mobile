@@ -4,7 +4,8 @@ import { useServerQuery } from "@/api/client/requests"
 import { useClearChapterQueue, useDeleteDownloadedChapters, useRetryFailedChapters, useStartChapterQueue, useStopChapterQueue } from "@/api/hooks/manga-download.hooks"
 import { useMangaEntryData } from "@/api/hooks/manga.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
-import { PhoneEmpty, PhoneSection, useGridColumns } from "@/components/shared/phone-cards"
+import { useGridColumns } from "@/components/shared/cover-sizes"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
 import type { DownloadsLook } from "@/features/android-downloads/logic/downloads-look"
 import { DownloadsEmpty } from "./downloads-parts"
 import { Button } from "@/components/ui/button/button"
@@ -12,9 +13,9 @@ import { cn } from "@/components/ui/core/styling"
 import { Dialog } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useTr } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
-import { useRouter } from "@/lib/navigation"
+import { useRouter } from "@/lib/nav/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -45,7 +46,7 @@ import { ActivityIndicator, Pressable, View } from "react-native"
  * start / pause / retry, the manga as cover cards (FlashList grid), and per manga (?kind=manga&manga=ID) its cover,
  * facts, description and the chapters to read (the reader opens over the page) or delete after a question.
  * The list polls quickly while a chapter loads, slowly while others wait, once more after the queue empties, then idles.
- * The old app kept cover and description through the Android bridge (cacheManga); here they come from the server's
+ * Cover and description come from the server's
  * download list or the manga entry, and expo-image keeps the covers on disk.
  */
 
@@ -208,7 +209,7 @@ function MangaCard({ group, width, t, onOpen }: { group: MangaDownloadGroup, wid
 const CHAPTERS_STEP = 30
 
 function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup, queue: QueuedChapter[], t: Translate, onChanged: () => void }) {
-    // the entry with the list's data: the reader holds the chapter against the saved progress, as from the manga's page (4.3.1)
+    // the entry with the list's data: the reader holds the chapter against the saved progress, as from the manga's page
     const colors = useThemeColors()
     const { data: mangaEntry } = useMangaEntryData(group.mediaId)
     const media = group.media ?? mangaEntry?.media
@@ -290,7 +291,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
                                 <Text className="text-sm font-semibold text-sm-accent">{t("Read", "Lesen")}</Text>
                             </View>}
                         </Pressable>
-                        {/* a waiting or failed chapter leaves the queue the same way (4.3.1) */}
+                        {/* a waiting or failed chapter leaves the queue the same way */}
                         <Pressable accessibilityRole="button" onPress={() => setDeleting(ch)} className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control"
                             accessibilityLabel={isReady ? t(`Delete chapter ${ch.chapterNumber}`, `Kapitel ${ch.chapterNumber} löschen`)
                                 : t(`Remove chapter ${ch.chapterNumber} from the queue`, `Kapitel ${ch.chapterNumber} aus der Warteschlange entfernen`)}>

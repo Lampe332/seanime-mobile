@@ -14,7 +14,7 @@ import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } f
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from "react-native-reanimated"
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg"
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets"
-import { haptic, successFeedback } from "@/lib/feedback"
+import { haptic, successFeedback } from "@/lib/device/feedback"
 import { usePalette } from "@/lib/theme/appearance"
 import { toHex } from "@/lib/theme/palette"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"

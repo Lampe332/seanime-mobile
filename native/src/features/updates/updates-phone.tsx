@@ -1,12 +1,13 @@
 // geschrieben nach: Plan „Updates-Seite + Benachrichtigung neue Manga-Kapitel“ (Vorbild Mihon/Kotatsu-Updates) und dem Stil von scan-summaries-phone.tsx (PhoneScreen, PhoneSection, Zeilen mit Cover); eigene Regel
 
-import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/phone-cards"
+import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
+import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { PageFocusContext } from "@/components/ui/core/page-focus"
 import { Text } from "@/components/ui/text/text"
-import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
-import { useRouter } from "@/lib/navigation"
+import { appLanguageAtom, type Translate, useTr } from "@/lib/language/app-language"
+import { useRouter } from "@/lib/nav/navigation"
 import { checkNewChapters, PAGE_MAX, PAGE_MIN_AGE_MS } from "@/lib/updates/chapter-check"
 import { updatesLastVisitAtom, useUpdateItems } from "@/lib/updates/use-updates"
 import { dayLabel, groupByDay, newCount, sinceOf, type UpdateItem, updatesSubtitle, updatesView, visitSince } from "@/lib/updates/updates-policy"

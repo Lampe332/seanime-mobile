@@ -1,5 +1,5 @@
 import type { TorrentStreamStatus } from "@/api/types"
-import { plural, type Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/language/app-language"
 
 /**
  * The core's `torrentstream-state` (core/torrent/torrent.ts streamStateOf), once per second from the torrent's adding on.
