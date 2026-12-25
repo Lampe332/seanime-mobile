@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { storage } from "@/lib/storage"
+import { checkNewChapters, readChapterFeed } from "./chapter-check"
+
 const phone = vi.hoisted(() => ({ posted: [] as string[], fail: null as (() => void) | null }))
 const manga = vi.hoisted(() => ({ provider: "a", chapters: {} as Record<string, number[]> }))
 vi.mock("react-native", () => ({ Platform: { OS: "android" } }))
@@ -21,9 +24,6 @@ vi.mock("@/api/client/requests", () => ({
         return {}
     },
 }))
-
-import { storage } from "@/lib/storage"
-import { checkNewChapters, readChapterFeed } from "./chapter-check"
 
 const KNOWN_KEY = "seanime-mobile-chapter-known"
 const check = () => checkNewChapters({ max: 5, minAgeMs: 0, notify: true })

@@ -5,12 +5,12 @@ import { userConfigChanged } from "@/features/extensions/logic/extensions-screen
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
+import { useSaveExtensionUserConfig } from "./extensions.hooks"
+
 const mocks = vi.hoisted(() => ({ client: undefined as unknown }))
 vi.mock("@/api/client/requests", () => ({ useServerMutation: (options: unknown) => options, useServerQuery: (options: unknown) => options }))
 vi.mock("@tanstack/react-query", async original => ({ ...await original<typeof import("@tanstack/react-query")>(), useQueryClient: () => mocks.client }))
 vi.mock("sonner-native", () => ({ toast: { success: () => undefined, error: () => undefined, info: () => undefined, warning: () => undefined } }))
-
-import { useSaveExtensionUserConfig } from "./extensions.hooks"
 
 describe("useSaveExtensionUserConfig", () => {
     it("after saving nothing counts as changed, a further change does", async () => {

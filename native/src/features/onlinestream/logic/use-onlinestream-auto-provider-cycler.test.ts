@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { cyclerFailureText, PLAYBACK_TIMEOUT_MS } from "./onlinestream-provider-trial"
+import { useOnlinestreamAutoProviderCycler } from "./use-onlinestream-auto-provider-cycler"
+
 // React's hooks, small: state, refs and effects of one component, rendered until nothing changes any more
 const hooks = vi.hoisted(() => ({ cells: [] as any[], at: 0, dirty: false, effects: [] as (() => void)[] }))
 vi.mock("react", async importOriginal => {
@@ -37,9 +40,6 @@ vi.mock("react", async importOriginal => {
     }
     return { ...actual, ...own, default: { ...actual.default, ...own } }
 })
-
-import { cyclerFailureText, PLAYBACK_TIMEOUT_MS } from "./onlinestream-provider-trial"
-import { useOnlinestreamAutoProviderCycler } from "./use-onlinestream-auto-provider-cycler"
 
 const TIMED_OUT = cyclerFailureText("playback timeout", en => en)
 

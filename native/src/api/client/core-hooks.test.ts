@@ -2,12 +2,12 @@ import { API_ENDPOINTS } from "@/api/endpoints"
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
+import { useCoreMutation, useCoreQuery } from "./core-hooks"
+
 const mocks = vi.hoisted(() => ({ client: undefined as unknown, said: [] as string[] }))
 vi.mock("@/api/client/requests", () => ({ useServerMutation: (options: unknown) => options, useServerQuery: (options: unknown) => options }))
 vi.mock("@tanstack/react-query", async original => ({ ...await original<typeof import("@tanstack/react-query")>(), useQueryClient: () => mocks.client }))
 vi.mock("@/components/ui/toast/toast-store", () => ({ toast: { success: (text: string) => mocks.said.push(text) } }))
-
-import { useCoreMutation, useCoreQuery } from "./core-hooks"
 
 const { ANIME_ENTRIES, PLAYLIST } = API_ENDPOINTS
 

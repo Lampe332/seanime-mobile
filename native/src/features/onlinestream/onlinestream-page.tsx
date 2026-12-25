@@ -36,7 +36,7 @@ import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePlayNext } from "@/state/playback.atoms"
 import { emptyPlayerSession, playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
-import { playerMiniAtom, playerOfflineItemAtom } from "@/features/player/logic/player.atoms"
+import { playerMiniAtom, playerOfflineItemAtom , playerTrackMemoryAtom } from "@/features/player/logic/player.atoms"
 import { PlayerBoxSlot } from "@/features/player/player-box"
 import { stepPlays } from "@/features/player/logic/player-logic"
 import { useServerHMACAuth } from "@/state/use-server-status"
@@ -75,7 +75,6 @@ import {
 } from "@/features/onlinestream/logic/onlinestream-source"
 import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, pickedLanguage, pickedQuality, rememberAudioLanguageAtom, sourceLanguages, streamLanguages } from "@/features/onlinestream/logic/onlinestream-languages"
 import { streamInfo } from "@/features/onlinestream/logic/onlinestream-pageless"
-import { playerTrackMemoryAtom } from "@/features/player/logic/player.atoms"
 import { trackLanguageName } from "@/features/player/logic/track-names"
 import { OnlinestreamStreamPicker } from "@/features/onlinestream/onlinestream-stream-picker"
 import {
@@ -364,7 +363,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     const audioTracks = stream?.audioTracks
     const mpvOptions = stream?.mpvOptions
     // the cycler clears the URL to show "Loading stream" until the next candidate is built
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- stable setter on purpose (the cycler keeps it); the compiler then leaves this page plain React
+     
     const setUrl = React.useCallback((value: string | null) => {
         if (value === null) setBuilt(null)
     }, [])
@@ -376,7 +375,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         sourceKeyRef.current = sourceKey
     })
     const [errorState, setErrorState] = React.useState<{ key: string, message: string } | null>(null)
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- stable setter on purpose (the player keeps it); the compiler then leaves this page plain React
+     
     const setPlaybackError = React.useCallback((message: string | null) => {
         setErrorState(message ? { key: sourceKeyRef.current, message } : null)
     }, [])

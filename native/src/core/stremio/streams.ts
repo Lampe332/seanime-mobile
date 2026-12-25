@@ -156,7 +156,7 @@ const PRIVATE_PARTS = [
 function plainLine(value: string): string {
     const visible = value.slice(0, ERROR_READ_MAX_CHARS)
         .replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "")
-        // eslint-disable-next-line no-control-regex
+         
         .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")
     return PRIVATE_PARTS.reduce((line, part) => line.replace(part, " "), visible).replace(/\s+/g, " ").trim()
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { effectivePart, partsForPreset } from "@/lib/theme/ui-settings"
-import { floatingHeadGround, headSlots } from "./page-head"
-import { HEAD_ACTION_OVERHANG, HEAD_ACTION_SIZE, HEAD_ACTIONS_STYLE, HEADING_LINE_HEIGHT } from "./page-head"
+import { floatingHeadGround, headSlots , HEAD_ACTION_OVERHANG, HEAD_ACTION_SIZE, HEAD_ACTIONS_STYLE, HEADING_LINE_HEIGHT } from "./page-head"
+
 
 describe("page head row (r16)", () => {
     it("keeps the title row as tall as the title's line, buttons or not", () => {

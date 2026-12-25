@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { forgetUser, knownUser, NoAniListUserError, rememberUser, resolveUser, serverUser } from "./anilist-public"
+
 const core = vi.hoisted(() => ({ status: (): Promise<unknown> => Promise.reject(new Error("offline")) }))
 vi.mock("@/api/client/requests", () => ({ buildSeaQuery: () => core.status() }))
-
-import { forgetUser, knownUser, NoAniListUserError, rememberUser, resolveUser, serverUser } from "./anilist-public"
 
 const signedIn = (name: string) => () => Promise.resolve({ user: { isSimulated: false, viewer: { name } } })
 const signedOut = () => Promise.resolve({ user: { isSimulated: true, token: "", viewer: { name: "Guest" } } })

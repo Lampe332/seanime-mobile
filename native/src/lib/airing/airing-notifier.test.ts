@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { checkAiring, forgetAiring, setAiringEnabled } from "./airing-notifier"
+import { knownUser } from "./anilist-public"
+
 const core = vi.hoisted(() => ({ status: (): Promise<unknown> => Promise.reject(new Error("offline")) }))
 const planned = vi.hoisted(() => new Set<string>())
 const phone = vi.hoisted(() => ({ boot: null as { id: string, startedAt: number } | null, posted: [] as string[], dates: [] as number[], held: Promise.resolve() }))
@@ -22,9 +25,6 @@ vi.mock("expo-notifications", () => ({
     getAllScheduledNotificationsAsync: async () => [...planned].map(identifier => ({ identifier })),
     cancelScheduledNotificationAsync: async (identifier: string) => void planned.delete(identifier),
 }))
-
-import { checkAiring, forgetAiring, setAiringEnabled } from "./airing-notifier"
-import { knownUser } from "./anilist-public"
 
 const signedIn = () => Promise.resolve({ user: { isSimulated: false, viewer: { name: "mika" } } })
 const signedOut = () => Promise.resolve({ user: { isSimulated: true, token: "", viewer: { name: "Guest" } } })

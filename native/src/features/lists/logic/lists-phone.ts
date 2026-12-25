@@ -330,7 +330,7 @@ export function groupMetaText(t: Translate, parts: number, average: number | nul
 export type FacetCount = { value: string, count: number }
 
 /** Values found anywhere in the type's lists, each with how many entries of the shown list carry it. */
-export function countValues(lists: PhoneList[], shownKey: string | null, valuesOf: (media: Media) => Array<string | number | null | undefined>) {
+export function countValues(lists: PhoneList[], shownKey: string | null, valuesOf: (media: Media) => (string | number | null | undefined)[]) {
     const counts = new Map<string, number>()
     for (const list of lists) {
         for (const entry of list.entries) {
@@ -443,7 +443,7 @@ export type StatRow = { key: string, label?: string, count: number, ratio: numbe
  * AniList sends scores in the user's format: 1–10, or 1–100 when any score is above 10. Decided once per list, so a 100-point
  * "10" (1/10) never merges with "100" (10/10).
  */
-export function scoreScale(scores: Array<{ score?: number | null }>) {
+export function scoreScale(scores: { score?: number | null }[]) {
     return scores.some(item => (item.score ?? 0) > 10) ? 10 : 1
 }
 

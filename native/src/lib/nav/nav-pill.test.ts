@@ -5,6 +5,8 @@ import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_PILL_MAX_WIDTH, NAV_RAIL_FLOAT, N
 import { APP_LANGUAGES, type AppLanguage } from "@/lib/app-language"
 import { DEFAULT_NAV_ITEMS, moveToMenu, navItemTabLabel } from "./nav-items"
 
+import { navShrinkOpenAt as openAt, navShrinkStep as step } from "@/lib/nav/nav-pill"
+
 const run = (ys: number[]) => ys.reduce<NavShrink[]>((acc, y) => [...acc, navShrinkStep(acc[acc.length - 1], y)], [{ compact: false, anchor: 0 }]).slice(1)
 
 describe("part navigation-bar", () => {
@@ -125,8 +127,6 @@ describe("the tour's anchors in the New layout", () => {
         expect(sheet).toContain("pressTourTarget(tourTarget)")
     })
 })
-
-import { navShrinkOpenAt as openAt, navShrinkStep as step } from "@/lib/nav/nav-pill"
 
 describe("R17 (Stresstest 7): a page coming to the front", () => {
     it("opens the pill where the page stands", () => {

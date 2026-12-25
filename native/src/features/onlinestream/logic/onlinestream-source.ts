@@ -1,7 +1,6 @@
-import type { TorrentResult } from "@/api/types"
+import type { TorrentResult , AnilistAnime, OnlineEpisodeSource, OnlineEpisode, StreamVideo } from "@/api/types"
 import type { StremioTorrent } from "@/api/hooks/stremio.hooks"
 import type { OfflineDownloadInput } from "@/api/types/variables"
-import type { AnilistAnime, OnlineEpisodeSource, OnlineEpisode, StreamVideo } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { noConnectionText } from "@/features/player/logic/player-connection"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"

@@ -34,7 +34,8 @@ import {
     uniqueMedia,
     unseenCount,
     withSearchFilters,
-} from "./search-phone"
+ freshSearchState, SEARCH_DEFAULTS as DEFAULTS } from "./search-phone"
+
 
 const en = (english: string) => translate("en", english, "") // the real English side: without a key's "[genre] " context
 const de = (_: string, german: string) => german
@@ -337,8 +338,6 @@ describe("nextSwapFrom", () => {
         expect(nextSwapFrom(6, 6, 10)).toBe(Infinity)
     })
 })
-
-import { freshSearchState, SEARCH_DEFAULTS as DEFAULTS } from "@/features/search/logic/search-phone"
 
 describe("freshSearchState (R17, Stresstest 22)", () => {
     const last = { ...DEFAULTS, title: "frieren", genres: ["Fantasy"] }

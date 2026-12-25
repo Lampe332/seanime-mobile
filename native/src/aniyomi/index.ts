@@ -22,6 +22,10 @@ import { type Provider, type ProviderListing, aniyomiProvider, isAniyomiId, list
 import { runAniyomiSelftest } from "./selftest"
 import type { HostNativeModule } from "./types"
 
+import { HostCallError as BrowseCallError } from "./core/bridge"
+import { mangaSourceIdOf as browseMangaSourceIdOf } from "./core/manga-provider"
+import { searchResultOf as browseResultOf, sourceIdOf as browseSourceIdOf } from "./core/provider"
+
 // null while the native module (modules/core-aniyomi) is not in the build
 const nativeHost = requireOptionalNativeModule<HostNativeModule>("CoreAniyomi")
 
@@ -150,10 +154,6 @@ export function HostExtensionsSection(props: { className?: string }) {
     const { ExtensionsSection } = require("./ui/extensions-section") as { ExtensionsSection: ComponentType<{ className?: string }> }
     return createElement(ExtensionsSection, props)
 }
-
-import { HostCallError as BrowseCallError } from "./core/bridge"
-import { mangaSourceIdOf as browseMangaSourceIdOf } from "./core/manga-provider"
-import { searchResultOf as browseResultOf, sourceIdOf as browseSourceIdOf } from "./core/provider"
 
 export type HostBrowseHit = { id: string; title: string; image?: string; imageHeaders?: Record<string, string> }
 
