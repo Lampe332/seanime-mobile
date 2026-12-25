@@ -14,6 +14,8 @@ The app comes without sources. Everything about watching and reading below needs
 - APK extensions and Stremio stream addons as extra sources. APK extensions are off by default, because they are programs by third parties and run with the app's permissions.
 - Skip times for openings and endings. IntroDB fills in for files without chapters.
 - Subtitles in several sizes, with a *Bold* switch and an outline. You set them in the player or under *Settings → Playback*.
+- Ambient light: in fullscreen, the black bars around the video glow in its colors. Soft or Vivid, under *Settings → Playback → Picture*. It is off by default and uses more battery.
+- The audio list shows every language your source has for the episode, if the extension names them. Switching carries on at the same spot.
 - Anime4K upscaling on the device, Fast or Quality, under *Settings → Playback*. It is off by default, and higher levels use more battery.
 - External players such as VLC. When you come back, the app asks *Mark episode N as watched?* It only asks when *Update progress automatically* is on and you spent at least 60 seconds in the other app.
 - Casting to a TV over DLNA.
@@ -67,7 +69,7 @@ The app comes without sources. Everything about watching and reading below needs
 ## Look and navigation
 
 - Two looks, Classic and New, which you can also mix part by part. Add Liquid Glass and switch between light and dark. *Settings → UI* shows your real pages in a small preview while you choose.
-- Six accent colors or your own, AMOLED black, a banner from six pictures or your own photo, and three card sizes, under *Settings → Appearance*. You can also turn off the big banner on anime pages.
+- A set of accent colors or your own, AMOLED black, a banner from six pictures or your own photo, and three card sizes, under *Settings → Appearance*. You can also turn off the big banner on anime pages.
 - Tablets get a navigation rail and settings in two panes. On anime pages the cover stays in place while the episodes scroll.
 - The bottom bar has Home, My Lists, Discover, Downloads and More. You can change it, and *Settings → App → Reset navigation* brings the default back.
 - A *Continue watching* widget for the home screen. Add it from *Settings → App*.

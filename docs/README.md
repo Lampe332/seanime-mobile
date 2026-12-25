@@ -4,6 +4,7 @@
 
 - [Setup guide](SETUP.md): from the download to the first episode, with screenshots
 - [All features](FEATURES.md)
+- [FAQ](FAQ.md): common questions, updates and privacy
 - [Account and sync](ACCOUNT.md): what is synced, how it is encrypted, how to sign in
 - [Release notes of older versions](releases/) and the full [changelog](../CHANGELOG.md)
 
