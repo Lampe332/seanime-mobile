@@ -1,276 +1,163 @@
 import { useSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences, Nullish, Status } from "@/api/generated/types"
+import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/generated/types"
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { useQueryClient } from "@tanstack/react-query"
-import { atom } from "jotai"
-import { withImmer } from "jotai-immer"
-import { useAtom, useAtomValue } from "jotai/react"
-import { atomWithStorage } from "@/lib/storage"
-import React from "react"
 import { toast } from "@/components/ui/toast/toast-store"
-import { activeMangaProvider, activeMangaProviders, defaultMangaProvider, getActiveMangaFilters, MangaEntryFilters } from "./manga-preferences"
 import { tr } from "@/lib/app-language"
+import { atomWithStorage } from "@/lib/storage"
+import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { Nullish } from "@/types/common"
+import { useQueryClient } from "@tanstack/react-query"
+import { atom, useAtom, useAtomValue, useStore } from "jotai"
+import React from "react"
+import { activeMangaProvider, activeMangaProviders, defaultMangaProvider, getActiveMangaFilters, MangaEntryFilters } from "./manga-preferences"
 
-export type { MangaEntryFilters } from "./manga-preferences"
+export type { MangaEntryFilters }
 
-/**
- * Stores the selected provider for each manga entry
- */
+type Sources = ExtensionRepo_MangaProviderExtensionItem[] | undefined
+type MangaId = Nullish<string | number>
+
+/** media id → source id */
 export const __manga_entryProviderAtom = atomWithStorage<Record<string, string>>("sea-manga-entry-provider", {})
+
+/** "mediaId$source" → filters */
+export const __manga_entryFiltersAtom = atomWithStorage<Record<string, MangaEntryFilters>>("sea-manga-entry-filters", {})
+
+/** True once both maps above hold the server's state (manga-preferences-sync.tsx) */
 export const __manga_preferencesHydratedAtom = atom(false)
 
-type MangaPreferencePatch = {
-    provider?: string
-    filter?: {
-        provider: string
-        scanlators: string[]
-        language: string
-    }
-}
+const NO_FILTERS: MangaEntryFilters = { scanlators: [], language: "" }
 
-function useSaveMangaPreference() {
+type PreferenceChange = { provider?: string, filter?: MangaEntryFilters & { provider: string } }
+
+/** Sends one manga's choice to the server; the callers have already set it locally. */
+function useSavePreference() {
     const { seaFetch } = useSeaQuery()
     const queryClient = useQueryClient()
 
-    return React.useCallback(async (mediaId: string | number, patch: MangaPreferencePatch) => {
+    return async (mediaId: string, change: PreferenceChange) => {
+        const { endpoint, methods } = API_ENDPOINTS.MANGA.PatchMangaPreference
+        const queryKey = [API_ENDPOINTS.MANGA.GetMangaPreferences.key]
         try {
-            const preference = await seaFetch<Manga_MangaEntryPreference>(
-                API_ENDPOINTS.MANGA.PatchMangaPreference.endpoint.replace("{mediaId}", String(mediaId)),
-                API_ENDPOINTS.MANGA.PatchMangaPreference.methods[0],
-                patch,
-            )
-            if (preference) {
-                queryClient.setQueryData<Manga_MangaPreferences>([API_ENDPOINTS.MANGA.GetMangaPreferences.key], current => ({
-                    entries: {
-                        ...(current?.entries ?? {}),
-                        [Number(mediaId)]: preference,
-                    },
-                }))
-            }
+            const saved = await seaFetch<Manga_MangaEntryPreference>(endpoint.replace("{mediaId}", mediaId), methods[0], change)
+            if (!saved) return
+            queryClient.setQueryData<Manga_MangaPreferences>(queryKey, current => ({
+                ...current,
+                entries: { ...current?.entries, [Number(mediaId)]: saved },
+            }))
         }
         catch {
             toast.error(tr("Could not save your choice for this manga", "Deine Auswahl für diesen Manga konnte nicht gespeichert werden"))
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaPreferences.key] })
+            void queryClient.invalidateQueries({ queryKey })
         }
-    }, [queryClient, seaFetch])
+    }
 }
 
-// Key: "{mediaId}${providerId}"
-// Value: { [filter]: string }
-export const __manga_entryFiltersAtom = atomWithStorage<Record<string, MangaEntryFilters>>("sea-manga-entry-filters",
-    {})
-
-/**
- * Helper function to get the default provider from server status or available extensions
- */
-const getDefaultMangaProvider = (
-    serverStatus: Status | undefined,
-    extensions: ExtensionRepo_MangaProviderExtensionItem[] | undefined,
-): string | null => {
-    return defaultMangaProvider(serverStatus?.settings?.manga?.defaultMangaProvider, extensions)
-}
-
-/**
- * Returns a record of all stored manga providers, and `activeProviders`: the same with a stand-in for sources that are not there now
- */
-export function useStoredMangaProviders(_extensions: ExtensionRepo_MangaProviderExtensionItem[] | undefined) {
+/** The sources by name with the server's default. `sources` stays undefined until the default is known, so nothing is replaced too early. */
+function useSources(extensions: Sources) {
     const serverStatus = useServerStatus()
-    const savePreference = useSaveMangaPreference()
+    const byName = React.useMemo(() => extensions && [...extensions].sort((a, b) => a.name.localeCompare(b.name)), [extensions])
+    return {
+        sources: serverStatus ? byName : undefined,
+        savedDefault: serverStatus?.settings?.manga?.defaultMangaProvider,
+    }
+}
 
-    const extensions = React.useMemo(() => {
-        return _extensions?.slice().sort((a, b) => a.name.localeCompare(b.name)) // Hermes has no toSorted
-    }, [_extensions])
+/** The sources of all manga at once */
+export function useStoredMangaProviders(extensions: Sources) {
+    const [storedProviders, setStoredProviders] = useAtom(__manga_entryProviderAtom)
+    const { sources, savedDefault } = useSources(extensions)
+    const save = useSavePreference()
 
-    const [storedProvider, setStoredProvider] = useAtom(__manga_entryProviderAtom)
+    const activeProviders = React.useMemo(() => activeMangaProviders(storedProviders, savedDefault, sources), [storedProviders, savedDefault, sources])
 
-    // A source that is off, removed or failed to load once must not cost the stored choice: the stand-in is only computed
-    const savedDefault = serverStatus?.settings?.manga?.defaultMangaProvider
-    const activeProviders = React.useMemo(() => activeMangaProviders(storedProvider, savedDefault, serverStatus ? extensions : undefined),
-        [storedProvider, savedDefault, serverStatus, extensions])
+    function apply(next: Record<string, string>, changedIds: string[]) {
+        setStoredProviders(next)
+        for (const mediaId of changedIds) void save(mediaId, { provider: next[mediaId] })
+    }
 
     return {
-        storedProviders: storedProvider,
+        storedProviders,
         activeProviders,
-        setStoredProvider: ({ mediaId, providerId }: { mediaId: string | number, providerId: string }) => {
-            if (!mediaId) return
-            setStoredProvider(prev => ({
-                ...prev,
-                [String(mediaId)]: providerId,
-            }))
-            savePreference(mediaId, { provider: providerId })
-        },
+        overwriteStoredProviders: (providers: Record<string, string>) => apply(providers, Object.keys(providers)),
         overwriteStoredProvidersWith: (providerId: string) => {
-            const ext = extensions?.find(p => p.id === providerId)
-            if (!ext) return
-            const next = { ...storedProvider }
-            const changedMediaIds: string[] = []
-            for (const [mediaId, currentProvider] of Object.entries(next)) {
-                if (currentProvider === providerId) continue
-                next[mediaId] = providerId
-                changedMediaIds.push(mediaId)
-            }
-            setStoredProvider(next)
-            for (const mediaId of changedMediaIds) {
-                void savePreference(mediaId, { provider: providerId })
-            }
-        },
-        overwriteStoredProviders: (rec: Record<string, string>) => {
-            setStoredProvider(rec)
-            for (const [mediaId, providerId] of Object.entries(rec)) {
-                void savePreference(mediaId, { provider: providerId })
-            }
+            if (!extensions?.some(extension => extension.id === providerId)) return
+            const mediaIds = Object.keys(storedProviders)
+            apply(Object.fromEntries(mediaIds.map(id => [id, providerId])), mediaIds.filter(id => storedProviders[id] !== providerId))
         },
     }
 }
 
-/**
- * - Get the manga provider for a specific manga entry
- * - Set the manga provider for a specific manga entry
- */
-export function useSelectedMangaProvider(mId: Nullish<string | number>) {
-    const serverStatus = useServerStatus()
-    const { data: _extensions } = useListMangaProviderExtensions()
+/** The source of one manga; a manga opened for the first time gets the default one. */
+export function useSelectedMangaProvider(mId: MangaId) {
+    const store = useStore()
+    const { data: extensions } = useListMangaProviderExtensions()
+    const { sources, savedDefault } = useSources(extensions)
     const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
-    const savePreference = useSaveMangaPreference()
+    const stored = useAtomValue(__manga_entryProviderAtom)[String(mId)]
+    const save = useSavePreference()
 
-    const extensions = React.useMemo(() => {
-        return _extensions?.slice().sort((a, b) => a.name.localeCompare(b.name)) // Hermes has no toSorted
-    }, [_extensions])
+    function setSelectedProvider({ mId, provider }: { mId: MangaId, provider: string }) {
+        if (!mId) return
+        store.set(__manga_entryProviderAtom, current => ({ ...current, [String(mId)]: provider }))
+        void save(String(mId), { provider })
+    }
 
-    const [storedProvider, setStoredProvider] = useAtom(__manga_entryProviderAtom)
-
+    // before the first paint, so the page does not flash "no source"
     React.useLayoutEffect(() => {
-        if (!extensions || !serverStatus || !hydrated) return
-        const defaultProvider = getDefaultMangaProvider(serverStatus, extensions)
+        const provider = hydrated ? defaultMangaProvider(savedDefault, sources) : null
+        // read from the store: several components of a manga page use this hook, only the first one saves
+        if (!mId || !provider || store.get(__manga_entryProviderAtom)[String(mId)]) return
+        setSelectedProvider({ mId, provider })
+    }, [mId, stored, hydrated, sources, savedDefault])
 
-        // Keep preferences when no provider is currently available
-        if (!defaultProvider || extensions.length === 0) {
-            return
-        }
-
-        // No provider has been chosen yet for this manga
-        // -> Set the default provider & filters
-        if (!storedProvider?.[String(mId)]) {
-            setStoredProvider(prev => {
-                return {
-                    ...prev,
-                    [String(mId)]: defaultProvider,
-                }
-            })
-            if (mId) {
-                void savePreference(mId, { provider: defaultProvider })
-            }
-        }
-
-    }, [mId, storedProvider, extensions, serverStatus, hydrated, savePreference, setStoredProvider])
-
-    // The chosen provider is not there now -> the default stands in, the choice stays stored
-    const selectedProvider = activeMangaProvider(storedProvider?.[String(mId)], serverStatus?.settings?.manga?.defaultMangaProvider,
-        serverStatus ? extensions : undefined)
-
+    const selectedProvider = activeMangaProvider(stored, savedDefault, sources)
     return {
-        selectedExtension: extensions?.find(provider => provider.id === selectedProvider),
+        selectedExtension: extensions?.find(extension => extension.id === selectedProvider),
         selectedProvider,
-        setSelectedProvider: ({ mId, provider }: { mId: Nullish<string | number>, provider: string }) => {
-            if (!mId) return
-            setStoredProvider(prev => {
-                return {
-                    ...prev,
-                    [String(mId)]: provider,
-                }
-            })
-            void savePreference(mId, { provider })
-        },
+        setSelectedProvider,
     }
 }
 
-/**
- * This function takes in the manga id, the selected extension, the selected provider, the languages, the scanlators, and the isLoaded flag
- * It returns the stored filters for the manga entry
- * It also returns the functions to set the scanlators and the language
- */
+/** Translator and language of one manga at its source */
 export function useSelectedMangaFilters(
-    mId: Nullish<string | number>,
+    mId: MangaId,
     selectedExtension: Nullish<ExtensionRepo_MangaProviderExtensionItem>,
     selectedProvider: Nullish<string>,
     isLoaded: boolean,
 ) {
-
-    const [storedFilters, setStoredFilters] = useAtom(withImmer(__manga_entryFiltersAtom))
+    const store = useStore()
     const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
-    const savePreference = useSaveMangaPreference()
+    const storedFilters = useAtomValue(__manga_entryFiltersAtom)
+    const save = useSavePreference()
 
-    const key = `${String(mId)}$${selectedProvider}`
+    const key = mId && selectedProvider ? `${mId}$${selectedProvider}` : null
+    const stored = key ? storedFilters[key] : undefined
+    const filterable = !!(selectedExtension?.settings?.supportsMultiScanlator || selectedExtension?.settings?.supportsMultiLanguage)
 
     React.useLayoutEffect(() => {
-        if (!isLoaded || !hydrated) return
+        if (!isLoaded || !hydrated || !key || stored || !filterable) return
+        store.set(__manga_entryFiltersAtom, current => ({ [key]: NO_FILTERS, ...current }))
+    }, [isLoaded, hydrated, key, stored, filterable, store])
 
-        const defaultFilters: MangaEntryFilters = {
-            scanlators: [],
-            language: "",
-        }
-
-        if (!selectedProvider) {
-            setStoredFilters(draft => {
-                delete draft[key]
-                return draft
-            })
-            return
-        }
-
-        // (Case 1) No filters have been chosen yet for this manga
-        // -> Set the default filters
-        if (!storedFilters[key] && (selectedExtension?.settings?.supportsMultiScanlator || selectedExtension?.settings?.supportsMultiLanguage)) {
-            setStoredFilters(draft => {
-                draft[key] = defaultFilters
-                return
-            })
-        }
-
-    }, [isLoaded, selectedExtension, selectedProvider, hydrated, key, setStoredFilters, storedFilters])
-
+    function change(mediaId: MangaId, field: Partial<MangaEntryFilters>) {
+        if (!mediaId || !selectedProvider) return
+        const changedKey = `${mediaId}$${selectedProvider}`
+        const filters = { ...NO_FILTERS, ...store.get(__manga_entryFiltersAtom)[changedKey], ...field }
+        store.set(__manga_entryFiltersAtom, current => ({ ...current, [changedKey]: filters }))
+        void save(String(mediaId), { filter: { provider: selectedProvider, ...filters } })
+    }
 
     return {
-        selectedFilters: storedFilters[key] || { scanlators: [], language: "" },
-        setSelectedScanlator: ({ mId, scanlators }: { mId: Nullish<string | number>, scanlators: string[] }) => {
-            if (!mId || !selectedProvider) return
-            const language = storedFilters[key]?.language ?? ""
-            setStoredFilters(draft => {
-                draft[key] ??= { scanlators: [], language: "" }
-                draft[key]["scanlators"] = scanlators
-                return
-            })
-            savePreference(mId, {
-                filter: { provider: selectedProvider, scanlators, language },
-            })
-        },
-        setSelectedLanguage: ({ mId, language }: { mId: Nullish<string | number>, language: string }) => {
-            if (!mId || !selectedProvider) return
-            const scanlators = storedFilters[key]?.scanlators ?? []
-            setStoredFilters(draft => {
-                draft[key] ??= { scanlators: [], language: "" }
-                draft[key]["language"] = language
-                return
-            })
-            savePreference(mId, {
-                filter: { provider: selectedProvider, scanlators, language },
-            })
-        },
+        selectedFilters: stored ?? NO_FILTERS,
+        setSelectedScanlator: ({ mId, scanlators }: { mId: MangaId, scanlators: string[] }) => change(mId, { scanlators }),
+        setSelectedLanguage: ({ mId, language }: { mId: MangaId, language: string }) => change(mId, { language }),
     }
 }
 
-export function useStoredMangaFilters(_extensions: ExtensionRepo_MangaProviderExtensionItem[] | undefined,
-    selectedProviders: Record<string, string>,
-) {
-    const [_storedFilters] = useAtom(withImmer(__manga_entryFiltersAtom))
-
-    const storedFilters = React.useMemo(() => {
-        return getActiveMangaFilters(_storedFilters, selectedProviders, _extensions)
-    }, [_storedFilters, _extensions, selectedProviders])
-
-    return {
-        storedFilters,
-    }
+/** The filters of all manga at their sources, by media id */
+export function useStoredMangaFilters(extensions: Sources, selectedProviders: Record<string, string>) {
+    const filters = useAtomValue(__manga_entryFiltersAtom)
+    const storedFilters = React.useMemo(() => getActiveMangaFilters(filters, selectedProviders, extensions), [filters, selectedProviders, extensions])
+    return { storedFilters }
 }

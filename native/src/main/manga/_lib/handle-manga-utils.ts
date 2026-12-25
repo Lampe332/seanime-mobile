@@ -1,97 +1,75 @@
 import { HibikeManga_ChapterDetails } from "@/api/generated/types"
 import { useServerHMACAuth, useServerStatus } from "@/main/_hooks/use-server-status"
-import { chapterDownloadState, type MangaDownloadData } from "@/main/manga/_lib/manga-downloads"
 import React from "react"
+import { chapterDownloadState, MangaDownloadData } from "./manga-downloads"
 
-export function getChapterNumberFromChapter(chapter: string): number {
-    const chapterNumber = chapter.match(/(\d+(\.\d+)?)/)?.[0]
-    return chapterNumber ? Math.floor(parseFloat(chapterNumber)) : 0
+/** The first number in the text: "Vol. 2 Ch. 5" → 2, "Extra" → 0 */
+export function getDecimalFromChapter(chapter: string): number {
+    return Number(/\d+(\.\d+)?/.exec(chapter)?.[0] ?? 0)
 }
 
-export function getDecimalFromChapter(chapter: string): number {
-    const chapterNumber = chapter.match(/(\d+(\.\d+)?)/)?.[0]
-    return chapterNumber ? parseFloat(chapterNumber) : 0
+export function getChapterNumberFromChapter(chapter: string): number {
+    return Math.floor(getDecimalFromChapter(chapter))
 }
 
 export function isChapterBefore(a: string, b: string): boolean {
-    // compare the decimal part of the chapter number
     return getDecimalFromChapter(a) < getDecimalFromChapter(b)
 }
 
 export function isChapterAfter(a: string, b: string): boolean {
-    // compare the decimal part of the chapter number
     return getDecimalFromChapter(a) > getDecimalFromChapter(b)
+}
+
+const LOCAL_ASSETS = "{{manga-local-assets}}"
+
+/** Pages load straight from the source, or from the file the core saved on the device. Pages on a server's disk do not exist here (§4s). */
+export function getChapterPageUrl(url: string, isDownloaded: boolean | undefined): string {
+    const reachable = isDownloaded ? url.startsWith("file://") : !url.startsWith(LOCAL_ASSETS)
+    return reachable ? url : ""
+}
+
+/** What the source wants to see with a page request (§4n) */
+export function getChapterPageHeaders(url: string, isDownloaded: boolean | undefined, headers?: Record<string, string>): Record<string, string> | undefined {
+    if (isDownloaded || url.startsWith(LOCAL_ASSETS) || !headers || !Object.keys(headers).length) return undefined
+    return headers
 }
 
 export function useMangaReaderUtils() {
     const serverStatus = useServerStatus()
-    // only for isReady below: a status kept from the old server may still say it had a password
-    const { getHMACTokenQueryParam, password } = useServerHMACAuth()
-    const [tokenQueryParam, setTokenQueryParam] = React.useState<string>("")
+    const { password, getHMACTokenQueryParam } = useServerHMACAuth()
+    const [token, setToken] = React.useState("")
 
     React.useLayoutEffect(() => {
-        (async () => {
-            setTokenQueryParam(await getHMACTokenQueryParam("/api/v1/image-proxy", "&"))
-        })()
+        let current = true
+        void getHMACTokenQueryParam("/api/v1/image-proxy", "&").then(value => {
+            if (current) setToken(value)
+        })
+        return () => {
+            current = false
+        }
     }, [password])
 
-    const getChapterPageUrl = React.useCallback((url: string, isDownloaded: boolean | undefined) => {
-        // the server's local manga pages are not there, the app runs without it (§4s)
-        if (url.startsWith("{{manga-local-assets}}")) return ""
-        // straight from the source, the headers go with the picture (getChapterPageHeaders)
-        if (!isDownloaded) return url
-        // a chapter the core saved: its file on the device; the server's downloads folder is not there
-        return url.startsWith("file://") ? url : ""
-    }, [])
-
-    /** The headers a page needs when it loads straight from the source (area manga on, §4n); otherwise none */
-    const getChapterPageHeaders = React.useCallback((url: string, isDownloaded: boolean | undefined, headers?: Record<string, string>) => {
-        if (isDownloaded || url.startsWith("{{manga-local-assets}}") || !headers || Object.keys(headers).length === 0) return undefined
-        return headers
-    }, [])
-
     return {
-        isReady: (!serverStatus?.serverHasPassword) || (!!password && !!tokenQueryParam),
+        // a status kept from an old server can still say "password"; only then the token counts
+        isReady: !serverStatus?.serverHasPassword || (!!password && !!token),
         getChapterPageUrl,
         getChapterPageHeaders,
     }
-
 }
 
-export function useMangaDownloadDataUtils(data: MangaDownloadData | undefined, loading: boolean) {
+type Chapter = HibikeManga_ChapterDetails | undefined
 
-    const isChapterLocal = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
-        if (!chapter) return false
-        return chapter.provider === "local-manga"
-    }, [])
-
-    const isChapterDownloaded = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
-        if (!data || !chapter) return false
-        return (data?.downloaded[chapter.provider]?.findIndex(n => n.chapterId === chapter.id) ?? -1) !== -1
+export function useMangaDownloadDataUtils(data: MangaDownloadData | undefined, _loading: boolean) {
+    return React.useMemo(() => {
+        // a failed chapter is still in the server's queue but counts as errored
+        const isInState = (state: "queued" | "errored") => (chapter: Chapter) =>
+            !!data && !!chapter && chapterDownloadState(data, chapter.provider, chapter.id) === state
+        return {
+            isChapterDownloaded: (chapter: Chapter) =>
+                !!chapter && !!data?.downloaded?.[chapter.provider]?.some(saved => saved.chapterId === chapter.id),
+            isChapterQueued: isInState("queued"),
+            isChapterErrored: isInState("errored"),
+            isChapterLocal: (chapter: Chapter) => chapter?.provider === "local-manga",
+        }
     }, [data])
-
-    // a failed chapter stays under `queued` on the server; it counts as errored, not as queued
-    const isChapterQueued = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
-        if (!data || !chapter) return false
-        return chapterDownloadState(data, chapter.provider, chapter.id) === "queued"
-    }, [data])
-
-    const isChapterErrored = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
-        if (!data || !chapter) return false
-        return chapterDownloadState(data, chapter.provider, chapter.id) === "errored"
-    }, [data])
-
-    const getProviderNumberOfDownloadedChapters = React.useCallback((provider: string) => {
-        if (!data) return 0
-        return Object.keys(data.downloaded[provider] || {}).length
-    }, [data])
-    return {
-        isChapterDownloaded,
-        isChapterQueued,
-        isChapterErrored,
-        getProviderNumberOfDownloadedChapters,
-        showActionButtons: !loading,
-        isChapterLocal,
-    }
-
 }

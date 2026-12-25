@@ -1,205 +1,123 @@
-import { Manga_Collection, Manga_MangaLatestChapterNumberItem } from "@/api/generated/types"
+import { Manga_Collection, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/generated/types"
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useGetMangaCollection, useGetMangaLatestChapterNumbersMap } from "@/api/hooks/manga.hooks"
-import { CollectionParams, DEFAULT_COLLECTION_PARAMS, filterCollectionEntries, filterMangaCollectionEntries } from "@/lib/helpers/filtering"
+import { CollectionParams, DEFAULT_COLLECTION_PARAMS, filterMangaCollectionEntries } from "@/lib/helpers/filtering"
 import { useRouter } from "@/lib/navigation"
+import { atomWithStorage } from "@/lib/storage"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useAtom, useSetAtom } from "jotai"
 import { atomWithImmer } from "jotai-immer"
-import { useAtom } from "jotai/react"
-import { atomWithStorage } from "@/lib/storage"
 import React from "react"
-import { MangaEntryFilters, useStoredMangaFilters, useStoredMangaProviders } from "./handle-manga-selected-provider"
+import { useStoredMangaFilters, useStoredMangaProviders } from "./handle-manga-selected-provider"
 import { withoutAdultManga } from "./manga-library-phone"
+import { MangaEntryFilters } from "./manga-preferences"
 
-export const MANGA_LIBRARY_DEFAULT_PARAMS: CollectionParams<"manga"> = {
-    ...DEFAULT_COLLECTION_PARAMS,
-    sorting: "TITLE",
-    unreadOnly: false,
-}
+const { continueWatchingOnly: _animeOnly, ...SHARED_PARAMS } = DEFAULT_COLLECTION_PARAMS
+const DEFAULT_PARAMS: CollectionParams<"manga"> = { ...SHARED_PARAMS, sorting: "TITLE", unreadOnly: false }
 
-export const __mangaLibrary_unreadOnlyAtom = atomWithStorage("sea-manga-library-unread-only", false)
+/** The library's shelves on the home screen, in this order */
+const HOME_STATUSES = ["CURRENT", "PAUSED", "PLANNING"] as const
 
-export const __mangaLibrary_paramsAtom = atomWithImmer<CollectionParams<"manga">>(MANGA_LIBRARY_DEFAULT_PARAMS)
+const UNREAD_ONLY_SAVE_DELAY = 500
 
+export const __mangaLibrary_paramsAtom = atomWithImmer<CollectionParams<"manga">>(DEFAULT_PARAMS)
+
+/** What every card needs to count its unread chapters */
 export const __mangaLibrary_latestChapterNumbersAtom = atomWithImmer<{
     latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]>
     storedProviders: Record<string, string>
     storedFilters: Record<string, MangaEntryFilters>
-}>({
-    latestChapterNumbers: {},
-    storedProviders: {},
-    storedFilters: {},
-})
+}>({ latestChapterNumbers: {}, storedProviders: {}, storedFilters: {} })
 
-/**
- * Get the manga collection
- * @param options.redirectOnError the phone library shows its own error state instead of leaving for Home
- * @param options.keepGenresOnUnreadToggle the phone filter sheet keeps the chosen genres when "unread only" changes
- */
-export function useHandleMangaCollection(options: { redirectOnError?: boolean, keepGenresOnUnreadToggle?: boolean } = {}) {
-    const { redirectOnError = true, keepGenresOnUnreadToggle = false } = options
-    const router = useRouter()
-    const { data: allManga, isLoading, isError, refetch } = useGetMangaCollection()
-    const showAdult = !!useServerStatus()?.settings?.anilist?.enableAdultContent
-    const data = React.useMemo(() => withoutAdultManga(allManga, showAdult), [allManga, showAdult])
+const unreadOnlyAtom = atomWithStorage<boolean>("sea-manga-library-unread-only", false)
 
-    const { data: latestChapterNumbers } = useGetMangaLatestChapterNumbersMap()
-    const { data: _extensions } = useListMangaProviderExtensions()
-
-    const { mangaLibraryCollectionDefaultSorting } = useThemeSettings()
-
-    React.useEffect(() => {
-        if (isError && redirectOnError) {
-            router.push("/")
-        }
-    }, [isError])
-
-    const { activeProviders: storedProviders } = useStoredMangaProviders(_extensions)
-    const { storedFilters } = useStoredMangaFilters(_extensions, storedProviders)
-
-    const [, setLatestChapterNumbers] = useAtom(__mangaLibrary_latestChapterNumbersAtom)
-    React.useEffect(() => {
-        if (latestChapterNumbers) {
-            setLatestChapterNumbers({
-                latestChapterNumbers: latestChapterNumbers,
-                storedProviders,
-                storedFilters,
-            })
-        }
-    }, [storedProviders, storedFilters, latestChapterNumbers])
-
+/** The filter params, with "unread only" kept across app starts and the rest reset when the collection changes */
+function useLibraryParams(collection: Manga_Collection | undefined, keepGenresOnUnreadToggle: boolean) {
     const [params, setParams] = useAtom(__mangaLibrary_paramsAtom)
-    const [unreadOnly, setUnreadOnly] = useAtom(__mangaLibrary_unreadOnlyAtom)
+    const [savedUnreadOnly, saveUnreadOnly] = useAtom(unreadOnlyAtom)
+    const maySave = React.useRef(false)
+    const resetFor = React.useRef<Manga_Collection | null>(null)
 
-    const mountedRef = React.useRef(false)
+    const applySaved = () => setParams(draft => void (draft.unreadOnly = savedUnreadOnly))
+
     React.useEffect(() => {
-        if (mountedRef.current) return
-        setParams(draft => {
-            draft.unreadOnly = unreadOnly
-            return
-        })
-        setTimeout(() => {
-            mountedRef.current = true
-        }, 500)
+        applySaved()
+        // the params still hold their default for a moment: that must not overwrite the saved value
+        const timer = setTimeout(() => {
+            maySave.current = true
+        }, UNREAD_ONLY_SAVE_DELAY)
+        return () => clearTimeout(timer)
     }, [])
 
-    // Reset params when data changes
-    const resetDataRef = React.useRef<typeof data>(undefined)
     React.useEffect(() => {
-        if (!!data) {
-            const sameData = resetDataRef.current === data
-            resetDataRef.current = data
-            if (keepGenresOnUnreadToggle && sameData) {
-                setParams(draft => {
-                    draft.unreadOnly = unreadOnly
-                })
-                return
-            }
-            const defaultParams = { ...MANGA_LIBRARY_DEFAULT_PARAMS, unreadOnly }
-            setParams(defaultParams)
-        }
-    }, [data, unreadOnly])
-
-    // Sync unreadOnly to persistent storage when params change
-    React.useEffect(() => {
-        if (mountedRef.current && params.unreadOnly !== unreadOnly) {
-            setUnreadOnly(params.unreadOnly)
-        }
+        if (maySave.current && params.unreadOnly !== savedUnreadOnly) saveUnreadOnly(params.unreadOnly)
     }, [params.unreadOnly])
 
-    const genres = React.useMemo(() => {
-        const genresSet = new Set<string>()
-        data?.lists?.forEach(l => {
-            l.entries?.forEach(e => {
-                e.media?.genres?.forEach(g => {
-                    genresSet.add(g)
-                })
-            })
-        })
-        return Array.from(genresSet)?.sort((a, b) => a.localeCompare(b))
-    }, [data])
+    React.useEffect(() => {
+        if (!collection) return
+        // the filter sheet on the phone keeps its genres when only "unread only" changes
+        if (keepGenresOnUnreadToggle && resetFor.current === collection) applySaved()
+        else setParams({ ...DEFAULT_PARAMS, unreadOnly: savedUnreadOnly })
+        resetFor.current = collection
+    }, [collection, savedUnreadOnly])
 
-    // Every status list, filtered and sorted; the views below pick from it
-    const sortedLists = React.useMemo(() => {
-        if (!data || !data.lists) return undefined
+    return params
+}
 
-        return data.lists.map(obj => {
-            if (!obj) return obj
+export function useHandleMangaCollection({ redirectOnError = true, keepGenresOnUnreadToggle = false }: {
+    redirectOnError?: boolean
+    keepGenresOnUnreadToggle?: boolean
+} = {}) {
+    const router = useRouter()
+    const showAdult = !!useServerStatus()?.settings?.anilist?.enableAdultContent
+    const { mangaLibraryCollectionDefaultSorting } = useThemeSettings()
 
-            const newParams = { ...params, sorting: mangaLibraryCollectionDefaultSorting as any }
-            let arr = filterMangaCollectionEntries(obj.entries, newParams, true, storedProviders, storedFilters, latestChapterNumbers)
+    const { data: loaded, isLoading, isError, refetch } = useGetMangaCollection()
+    const collection = React.useMemo(() => withoutAdultManga(loaded, showAdult), [loaded, showAdult])
+    const params = useLibraryParams(collection, keepGenresOnUnreadToggle)
 
-            // fall back to all manga when the unread filter empties the list
-            if (arr.length === 0 && newParams.unreadOnly) {
-                const newParams = { ...params, unreadOnly: false, sorting: mangaLibraryCollectionDefaultSorting as any }
-                arr = filterMangaCollectionEntries(obj.entries, newParams, true, storedProviders, storedFilters, latestChapterNumbers)
-            }
+    const { data: latestChapterNumbers } = useGetMangaLatestChapterNumbersMap()
+    const { data: extensions } = useListMangaProviderExtensions()
+    const { activeProviders: storedProviders } = useStoredMangaProviders(extensions)
+    const { storedFilters } = useStoredMangaFilters(extensions, storedProviders)
 
-            return {
-                type: obj.type,
-                status: obj.status,
-                entries: arr,
-            }
-        })
-    }, [data, params, storedProviders, storedFilters, latestChapterNumbers, mangaLibraryCollectionDefaultSorting])
+    const shareLatest = useSetAtom(__mangaLibrary_latestChapterNumbersAtom)
+    React.useEffect(() => {
+        if (latestChapterNumbers) shareLatest({ latestChapterNumbers, storedProviders, storedFilters })
+    }, [latestChapterNumbers, storedProviders, storedFilters, shareLatest])
 
-    const sortedCollection = React.useMemo(() => {
-        if (!data || !data.lists || !sortedLists) return data
+    React.useEffect(() => {
+        if (isError && redirectOnError) router.push("/")
+    }, [isError])
 
-        return {
-            lists: [
-                sortedLists.find(n => n.type === "CURRENT"),
-                sortedLists.find(n => n.type === "PAUSED"),
-                sortedLists.find(n => n.type === "PLANNING"),
-            ].filter(Boolean),
-        } as Manga_Collection
-    }, [data, sortedLists])
+    const mangaCollectionLists = React.useMemo(() => collection?.lists?.map((list): Manga_CollectionList => {
+        const filter = (unreadOnly: boolean) => filterMangaCollectionEntries(
+            list.entries,
+            { ...params, unreadOnly, sorting: mangaLibraryCollectionDefaultSorting as CollectionParams<"manga">["sorting"] },
+            true, // adult titles are already gone above
+            storedProviders,
+            storedFilters,
+            latestChapterNumbers,
+        )
+        const entries = filter(params.unreadOnly)
+        // a list with nothing unread shows everything instead of disappearing
+        return { type: list.type, status: list.status, entries: params.unreadOnly && !entries.length ? filter(false) : entries }
+    }), [collection, params, mangaLibraryCollectionDefaultSorting, storedProviders, storedFilters, latestChapterNumbers])
 
-    const filteredCollection = React.useMemo(() => {
-        if (!data || !data.lists) return data
-
-        let _lists = data.lists.map(obj => {
-            if (!obj) return obj
-
-            const newParams = { ...params, sorting: mangaLibraryCollectionDefaultSorting as any }
-            const arr = filterCollectionEntries("manga", obj.entries, newParams, true)
-            return {
-                type: obj.type,
-                status: obj.status,
-                entries: arr,
-            }
-        })
-        return {
-            lists: [
-                _lists.find(n => n.type === "CURRENT"),
-                _lists.find(n => n.type === "PAUSED"),
-                _lists.find(n => n.type === "PLANNING"),
-            ].filter(Boolean),
-        } as Manga_Collection
-    }, [data, params])
-
-    const libraryGenres = React.useMemo(() => {
-        const allGenres = filteredCollection?.lists?.flatMap(l => {
-            return l.entries?.flatMap(e => e.media?.genres) ?? []
-        })
-        return [...new Set(allGenres)].filter(Boolean)?.sort((a, b) => a.localeCompare(b))
-    }, [filteredCollection])
+    const mangaCollection = React.useMemo((): Manga_Collection | undefined => mangaCollectionLists
+        ? { lists: HOME_STATUSES.flatMap(status => mangaCollectionLists.find(list => list.type === status) ?? []) }
+        : collection, [collection, mangaCollectionLists])
 
     return {
-        genres,
-        hasManga: !!data?.lists?.some(l => !!l.entries?.length),
-        mangaCollection: sortedCollection,
-        filteredMangaCollection: filteredCollection,
-        mangaCollectionGenres: libraryGenres,
+        mangaCollection,
         mangaCollectionLoading: isLoading,
         mangaCollectionError: isError,
         refetchMangaCollection: refetch,
-        // Phone library: every status (Completed and Dropped included) filtered and sorted, and as loaded
-        mangaCollectionLists: sortedLists,
-        rawMangaCollectionLists: data?.lists,
+        mangaCollectionLists,
+        rawMangaCollectionLists: collection?.lists,
         latestChapterNumbers,
-        storedFilters,
         storedProviders,
+        storedFilters,
     }
 }

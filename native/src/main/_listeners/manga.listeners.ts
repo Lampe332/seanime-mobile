@@ -3,26 +3,24 @@ import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 
-/** Re-fetches the manga download queries when chapters were downloaded or the queue changed, 1:1 web _listeners/manga.listeners.ts. */
-export function useMangaListener() {
-    const qc = useQueryClient()
+const { GetMangaDownloadData, GetMangaDownloadQueue, GetMangaDownloadsList } = API_ENDPOINTS.MANGA_DOWNLOAD
 
-    useWebsocketMessageListener<number>({
+/** Keeps the manga downloads up to date with the core. */
+export function useMangaListener() {
+    const queryClient = useQueryClient()
+
+    async function reload(...endpoints: { key: string }[]) {
+        for (const { key } of endpoints) await queryClient.invalidateQueries({ queryKey: [key] })
+    }
+
+    useWebsocketMessageListener({
         type: WSEvents.REFRESHED_MANGA_DOWNLOAD_DATA,
-        onMessage: () => {
-            // not GetMangaDownloadData: the web app notes that it loops
-            void qc.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.key] })
-        },
+        // not GetMangaDownloadData: loading it sends this event again
+        onMessage: () => void reload(GetMangaDownloadsList),
     })
 
     useWebsocketMessageListener({
         type: WSEvents.CHAPTER_DOWNLOAD_QUEUE_UPDATED,
-        onMessage: () => {
-            (async () => {
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadsList.key] })
-            })()
-        },
+        onMessage: () => void reload(GetMangaDownloadData, GetMangaDownloadQueue, GetMangaDownloadsList),
     })
 }

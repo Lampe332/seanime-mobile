@@ -1,148 +1,77 @@
+import { ExtensionRepo_MangaProviderExtensionItem, HibikeManga_ChapterDetails } from "@/api/generated/types"
 import { useGetMangaEntryChapters } from "@/api/hooks/manga.hooks"
-import { useHandleMangaProviderExtensions } from "@/main/manga/_lib/handle-manga-providers"
-import { useSelectedMangaFilters, useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import { isNoEntryFound } from "@/main/onlinestream/_lib/onlinestream-source"
-import uniq from "lodash/uniq"
-import uniqBy from "lodash/uniqBy"
 import React from "react"
+import { useHandleMangaProviderExtensions } from "./handle-manga-providers"
+import { useSelectedMangaFilters, useSelectedMangaProvider } from "./handle-manga-selected-provider"
+import { MangaEntryFilters } from "./manga-preferences"
 
-export function useHandleMangaChapters(
-    mediaId: string | null,
+type Option = { value: string, label: string }
+
+const distinct = (values: (string | undefined)[]) => [...new Set(values.filter((value): value is string => !!value))]
+
+/** The chapters the filters leave, and what each filter can still be set to given the other one */
+export function chapterChoices(
+    chapters: HibikeManga_ChapterDetails[] | undefined,
+    source: ExtensionRepo_MangaProviderExtensionItem | undefined,
+    filters: MangaEntryFilters,
 ) {
+    const all = chapters ?? []
+    const { supportsMultiLanguage, supportsMultiScanlator } = source?.settings ?? {}
+    const language = supportsMultiLanguage ? filters.language : ""
+    const scanlator = supportsMultiScanlator ? filters.scanlators[0] : ""
+    const inLanguage = language ? all.filter(chapter => chapter.language === language) : all
+    const byScanlator = scanlator ? all.filter(chapter => chapter.scanlator === scanlator) : all
 
-    /**
-     * 1. Fetch the provider extensions
-     */
-    const { providerExtensions, providerOptions, providerExtensionsLoading } = useHandleMangaProviderExtensions()
+    const languageOptions: Option[] = supportsMultiLanguage
+        ? distinct(byScanlator.map(chapter => chapter.language))
+            .map(value => ({ value, label: LANGUAGE_NAMES[value]?.nativeName }))
+            .filter(option => !!option.label)
+        : []
+    const scanlatorOptions: Option[] = supportsMultiScanlator
+        ? distinct(inLanguage.map(chapter => chapter.scanlator)).map(name => ({ value: name, label: name }))
+        : []
 
-    /**
-     * 2. Get the selected provider for this entry
-     */
-    const {
-        selectedExtension,
-        selectedProvider,
-        setSelectedProvider,
-    } = useSelectedMangaProvider(mediaId)
+    return {
+        shown: scanlator ? inLanguage.filter(chapter => chapter.scanlator === scanlator) : inLanguage,
+        languageOptions,
+        scanlatorOptions,
+    }
+}
 
-
-    /**
-     * 3. Fetch the chapters for this entry
-     */
-    const {
-        data: chapterContainer,
-        isLoading: chapterContainerLoading,
-        isError: chaptersFailed,
-        error: chapterContainerFailure,
-        refetch: refetchChapterContainer,
-    } = useGetMangaEntryChapters({
+/** Everything the chapter list of one manga shows and lets the reader pick */
+export function useHandleMangaChapters(mediaId: string | null) {
+    const { providerOptions, providerExtensionsLoading } = useHandleMangaProviderExtensions()
+    const { selectedExtension, selectedProvider, setSelectedProvider } = useSelectedMangaProvider(mediaId)
+    const { data, isLoading, isError, error, refetch } = useGetMangaEntryChapters({
         mediaId: Number(mediaId),
         provider: selectedProvider || undefined,
     })
-    // a list that is already here stays when loading it again fails (offline)
-    const chapterContainerError = chaptersFailed && !chapterContainer
+    const { selectedFilters, setSelectedLanguage, setSelectedScanlator } =
+        useSelectedMangaFilters(mediaId, selectedExtension, selectedProvider, !isLoading)
 
-
-    const _scanlatorOptions = React.useMemo(() => {
-        if (!selectedExtension) return []
-        if (!selectedExtension.settings?.supportsMultiScanlator) return []
-
-        const scanlators = uniq(chapterContainer?.chapters?.map(chapter => chapter.scanlator)?.filter(Boolean) || [])
-        return scanlators.map(scanlator => ({ value: scanlator, label: scanlator }))
-    }, [selectedExtension, chapterContainer])
-
-    const _languageOptions = React.useMemo(() => {
-        if (!selectedExtension) return []
-        if (!selectedExtension.settings?.supportsMultiLanguage) return []
-
-        const languages = chapterContainer?.chapters?.map(chapter => {
-            const language = chapter.language
-            if (!language) return null
-            return {
-                language: language,
-                scanlator: chapter.scanlator,
-            }
-        })?.filter(Boolean) || []
-
-        return languages.map(lang => ({ value: lang, label: ((LANGUAGE_NAMES as any)[lang.language as any] as any)?.nativeName || lang }))
-    }, [selectedExtension, chapterContainer])
-
-
-    /**
-     * 4. Filters
-     */
-    const { setSelectedScanlator, setSelectedLanguage, selectedFilters } = useSelectedMangaFilters(
-        mediaId,
-        selectedExtension,
-        selectedProvider,
-        !chapterContainerLoading,
-    )
-
-    /**
-     * 5. Filter chapters based on language and scanlator
-     */
-    const filteredChapterContainer = React.useMemo(() => {
-        if (!chapterContainer) return chapterContainer
-
-        const filteredChapters = chapterContainer.chapters?.filter(ch => {
-            if (selectedExtension?.settings?.supportsMultiLanguage && selectedFilters.language) {
-                if (ch.language !== selectedFilters.language) return false
-            }
-            if (selectedExtension?.settings?.supportsMultiScanlator && selectedFilters.scanlators[0]) {
-                if (ch.scanlator !== selectedFilters.scanlators[0]) return false
-            }
-            return true
-        })
-
-        return {
-            ...chapterContainer,
-            chapters: filteredChapters,
-        }
-    }, [chapterContainer, selectedExtension, selectedFilters])
-
-    const languageOptions = React.useMemo(() => {
-        return uniqBy(_languageOptions.filter(lang => {
-            if (!!selectedFilters?.scanlators?.[0]?.length) {
-                return lang.value.scanlator === selectedFilters.scanlators[0]
-            }
-            return true
-        })?.map(lang => ({ value: lang.value.language, label: lang.label })) || [], "value")
-            ?.filter(n => typeof n.label === "string" && typeof n.value === "string")
-    }, [_languageOptions, selectedFilters])
-
-    const scanlatorOptions = React.useMemo(() => {
-        return uniqBy(_scanlatorOptions.filter(scanlator => {
-            if (!!selectedFilters?.language?.length) {
-                return _languageOptions.filter(n =>
-                    n.value.scanlator === scanlator.value
-                    && n.value.language === selectedFilters.language,
-                ).length > 0
-            }
-            return true
-        })?.map(scanlator => ({ value: scanlator.value, label: scanlator.label })) || [], "value")
-            ?.filter(n => typeof n.label === "string" && typeof n.value === "string")
-    }, [_scanlatorOptions, selectedFilters, _languageOptions])
+    const { shown, languageOptions, scanlatorOptions } = React.useMemo(() => chapterChoices(data?.chapters, selectedExtension, selectedFilters),
+        [data?.chapters, selectedExtension, selectedFilters])
+    const chapterContainer = React.useMemo(() => data && { ...data, chapters: data.chapters && shown }, [data, shown])
 
     return {
         selectedExtension,
-        providerExtensions,
         providerExtensionsLoading,
-        // Selected provider
-        providerOptions, // For dropdown
-        selectedProvider, // Current provider
+        providerOptions,
+        selectedProvider,
         setSelectedProvider,
-        // Filters
         selectedFilters,
         setSelectedLanguage,
         setSelectedScanlator,
         languageOptions,
         scanlatorOptions,
-        // Chapters
-        chapterContainer: filteredChapterContainer,
-        chapterContainerLoading,
-        chapterContainerError,
-        /** the source answered, but its search had no entry for this manga (core manga.ts, 404): not a connection failure */
-        chapterContainerNoMatch: chaptersFailed && isNoEntryFound(chapterContainerFailure),
-        refetchChapterContainer,
+        chapterContainer,
+        chapterContainerLoading: isLoading,
+        // a list that is there stays when reloading fails offline
+        chapterContainerError: isError && !data,
+        // the source answered but does not know the manga: not a connection error
+        chapterContainerNoMatch: isError && isNoEntryFound(error),
+        refetchChapterContainer: refetch,
     }
 }
