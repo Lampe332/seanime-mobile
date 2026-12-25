@@ -1,7 +1,6 @@
 import type { FeatureKey } from "@/api/types"
 import { useTorrentSources } from "@/api/hooks/extensions.hooks"
 import { createServerPasswordHMACAuth } from "@/lib/server/hmac-auth"
-import { TORRENT_PROVIDER } from "@/lib/server/settings"
 import { serverAuthTokenAtom, serverStatusAtom } from "@/state/server-status.atoms"
 import { useAtomValue, useSetAtom } from "jotai"
 
@@ -26,7 +25,7 @@ export function useHasTorrentProvider() {
     // nothing chosen: searches use the first installed provider, so one that is installed is enough
     const { data: installed } = useTorrentSources(!chosen)
     const hasTorrentProvider = chosen
-        ? chosen !== TORRENT_PROVIDER.NONE
+        ? chosen !== "none"
         : !!installed?.some(extension => extension.settings?.type === "main")
     return { hasTorrentProvider }
 }

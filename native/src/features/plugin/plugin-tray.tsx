@@ -4,7 +4,6 @@ import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useServerDisabledFeatures } from "@/state/use-server-status"
@@ -59,7 +58,7 @@ export function PluginTrayHost() {
         if (extensionId) setIcons(prev => withTrayBadge(prev, extensionId, badge))
     })
     useWebsocketMessageListener<string>({
-        type: WSEvents.PLUGIN_UNLOADED,
+        type: "plugin-unloaded",
         onMessage: extensionId => {
             const id = String(extensionId || "")
             if (!id) return
@@ -69,7 +68,7 @@ export function PluginTrayHost() {
     })
     // a plugin loaded later (installed, enabled, reloaded) reports its icon too
     useWebsocketMessageListener<string>({
-        type: WSEvents.PLUGIN_LOADED,
+        type: "plugin-loaded",
         onMessage: extensionId => {
             if (extensionId) send(PluginClientEvents.ListTrayIcons, {}, String(extensionId))
         },

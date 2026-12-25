@@ -2,7 +2,6 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import type { CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
 import { useTr } from "@/lib/app-language"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { Image } from "expo-image"
 import { atom, getDefaultStore, useAtomValue } from "jotai"
@@ -72,7 +71,7 @@ export function PluginActionsListener() {
     usePluginListen<P>(PluginServerEvents.ActionRenderEpisodeGridItemMenuItems, "", (p, id) => update("episodeGridItems", id, p))
     // a plugin switched off or removed takes its items along
     useWebsocketMessageListener<string>({
-        type: WSEvents.PLUGIN_UNLOADED,
+        type: "plugin-unloaded",
         onMessage: extensionId => {
             const id = String(extensionId || "")
             if (!id) return

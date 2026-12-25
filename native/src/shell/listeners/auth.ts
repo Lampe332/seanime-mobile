@@ -1,6 +1,5 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { toast } from "@/components/ui/toast/toast-store"
-import { WSEvents } from "@/lib/server/ws-events"
 import { isLoginModalOpenAtom } from "@/state/server-status.atoms"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
@@ -12,7 +11,7 @@ export function useAuthEventListeners() {
     const setLoginModalOpen = useSetAtom(isLoginModalOpenAtom)
 
     useWebsocketMessageListener<string>({
-        type: WSEvents.SERVER_LOGGED_OUT_ANILIST,
+        type: "server-logged-out-anilist",
         onMessage: async message => {
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
             if (message) toast.warning(message)

@@ -1,5 +1,4 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useReloadOn } from "@/shell/listeners/use-reload-on"
 
 const { EXTENSIONS, STATUS } = API_ENDPOINTS
@@ -19,7 +18,7 @@ const SHOWS_EXTENSIONS = [
 
 /** The only place that reloads after an install or removal: the hooks that start one leave it to these events. */
 export function useExtensionListener() {
-    useReloadOn(WSEvents.EXTENSIONS_RELOADED, SHOWS_EXTENSIONS)
-    useReloadOn(WSEvents.PLUGIN_UNLOADED, [EXTENSIONS.ListDevelopmentModeExtensions])
-    useReloadOn(WSEvents.EXTENSION_UPDATES_FOUND, [EXTENSIONS.GetExtensionUpdateData, EXTENSIONS.GetAllExtensions])
+    useReloadOn("extensions-reloaded", SHOWS_EXTENSIONS)
+    useReloadOn("plugin-unloaded", [EXTENSIONS.ListDevelopmentModeExtensions])
+    useReloadOn("extension-updates-found", [EXTENSIONS.GetExtensionUpdateData, EXTENSIONS.GetAllExtensions])
 }

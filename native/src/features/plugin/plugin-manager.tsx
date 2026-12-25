@@ -5,7 +5,6 @@ import { useDebounce } from "@/hooks/use-debounce"
 import { useTr } from "@/lib/app-language"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { usePathname, useRouter } from "@/lib/navigation"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { marketplaceUrlAtom } from "@/features/extensions/logic/marketplace.atoms"
 import { useQueryClient } from "@tanstack/react-query"
@@ -102,8 +101,8 @@ function useLoadedPlugins() {
     const onLoaded = React.useCallback((id: string) => {
         setUnloaded(ids => new Set([...ids].filter(other => other !== id)))
     }, [])
-    useWebsocketMessageListener<string>({ type: WSEvents.PLUGIN_UNLOADED, onMessage: onUnloaded })
-    useWebsocketMessageListener<string>({ type: WSEvents.PLUGIN_LOADED, onMessage: onLoaded })
+    useWebsocketMessageListener<string>({ type: "plugin-unloaded", onMessage: onUnloaded })
+    useWebsocketMessageListener<string>({ type: "plugin-loaded", onMessage: onLoaded })
 
     const { data } = useExtensionList()
     return (data ?? []).filter(({ id, type }) => type === "plugin" && !unloaded.has(id))

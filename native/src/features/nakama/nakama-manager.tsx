@@ -23,7 +23,6 @@ import { successFeedback } from "@/lib/feedback"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
-import { WSEvents } from "@/lib/server/ws-events"
 import { coreAskNakamaStatus } from "@/api/client/core-switch"
 import { useWebsocketMessageListener, useWebsocketSender } from "@/state/handle-websockets"
 import { useServerStatus } from "@/state/use-server-status"
@@ -93,7 +92,7 @@ export function NakamaManager() {
         refetchStatus()
     }, [open, websocketConnected, refetchStatus])
 
-    useWebsocketMessageListener<NakamaStatus | null>({ type: WSEvents.NAKAMA_STATUS, onMessage: data => setStatus(data ?? null) })
+    useWebsocketMessageListener<NakamaStatus | null>({ type: "nakama-status", onMessage: data => setStatus(data ?? null) })
 
     // The host's library joins or leaves: the collection and an open anime page reload without leaving it (cbddc39)
     const refetchLibrary = () => {
@@ -101,17 +100,17 @@ export function NakamaManager() {
         void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
         void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
     }
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_HOST_CONNECTED, onMessage: refetchLibrary })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_HOST_DISCONNECTED, onMessage: refetchLibrary })
+    useWebsocketMessageListener({ type: "nakama-host-connected", onMessage: refetchLibrary })
+    useWebsocketMessageListener({ type: "nakama-host-disconnected", onMessage: refetchLibrary })
     // Watch party, rooms, host and peers changed, or an error: ask for the status again
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_WATCH_PARTY_STATE, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_ROOM_CLOSED, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_ROOM_RECONNECTED, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_HOST_STARTED, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_HOST_STOPPED, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_PEER_CONNECTED, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_PEER_DISCONNECTED, onMessage: refetchStatus })
-    useWebsocketMessageListener({ type: WSEvents.NAKAMA_ERROR, onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-watch-party-state", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-room-closed", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-room-reconnected", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-host-started", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-host-stopped", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-peer-connected", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-peer-disconnected", onMessage: refetchStatus })
+    useWebsocketMessageListener({ type: "nakama-error", onMessage: refetchStatus })
 
     const after = (success: string) => ({
         onSuccess: () => {
@@ -337,7 +336,7 @@ function WatchPartyRows({ t, session, isHost, isRoom, me, leave, leaving }: {
                 const pickable = picking && !participant.isHost && !participant.isRelayOrigin
                 if (pickable) return <ActionRow key={participant.id} icon={User} label={label} note={tags || undefined} tone="attention" chevron
                     value={t("Make origin", "Zum Ursprung machen")} onPress={() => {
-                        sendMessage({ type: WSEvents.NAKAMA_WATCH_PARTY_ENABLE_RELAY_MODE, payload: { peerId: participant.id } })
+                        sendMessage({ type: "nakama-watch-party-enable-relay-mode", payload: { peerId: participant.id } })
                         setPicking(false)
                     }} />
                 return <ActionRow key={participant.id} icon={User} label={label} note={tags || undefined} value={value} />

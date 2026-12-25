@@ -1,5 +1,4 @@
 import { DURATION } from "@/lib/motion"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useLocalSearchParams } from "expo-router"
 import React from "react"
@@ -82,7 +81,7 @@ export function PluginWebviewSlot({ slot }: { slot: string }) {
     })
     usePluginListen<{ webviewId: string }>(PluginServerEvents.WebviewClose, "", payload => remove(webview => webview.webviewId === payload.webviewId))
     useWebsocketMessageListener<string>({
-        type: WSEvents.PLUGIN_UNLOADED,
+        type: "plugin-unloaded",
         onMessage: extensionId => remove(webview => webview.extensionId === extensionId),
     })
 

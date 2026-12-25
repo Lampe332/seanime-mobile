@@ -79,3 +79,4 @@ export function coreAnswerFor(
     const fromAddress = search ? Object.fromEntries(new URLSearchParams(search)) : undefined
     return (request, environment) => match.route.answer({ ...request, query: request.query ?? fromAddress, path: match.path }, environment)
 }
+export { APPEARANCE_FIRST_START, APPEARANCE_SHAPE, SETTINGS_SHAPE } from "./settings/shape"

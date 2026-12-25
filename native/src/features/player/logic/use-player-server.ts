@@ -3,7 +3,6 @@ import type { PlaybackInfo } from "@/api/types"
 import { useMediaServerPlayback } from "@/api/hooks/mediaserver.hooks"
 import { REPORT_IDLE, reportStep, serverPlaybackOf } from "@/features/player/logic/server-report"
 import { logger } from "@/lib/helpers/debug"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { clientIdAtom } from "@/shell/websocket-provider"
 import type { OnlinestreamParams } from "@/features/onlinestream/logic/onlinestream-player.atoms"
@@ -135,7 +134,7 @@ export function usePlayerServer(info: PlaybackInfo | null, commands: React.RefOb
     }), [send, timePayload, playbackState, clientId])
 
     useWebsocketMessageListener({
-        type: WSEvents.VIDEOCORE,
+        type: "videocore",
         deps: [info?.id],
         onMessage: ({ type, payload }: { type: string, payload: unknown }) => {
             const c = commands.current

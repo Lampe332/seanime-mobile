@@ -1,4 +1,3 @@
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -7,7 +6,7 @@ export function useInvalidateQueriesListener() {
     const qc = useQueryClient()
 
     useWebsocketMessageListener<string[]>({
-        type: WSEvents.INVALIDATE_QUERIES,
+        type: "invalidate-queries",
         onMessage: async data => {
             await Promise.all((data ?? []).map(queryKey => qc.invalidateQueries({ queryKey: [queryKey] })))
         },

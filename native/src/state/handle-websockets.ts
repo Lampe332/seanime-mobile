@@ -1,6 +1,5 @@
 import type { SeaWebsocketEvent } from "@/lib/server/queries.types"
 import { listenForPluginEvent, listenForServerEvent } from "@/lib/server/server-events"
-import type { WSEvents } from "@/lib/server/ws-events"
 import { WebSocketContext } from "@/state/websocket.atoms"
 import { useContext, useEffect } from "react"
 
@@ -10,7 +9,7 @@ import { useContext, useEffect } from "react"
  */
 
 export function useWebsocketMessageListener<TData = unknown>({ type, onMessage, deps = [] }: {
-    type: WSEvents | string
+    type: string
     onMessage: (data: TData) => void
     deps?: any[]
 }): null {

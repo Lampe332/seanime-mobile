@@ -1,4 +1,5 @@
 import type { ThemeSettings } from "@/api/types"
+import { APPEARANCE_FIRST_START, APPEARANCE_SHAPE } from "@/core"
 import { useServerStatus } from "@/state/use-server-status"
 import React from "react"
 
@@ -6,56 +7,26 @@ type ThemeValues = Omit<ThemeSettings, "id">
 
 export type ThemeSettingsHook = { hasCustomBackgroundColor: boolean } & ThemeValues
 
-export const THEME_DEFAULT_VALUES: ThemeValues = {
-    // colours and page backgrounds
-    enableColorSettings: false,
+/** The core's look of a new installation, with the values the screens use where the core stores an empty one */
+export const THEME_DEFAULT_VALUES = {
+    ...APPEARANCE_SHAPE,
+    ...APPEARANCE_FIRST_START,
     backgroundColor: "#070707",
     accentColor: "#6152df",
     sidebarBackgroundColor: "#070707",
-    enableBlurringEffects: false,
-    customCSS: "",
-    mobileCustomCSS: "",
-    // navigation
-    expandSidebarOnHover: false,
-    hideTopNavbar: false,
-    disableSidebarTransparency: false,
     unpinnedMenuItems: [],
-    // library
     libraryScreenBannerType: "dynamic",
-    libraryScreenCustomBannerImage: "",
     libraryScreenCustomBannerPosition: "50% 50%",
     libraryScreenCustomBannerOpacity: 100,
-    libraryScreenCustomBackgroundImage: "",
     libraryScreenCustomBackgroundOpacity: 10,
-    libraryScreenCustomBackgroundBlur: "",
-    disableLibraryScreenGenreSelector: false,
     continueWatchingDefaultSorting: "AIRDATE_DESC",
     animeLibraryCollectionDefaultSorting: "TITLE",
     mangaLibraryCollectionDefaultSorting: "TITLE",
-    groupSeriesInLists: false,
-    // media pages
     animeEntryScreenLayout: "stacked",
     mediaPageBannerType: "default",
     mediaPageBannerSize: "default",
     mediaPageBannerInfoBoxSize: "fluid",
-    enableMediaPageBlurredBackground: false,
-    // cards
-    enableMediaCardBlurredBackground: false,
-    showAnimeUnwatchedCount: false,
-    showMangaUnreadCount: true,
-    smallerEpisodeCarouselSize: false,
-    disableCarouselAutoScroll: false,
-    useLegacyEpisodeCard: false,
-    showEpisodeCardAnimeInfo: false,
-    hideEpisodeCardDescription: false,
-    hideDownloadedEpisodeCardFilename: false,
-    // spoilers
-    hideAnimeSpoilers: false,
-    hideAnimeSpoilerThumbnails: true,
-    hideAnimeSpoilerTitles: true,
-    hideAnimeSpoilerDescriptions: true,
-    hideAnimeSpoilerSkipNextEpisode: false,
-}
+} as unknown as ThemeValues
 
 /** Menu entries that cannot be unpinned any more, still found in old settings */
 const ALWAYS_PINNED = ["anilist", "nakama", "library"]

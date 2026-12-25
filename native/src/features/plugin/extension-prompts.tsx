@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button/button"
 import { Dialog } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { type ExtensionPrompt, promptsAfter, withoutPrompt } from "@/features/plugin/logic/plugin-manager-logic"
 import { useWebsocketMessageListener, useWebsocketSender } from "@/state/handle-websockets"
@@ -33,10 +32,10 @@ export function ExtensionPrompts() {
     const connected = useAtomValue(websocketConnectedAtom)
 
     const onPrompt = React.useCallback((prompt: ExtensionPrompt | null) => setQueue(current => promptsAfter(current, prompt)), [])
-    useWebsocketMessageListener<ExtensionPrompt | null>({ type: WSEvents.EXTENSION_PROMPT, onMessage: onPrompt })
+    useWebsocketMessageListener<ExtensionPrompt | null>({ type: "extension-prompt", onMessage: onPrompt })
 
     React.useEffect(() => {
-        if (connected) sendMessage({ type: WSEvents.EXTENSION_PROMPT_SYNC, payload: {} })
+        if (connected) sendMessage({ type: "extension-prompt-sync", payload: {} })
         // the sender is a new one on every render, only the connection counts
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [connected])
@@ -47,7 +46,7 @@ export function ExtensionPrompts() {
         <PromptDialog
             prompt={prompt}
             onAnswer={allowed => {
-                sendMessage({ type: WSEvents.EXTENSION_PROMPT_RESPONSE, payload: { id: prompt.id, allowed } })
+                sendMessage({ type: "extension-prompt-response", payload: { id: prompt.id, allowed } })
                 setQueue(current => withoutPrompt(current, prompt.id))
             }}
         />

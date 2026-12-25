@@ -288,9 +288,9 @@ describe("the screens' thread (8 ms watch, phase 5a-2b)", () => {
 describe("default of \"update progress automatically\"", () => {
     it("is on in the core's shape and in the first-start settings", async () => {
         const { SETTINGS_SHAPE } = await import("../settings/shape")
-        const { getDefaultSettings } = await import("@/lib/server/settings")
+        const { buildGettingStartedPayload, DEFAULT_GETTING_STARTED_FEATURES } = await import("@/features/getting-started/logic/getting-started-payload")
         expect(SETTINGS_SHAPE.library.autoUpdateProgress).toBe(true)
-        expect(getDefaultSettings({ libraryPath: "" } as never).library?.autoUpdateProgress).toBe(true)
+        expect(buildGettingStartedPayload(DEFAULT_GETTING_STARTED_FEATURES).library?.autoUpdateProgress).toBe(true)
     })
 })
 

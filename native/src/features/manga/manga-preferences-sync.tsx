@@ -1,7 +1,6 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { MangaPreferences, MangaSourceRefresh } from "@/api/types"
 import { useStoredMangaPreferences, useMangaSourceRefresh, useImportMangaPreferences } from "@/api/hooks/manga.hooks"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 import { useStore } from "jotai"
@@ -49,7 +48,7 @@ export function MangaPreferencesSync() {
     }, [data, isImporting])
 
     useWebsocketMessageListener({
-        type: WSEvents.MANGA_PREFERENCES_UPDATED,
+        type: "manga-preferences-updated",
         onMessage: () => void queryClient.invalidateQueries({ queryKey: PREFERENCES_KEY }),
     })
 
@@ -63,7 +62,7 @@ export function MangaSourceRefreshSync() {
     const handledJobId = React.useRef<string | null>(null)
 
     useWebsocketMessageListener<MangaSourceRefresh>({
-        type: WSEvents.MANGA_SOURCE_REFRESH_UPDATED,
+        type: "manga-source-refresh-job-updated",
         onMessage: update => void queryClient.setQueryData([API_ENDPOINTS.MANGA.GetMangaSourceRefresh.key], update),
     })
 

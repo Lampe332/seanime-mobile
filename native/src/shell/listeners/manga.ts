@@ -1,5 +1,4 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -14,13 +13,13 @@ export function useMangaListener() {
     }
 
     useWebsocketMessageListener({
-        type: WSEvents.REFRESHED_MANGA_DOWNLOAD_DATA,
+        type: "refreshed-manga-download-data",
         // not GetMangaDownloadData: loading it sends this event again
         onMessage: () => void reload(GetMangaDownloadsList),
     })
 
     useWebsocketMessageListener({
-        type: WSEvents.CHAPTER_DOWNLOAD_QUEUE_UPDATED,
+        type: "chapter-download-queue-updated",
         onMessage: () => void reload(GetMangaDownloadData, GetMangaDownloadQueue, GetMangaDownloadsList),
     })
 }

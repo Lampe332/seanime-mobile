@@ -9,7 +9,6 @@ import { useAppLocked } from "@/lib/app-lock/app-lock"
 import { appContentAccessibility } from "@/lib/app-lock/app-lock-rule"
 import { initEntryPreloader } from "@/lib/entry-preloader"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
-import { WSEvents } from "@/lib/server/ws-events"
 import { serverAuthTokenAtom, serverStatusAtom } from "@/state/server-status.atoms"
 import { AppLockScreen } from "@/features/app-lock/app-lock-screen"
 import { TourOverlay } from "@/features/tour/tour-overlay"
@@ -77,8 +76,8 @@ function ServerStatusLoader() {
         logger("Data Wrapper").info("Settings changed, refetching server status")
         void refetch()
     })
-    useWebsocketMessageListener({ type: WSEvents.ANILIST_DATA_LOADED, onMessage: onListsLoaded })
-    useWebsocketMessageListener({ type: WSEvents.SETTINGS_CHANGED, onMessage: onSettingsChanged })
+    useWebsocketMessageListener({ type: "server-ready", onMessage: onListsLoaded })
+    useWebsocketMessageListener({ type: "settings-changed", onMessage: onSettingsChanged })
     return null
 }
 

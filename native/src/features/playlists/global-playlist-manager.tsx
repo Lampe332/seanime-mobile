@@ -10,7 +10,6 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { usePathname, useRouter } from "@/lib/navigation"
-import { WSEvents } from "@/lib/server/ws-events"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -212,7 +211,7 @@ export function GlobalPlaylistManager() {
             }
         }
     })
-    useWebsocketMessageListener<PlaylistEvent>({ type: WSEvents.PLAYLIST, onMessage })
+    useWebsocketMessageListener<PlaylistEvent>({ type: "playlist", onMessage })
 
     if (!playlist) return null
     return (

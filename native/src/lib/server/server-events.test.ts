@@ -2,7 +2,6 @@ import fs from "node:fs"
 import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { emitCoreEvent } from "@/core"
-import { WSEvents } from "@/lib/server/ws-events"
 import { listenForPluginEvent, listenForServerEvent } from "./server-events"
 
 /** The socket as the listeners use it; `counts` shows what is still attached */
@@ -40,7 +39,7 @@ describe("server events from both sources", () => {
     it("a listener hears the server's socket as before", () => {
         const { socket, serverSends } = fakeSocket()
         const heard: unknown[] = []
-        ends.push(listenForServerEvent(socket, WSEvents.SETTINGS_CHANGED, data => heard.push(data)))
+        ends.push(listenForServerEvent(socket, "settings-changed", data => heard.push(data)))
         serverSends("settings-changed", { a: 1 })
         serverSends("scan-status", "other kind")
         serverSends("settings-changed")
@@ -50,7 +49,7 @@ describe("server events from both sources", () => {
     it("the same listener hears the core", async () => {
         const { socket } = fakeSocket()
         const heard: unknown[] = []
-        ends.push(listenForServerEvent(socket, WSEvents.SETTINGS_CHANGED, data => heard.push(data)))
+        ends.push(listenForServerEvent(socket, "settings-changed", data => heard.push(data)))
         emitCoreEvent("settings-changed", { a: 2 })
         emitCoreEvent("scan-status", "other kind")
         await nextTurn()

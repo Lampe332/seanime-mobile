@@ -47,7 +47,7 @@ export function MobileGettingStarted({ status, onPreviewStart }: { status: Statu
 
     const start = () => {
         if (onPreviewStart) onPreviewStart()
-        else mutate(buildGettingStartedPayload(status.os, DEFAULT_GETTING_STARTED_FEATURES))
+        else mutate(buildGettingStartedPayload(DEFAULT_GETTING_STARTED_FEATURES))
     }
 
     return (

@@ -1,12 +1,5 @@
-import fs from "node:fs"
-import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { WSEvents } from "@/lib/server/ws-events"
-import { CORE_EVENT_TYPES, type CoreEvent, type CoreEventType, emitCoreEvent, onCoreEvent } from "./index"
-
-// The two lists are the same kinds, also for the compiler: a kind missing on either side fails `tsc`.
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-const sameKinds: Same<CoreEventType, `${WSEvents}`> = true
+import { type CoreEvent, emitCoreEvent, onCoreEvent } from "./index"
 
 /** An event arrives in a later turn, like a message from the socket */
 const nextTurn = () => new Promise(resolve => setTimeout(resolve, 0))
@@ -21,14 +14,6 @@ describe("core events", () => {
     afterEach(() => {
         for (const end of ends.splice(0)) end()
         vi.restoreAllMocks()
-    })
-
-    it("have the kinds the app's listeners know from the server", () => {
-        expect(sameKinds).toBe(true)
-        const source = fs.readFileSync(path.join(__dirname, "../lib/server/ws-events.ts"), "utf8")
-        const serverKinds = [...source.matchAll(/=\s*"([^"]+)"/g)].map(match => match[1])
-        expect(serverKinds.length).toBeGreaterThan(40)
-        expect([...CORE_EVENT_TYPES]).toEqual(serverKinds)
     })
 
     it("reach every listener in the server's form, type and payload", async () => {

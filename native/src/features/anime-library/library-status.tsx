@@ -1,7 +1,6 @@
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
-import { WSEvents } from "@/lib/server/ws-events"
 import { LibraryPhoneSheet, LibraryPhoneStatus } from "@/features/anime-library/library-phone"
 import { scanningAtom, scannerOpenAtom } from "@/features/anime-library/logic/library-phone.atoms"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
@@ -37,8 +36,8 @@ function ScanProgress() {
             setStatus("Scanning...")
         }
     }
-    useWebsocketMessageListener<number>({ type: WSEvents.SCAN_PROGRESS, onMessage: setProgress })
-    useWebsocketMessageListener<string>({ type: WSEvents.SCAN_STATUS, onMessage: setStatus })
+    useWebsocketMessageListener<number>({ type: "scan-progress", onMessage: setProgress })
+    useWebsocketMessageListener<string>({ type: "scan-status", onMessage: setStatus })
     if (!scanning) return null
     // Phones: one status above the bottom bar, not a card over it
     return <LibraryPhoneStatus progress={progress} status={status} />
@@ -55,10 +54,10 @@ function LibraryWatcher() {
     const autoScan = !!serverStatus?.settings?.library?.autoScan
 
     // Only show the notice when auto scan is off (with it on the core looks at the folders when the app is back, core/library/folders.ts)
-    useWebsocketMessageListener<string>({ type: WSEvents.LIBRARY_WATCHER_FILE_ADDED, onMessage: data => { if (!autoScan) setFileEvent(data) } })
-    useWebsocketMessageListener<string>({ type: WSEvents.LIBRARY_WATCHER_FILE_REMOVED, onMessage: data => { if (!autoScan) setFileEvent(data) } })
+    useWebsocketMessageListener<string>({ type: "library-watcher-file-added", onMessage: data => { if (!autoScan) setFileEvent(data) } })
+    useWebsocketMessageListener<string>({ type: "library-watcher-file-removed", onMessage: data => { if (!autoScan) setFileEvent(data) } })
     useWebsocketMessageListener<number>({
-        type: WSEvents.SCAN_PROGRESS,
+        type: "scan-progress",
         onMessage: data => {
             // a scan replaces the notice; the progress resets 2 s after 100 %
             setFileEvent(null)
@@ -66,9 +65,9 @@ function LibraryWatcher() {
             if (data === 100) setTimeout(() => setProgress(0), 2000)
         },
     })
-    useWebsocketMessageListener<string>({ type: WSEvents.AUTO_SCAN_STARTED, onMessage: () => setAutoScanning(true) })
+    useWebsocketMessageListener<string>({ type: "auto-scan-started", onMessage: () => setAutoScanning(true) })
     useWebsocketMessageListener<string>({
-        type: WSEvents.AUTO_SCAN_COMPLETED,
+        type: "auto-scan-completed",
         onMessage: () => {
             setAutoScanning(false)
             toast.success(t("Library updated", "Bibliothek aktualisiert"))

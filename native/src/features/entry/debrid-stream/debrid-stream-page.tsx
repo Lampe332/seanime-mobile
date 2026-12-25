@@ -1,7 +1,6 @@
 import type { AnimeEntry, AnimeEpisode } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
-import { DEBRID_SERVICE } from "@/lib/server/settings"
 import { useSetTorrentstreamAutoplayInfo } from "@/features/autoplay/logic/autoplay.atoms"
 import { useSelectedDebridService, useServerStatus } from "@/state/use-server-status"
 import { batchStreamOf, useHandleStartDebridStream } from "@/features/entry/debrid-stream/logic/use-debrid-stream"
@@ -30,7 +29,7 @@ export function DebridStreamPage({ entry }: { entry: AnimeEntry }) {
     const allEpisodes = page.collection.data?.episodes
 
     const autoSelectFile = useAtomValue(debridStreamAutoSelectFileAtom)
-    const isTorBox = useSelectedDebridService().selectedDebridService === DEBRID_SERVICE.TORBOX
+    const isTorBox = useSelectedDebridService().selectedDebridService === "torbox"
     const setSearchSelection = useSetAtom(torrentSearchSelectionAtom)
     const setSearchEpisode = useSetAtom(torrentSearchSelectionEpisodeAtom)
     const { setTorrentSearchStreamEpisode } = useTorrentSearchSelectedStreamEpisode()

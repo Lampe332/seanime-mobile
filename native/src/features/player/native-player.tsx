@@ -6,7 +6,6 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { playbackInfoSummary, withoutTokens } from "@/lib/helpers/log-safe"
-import { WSEvents } from "@/lib/server/ws-events"
 import { emptyPlayerSession, playerSessionAtom } from "@/features/native-player/logic/native-player.atoms"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
 import { useServerStatus } from "@/state/use-server-status"
@@ -107,13 +106,13 @@ function useCoreStream() {
         if (next) store.set(playerSessionAtom, () => next)
         else reset()
     })
-    useWebsocketMessageListener<CoreStreamEvent>({ type: WSEvents.NATIVE_PLAYER, onMessage: onStreamEvent })
+    useWebsocketMessageListener<CoreStreamEvent>({ type: "native-player", onMessage: onStreamEvent })
 
     const onTorrentState = useLatestFunction((payload: unknown) => {
         const heard = heardStreamState(payload, Date.now())
         if (heard) store.set(playerTorrentStateAtom, heard)
     })
-    useWebsocketMessageListener<unknown>({ type: WSEvents.TORRENTSTREAM_STATE, onMessage: onTorrentState })
+    useWebsocketMessageListener<unknown>({ type: "torrentstream-state", onMessage: onTorrentState })
 
     return {
         start,

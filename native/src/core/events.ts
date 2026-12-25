@@ -6,7 +6,7 @@
  * two spoke. The screens' side joins both sources in src/lib/server/server-events.ts.
  */
 
-/** The kinds the app's listeners know, the same list as WSEvents (events.test.ts keeps the two equal) */
+/** Every kind of message the screens listen for */
 export const CORE_EVENT_TYPES = [
     "server-ready",
     "server-logged-out-anilist",
