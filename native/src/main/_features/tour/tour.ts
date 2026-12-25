@@ -3,149 +3,133 @@ import type React from "react"
 import { nextIndex, prevIndex, type TourEnd, type TourStepPlacement } from "./tour-logic"
 import { waitForTourTarget } from "./tour-targets"
 
-/*
- * The tour's steps and state (web tour.tsx). A step with a `target` highlights that registered element with a card next
- * to it; without one it shows a centred card. Moving between steps runs `condition`, `prepare` and the wait for the target
- * in order; the state lives in one atom so the overlay and the screens read the same tour.
- */
+/** With `target` a registered element is highlighted, without it the card is centred */
 export type TourStep = {
     id: string
-    /** the registered target to highlight (tour-targets.ts); none = a centred card */
-    target?: string
     content: React.ReactNode
     title?: React.ReactNode
-    /** a badge above the title (its animation comes with E5) */
     hero?: "intro" | "celebrate"
-    /** e.g. let a menu's slide-in settle */
+
+    /** runs before the step is shown: opens a page or a sheet */
     prepare?: () => Promise<void> | void
-    placement?: TourStepPlacement
-    /** The element the card is placed next to; the spotlight stays on `target` */
-    cardTarget?: string
-    /** The element that stays bright and takes taps as a whole (e.g. the sheet); `target` keeps the tap ring */
-    openTarget?: string
-    /** The step shows no card; the screen itself carries the text */
-    cardHidden?: boolean
-    /** dp around the cutout, default 8 */
-    spotlightPadding?: number
-    /** a tap on the target moves on */
-    advanceOnTargetClick?: boolean
-    /** taps inside the cutout reach the element */
-    allowTargetInteraction?: boolean
-    /** a tap on this other target moves on (e.g. Save inside the highlighted sheet) */
-    advanceOnSelectorClick?: string
-    disableBack?: boolean
-    nextLabel?: string
-    prevLabel?: string
-    /** The Skip button's own name, "Later" on the welcome card */
-    skipLabel?: string
-    hideControls?: boolean
-    /** Back/Next hidden, Skip kept: the user completes the step by tapping the real element */
-    hideNextButton?: boolean
-    popoverWidth?: number | string
     condition?: () => boolean
     conditionFailBehavior?: "skip" | "modal"
+
+    target?: string
     /** default 3000 */
     waitForTargetMs?: number
     targetNotFoundBehavior?: "skip" | "modal"
+    /** default 8 */
+    spotlightPadding?: number
+    allowTargetInteraction?: boolean
+    advanceOnTargetClick?: boolean
+    advanceOnSelectorClick?: string
+    openTarget?: string
+
+    placement?: TourStepPlacement
+    cardTarget?: string
+    cardHidden?: boolean
+    popoverWidth?: number | string
+
+    nextLabel?: string
+    prevLabel?: string
+    skipLabel?: string
+    disableBack?: boolean
+    hideControls?: boolean
+    hideNextButton?: boolean
     ignoreOutsideClick?: boolean
 }
 
-export type TourStatus = "idle" | "preparing" | "seeking"
-
-export type TourState = {
+type TourState = {
     active: boolean
     tourId: string | null
     steps: TourStep[]
     currentIndex: number
-    status: TourStatus
-    /** the current step fell back to a centred card (condition false or target never came) */
+    status: "idle" | "preparing" | "seeking"
+    /** the current step is a centred card although it may name a target */
     asModal: boolean
     onEnd?: (reason: TourEnd, at: number, total: number) => void
 }
 
-const INITIAL_STATE: TourState = { active: false, tourId: null, steps: [], currentIndex: 0, status: "idle", asModal: false }
+const NO_TOUR: TourState = { active: false, tourId: null, steps: [], currentIndex: 0, status: "idle", asModal: false }
 
-export const tourAtom = atom<TourState>(INITIAL_STATE)
+export const tourAtom = atom<TourState>(NO_TOUR)
 
+// also used outside of React
 const store = getDefaultStore()
-const get = () => store.get(tourAtom)
-const set = (update: Partial<TourState>) => store.set(tourAtom, { ...get(), ...update })
+const state = () => store.get(tourAtom)
+const change = (patch: Partial<TourState>) => store.set(tourAtom, current => ({ ...current, ...patch }))
 
-// A new start or the end cancels a step that is still getting ready
+/** Counts up with every start, step change and end: a step still preparing sees that it is no longer wanted */
 let run = 0
 
-function endTour(reason: TourEnd = "dismissed") {
-    const { onEnd, active, currentIndex, steps } = get()
-    run++
-    store.set(tourAtom, INITIAL_STATE)
-    if (active) onEnd?.(reason, currentIndex, steps.length)
+/** Gets a step ready. "skip" when it cannot be shown and wants to be left out then */
+async function readyStep(step: TourStep, isCancelled: () => boolean): Promise<"target" | "modal" | "skip"> {
+    const conditionMet = step.condition?.() ?? true
+    if (!conditionMet && step.conditionFailBehavior === "skip") return "skip"
+    if (step.prepare) {
+        change({ status: "preparing" })
+        await step.prepare()
+    }
+    if (isCancelled() || !conditionMet) return "modal"
+    if (!step.target) return "target"
+    change({ status: "seeking" })
+    const found = await waitForTourTarget(step.target, step.waitForTargetMs ?? 3000, isCancelled)
+    return found ? "target" : step.targetNotFoundBehavior ?? "modal"
 }
 
-async function goToStep(index: number) {
-    const { steps } = get()
+async function show(index: number) {
+    const { steps } = state()
     const step = steps[index]
     if (!step) return
-    const mine = ++run
-    const cancelled = () => mine !== run
-    const skip = () => {
-        const next = nextIndex(steps, index)
-        if (next === null) endTour("finished")
-        else void goToStep(next)
-    }
+    const own = ++run
+    const isCancelled = () => own !== run
+
+    let outcome: Awaited<ReturnType<typeof readyStep>>
     try {
-        let asModal = false
-        if (step.condition && !step.condition()) {
-            if ((step.conditionFailBehavior ?? "modal") === "skip") return skip()
-            asModal = true
-        }
-        if (step.prepare) {
-            set({ status: "preparing" })
-            await step.prepare()
-            if (cancelled()) return
-        }
-        if (step.target && !asModal) {
-            set({ status: "seeking" })
-            const found = await waitForTourTarget(step.target, step.waitForTargetMs ?? 3000, cancelled)
-            if (cancelled()) return
-            if (!found) {
-                if ((step.targetNotFoundBehavior ?? "modal") === "skip") return skip()
-                asModal = true
-            }
-        }
-        set({ currentIndex: index, status: "idle", asModal })
+        outcome = await readyStep(step, isCancelled)
     } catch (error) {
+        if (isCancelled()) return
         console.error("[Tour] Step transition failed:", error)
-        // a broken step is skipped instead of ending the tour
-        if (!cancelled()) skip()
+        outcome = "skip"
     }
+    if (isCancelled()) return
+    if (outcome === "skip") return advance(index)
+    // only now: until here the old step stays on screen
+    change({ currentIndex: index, status: "idle", asModal: outcome === "modal" })
+}
+
+function advance(from: number) {
+    const next = nextIndex(state().steps, from)
+    if (next === null) tour.stop("finished")
+    else void show(next)
 }
 
 export const tour = {
-    start(steps: TourStep[], tourId: string, onEnd?: (reason: TourEnd, at: number, total: number) => void) {
+    state,
+    start(steps: TourStep[], tourId: string, onEnd?: TourState["onEnd"]) {
         if (!steps.length) return
-        run++
-        store.set(tourAtom, { active: true, tourId, steps, currentIndex: 0, status: "idle", asModal: false, onEnd })
-        void goToStep(0)
+        store.set(tourAtom, { ...NO_TOUR, active: true, tourId, steps, onEnd })
+        void show(0)
     },
     next() {
-        const { currentIndex, steps, active } = get()
-        if (!active) return
-        const next = nextIndex(steps, currentIndex)
-        if (next === null) endTour("finished")
-        else void goToStep(next)
+        const { active, currentIndex } = state()
+        if (active) advance(currentIndex)
     },
     prev() {
-        const { currentIndex, steps, active } = get()
-        if (!active) return
-        const prev = prevIndex(steps, currentIndex)
-        if (prev !== null) void goToStep(prev)
+        const { active, steps, currentIndex } = state()
+        const previous = active ? prevIndex(steps, currentIndex) : null
+        if (previous !== null) void show(previous)
     },
     goTo(stepId: string) {
-        const index = get().steps.findIndex(step => step.id === stepId)
-        if (index !== -1) void goToStep(index)
+        void show(state().steps.findIndex(step => step.id === stepId))
     },
-    stop: (reason: TourEnd = "dismissed") => endTour(reason),
-    state: get,
+    stop(reason: TourEnd = "dismissed") {
+        const { active, onEnd, currentIndex, steps } = state()
+        run++
+        store.set(tourAtom, NO_TOUR)
+        if (active) onEnd?.(reason, currentIndex, steps.length)
+    },
 }
 
 export function useTourState() {
