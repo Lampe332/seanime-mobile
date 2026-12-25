@@ -1,104 +1,44 @@
-import { SeaError, useServerMutation, useServerQuery } from "../client/requests"
-import { NakamaCreateWatchParty_Variables, NakamaJoinWatchParty_Variables, NakamaPlayVideo_Variables } from "../generated/endpoint.types"
-import { API_ENDPOINTS } from "../generated/endpoints"
-import { Nakama_MessageResponse } from "../generated/types"
+import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
+import type { SeaError } from "@/api/client/requests"
+import type { NakamaCreateWatchParty_Variables, NakamaJoinWatchParty_Variables, NakamaPlayVideo_Variables } from "@/api/generated/endpoint.types"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { Nakama_MessageResponse } from "@/api/generated/types"
 import { onlyWithServer } from "@/lib/server/without-server"
 
-export function useNakamaReconnectToHost() {
-    return useServerMutation<Nakama_MessageResponse, {}>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaReconnectToHost.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaReconnectToHost.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaReconnectToHost.key],
-        onSuccess: async () => {
+const { NAKAMA } = API_ENDPOINTS
 
-        },
-    })
+export function useNakamaReconnectToHost() {
+    return useCoreMutation<Nakama_MessageResponse, {}>(NAKAMA.NakamaReconnectToHost)
 }
 
 export function useNakamaRemoveStaleConnections() {
-    return useServerMutation<Nakama_MessageResponse, {}>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaRemoveStaleConnections.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaRemoveStaleConnections.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaRemoveStaleConnections.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<Nakama_MessageResponse, {}>(NAKAMA.NakamaRemoveStaleConnections)
 }
 
 export function useNakamaPlayVideo(onError?: (error: SeaError) => void) {
-    return useServerMutation<boolean, NakamaPlayVideo_Variables>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaPlayVideo.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaPlayVideo.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaPlayVideo.key],
-        onSuccess: async () => {
-
-        },
-        ...(onError ? { onError } : {}),
-    })
+    return useCoreMutation<boolean, NakamaPlayVideo_Variables>(NAKAMA.NakamaPlayVideo, { onError })
 }
 
 export function useNakamaCreateWatchParty() {
-    return useServerMutation<any, NakamaCreateWatchParty_Variables>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaCreateWatchParty.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaCreateWatchParty.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaCreateWatchParty.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<any, NakamaCreateWatchParty_Variables>(NAKAMA.NakamaCreateWatchParty)
 }
 
 export function useNakamaJoinWatchParty() {
-    return useServerMutation<Nakama_MessageResponse, NakamaJoinWatchParty_Variables>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaJoinWatchParty.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaJoinWatchParty.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaJoinWatchParty.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<Nakama_MessageResponse, NakamaJoinWatchParty_Variables>(NAKAMA.NakamaJoinWatchParty)
 }
 
 export function useNakamaLeaveWatchParty() {
-    return useServerMutation<Nakama_MessageResponse>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaLeaveWatchParty.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaLeaveWatchParty.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaLeaveWatchParty.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<Nakama_MessageResponse>(NAKAMA.NakamaLeaveWatchParty)
 }
 
 export function useNakamaCreateAndJoinRoom() {
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaCreateAndJoinRoom.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaCreateAndJoinRoom.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaCreateAndJoinRoom.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<boolean>(NAKAMA.NakamaCreateAndJoinRoom)
 }
 
 export function useNakamaDisconnectFromRoom() {
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaDisconnectFromRoom.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaDisconnectFromRoom.methods[0],
-        mutationKey: [API_ENDPOINTS.NAKAMA.NakamaDisconnectFromRoom.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<boolean>(NAKAMA.NakamaDisconnectFromRoom)
 }
 
 export function useNakamaRoomsAvailable() {
-    return useServerQuery<boolean>({
-        endpoint: API_ENDPOINTS.NAKAMA.NakamaRoomsAvailable.endpoint,
-        method: API_ENDPOINTS.NAKAMA.NakamaRoomsAvailable.methods[0],
-        queryKey: [API_ENDPOINTS.NAKAMA.NakamaRoomsAvailable.key],
-        // asked by the Nakama manager at every start: no screen of its own
-        enabled: onlyWithServer(),
-    })
+    return useCoreQuery<boolean>(NAKAMA.NakamaRoomsAvailable, { enabled: onlyWithServer() })
 }

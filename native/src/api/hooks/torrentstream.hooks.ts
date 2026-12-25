@@ -1,70 +1,45 @@
-import { SeaError, useServerMutation, useServerQuery } from "@/api/client/requests"
-import { DeleteTorrentstreamBatchHistory_Variables, GetTorrentstreamBatchHistory_Variables, SaveTorrentstreamSettings_Variables, TorrentstreamStartStream_Variables } from "@/api/generated/endpoint.types"
+import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
+import type { SeaError } from "@/api/client/requests"
+import type {
+    DeleteTorrentstreamBatchHistory_Variables,
+    SaveTorrentstreamSettings_Variables,
+    TorrentstreamStartStream_Variables,
+} from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Models_TorrentstreamSettings, Nullish, Torrentstream_BatchHistoryResponse } from "@/api/generated/types"
-import { useQueryClient } from "@tanstack/react-query"
+import type { Models_TorrentstreamSettings, Torrentstream_BatchHistoryResponse } from "@/api/generated/types"
+import type { Nullish } from "@/types/common"
 
-
+const { STATUS, TORRENT_CLIENT, TORRENTSTREAM } = API_ENDPOINTS
 
 export function useSaveTorrentstreamSettings() {
-    const qc = useQueryClient()
-    return useServerMutation<Models_TorrentstreamSettings, SaveTorrentstreamSettings_Variables>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.SaveTorrentstreamSettings.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.SaveTorrentstreamSettings.methods[0],
-        mutationKey: [API_ENDPOINTS.TORRENTSTREAM.SaveTorrentstreamSettings.key],
-        onSuccess: async () => {
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
-        },
+    return useCoreMutation<Models_TorrentstreamSettings, SaveTorrentstreamSettings_Variables>(TORRENTSTREAM.SaveTorrentstreamSettings, {
+        reload: [STATUS.GetStatus],
     })
 }
 
-/** onError replaces the default error toast (the phone words it itself) */
 export function useTorrentstreamStartStream(onError?: (error: SeaError) => void) {
-    return useServerMutation<boolean, TorrentstreamStartStream_Variables>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStartStream.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStartStream.methods[0],
-        mutationKey: [API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStartStream.key],
-        onSuccess: async () => {
-        },
-        ...(onError ? { onError } : {}),
-    })
+    return useCoreMutation<boolean, TorrentstreamStartStream_Variables>(TORRENTSTREAM.TorrentstreamStartStream, { onError })
 }
 
-/** 4.2.0 "Keep in library": the running stream's torrent into the torrent client, its files into `destination` */
+/** "Keep in library": the streamed torrent goes on as a download */
 export function useTorrentstreamKeep(onError: (error: SeaError) => void) {
-    const qc = useQueryClient()
-    return useServerMutation<{ hash: string, destination: string }, { destination: string }>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.TorrentstreamKeep.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.TorrentstreamKeep.methods[0],
-        mutationKey: [API_ENDPOINTS.TORRENTSTREAM.TorrentstreamKeep.key],
-        onSuccess: async () => {
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.TORRENT_CLIENT.GetActiveTorrentList.key] })
-        },
+    return useCoreMutation<{ hash: string, destination: string }, { destination: string }>(TORRENTSTREAM.TorrentstreamKeep, {
+        reload: [TORRENT_CLIENT.GetActiveTorrentList],
         onError,
     })
 }
 
 export function useGetTorrentstreamBatchHistory(mediaId: Nullish<string | number>, enabled: boolean) {
-    return useServerQuery<Torrentstream_BatchHistoryResponse, GetTorrentstreamBatchHistory_Variables>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamBatchHistory.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamBatchHistory.methods[0],
-        queryKey: [API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamBatchHistory.key, String(mediaId), enabled],
-        data: {
-            mediaId: Number(mediaId)!,
-        },
+    return useCoreQuery<Torrentstream_BatchHistoryResponse>(TORRENTSTREAM.GetTorrentstreamBatchHistory, {
+        // `enabled` only changes the key: opening the sheet asks anew
+        key: [String(mediaId), enabled],
+        data: { mediaId: Number(mediaId) },
         enabled: !!mediaId,
     })
 }
 
 export function useDeleteTorrentstreamBatchHistory() {
-    const qc = useQueryClient()
-
-    return useServerMutation<boolean, DeleteTorrentstreamBatchHistory_Variables>({
-        endpoint: API_ENDPOINTS.TORRENTSTREAM.DeleteTorrentstreamBatchHistory.endpoint,
-        method: API_ENDPOINTS.TORRENTSTREAM.DeleteTorrentstreamBatchHistory.methods[0],
-        mutationKey: [API_ENDPOINTS.TORRENTSTREAM.DeleteTorrentstreamBatchHistory.key],
-        onSuccess: async (_, variables) => {
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.TORRENTSTREAM.GetTorrentstreamBatchHistory.key] })
-        },
+    return useCoreMutation<boolean, DeleteTorrentstreamBatchHistory_Variables>(TORRENTSTREAM.DeleteTorrentstreamBatchHistory, {
+        reload: [TORRENTSTREAM.GetTorrentstreamBatchHistory],
     })
 }

@@ -1,83 +1,76 @@
 import { failureText } from "@/api/client/core-error-text"
-import { useServerMutation } from "@/api/client/requests"
-import { Login_Variables } from "@/api/generated/endpoint.types"
+import { type CoreRoute, useCoreMutation, useReload } from "@/api/client/core-hooks"
+import type { Login_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Status } from "@/api/generated/types"
-import { useSetServerStatus } from "@/main/_hooks/use-server-status"
-import { useRouter } from "@/lib/navigation"
-import { useQueryClient } from "@tanstack/react-query"
+import type { Status } from "@/api/generated/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
+import { useRouter } from "@/lib/navigation"
+import { useSetServerStatus } from "@/main/_hooks/use-server-status"
 
-/** `quietFailure`: a failed login shows no toast; the caller tells why (the account switch) */
-export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = {}) {
-    const queryClient = useQueryClient()
+const { ANILIST, ANIME_COLLECTION, ANIME_ENTRIES, AUTH, MANGA } = API_ENDPOINTS
+
+/** The account's lists, read again before Home opens */
+const LISTS: CoreRoute[] = [
+    ANIME_COLLECTION.GetLibraryCollection,
+    ANILIST.GetRawAnimeCollection,
+    ANILIST.GetRawAnimeCollectionTags,
+    ANILIST.GetAnimeCollection,
+    MANGA.GetRawAnilistMangaCollection,
+    MANGA.GetRawAnilistMangaCollectionTags,
+    MANGA.GetMangaCollection,
+    // worked out from the account's lists; Home and Discover share it
+    ANILIST.AnilistListMissedSequels,
+]
+
+/** What may follow while Home is already open */
+const REST: CoreRoute[] = [
+    ANIME_ENTRIES.GetMissingEpisodes,
+    ANIME_ENTRIES.GetAnimeEntry,
+    MANGA.GetMangaEntry,
+    ANIME_COLLECTION.GetAnimeCollectionSchedule,
+    ANIME_ENTRIES.GetUpcomingEpisodes,
+    ANILIST.GetAniListStats,
+]
+
+function useOpenHomeAnew() {
+    const reload = useReload()
     const router = useRouter()
+
+    return async (beforeHome?: () => void) => {
+        for (const route of LISTS) await reload(route)
+        beforeHome?.()
+        router.push("/")
+        void reload(...REST)
+    }
+}
+
+/** `quietFailure`: the caller explains a failure itself (switching accounts) */
+export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = {}) {
+    const openHomeAnew = useOpenHomeAnew()
     const setServerStatus = useSetServerStatus()
 
-    return useServerMutation<Status, Login_Variables>({
-        endpoint: API_ENDPOINTS.AUTH.Login.endpoint,
-        method: API_ENDPOINTS.AUTH.Login.methods[0],
-        mutationKey: [API_ENDPOINTS.AUTH.Login.key],
+    return useCoreMutation<Status, Login_Variables>(AUTH.Login, {
         onSuccess: async data => {
-            if (data) {
-                toast.success(tr("Signed in", "Angemeldet"))
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key] })
-                // missed sequels are worked out from the lists of the account (Home and Discover share the key)
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key] })
-                setServerStatus(data)
-                router.push("/")
-                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key] })
-                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
-                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key] })
-                // the rest of the home screen, as "Refresh AniList" does (anilist.hooks.ts)
-                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key] })
-                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key] })
-                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAniListStats.key] })
-            }
+            if (!data) return
+            toast.success(tr("Signed in", "Angemeldet"))
+            await openHomeAnew(() => setServerStatus(data))
         },
-        onError: async error => {
-            if (quietFailure) return
-            toast.error(failureText(error.message))
+        onError: error => {
+            if (!quietFailure) toast.error(failureText(error.message))
         },
     })
 }
 
 export function useLogout() {
-    const queryClient = useQueryClient()
-    const router = useRouter()
+    const openHomeAnew = useOpenHomeAnew()
     const setServerStatus = useSetServerStatus()
 
-    return useServerMutation<Status>({
-        endpoint: API_ENDPOINTS.AUTH.Logout.endpoint,
-        method: API_ENDPOINTS.AUTH.Logout.methods[0],
-        mutationKey: [API_ENDPOINTS.AUTH.Logout.key],
+    return useCoreMutation<Status>(AUTH.Logout, {
         onSuccess: async data => {
-            if (data) {
-                setServerStatus(data)
-            }
+            if (data) setServerStatus(data)
             toast.success(tr("Signed out", "Abgemeldet"))
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key] })
-            router.push("/")
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAniListStats.key] })
+            await openHomeAnew()
         },
     })
 }

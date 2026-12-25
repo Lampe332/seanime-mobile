@@ -1,45 +1,28 @@
-import { SeaError, useServerMutation } from "@/api/client/requests"
-import { DebridAddTorrents_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/generated/endpoint.types"
+import { useCoreMutation, useReload } from "@/api/client/core-hooks"
+import type { SeaError } from "@/api/client/requests"
+import type { DebridAddTorrents_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Models_DebridSettings } from "@/api/generated/types"
-import { useQueryClient } from "@tanstack/react-query"
-import { tr } from "@/lib/app-language"
+import type { Models_DebridSettings } from "@/api/generated/types"
 import { toast } from "@/components/ui/toast/toast-store"
+import { tr } from "@/lib/app-language"
+
+const { DEBRID, STATUS } = API_ENDPOINTS
 
 export function useSaveDebridSettings() {
-    const qc = useQueryClient()
-    return useServerMutation<Models_DebridSettings, SaveDebridSettings_Variables>({
-        endpoint: API_ENDPOINTS.DEBRID.SaveDebridSettings.endpoint,
-        method: API_ENDPOINTS.DEBRID.SaveDebridSettings.methods[0],
-        mutationKey: [API_ENDPOINTS.DEBRID.SaveDebridSettings.key],
-        onSuccess: async () => {
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
-        },
-    })
+    return useCoreMutation<Models_DebridSettings, SaveDebridSettings_Variables>(DEBRID.SaveDebridSettings, { reload: [STATUS.GetStatus] })
 }
 
 export function useDebridAddTorrents(onSuccess: () => void) {
-    const qc = useQueryClient()
-    return useServerMutation<boolean, DebridAddTorrents_Variables>({
-        endpoint: API_ENDPOINTS.DEBRID.DebridAddTorrents.endpoint,
-        method: API_ENDPOINTS.DEBRID.DebridAddTorrents.methods[0],
-        mutationKey: [API_ENDPOINTS.DEBRID.DebridAddTorrents.key],
+    const reload = useReload()
+    return useCoreMutation<boolean, DebridAddTorrents_Variables>(DEBRID.DebridAddTorrents, {
         onSuccess: async () => {
             onSuccess()
             toast.success(tr("Torrent added", "Torrent hinzugefügt"))
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.DEBRID.DebridGetTorrents.key] })
+            await reload(DEBRID.DebridGetTorrents)
         },
     })
 }
 
-/** onError replaces the default error toast (the phone words it itself) */
 export function useDebridStartStream(onError?: (error: SeaError) => void) {
-    return useServerMutation<boolean, DebridStartStream_Variables>({
-        endpoint: API_ENDPOINTS.DEBRID.DebridStartStream.endpoint,
-        method: API_ENDPOINTS.DEBRID.DebridStartStream.methods[0],
-        mutationKey: [API_ENDPOINTS.DEBRID.DebridStartStream.key],
-        onSuccess: async () => {
-        },
-        ...(onError ? { onError } : {}),
-    })
+    return useCoreMutation<boolean, DebridStartStream_Variables>(DEBRID.DebridStartStream, { onError })
 }

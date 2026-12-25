@@ -1,236 +1,189 @@
-import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import { AnilistListManga_Variables, GetMangaEntryChapters_Variables, GetMangaEntryPages_Variables, GetMangaMapping_Variables, MangaManualMapping_Variables, MangaManualSearch_Variables, PreviewMangaMapping_Variables, RemoveMangaMapping_Variables, StartMangaSourceRefresh_Variables, UpdateMangaProgress_Variables } from "@/api/generated/endpoint.types"
+import { useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
+import type {
+    AnilistListManga_Variables,
+    GetMangaEntryChapters_Variables,
+    GetMangaEntryPages_Variables,
+    GetMangaMapping_Variables,
+    MangaManualMapping_Variables,
+    MangaManualSearch_Variables,
+    PreviewMangaMapping_Variables,
+    RemoveMangaMapping_Variables,
+    StartMangaSourceRefresh_Variables,
+    UpdateMangaProgress_Variables,
+} from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { AL_ListManga, AL_MangaCollection, AL_MangaDetailsById_Media, HibikeManga_SearchResult, Manga_ChapterContainer, Manga_Collection, Manga_Entry, Manga_MangaLatestChapterNumberItem, Manga_MangaPreferences, Manga_MangaSourceRefreshJob, Manga_MappingPreview, Manga_MappingResponse, Manga_PageContainer, Nullish } from "@/api/generated/types"
+import type {
+    AL_ListManga,
+    AL_MangaCollection,
+    AL_MangaDetailsById_Media,
+    HibikeManga_SearchResult,
+    Manga_ChapterContainer,
+    Manga_Collection,
+    Manga_Entry,
+    Manga_MangaLatestChapterNumberItem,
+    Manga_MangaPreferences,
+    Manga_MangaSourceRefreshJob,
+    Manga_MappingPreview,
+    Manga_MappingResponse,
+    Manga_PageContainer,
+} from "@/api/generated/types"
 import { MANGA_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
-import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
-import { useQueryClient } from "@tanstack/react-query"
+import { MANUAL_SEARCH_LIMIT_MS, sourceTimeLimit } from "@/api/hooks/onlinestream.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
-import { MANUAL_SEARCH_LIMIT_MS } from "@/api/hooks/onlinestream.hooks"
 import { tr } from "@/lib/app-language"
+import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
+import type { Nullish } from "@/types/common"
+import { useQueryClient } from "@tanstack/react-query"
 
-/** Like the anime collection (anilist.hooks.ts): read by several screens at once, every change invalidates it */
-const COLLECTION_STALE_TIME = 2 * 60_000
+const { MANGA } = API_ENDPOINTS
+
+type Id = Nullish<string | number>
+
+// as for the anime collections (anilist.hooks.ts): shared by many screens, every change invalidates it
+const COLLECTION_STALE_TIME = 120_000
 
 export function useGetRawAnilistMangaCollection() {
-    return useServerQuery<AL_MangaCollection>({
-        endpoint: API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.endpoint,
-        method: API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key],
-        enabled: true,
-        staleTime: COLLECTION_STALE_TIME,
-    })
+    return useCoreQuery<AL_MangaCollection>(MANGA.GetRawAnilistMangaCollection, { staleTime: COLLECTION_STALE_TIME })
 }
 
 export function useGetRawAnilistMangaCollectionTags() {
-    return useServerQuery<Record<number, Array<string>>>({
-        endpoint: API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.endpoint,
-        method: API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key],
-        enabled: true,
-        staleTime: COLLECTION_STALE_TIME,
-    })
+    return useCoreQuery<Record<number, string[]>>(MANGA.GetRawAnilistMangaCollectionTags, { staleTime: COLLECTION_STALE_TIME })
 }
 
 export function useGetMangaCollection() {
-    return useServerQuery<Manga_Collection>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaCollection.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaCollection.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key],
-        enabled: true,
-        staleTime: COLLECTION_STALE_TIME,
-    })
+    return useCoreQuery<Manga_Collection>(MANGA.GetMangaCollection, { staleTime: COLLECTION_STALE_TIME })
+}
+
+export function useGetMangaLatestChapterNumbersMap() {
+    return useCoreQuery<Record<number, Manga_MangaLatestChapterNumberItem[]>>(MANGA.GetMangaLatestChapterNumbersMap)
+}
+
+export function useAnilistListManga(variables: AnilistListManga_Variables, enabled?: boolean) {
+    return useCoreQuery<AL_ListManga>(MANGA.AnilistListManga, { key: [variables], data: variables, enabled: enabled ?? true })
 }
 
 export function useGetMangaPreferences() {
-    return useServerQuery<Manga_MangaPreferences>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaPreferences.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaPreferences.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaPreferences.key],
-        enabled: true,
-    })
+    return useCoreQuery<Manga_MangaPreferences>(MANGA.GetMangaPreferences)
 }
 
 export function useImportMangaPreferences() {
-    return useServerMutation<Manga_MangaPreferences, Manga_MangaPreferences>({
-        endpoint: API_ENDPOINTS.MANGA.ImportMangaPreferences.endpoint,
-        method: API_ENDPOINTS.MANGA.ImportMangaPreferences.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.ImportMangaPreferences.key],
-    })
+    return useCoreMutation<Manga_MangaPreferences, Manga_MangaPreferences>(MANGA.ImportMangaPreferences)
 }
 
+/*
+ * The background check of the sources for new chapters
+ */
+
 export function useGetMangaSourceRefresh(enabled = true) {
-    return useServerQuery<Manga_MangaSourceRefreshJob | null>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaSourceRefresh.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaSourceRefresh.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaSourceRefresh.key],
-        // a background job, asked on Home, the manga list and the chapter list; without the server the core's (phase 7f)
-        enabled,
-        retry: false,
-    })
+    return useCoreQuery<Manga_MangaSourceRefreshJob | null>(MANGA.GetMangaSourceRefresh, { enabled, retry: false })
+}
+
+function useKeepSourceRefresh() {
+    const queryClient = useQueryClient()
+    return (job: Manga_MangaSourceRefreshJob | null | undefined) => {
+        queryClient.setQueryData([MANGA.GetMangaSourceRefresh.key], job)
+    }
 }
 
 export function useStartMangaSourceRefresh() {
-    const queryClient = useQueryClient()
-    return useServerMutation<Manga_MangaSourceRefreshJob, StartMangaSourceRefresh_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.StartMangaSourceRefresh.endpoint,
-        method: API_ENDPOINTS.MANGA.StartMangaSourceRefresh.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.StartMangaSourceRefresh.key],
-        onSuccess: job => {
-            queryClient.setQueryData([API_ENDPOINTS.MANGA.GetMangaSourceRefresh.key], job)
-        },
+    return useCoreMutation<Manga_MangaSourceRefreshJob, StartMangaSourceRefresh_Variables>(MANGA.StartMangaSourceRefresh, {
+        onSuccess: useKeepSourceRefresh(),
     })
 }
 
 export function useStopMangaSourceRefresh() {
-    const queryClient = useQueryClient()
-    return useServerMutation<Manga_MangaSourceRefreshJob | null>({
-        endpoint: API_ENDPOINTS.MANGA.StopMangaSourceRefresh.endpoint,
-        method: API_ENDPOINTS.MANGA.StopMangaSourceRefresh.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.StopMangaSourceRefresh.key],
-        onSuccess: job => {
-            queryClient.setQueryData([API_ENDPOINTS.MANGA.GetMangaSourceRefresh.key], job)
-        },
-    })
+    return useCoreMutation<Manga_MangaSourceRefreshJob | null>(MANGA.StopMangaSourceRefresh, { onSuccess: useKeepSourceRefresh() })
 }
 
-export function useGetMangaEntry(id: Nullish<string | number>) {
-    return useServerQuery<Manga_Entry>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaEntry.endpoint.replace("{id}", String(id)),
-        method: API_ENDPOINTS.MANGA.GetMangaEntry.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)],
-        enabled: !!id,
-        staleTime: getEntryPreloadStaleTime("manga", id),
-    })
+/*
+ * One manga
+ */
+
+export function useGetMangaEntry(id: Id) {
+    return useCoreQuery<Manga_Entry>(MANGA.GetMangaEntry, { id, enabled: !!id, staleTime: getEntryPreloadStaleTime("manga", id) })
 }
 
-export function useGetMangaEntryDetails(id: Nullish<string | number>) {
-    return useServerQuery<AL_MangaDetailsById_Media>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaEntryDetails.endpoint.replace("{id}", String(id)),
-        method: API_ENDPOINTS.MANGA.GetMangaEntryDetails.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryDetails.key, String(id)],
+export function useGetMangaEntryDetails(id: Id) {
+    return useCoreQuery<AL_MangaDetailsById_Media>(MANGA.GetMangaEntryDetails, {
+        id,
         enabled: !!id,
         staleTime: getEntryPreloadStaleTime("manga", id),
     })
 }
 
 export function useGetMangaEntryChapters(variables: Partial<GetMangaEntryChapters_Variables>) {
-    return useServerQuery<Manga_ChapterContainer, GetMangaEntryChapters_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaEntryChapters.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaEntryChapters.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryChapters.key, String(variables.mediaId), variables.provider],
-        data: variables as GetMangaEntryChapters_Variables,
-        enabled: !!variables.mediaId && !!variables.provider,
+    const { mediaId, provider } = variables
+    return useCoreQuery<Manga_ChapterContainer>(MANGA.GetMangaEntryChapters, {
+        key: [String(mediaId), provider],
+        data: variables,
+        enabled: !!mediaId && !!provider,
         muteError: true,
     })
 }
 
 export function useGetMangaEntryPages(variables: Partial<GetMangaEntryPages_Variables>) {
-    return useServerQuery<Manga_PageContainer, GetMangaEntryPages_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaEntryPages.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaEntryPages.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryPages.key, String(variables.mediaId), variables.provider, variables.chapterId,
-            variables.doublePage],
-        data: variables as GetMangaEntryPages_Variables,
-        enabled: !!variables.mediaId && !!variables.provider && !!variables.chapterId,
-        // A chapter's pages do not change while it is read (the core keeps them 10 min too). Without this every remount
-        // refetched them, rebuilt the picture addresses and loaded every page a second time.
-        staleTime: 10 * 60_000,
-    })
-}
-
-export function useAnilistListManga(variables: AnilistListManga_Variables, enabled?: boolean) {
-    return useServerQuery<AL_ListManga, AnilistListManga_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.AnilistListManga.endpoint,
-        method: API_ENDPOINTS.MANGA.AnilistListManga.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.AnilistListManga.key, variables],
+    const { mediaId, provider, chapterId, doublePage } = variables
+    return useCoreQuery<Manga_PageContainer>(MANGA.GetMangaEntryPages, {
+        key: [String(mediaId), provider, chapterId, doublePage],
         data: variables,
-        enabled: enabled ?? true,
+        enabled: !!mediaId && !!provider && !!chapterId,
+        // as long as the core keeps them: asking again gives new picture addresses, and every page would load twice
+        staleTime: 600_000,
     })
 }
 
-export function useUpdateMangaProgress(id: Nullish<string | number>) {
+export function useUpdateMangaProgress(id: Id) {
     const queryClient = useQueryClient()
-
-    return useServerMutation<boolean, UpdateMangaProgress_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.UpdateMangaProgress.endpoint,
-        method: API_ENDPOINTS.MANGA.UpdateMangaProgress.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.UpdateMangaProgress.key],
-        onSuccess: async () => {
-            await reloadTitleThenLists(queryClient, [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS)
-        },
+    return useCoreMutation<boolean, UpdateMangaProgress_Variables>(MANGA.UpdateMangaProgress, {
+        onSuccess: () => reloadTitleThenLists(queryClient, [MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS),
     })
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/*
+ * Matching a manga with a source by hand
+ */
+
+const MAPPED = [MANGA.GetMangaEntryChapters, MANGA.GetMangaEntryPages, MANGA.GetMangaMapping]
 
 export function useMangaManualSearch(mediaId: Nullish<number>, provider: Nullish<string>) {
-    return useServerMutation<Array<HibikeManga_SearchResult>, MangaManualSearch_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.MangaManualSearch.endpoint,
-        method: API_ENDPOINTS.MANGA.MangaManualSearch.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.MangaManualSearch.key, String(mediaId), provider],
+    return useCoreMutation<HibikeManga_SearchResult[], MangaManualSearch_Variables>(MANGA.MangaManualSearch, {
+        key: [String(mediaId), provider],
         gcTime: 0,
-        // a source that cannot be reached ends in an error toast instead of a spinner for good (stress test 4.5.0 B-F5)
-        timeLimit: { ms: MANUAL_SEARCH_LIMIT_MS, message: tr("The source did not answer in time. Try again or pick another source.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es noch einmal oder nimm eine andere Quelle.") },
+        // no endless spinner (stress test 4.5.0 B-F5)
+        timeLimit: sourceTimeLimit(MANUAL_SEARCH_LIMIT_MS),
     })
 }
 
 export function usePreviewMangaMapping() {
-    return useServerMutation<Manga_MappingPreview, PreviewMangaMapping_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.PreviewMangaMapping.endpoint,
-        method: API_ENDPOINTS.MANGA.PreviewMangaMapping.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.PreviewMangaMapping.key],
-    })
+    return useCoreMutation<Manga_MappingPreview, PreviewMangaMapping_Variables>(MANGA.PreviewMangaMapping)
 }
 
 export function useMangaManualMapping() {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean, MangaManualMapping_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.MangaManualMapping.endpoint,
-        method: API_ENDPOINTS.MANGA.MangaManualMapping.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.MangaManualMapping.key],
+    const reload = useReload()
+    return useCoreMutation<boolean, MangaManualMapping_Variables>(MANGA.MangaManualMapping, {
         onSuccess: () => {
-            // not awaited: the match is saved, its sheet closes while the chapters load again
             toast.success(tr("Match saved", "Zuordnung gespeichert"))
-            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryChapters.key] })
-            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryPages.key] })
-            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaMapping.key] })
+            // not waited for: the sheet closes while the chapters load
+            void reload(...MAPPED)
         },
     })
 }
 
 export function useGetMangaMapping(variables: Partial<GetMangaMapping_Variables>) {
-    return useServerQuery<Manga_MappingResponse, GetMangaMapping_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaMapping.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaMapping.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaMapping.key, String(variables.mediaId), variables.provider],
-        data: variables as GetMangaMapping_Variables,
-        enabled: !!variables.provider && !!variables.mediaId,
+    const { mediaId, provider } = variables
+    return useCoreQuery<Manga_MappingResponse>(MANGA.GetMangaMapping, {
+        key: [String(mediaId), provider],
+        data: variables,
+        enabled: !!mediaId && !!provider,
     })
 }
 
 export function useRemoveMangaMapping() {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean, RemoveMangaMapping_Variables>({
-        endpoint: API_ENDPOINTS.MANGA.RemoveMangaMapping.endpoint,
-        method: API_ENDPOINTS.MANGA.RemoveMangaMapping.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA.RemoveMangaMapping.key],
+    const reload = useReload()
+    return useCoreMutation<boolean, RemoveMangaMapping_Variables>(MANGA.RemoveMangaMapping, {
         onSuccess: async () => {
             toast.info(tr("Match removed", "Zuordnung entfernt"))
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryChapters.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryPages.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaMapping.key] })
+            await reload(...MAPPED)
         },
-    })
-}
-
-export function useGetMangaLatestChapterNumbersMap() {
-    return useServerQuery<Record<number, Array<Manga_MangaLatestChapterNumberItem>>>({
-        endpoint: API_ENDPOINTS.MANGA.GetMangaLatestChapterNumbersMap.endpoint,
-        method: API_ENDPOINTS.MANGA.GetMangaLatestChapterNumbersMap.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA.GetMangaLatestChapterNumbersMap.key],
-        enabled: true,
     })
 }

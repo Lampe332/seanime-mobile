@@ -1,128 +1,87 @@
-import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import { AnimeEntryBulkAction_Variables, AnimeEntryManualMatch_Variables, FetchAnimeEntrySuggestions_Variables, ToggleAnimeEntrySilenceStatus_Variables, UpdateAnimeEntryProgress_Variables, UpdateAnimeEntryRepeat_Variables } from "@/api/generated/endpoint.types"
+import { useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
+import type {
+    AnimeEntryBulkAction_Variables,
+    AnimeEntryManualMatch_Variables,
+    FetchAnimeEntrySuggestions_Variables,
+    ToggleAnimeEntrySilenceStatus_Variables,
+    UpdateAnimeEntryProgress_Variables,
+    UpdateAnimeEntryRepeat_Variables,
+} from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_UpcomingEpisodes, Nullish } from "@/api/generated/types"
-import { ANIME_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
-import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
-import { useQueryClient } from "@tanstack/react-query"
+import type { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_UpcomingEpisodes } from "@/api/generated/types"
+import { ANIME_LIST_KEYS, reloadAll, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
+import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
+import type { Nullish } from "@/types/common"
+import { useQueryClient } from "@tanstack/react-query"
 
-export function useGetAnimeEntry(id: Nullish<string | number>) {
-    return useServerQuery<Anime_Entry>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.endpoint.replace("{id}", String(id)),
-        method: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.methods[0],
-        queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)],
-        enabled: !!id,
-        staleTime: getEntryPreloadStaleTime("anime", id),
-    })
+const { ANIME_COLLECTION, ANIME_ENTRIES, LIBRARY_EXPLORER } = API_ENDPOINTS
+
+type Id = Nullish<string | number>
+
+export function useGetAnimeEntry(id: Id) {
+    return useCoreQuery<Anime_Entry>(ANIME_ENTRIES.GetAnimeEntry, { id, enabled: !!id, staleTime: getEntryPreloadStaleTime("anime", id) })
 }
 
 export function useAnimeEntryBulkAction(id?: Nullish<number>, onSuccess?: () => void) {
     const queryClient = useQueryClient()
+    const reload = useReload()
 
-    return useServerMutation<Array<Anime_LocalFile>, AnimeEntryBulkAction_Variables>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.AnimeEntryBulkAction.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.AnimeEntryBulkAction.methods[0],
-        mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.AnimeEntryBulkAction.key, String(id)],
+    return useCoreMutation<Anime_LocalFile[], AnimeEntryBulkAction_Variables>(ANIME_ENTRIES.AnimeEntryBulkAction, {
+        key: [String(id)],
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.LIBRARY_EXPLORER.GetLibraryExplorerFileTree.key] })
+            await reload(ANIME_COLLECTION.GetLibraryCollection)
+            await reloadAll(queryClient, [[ANIME_ENTRIES.GetAnimeEntry.key, String(id)], [LIBRARY_EXPLORER.GetLibraryExplorerFileTree.key]])
             onSuccess?.()
         },
     })
 }
 
 export function useFetchAnimeEntrySuggestions() {
-    return useServerMutation<Array<AL_BaseAnime>, FetchAnimeEntrySuggestions_Variables>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.FetchAnimeEntrySuggestions.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.FetchAnimeEntrySuggestions.methods[0],
-        mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.FetchAnimeEntrySuggestions.key],
-        onSuccess: async () => {
-
-        },
-    })
+    return useCoreMutation<AL_BaseAnime[], FetchAnimeEntrySuggestions_Variables>(ANIME_ENTRIES.FetchAnimeEntrySuggestions)
 }
 
 export function useAnimeEntryManualMatch() {
-    const queryClient = useQueryClient()
+    const reload = useReload()
 
-    return useServerMutation<Array<Anime_LocalFile>, AnimeEntryManualMatch_Variables>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.AnimeEntryManualMatch.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.AnimeEntryManualMatch.methods[0],
-        mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.AnimeEntryManualMatch.key],
+    return useCoreMutation<Anime_LocalFile[], AnimeEntryManualMatch_Variables>(ANIME_ENTRIES.AnimeEntryManualMatch, {
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
-            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.LIBRARY_EXPLORER.GetLibraryExplorerFileTree.key] })
+            await reload(ANIME_COLLECTION.GetLibraryCollection)
+            await reload(ANIME_ENTRIES.GetAnimeEntry)
+            void reload(LIBRARY_EXPLORER.GetLibraryExplorerFileTree)
             toast.success(tr("Files matched", "Dateien zugeordnet"))
         },
     })
 }
 
-export function useGetAnimeEntrySilenceStatus(id: Nullish<string | number>) {
-    const { data, ...rest } = useServerQuery({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntrySilenceStatus.endpoint.replace("{id}", String(id)),
-        method: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntrySilenceStatus.methods[0],
-        queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntrySilenceStatus.key, String(id)],
-        enabled: !!id,
-    })
-
-    return { isSilenced: !!data, ...rest }
+export function useGetAnimeEntrySilenceStatus(id: Id) {
+    const { data, ...query } = useCoreQuery<boolean>(ANIME_ENTRIES.GetAnimeEntrySilenceStatus, { id, enabled: !!id })
+    return { ...query, isSilenced: !!data }
 }
 
 export function useToggleAnimeEntrySilenceStatus() {
+    return useCoreMutation<boolean, ToggleAnimeEntrySilenceStatus_Variables>(ANIME_ENTRIES.ToggleAnimeEntrySilenceStatus, {
+        reload: [ANIME_ENTRIES.GetAnimeEntrySilenceStatus, ANIME_ENTRIES.GetMissingEpisodes],
+    })
+}
+
+export function useUpdateAnimeEntryProgress(id: Id, episodeNumber: number, showToast = true) {
     const queryClient = useQueryClient()
 
-    return useServerMutation<boolean, ToggleAnimeEntrySilenceStatus_Variables>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.ToggleAnimeEntrySilenceStatus.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.ToggleAnimeEntrySilenceStatus.methods[0],
-        mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.ToggleAnimeEntrySilenceStatus.key],
+    return useCoreMutation<boolean, UpdateAnimeEntryProgress_Variables>(ANIME_ENTRIES.UpdateAnimeEntryProgress, {
+        key: [id, episodeNumber],
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntrySilenceStatus.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key] })
+            await reloadTitleThenLists(queryClient, id ? [ANIME_ENTRIES.GetAnimeEntry.key, String(id)] : null, ANIME_LIST_KEYS)
+            if (showToast) toast.success(tr("Progress updated", "Fortschritt aktualisiert"))
         },
     })
 }
 
-export function useUpdateAnimeEntryProgress(id: Nullish<string | number>, episodeNumber: number, showToast: boolean = true) {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean, UpdateAnimeEntryProgress_Variables>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryProgress.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryProgress.methods[0],
-        mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryProgress.key, id, episodeNumber],
-        onSuccess: async () => {
-            await reloadTitleThenLists(queryClient, id ? [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] : null, ANIME_LIST_KEYS)
-            if (showToast) {
-                toast.success(tr("Progress updated", "Fortschritt aktualisiert"))
-            }
-        },
-    })
-}
-
-export function useUpdateAnimeEntryRepeat(id: Nullish<string | number>) {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean, UpdateAnimeEntryRepeat_Variables>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryRepeat.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryRepeat.methods[0],
-        mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryRepeat.key, id],
-        onSuccess: async () => {
-            // if (id) {
-            //     await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] })
-            // }
-            // toast.success("Updated successfully")
-        },
-    })
+export function useUpdateAnimeEntryRepeat(id: Id) {
+    return useCoreMutation<boolean, UpdateAnimeEntryRepeat_Variables>(ANIME_ENTRIES.UpdateAnimeEntryRepeat, { key: [id] })
 }
 
 export function useGetUpcomingEpisodes() {
-    return useServerQuery<Anime_UpcomingEpisodes>({
-        endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.endpoint,
-        method: API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.methods[0],
-        queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key],
-        enabled: true,
-    })
+    return useCoreQuery<Anime_UpcomingEpisodes>(ANIME_ENTRIES.GetUpcomingEpisodes)
 }

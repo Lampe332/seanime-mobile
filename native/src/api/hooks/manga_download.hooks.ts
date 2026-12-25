@@ -1,106 +1,65 @@
-import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import {
+import { useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
+import type {
     DeleteMangaDownloadedChapters_Variables,
     DownloadMangaChapters_Variables,
     GetMangaDownloadData_Variables,
 } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Manga_MediaDownloadData, Nullish } from "@/api/generated/types"
-import { useQueryClient } from "@tanstack/react-query"
+import type { Manga_MediaDownloadData } from "@/api/generated/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
+import type { Nullish } from "@/types/common"
+
+const { MANGA_DOWNLOAD } = API_ENDPOINTS
+const { GetMangaDownloadData: DATA, GetMangaDownloadQueue: QUEUE } = MANGA_DOWNLOAD
 
 export function useDownloadMangaChapters(id: Nullish<string | number>, provider: Nullish<string>) {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<true | { missing: number }, DownloadMangaChapters_Variables>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.DownloadMangaChapters.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.DownloadMangaChapters.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.DownloadMangaChapters.key, String(id), provider],
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
-        },
+    return useCoreMutation<true | { missing: number }, DownloadMangaChapters_Variables>(MANGA_DOWNLOAD.DownloadMangaChapters, {
+        key: [String(id), provider],
+        reload: [DATA],
     })
 }
 
 export function useGetMangaDownloadData(variables: Partial<GetMangaDownloadData_Variables>) {
-    return useServerQuery<Manga_MediaDownloadData, GetMangaDownloadData_Variables>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.methods[0],
-        queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key, String(variables.mediaId), String(variables.cached)],
-        data: variables as GetMangaDownloadData_Variables,
-        enabled: !!variables.mediaId,
-    })
+    const { mediaId, cached } = variables
+    return useCoreQuery<Manga_MediaDownloadData>(DATA, { key: [String(mediaId), String(cached)], data: variables, enabled: !!mediaId })
 }
 
 export function useStartMangaDownloadQueue() {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.StartMangaDownloadQueue.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.StartMangaDownloadQueue.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.StartMangaDownloadQueue.key],
+    const reload = useReload()
+    return useCoreMutation<boolean>(MANGA_DOWNLOAD.StartMangaDownloadQueue, {
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
+            await reload(QUEUE, DATA)
             toast.info(tr("Downloading chapters", "Kapitel werden heruntergeladen"))
         },
     })
 }
 
 export function useStopMangaDownloadQueue() {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.StopMangaDownloadQueue.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.StopMangaDownloadQueue.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.StopMangaDownloadQueue.key],
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
-            toast.success(tr("Download queue stopped", "Download-Warteschlange angehalten"))
-        },
+    return useCoreMutation<boolean>(MANGA_DOWNLOAD.StopMangaDownloadQueue, {
+        reload: [QUEUE],
+        message: () => tr("Download queue stopped", "Download-Warteschlange angehalten"),
     })
 }
 
 export function useClearAllChapterDownloadQueue() {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.ClearAllChapterDownloadQueue.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.ClearAllChapterDownloadQueue.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.ClearAllChapterDownloadQueue.key],
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
-            toast.success(tr("Download queue cleared", "Download-Warteschlange geleert"))
-        },
+    return useCoreMutation<boolean>(MANGA_DOWNLOAD.ClearAllChapterDownloadQueue, {
+        reload: [QUEUE],
+        message: () => tr("Download queue cleared", "Download-Warteschlange geleert"),
     })
 }
 
 export function useResetErroredChapterDownloadQueue() {
-    const queryClient = useQueryClient()
-
-    return useServerMutation<boolean>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.ResetErroredChapterDownloadQueue.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.ResetErroredChapterDownloadQueue.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.ResetErroredChapterDownloadQueue.key],
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
-            toast.success(tr("Failed chapters reset", "Fehlgeschlagene Kapitel zurückgesetzt"))
-        },
+    return useCoreMutation<boolean>(MANGA_DOWNLOAD.ResetErroredChapterDownloadQueue, {
+        reload: [QUEUE, DATA],
+        message: () => tr("Failed chapters reset", "Fehlgeschlagene Kapitel zurückgesetzt"),
     })
 }
 
 export function useDeleteMangaDownloadedChapters(id: Nullish<string | number>, provider: string | null) {
-    const queryClient = useQueryClient()
-    return useServerMutation<boolean, DeleteMangaDownloadedChapters_Variables>({
-        endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.DeleteMangaDownloadedChapters.endpoint,
-        method: API_ENDPOINTS.MANGA_DOWNLOAD.DeleteMangaDownloadedChapters.methods[0],
-        mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.DeleteMangaDownloadedChapters.key, String(id), provider],
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
-            toast.success(tr("Chapters deleted", "Kapitel gelöscht"))
-        },
+    return useCoreMutation<boolean, DeleteMangaDownloadedChapters_Variables>(MANGA_DOWNLOAD.DeleteMangaDownloadedChapters, {
+        key: [String(id), provider],
+        reload: [DATA],
+        message: () => tr("Chapters deleted", "Kapitel gelöscht"),
     })
 }
-

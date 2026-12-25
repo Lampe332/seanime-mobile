@@ -1,12 +1,13 @@
-import { buildSeaQuery, type SeaError, useServerMutation, useServerQuery } from "@/api/client/requests"
-import {
+import { addressOf, type CoreRoute, useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
+import { buildSeaQuery, type SeaError } from "@/api/client/requests"
+import type {
     AnilistListAnime_Variables,
     AnilistListRecentAiringAnime_Variables,
     DeleteAnilistListEntry_Variables,
     EditAnilistListEntry_Variables,
 } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import {
+import type {
     AL_AnimeCollection,
     AL_AnimeDetailsById_Media,
     AL_BaseAnime,
@@ -14,207 +15,142 @@ import {
     AL_ListRecentAnime,
     AL_Stats,
     AL_StudioDetails,
-    Nullish,
 } from "@/api/generated/types"
 import { joinDetailPages, nextDetailPage } from "@/api/hooks/detail-pages"
 import { ANIME_LIST_KEYS, MANGA_LIST_KEYS, reloadAll, reloadTitleThenLists } from "@/api/hooks/list-reload"
+import { useMalStatus } from "@/api/hooks/mal.hooks"
+import { toast } from "@/components/ui/toast/toast-store"
 import { addsToPlanning, type ListAnswer, type PageAnswer } from "@/core/anilist/added-entry"
 import { readListsAnew } from "@/core/anilist/anilist"
-import { useMalStatus } from "@/api/hooks/mal.hooks"
+import { tr } from "@/lib/app-language"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
-import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import type { Nullish } from "@/types/common"
+import { type InfiniteData, type QueryKey, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
-import * as React from "react"
-import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { useMemo } from "react"
 
-/**
- * The AniList collection is read by many screens at once (Home, Discover, Search, My lists): a new one does not fetch it
- * again within 2 minutes. Every change invalidates it anyway (edit, delete, progress, refresh, the core's
- * "refreshed-anilist-anime-collection" event, an account change).
- */
-const COLLECTION_STALE_TIME = 2 * 60_000
+const { ANILIST, ANIME_COLLECTION, ANIME_ENTRIES, MANGA } = API_ENDPOINTS
+
+// many screens read the same collection: a new one does not fetch it again for 2 minutes, every change invalidates it anyway
+const COLLECTION_STALE_TIME = 120_000
 
 export function useGetAnimeCollection() {
-    return useServerQuery<AL_AnimeCollection>({
-        endpoint: API_ENDPOINTS.ANILIST.GetAnimeCollection.endpoint,
-        method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
-        enabled: true,
-        staleTime: COLLECTION_STALE_TIME,
-    })
+    return useCoreQuery<AL_AnimeCollection>(ANILIST.GetAnimeCollection, { staleTime: COLLECTION_STALE_TIME })
 }
+
 export function useGetRawAnimeCollection() {
-    return useServerQuery<AL_AnimeCollection>({
-        endpoint: API_ENDPOINTS.ANILIST.GetRawAnimeCollection.endpoint,
-        method: API_ENDPOINTS.ANILIST.GetRawAnimeCollection.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key],
-        enabled: true,
-        staleTime: COLLECTION_STALE_TIME,
-    })
+    return useCoreQuery<AL_AnimeCollection>(ANILIST.GetRawAnimeCollection, { staleTime: COLLECTION_STALE_TIME })
 }
+
 export function useGetRawAnimeCollectionTags() {
-    return useServerQuery<Record<number, Array<string>>>({
-        endpoint: API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.endpoint,
-        method: API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key],
-        enabled: true,
-        staleTime: COLLECTION_STALE_TIME,
-    })
+    return useCoreQuery<Record<number, string[]>>(ANILIST.GetRawAnimeCollectionTags, { staleTime: COLLECTION_STALE_TIME })
 }
+
+const REFRESH_COLLECTION: CoreRoute = { ...ANILIST.GetAnimeCollection, methods: [ANILIST.GetAnimeCollection.methods[1]] }
+
+const AFTER_REFRESH: QueryKey[] = [
+    ...ANIME_LIST_KEYS,
+    [ANILIST.AnilistListMissedSequels.key],
+    [ANIME_ENTRIES.GetMissingEpisodes.key],
+    ...MANGA_LIST_KEYS,
+    [ANIME_ENTRIES.GetAnimeEntry.key],
+    [MANGA.GetMangaEntry.key],
+    [ANIME_COLLECTION.GetAnimeCollectionSchedule.key],
+    [ANIME_ENTRIES.GetUpcomingEpisodes.key],
+]
 
 export function useRefreshAnimeCollection() {
     const queryClient = useQueryClient()
-    const fromMal = useMalStatus().data?.listService === "mal"
     const user = useAtomValue(serverStatusAtom)?.user
-    // a guest's lists are the phone's own: no service was asked, so none is named
-    const service = fromMal || (!!user && !user.isSimulated)
+    const onMal = useMalStatus().data?.listService === "mal"
 
-    return useServerMutation<AL_AnimeCollection>({
-        endpoint: API_ENDPOINTS.ANILIST.GetAnimeCollection.endpoint,
-        method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
-        mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
-        onMutate: readListsAnew,
+    return useCoreMutation<AL_AnimeCollection>(REFRESH_COLLECTION, {
+        onMutate: () => readListsAnew(),
         onSuccess: async () => {
-            if (service) toast.success(fromMal ? tr("MyAnimeList is up to date", "MyAnimeList ist aktuell") : tr("AniList is up to date", "AniList ist aktuell"))
-            await reloadAll(queryClient, [
-                ...ANIME_LIST_KEYS,
-                // missed sequels are worked out from the lists (Home and Discover share the key)
-                [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key],
-                [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key],
-                ...MANGA_LIST_KEYS,
-                [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key],
-                [API_ENDPOINTS.MANGA.GetMangaEntry.key],
-                [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key],
-                [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key],
-            ])
+            // a guest's lists belong to the phone: no service to name
+            if (onMal) toast.success(tr("MyAnimeList is up to date", "MyAnimeList ist aktuell"))
+            else if (user && !user.isSimulated) toast.success(tr("AniList is up to date", "AniList ist aktuell"))
+            await reloadAll(queryClient, AFTER_REFRESH)
         },
     })
 }
 
-export function useEditAnilistListEntry(id: Nullish<string | number>, type: "anime" | "manga") {
-    const queryClient = useQueryClient()
+type ListKind = "anime" | "manga"
 
-    return useServerMutation<boolean, EditAnilistListEntry_Variables>({
-        endpoint: API_ENDPOINTS.ANILIST.EditAnilistListEntry.endpoint,
-        method: API_ENDPOINTS.ANILIST.EditAnilistListEntry.methods[0],
-        mutationKey: [API_ENDPOINTS.ANILIST.EditAnilistListEntry.key, String(id)],
-        // asked before the change: afterwards the lists hold the title either way
-        onMutate: change => {
-            const anime = type === "anime"
-            return addsToPlanning(change.status, Number(id),
-                queryClient.getQueryData<PageAnswer>([anime ? API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key : API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)]),
-                (anime ? [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key, API_ENDPOINTS.ANILIST.GetAnimeCollection.key, API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key]
-                    : [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key, API_ENDPOINTS.MANGA.GetMangaCollection.key]).map(key => queryClient.getQueryData<ListAnswer>([key])))
-        },
-        onSuccess: async (_, __, added) => {
+/** Where a title of a kind shows: its page, the lists to read again, and the loaded answers that tell whether it is listed */
+const PLACES: Record<ListKind, { page: CoreRoute, lists: QueryKey[], answers: CoreRoute[] }> = {
+    anime: {
+        page: ANIME_ENTRIES.GetAnimeEntry,
+        lists: [...ANIME_LIST_KEYS, [ANILIST.AnilistListMissedSequels.key]],
+        answers: [ANILIST.GetRawAnimeCollection, ANILIST.GetAnimeCollection, ANIME_COLLECTION.GetLibraryCollection],
+    },
+    manga: {
+        page: MANGA.GetMangaEntry,
+        lists: MANGA_LIST_KEYS,
+        answers: [MANGA.GetRawAnilistMangaCollection, MANGA.GetMangaCollection],
+    },
+}
+
+export function useEditAnilistListEntry(id: Nullish<string | number>, type: ListKind) {
+    const queryClient = useQueryClient()
+    const { page, lists, answers } = PLACES[type]
+    const pageKey = [page.key, String(id)]
+
+    return useCoreMutation<boolean, EditAnilistListEntry_Variables>(ANILIST.EditAnilistListEntry, {
+        key: [String(id)],
+        // asked before the change: afterwards the title is on the lists either way
+        onMutate: ({ status }) => addsToPlanning(
+            status,
+            Number(id),
+            queryClient.getQueryData<PageAnswer>(pageKey),
+            answers.map(route => queryClient.getQueryData<ListAnswer>([route.key])),
+        ),
+        onSuccess: async (_data, _variables, added) => {
             toast.success(added ? tr("Added to Planning", "Zu „Geplant“ hinzugefügt") : tr("Entry updated", "Eintrag aktualisiert"))
-            if (type === "anime") {
-                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)], [...ANIME_LIST_KEYS, [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key]])
-            } else if (type === "manga") {
-                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS)
-            }
+            await reloadTitleThenLists(queryClient, pageKey, lists)
         },
     })
 }
 
-export function useGetAnilistAnimeDetails(id: Nullish<number | string>) {
-    return useServerQuery<AL_AnimeDetailsById_Media>({
-        endpoint: API_ENDPOINTS.ANILIST.GetAnilistAnimeDetails.endpoint.replace("{id}", String(id)),
-        method: API_ENDPOINTS.ANILIST.GetAnilistAnimeDetails.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.GetAnilistAnimeDetails.key, String(id)],
-        enabled: !!id,
-        staleTime: getEntryPreloadStaleTime("anime", id),
-    })
-}
-
-export function useDeleteAnilistListEntry(id: Nullish<string | number>, type: "anime" | "manga", onSuccess: () => void) {
+export function useDeleteAnilistListEntry(id: Nullish<string | number>, type: ListKind, onSuccess: () => void) {
     const queryClient = useQueryClient()
+    const { page, lists } = PLACES[type]
 
-    return useServerMutation<boolean, DeleteAnilistListEntry_Variables>({
-        endpoint: API_ENDPOINTS.ANILIST.DeleteAnilistListEntry.endpoint,
-        method: API_ENDPOINTS.ANILIST.DeleteAnilistListEntry.methods[0],
-        mutationKey: [API_ENDPOINTS.ANILIST.DeleteAnilistListEntry.key],
+    return useCoreMutation<boolean, DeleteAnilistListEntry_Variables>(ANILIST.DeleteAnilistListEntry, {
         onSuccess: async () => {
             toast.success(tr("Entry deleted", "Eintrag gelöscht"))
-            if (type === "anime") {
-                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)], [...ANIME_LIST_KEYS, [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key]])
-            } else if (type === "manga") {
-                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS)
-            }
+            await reloadTitleThenLists(queryClient, [page.key, String(id)], lists)
             onSuccess()
         },
     })
 }
 
+export function useGetAnilistAnimeDetails(id: Nullish<number | string>) {
+    return useCoreQuery<AL_AnimeDetailsById_Media>(ANILIST.GetAnilistAnimeDetails, {
+        id,
+        enabled: !!id,
+        staleTime: getEntryPreloadStaleTime("anime", id),
+    })
+}
+
 export function useAnilistListAnime(variables: AnilistListAnime_Variables, enabled: boolean) {
-    return useServerQuery<AL_ListAnime, AnilistListAnime_Variables>({
-        endpoint: API_ENDPOINTS.ANILIST.AnilistListAnime.endpoint,
-        method: API_ENDPOINTS.ANILIST.AnilistListAnime.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.AnilistListAnime.key, variables],
-        data: variables,
-        enabled: enabled ?? true,
-    })
+    return useCoreQuery<AL_ListAnime>(ANILIST.AnilistListAnime, { key: [variables], data: variables, enabled: enabled ?? true })
 }
 
-export function useAnilistListRecentAiringAnime(variables: AnilistListRecentAiringAnime_Variables, enabled: boolean = true) {
-    return useServerQuery<AL_ListRecentAnime, AnilistListRecentAiringAnime_Variables>({
-        endpoint: API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.endpoint,
-        method: API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.AnilistListRecentAiringAnime.key, JSON.stringify(variables)],
-        data: variables,
-        enabled: enabled,
-    })
+export function useAnilistListRecentAiringAnime(variables: AnilistListRecentAiringAnime_Variables, enabled = true) {
+    return useCoreQuery<AL_ListRecentAnime>(ANILIST.AnilistListRecentAiringAnime, { key: [JSON.stringify(variables)], data: variables, enabled })
 }
 
-/**
- * A studio's or person's titles page by page (core/anilist/anilist.ts, "?page=n", 25 a page): the first page shows at
- * once, `loadMore` reads the next one (the screen calls it when the list nears its end). `data` is all pages read so far
- * joined into one answer (api/hooks/detail-pages.ts); `loadingMore` while a next page is on its way.
- */
-function useDetailPages<T>(entry: { key: string, endpoint: string }, id: number, field: string, connection: string, list: string) {
-    const password = useAtomValue(serverAuthTokenAtom)
-    const query = useInfiniteQuery<T | undefined, SeaError, InfiniteData<T | undefined, number>, string[], number>({
-        queryKey: [entry.key, String(id), "pages"],
-        queryFn: ({ pageParam }) => buildSeaQuery<T>({
-            endpoint: `${entry.endpoint.replace("{id}", String(id))}?page=${pageParam}`,
-            method: "GET",
-            password,
-        }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage, _pages, pageParam) => nextDetailPage(lastPage, field, connection, list, pageParam),
-        enabled: Number.isFinite(id) && id > 0,
-    })
-    const { data: pages, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query
-    const data = React.useMemo(() => joinDetailPages(pages?.pages, field, connection, list), [pages, field, connection, list])
-    // the first page being read anew: a next page asked for meanwhile waits, else it would cancel that request
-    const refreshing = React.useRef<Promise<unknown> | null>(null)
-    const loadMore = React.useCallback(() => {
-        if (!hasNextPage || isFetchingNextPage || isFetchNextPageError) return
-        if (refreshing.current) void refreshing.current.then(() => fetchNextPage({ cancelRefetch: false }))
-        else void fetchNextPage()
-    }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
-    const retryMore = React.useCallback(() => void fetchNextPage(), [fetchNextPage])
-    const queryClient = useQueryClient()
-    // pulled down: only the first page is read again, the next ones follow as the list nears its end
-    const refresh = () => {
-        queryClient.setQueryData<InfiniteData<T | undefined, number>>([entry.key, String(id), "pages"], old => old
-            && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) })
-        const reading = query.refetch().finally(() => {
-            if (refreshing.current === reading) refreshing.current = null
-        })
-        refreshing.current = reading
-        return reading
-    }
-    return { ...query, data, loadMore, retryMore, refresh, loadingMore: isFetchingNextPage }
+export function useGetAniListStats(enabled = true) {
+    return useCoreQuery<AL_Stats>(ANILIST.GetAniListStats, { enabled })
 }
 
-export function useGetAnilistStudioDetails(id: number) {
-    return useDetailPages<AL_StudioDetails>(API_ENDPOINTS.ANILIST.GetAnilistStudioDetails, id, "Studio", "media", "nodes")
+export function useAnilistListMissedSequels(enabled: boolean) {
+    return useCoreQuery<AL_BaseAnime[]>(ANILIST.AnilistListMissedSequels, { enabled })
 }
 
-/** GET /api/v1/anilist/staff-details/{id}?page=n (core/anilist/anilist.ts staffDetails; not in the generated types) */
+/** GET /api/v1/anilist/staff-details/{id}?page=n, not among the generated types */
 export type AL_StaffDetails = {
     Staff?: {
         id: number
@@ -229,24 +165,52 @@ export type AL_StaffDetails = {
     }
 }
 
+type DetailPages<T> = InfiniteData<T | undefined, number>
+
+/** A studio's or a person's titles, 25 a page; `data` is one answer with the titles of all pages read so far */
+function useDetailPages<T>(route: CoreRoute, id: number, field: string, connection: string, list: string) {
+    const queryClient = useQueryClient()
+    const password = useAtomValue(serverAuthTokenAtom)
+    const queryKey = [route.key, String(id), "pages"]
+
+    const query = useInfiniteQuery<T | undefined, SeaError, DetailPages<T>, QueryKey, number>({
+        queryKey,
+        queryFn: ({ pageParam }) => buildSeaQuery<T>({ endpoint: `${addressOf(route, id)}?page=${pageParam}`, method: "GET", password }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage, _pages, pageParam) => nextDetailPage(lastPage, field, connection, list, pageParam),
+        enabled: Number.isFinite(id) && id > 0,
+    })
+
+    const pages = query.data?.pages
+    const data = useMemo(() => joinDetailPages(pages, field, connection, list), [pages, field, connection, list])
+
+    const loadMore = async () => {
+        if (!query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError) return
+        // a pull to refresh is running: joined, not cut off. Is there no next page after it, fetchNextPage asks nothing
+        if (query.isRefetching) await query.refetch({ cancelRefetch: false })
+        await query.fetchNextPage({ cancelRefetch: false })
+    }
+
+    const refresh = async () => {
+        // only the first page is read again, not all that were scrolled through
+        queryClient.setQueryData<DetailPages<T>>(queryKey, old => old && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) })
+        await query.refetch()
+    }
+
+    return {
+        ...query,
+        data,
+        loadMore: () => void loadMore(),
+        retryMore: () => void query.fetchNextPage(),
+        refresh,
+        loadingMore: query.isFetchingNextPage,
+    }
+}
+
+export function useGetAnilistStudioDetails(id: number) {
+    return useDetailPages<AL_StudioDetails>(ANILIST.GetAnilistStudioDetails, id, "Studio", "media", "nodes")
+}
+
 export function useGetAnilistStaffDetails(id: number) {
-    return useDetailPages<AL_StaffDetails>(API_ENDPOINTS.ANILIST.GetAnilistStaffDetails, id, "Staff", "staffMedia", "edges")
-}
-
-export function useGetAniListStats(enabled: boolean = true) {
-    return useServerQuery<AL_Stats>({
-        endpoint: API_ENDPOINTS.ANILIST.GetAniListStats.endpoint,
-        method: API_ENDPOINTS.ANILIST.GetAniListStats.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.GetAniListStats.key],
-        enabled: enabled,
-    })
-}
-
-export function useAnilistListMissedSequels(enabled: boolean) {
-    return useServerQuery<Array<AL_BaseAnime>>({
-        endpoint: API_ENDPOINTS.ANILIST.AnilistListMissedSequels.endpoint,
-        method: API_ENDPOINTS.ANILIST.AnilistListMissedSequels.methods[0],
-        queryKey: [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key],
-        enabled: enabled,
-    })
+    return useDetailPages<AL_StaffDetails>(ANILIST.GetAnilistStaffDetails, id, "Staff", "staffMedia", "edges")
 }
