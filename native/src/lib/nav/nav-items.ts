@@ -185,6 +185,29 @@ export function originHighlight(items: NavItem[], pathname: string, menuOpen: bo
     return navHighlight(items, pathname, menuOpen) === null ? null : kept
 }
 
+/** The pages gone through and the entry each one had lit (`lit` stays the last lit one where a page lights none) */
+export type LitTrail = { path: string, lit: string | null }[]
+
+/**
+ * What the page at `pathname` starts from. Back returns to the entry the page had lit itself: Settings from More, then
+ * Discover, then Back kept Discover lit.
+ */
+export function litOrigin(trail: LitTrail, pathname: string): string | null {
+    return (wentBack(trail, pathname) ? trail[trail.length - 2] : trail[trail.length - 1])?.lit ?? null
+}
+
+/** The trail with the page now shown; the same array while nothing changed */
+export function nextLitTrail(trail: LitTrail, pathname: string, lit: string | null): LitTrail {
+    const known = wentBack(trail, pathname) ? trail.slice(0, -1) : trail
+    const top = known[known.length - 1]
+    if (top?.path !== pathname) return [...known.slice(-19), { path: pathname, lit: lit ?? top?.lit ?? null }]
+    return lit && lit !== top.lit ? [...known.slice(0, -1), { path: pathname, lit }] : known
+}
+
+function wentBack(trail: LitTrail, pathname: string) {
+    return trail[trail.length - 1]?.path !== pathname && trail[trail.length - 2]?.path === pathname
+}
+
 function parentPage(pathname: string): string | null {
     const key = Object.keys(PARENT_PAGES).find(page => pathname === page || pathname.startsWith(page + "/"))
     return key ? PARENT_PAGES[key] : null

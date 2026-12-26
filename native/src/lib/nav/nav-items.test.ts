@@ -3,6 +3,9 @@ import { APP_LANGUAGES, CATALOG_LOADERS } from "@/lib/language/app-language"
 import {
     DEFAULT_NAV_ITEMS,
     keptHighlight,
+    litOrigin,
+    type LitTrail,
+    nextLitTrail,
     originHighlight,
     isActive,
     MAX_NAV_ITEMS,
@@ -308,5 +311,30 @@ describe("originHighlight (R17: V20, V21)", () => {
             expect(originHighlight(items, "/entry", false, "home", null, keep, true)).toBeNull()
             expect(originHighlight(items, "/search", false, "discover", null, keep, true)).toBe("discover")
         }
+    })
+})
+
+describe("the entry a page keeps on Back", () => {
+    const items = DEFAULT_NAV_ITEMS
+    const more = items.find(item => item.isMenu)!.id
+    const walk = (steps: [path: string, menuPage: string | null][], keep: boolean) => {
+        let trail: LitTrail = []
+        let lit: string | null = null
+        for (const [path, menuPage] of steps) {
+            lit = originHighlight(items, path, false, litOrigin(trail, path), menuPage, keep)
+            trail = nextLitTrail(trail, path, lit)
+            // a second pass on the same page changes nothing (the hook sets its state while rendering)
+            expect(nextLitTrail(trail, path, originHighlight(items, path, false, litOrigin(trail, path), menuPage, keep))).toBe(trail)
+        }
+        return lit
+    }
+    it("Settings from More, Discover, Back: More again", () => {
+        for (const keep of [true, false]) expect(walk([["/", null], ["/settings", "/settings"], ["/discover", null], ["/settings", null]], keep)).toBe(more)
+    })
+    it("Account from My lists, Discover, Back: My lists again", () => {
+        expect(walk([["/lists", null], ["/settings", null], ["/discover", null], ["/settings", null]], true)).toBe("lists")
+    })
+    it("an anime from Discover, My lists, Back: Discover again (New)", () => {
+        expect(walk([["/discover", null], ["/entry", null], ["/lists", null], ["/entry", null]], true)).toBe("discover")
     })
 })

@@ -3,7 +3,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, translate } from "@/lib/language/app-language"
 import { MobileIcon } from "@/lib/mobile-icons/mobile-icons"
-import { originHighlight, navIcon, navItemLabel, navItemTabLabel, type NavItem } from "@/lib/nav/nav-items"
+import { litOrigin, type LitTrail, nextLitTrail, originHighlight, navIcon, navItemLabel, navItemTabLabel, type NavItem } from "@/lib/nav/nav-items"
 import { menuPageAtom } from "@/lib/nav/more-panel"
 import { updateDotOn } from "@/features/extensions/logic/extension-updates"
 import { useExtensionUpdateCount } from "@/features/extensions/logic/use-extension-updates"
@@ -161,9 +161,10 @@ const PILL_ICON_SHIFT = 7
  * the entry of the tab it was opened from stays lit, else none
  */
 export function useOriginLit(menuOpen: boolean, keep: boolean, items: NavItem[], pathname: string, rail = false): string | null {
-    const [origin, setOrigin] = React.useState<string | null>(null)
+    const [trail, setTrail] = React.useState<LitTrail>([])
     const menuPage = useAtomValue(menuPageAtom)
-    const lit = originHighlight(items, pathname, menuOpen, origin, menuPage, keep, rail)
-    if (lit && !menuOpen && lit !== origin) setOrigin(lit)
+    const lit = originHighlight(items, pathname, menuOpen, litOrigin(trail, pathname), menuPage, keep, rail)
+    const next = menuOpen ? trail : nextLitTrail(trail, pathname, lit)
+    if (next !== trail) setTrail(next)
     return lit
 }
