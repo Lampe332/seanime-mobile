@@ -47,3 +47,16 @@ export function visibleCountFor(index: number, pageSize: number, current: number
     if (index < 0) return current
     return Math.max(current, (Math.floor(index / pageSize) + 1) * pageSize)
 }
+
+/** Rows kept above a chapter jumped to */
+const ROWS_ABOVE_JUMP = 3
+
+/**
+ * The rows shown after "Go to chapter": a chapter in sight or on the next pages leaves the start alone, one far away starts
+ * the list shortly before it (building the 1200 rows above took a tablet many seconds).
+ */
+export function jumpRows(index: number, { first, visible, pageSize }: { first: number, visible: number, pageSize: number }): { first: number, visible: number } {
+    if (index < 0 || (index >= first && index < first + visible)) return { first, visible }
+    if (index > first && index < first + visible + 2 * pageSize) return { first, visible: visibleCountFor(index - first, pageSize, visible) }
+    return { first: Math.max(0, index - ROWS_ABOVE_JUMP), visible: pageSize }
+}

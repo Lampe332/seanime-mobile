@@ -24,7 +24,7 @@ import {
     isChapterUnread,
     orderChapters,
     parseChapterQuery,
-    visibleCountFor,
+    jumpRows,
 } from "@/features/manga/logic/chapter-list-order"
 import { mangaSelectedChapterAtom, useMangaReaderSource } from "@/features/manga/logic/use-chapter-reader"
 import { useHandleMangaChapters } from "@/features/manga/logic/use-manga-chapters"
@@ -42,6 +42,7 @@ import ArrowUpNarrowWide from "lucide-react-native/icons/arrow-up-narrow-wide"
 import BookOpen from "lucide-react-native/icons/book-open"
 import Check from "lucide-react-native/icons/check"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
+import ChevronUp from "lucide-react-native/icons/chevron-up"
 import Download from "lucide-react-native/icons/download"
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import Hash from "lucide-react-native/icons/hash"
@@ -70,13 +71,11 @@ const ROW_MIN_HEIGHT = 56
 // rows arrive a few per frame: the list landing at once was one 68 ms frame on a phone (37 ms of it drawing the icons)
 const ROWS_FIRST = 5
 const ROWS_PER_FRAME = 5
-// a jump far down a long manga asks for hundreds of rows at once: they are there after this many frames at the latest
-const ROWS_MAX_FRAMES = 40
 
 function useStagedRows(target: number, key: unknown) {
     const [staged, setStaged] = React.useState({ key, steps: 0 })
     const steps = Object.is(staged.key, key) ? staged.steps : 0
-    const count = Math.min(target, ROWS_FIRST + steps * Math.max(ROWS_PER_FRAME, Math.ceil(target / ROWS_MAX_FRAMES)))
+    const count = Math.min(target, ROWS_FIRST + steps * ROWS_PER_FRAME)
     React.useEffect(() => {
         if (count >= target) return
         const frame = requestAnimationFrame(() => setStaged({ key, steps: steps + 1 }))
@@ -189,6 +188,13 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const { retryFailed, isRetrying } = useRetryFailedMangaDownloads()
 
     const [mobileVisible, setMobileVisible] = React.useState(MOBILE_PAGE_SIZE)
+    // the list's first row: 0, or shortly before the chapter jumped to
+    const [startRow, setStartRow] = React.useState(0)
+    const [jumps, setJumps] = React.useState(0)
+    const showFromTop = () => {
+        setStartRow(0)
+        setMobileVisible(MOBILE_PAGE_SIZE)
+    }
     // the first screen of rows comes with the page, the rest of the step once it has come in (on a phone a 97 ms frame on opening)
     const rowsReady = useAfterPageEnter(mediaId)
     const windowHeight = useWindowDimensions().height
@@ -230,7 +236,9 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const setChapterOrder = showUnreadChapter ? setUnreadOrder : setAllOrder
     const chapters = React.useMemo(() => showUnreadChapter ? orderChapters(unreadChapters, chapterOrder) : allChapters,
         [showUnreadChapter, unreadChapters, allChapters, chapterOrder])
-    const shownRows = useStagedRows(Math.min(rowCount, chapters.length), mediaId)
+    const firstRow = startRow < chapters.length ? startRow : 0
+    const shownRows = useStagedRows(Math.min(rowCount, chapters.length - firstRow), `${mediaId}|${jumps}`)
+    const rowsBelow = chapters.length - firstRow - mobileVisible
     const downloadableUnreadChapters = React.useMemo(() => unreadChapters.filter(chapter => !isChapterLocal(chapter) && !isChapterDownloaded(chapter) && !isChapterQueued(chapter) && !isChapterErrored(chapter)),
         [unreadChapters, isChapterDownloaded, isChapterLocal, isChapterQueued, isChapterErrored])
     const [confirmUnread, setConfirmUnread] = React.useState(false)
@@ -259,7 +267,10 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
             if (index >= 0) setShowUnreadChapter(false)
         }
         if (index < 0) return toast.error(t(`Chapter ${target} not found in this source`, `Kapitel ${target} in dieser Quelle nicht gefunden`))
-        setMobileVisible(visible => visibleCountFor(index, MOBILE_PAGE_SIZE, visible))
+        const next = jumpRows(index, { first: list === chapters ? firstRow : 0, visible: mobileVisible, pageSize: MOBILE_PAGE_SIZE })
+        if (next.first !== firstRow) setJumps(n => n + 1)
+        setStartRow(next.first)
+        setMobileVisible(next.visible)
         setHighlightedChapterId(list[index].id)
     }
     // once the jumped-to row is laid out: scroll it into view, and let the mark fade a moment after that
@@ -400,14 +411,14 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                             <View accessibilityLabel={t("Show chapters", "Kapitel anzeigen")} className="min-w-0 max-w-[352px]"
                                 // "Unread 4615" stood out of its half: from a hundred on the switch has a line of its own
                                 style={chapterContainer.chapters!.length >= 100 ? { width: "100%" } : { flexGrow: 1, flexShrink: 1, flexBasis: 192 }}>
-                                <Tabs value={showUnreadChapter ? "unread" : "all"} onValueChange={value => { setShowUnreadChapter(value === "unread"); setMobileVisible(MOBILE_PAGE_SIZE) }}
+                                <Tabs value={showUnreadChapter ? "unread" : "all"} onValueChange={value => { setShowUnreadChapter(value === "unread"); showFromTop() }}
                                     items={[
                                         { value: "unread", label: t("Unread", "Ungelesen"), count: unreadChapters.length },
                                         { value: "all", label: t("All", "Alle"), count: chapterContainer.chapters!.length },
                                     ]} />
                             </View>
                             {/* one button flips the order; it names the order that is shown */}
-                            <Pressable accessibilityRole="button" onPress={() => { setChapterOrder(chapterOrder === "newest" ? "oldest" : "newest"); setMobileVisible(MOBILE_PAGE_SIZE) }}
+                            <Pressable accessibilityRole="button" onPress={() => { setChapterOrder(chapterOrder === "newest" ? "oldest" : "newest"); showFromTop() }}
                                 accessibilityLabel={chapterOrder === "newest" ? t("Newest first. Tap for oldest first", "Neueste zuerst. Tippen, um die ältesten zuerst zu zeigen")
                                     : t("Oldest first. Tap for newest first", "Älteste zuerst. Tippen, um die neuesten zuerst zu zeigen")}
                                 className="min-h-12 flex-row items-center gap-2 rounded-surface-sm bg-sm-surface-raised pl-3.5 pr-4 active:bg-sm-surface-control">
@@ -426,20 +437,30 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                             </View>
                         </View>
                         {!chapters.length && <Muted className="py-2 text-center">{t("All chapters are read.", "Alle Kapitel sind gelesen.")}</Muted>}
+                        {/* after a jump: the rows above come back page by page */}
+                        {firstRow > 0 && <Pressable accessibilityRole="button" onPress={() => {
+                            const first = Math.max(0, firstRow - MOBILE_PAGE_SIZE)
+                            setStartRow(first)
+                            setMobileVisible(visible => visible + firstRow - first)
+                        }}
+                            className="min-h-12 flex-row items-center justify-center gap-2 rounded-surface-sm bg-sm-surface-raised active:bg-sm-surface-control">
+                            <ChevronUp size={18} color={colors.smText} />
+                            <Text className="text-sm font-semibold">{t(`Show more (${firstRow})`, `Mehr anzeigen (${firstRow})`)}</Text>
+                        </Pressable>}
                         {/* plain rows on the page with a hairline under each, no cards */}
                         <View accessibilityLabel={t("Chapters", "Kapitel")}
                             onLayout={event => { rowsY.current = event.nativeEvent.layout.y }}>
-                            {chapters.slice(0, shownRows).map(chapter => <ChapterRow key={chapter.id} chapter={chapter}
+                            {chapters.slice(firstRow, firstRow + shownRows).map(chapter => <ChapterRow key={chapter.id} chapter={chapter}
                                 meta={chapterMeta(chapter, !!selectedExtension?.settings?.supportsMultiLanguage, t)}
                                 read={!isUnread(chapter)} marked={highlightedChapterId === chapter.id}
                                 downloaded={isChapterDownloaded(chapter)} queued={isChapterQueued(chapter)} failed={isChapterErrored(chapter)} local={isChapterLocal(chapter)}
                                 busy={isSendingDownloadRequest} retrying={isRetrying} actions={rowActions} />)}
                         </View>
                         {/* "Show more" as a raised block, "Download unread" the same but plain, in the accent */}
-                        {rowsReady && chapters.length > mobileVisible && <Pressable accessibilityRole="button" onPress={() => setMobileVisible(v => v + MOBILE_PAGE_SIZE)}
+                        {rowsReady && rowsBelow > 0 && <Pressable accessibilityRole="button" onPress={() => setMobileVisible(v => v + MOBILE_PAGE_SIZE)}
                             className="min-h-12 flex-row items-center justify-center gap-2 rounded-surface-sm bg-sm-surface-raised active:bg-sm-surface-control">
                             <ChevronDown size={18} color={colors.smText} />
-                            <Text className="text-sm font-semibold">{t(`Show more (${chapters.length - mobileVisible})`, `Mehr anzeigen (${chapters.length - mobileVisible})`)}</Text>
+                            <Text className="text-sm font-semibold">{t(`Show more (${rowsBelow})`, `Mehr anzeigen (${rowsBelow})`)}</Text>
                         </Pressable>}
                         {!downloadDataLoading && !!downloadableUnreadChapters.length && <Pressable accessibilityRole="button" disabled={isSendingDownloadRequest}
                             onPress={() => setConfirmUnread(true)} className={cn("min-h-12 flex-row items-center justify-center gap-2 rounded-surface-sm active:bg-sm-surface-raised", isSendingDownloadRequest && "opacity-50")}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CHAPTER_ORDER_STORAGE, chapterLabelNumber, findChapterIndex, isChapterUnread, orderChapters, parseChapterQuery, visibleCountFor } from "./chapter-list-order"
+import { CHAPTER_ORDER_STORAGE, chapterLabelNumber, findChapterIndex, isChapterUnread, orderChapters, jumpRows, parseChapterQuery, visibleCountFor } from "./chapter-list-order"
 
 const chapters = ["1", "2", "2.5", "3", "10"].map(chapter => ({ chapter }))
 
@@ -55,6 +55,21 @@ describe("findChapterIndex", () => {
     })
     it("returns -1 for a missing chapter", () => {
         expect(findChapterIndex(chapters, 4)).toBe(-1)
+    })
+})
+
+describe("jumpRows", () => {
+    it("leaves the list alone for a row it shows", () => {
+        expect(jumpRows(12, { first: 0, visible: 30, pageSize: 30 })).toEqual({ first: 0, visible: 30 })
+        expect(jumpRows(110, { first: 100, visible: 30, pageSize: 30 })).toEqual({ first: 100, visible: 30 })
+    })
+    it("grows to a row on the next pages", () => {
+        expect(jumpRows(70, { first: 0, visible: 30, pageSize: 30 })).toEqual({ first: 0, visible: 90 })
+    })
+    it("starts shortly before a row far down or above", () => {
+        expect(jumpRows(1197, { first: 0, visible: 30, pageSize: 30 })).toEqual({ first: 1194, visible: 30 })
+        expect(jumpRows(50, { first: 1194, visible: 30, pageSize: 30 })).toEqual({ first: 47, visible: 30 })
+        expect(jumpRows(2, { first: 1194, visible: 30, pageSize: 30 })).toEqual({ first: 0, visible: 30 })
     })
 })
 
