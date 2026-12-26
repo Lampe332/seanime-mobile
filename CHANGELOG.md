@@ -2,6 +2,25 @@
 
 All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe332/seanime-mobile/releases).
 
+## 4.6.3 (versionCode 40603)
+
+- ⚡️ Discover: Coming back to Discover is smoother. On a Galaxy S22 the hang went from over 100 ms to under 50 ms
+- ⚡️ Online streaming: The episode grid of a long series like One Piece opens faster
+- ⚡️ Online streaming: Tap an episode far down the list and the page scrolls up to the player
+- ⚡️ Online streaming: If you tap through episodes quickly, only the last one is looked up, so it starts sooner
+- ⚡️ Manga: Go to chapter opens the list right at that chapter. In manga with over 1,000 chapters it used to build every row above it first
+- ⚡️ Search: The tag list is up to date with AniList again, 430 tags instead of 417
+- 🦺 Local library: Choose folder works again
+- 🦺 Local library: Only anime on my AniList in the scan window keeps your choice when your list reloads
+- 🦺 Settings: Opening Settings from More shows the overview every time, not the area you had open last
+- 🦺 Start: The logo no longer stays on screen when the start animation gets interrupted
+- 🦺 Playlists: The next online episode plays by itself instead of waiting on pause
+- 🦺 Playlists: A player you closed after Reopen episode stays closed, and the playlist button no longer covers the fullscreen button
+- 🦺 Player: Long subtitle lines wrap beside the skip button instead of running under it
+- 🦺 Navigation: Going back highlights the right entry in the bar again
+- 🦺 Extensions: Closing the Link to AniList window while it saves no longer opens the title's page afterwards
+- 🏗️ App: Large parts of the code are rewritten and sorted. Nothing should look or work differently because of it. If something does, please tell me on Discord
+
 ## 4.6.2 (versionCode 40602)
 
 - 🎉 Player: Ambient light. In fullscreen, the black bars around the video glow in its colors. Choose Soft or Vivid under Settings → Playback → Picture
