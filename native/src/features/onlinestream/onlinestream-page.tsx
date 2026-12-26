@@ -414,8 +414,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         rememberMobileEpisode(mediaId, number)
         setSelectedEpisodeNumber(number)
         if (!currentPlaylist) return
-        if (active && onlineInPlayer?.events === eventsRef) setStartWhenClosed(true)
-        else start(undefined, "full")
+        if (active && onlineInPlayer?.events === eventsRef) {
+            // loaded into the same player it plays, also with "Auto play" off (it stood paused at 0:00)
+            if (number !== currentEpisodeNumber) askPlayOnLoad(playEpisodeKey(mediaId, number))
+            setStartWhenClosed(true)
+        } else start(undefined, "full")
     })
     React.useEffect(() => {
         if (urlEpisode !== undefined && episodes?.length) openLinkedEpisode(urlEpisode)
