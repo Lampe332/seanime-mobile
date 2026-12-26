@@ -1,6 +1,7 @@
 import { PluginWebviewSlot } from "@/features/plugin/plugin-webview"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { PageFocusContext } from "@/components/ui/core/page-focus"
+import { PagePart, PageParts, PartsBaseContext } from "@/components/ui/core/page-parts"
 import { whenPagesQuiet } from "@/components/ui/core/page-transition"
 import { cn } from "@/components/ui/core/styling"
 import { Tabs } from "@/components/ui/tabs/tabs"
@@ -36,6 +37,8 @@ import { scheduleOnRN } from "react-native-worklets"
  */
 /** after the shown tab came in, before the next one is built ahead */
 const TAB_AHEAD_MS = 1500
+/** the order of the hidden tab among the page's parts (PagePart): after the shown tab's rows */
+const HIDDEN_TAB_PART = 10
 
 export function DiscoverPhone() {
     const t = useTr()
@@ -75,6 +78,8 @@ export function DiscoverPhone() {
     if (!visited.has(tab)) setVisited(new Set([...visited, tab]))
     // the tab the screen opens on comes with the screen, without a fade of its own over the whole new tree (S22: 27 %)
     const [firstTab] = React.useState(tab)
+    const offset = React.useRef(0)
+    const onOffset = React.useCallback((y: number) => { offset.current = y }, [])
     const part = usePart("discover")
     const look = React.useMemo(() => discoverLook(part), [part])
     const now = useClock()
@@ -106,7 +111,7 @@ export function DiscoverPhone() {
         // line leads there
         <PhoneScreen title={t("Discover", "Entdecken")} subtitle={facts}
             onRefresh={() => Promise.all([...rows[tab]].map(refresh => refresh()))}
-            search={tab === "manga" ? "/search?type=manga" : "/search"}>
+            search={tab === "manga" ? "/search?type=manga" : "/search"} onOffset={onOffset}>
             <DiscoverLookContext.Provider value={look}>
             <View className={cn(rail && "w-full max-w-[416px]")}>
                 <Tabs variant="segment" value={tab} onValueChange={selectTab} items={tabs} />
@@ -114,10 +119,10 @@ export function DiscoverPhone() {
             <PluginWebviewSlot slot="after-discover-screen-header" />
             {/* A new tab rises in instead of swapping in one frame (useSwap); a visited tab stays built, only hidden. One
                 wrapper without padding: the hidden panes (absolute, left/right 0) get the visible one's width */}
-            <View>
+            <PageParts offset={offset}><View>
                 {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} instant={firstTab === "anime"} isTablet={isTablet}><RowRefreshContext value={rows.anime}><AnimeTab /></RowRefreshContext></DiscoverTabPane>}
                 {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} instant={firstTab === "manga"} isTablet={isTablet}><RowRefreshContext value={rows.manga}><MangaTab /></RowRefreshContext></DiscoverTabPane>}
-            </View>
+            </View></PageParts>
             </DiscoverLookContext.Provider>
         </PhoneScreen>
     )
@@ -164,8 +169,10 @@ function DiscoverTabPane({ active, instant = false, isTablet, children }: { acti
         ? { opacity: opacity.get(), transform: [{ translateY: shift.get() }] }
         : { opacity: 0, transform: [{ translateY: 0 }] })
     const { style: paneStyle, ...paneProps } = { style: undefined, ...tabPaneProps(active) }
-    return <Animated.View renderToHardwareTextureAndroid={layered} {...paneProps} style={[paneStyle, style]} className="gap-6">
-        <PaneContent active={active}>{children}</PaneContent>
+    return <Animated.View renderToHardwareTextureAndroid={layered} {...paneProps} style={[paneStyle, style]}>
+        <PartsBaseContext.Provider value={active ? 0 : HIDDEN_TAB_PART}>
+            <PagePart order={0} shown={active}><View className="gap-6"><PaneContent active={active}>{children}</PaneContent></View></PagePart>
+        </PartsBaseContext.Provider>
     </Animated.View>
 }
 

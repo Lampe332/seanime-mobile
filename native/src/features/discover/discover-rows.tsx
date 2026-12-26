@@ -5,6 +5,7 @@ import { useRowCoverWidth } from "@/components/shared/cover-sizes"
 import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
 import { useOfflineAware } from "@/hooks/use-offline-aware"
 import { Button } from "@/components/ui/button/button"
+import { PagePart } from "@/components/ui/core/page-parts"
 import { useSwapStyle } from "@/components/ui/core/swap"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/language/app-language"
@@ -27,7 +28,9 @@ function useSeeAll() {
 }
 
 /** One section of covers with its "See all" link, row bones, failure notice or empty state. */
-export function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, genre, onClearGenre, renderCard }: {
+export function DiscoverRow<T>({ part, title, qualifier, note, seeAll, row, empty, genre, onClearGenre, renderCard }: {
+    /** A row under the first screen: its place among them (PagePart) */
+    part?: number
     title: string
     /** The active genre, quiet next to the title */
     qualifier?: string
@@ -47,7 +50,7 @@ export function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, gen
     // the last genre's covers dim while the next ones load, then the new ones rise in (usePhoneSwap)
     const swapStyle = useSwapStyle(qualifier ?? "", { dimmed: row.stale })
     const { titleClass } = useDiscoverLook()
-    return (
+    const section = (
         <PhoneSection title={title} count={qualifier} note={note} titleClassName={titleClass}
             action={!!seeAll && <TextAction brand label={t("Show all", "Alle anzeigen")} onPress={() => openSeeAll(seeAll)} />}>
             {row.failed ? (
@@ -69,6 +72,7 @@ export function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, gen
             )}
         </PhoneSection>
     )
+    return part === undefined ? section : <PagePart order={part}>{section}</PagePart>
 }
 
 /** A genre hides every title of a row: say so and offer all genres again, right where the user looks. */

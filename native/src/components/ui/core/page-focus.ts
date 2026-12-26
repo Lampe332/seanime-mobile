@@ -12,6 +12,9 @@ import React from "react"
 /** Whether the page a component sits on is the one in front; true off a page (a sheet in the portal, the player) */
 export const PageFocusContext = React.createContext(true)
 
+/** Whether that page's native views are on the window: in front or just left (PageViews, page-transition.tsx) */
+export const PageAttachedContext = React.createContext(true)
+
 type Blurrable = { blur(): void } | null | undefined
 
 /** Blurs the field when its page is no longer in front (RN's blur() acts only on the field that has the focus) */

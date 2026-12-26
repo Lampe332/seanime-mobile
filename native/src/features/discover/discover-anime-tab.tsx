@@ -3,6 +3,7 @@ import type { AnilistAnime, AnimeSearchPage, AiringPage } from "@/api/types"
 import { useAfterPageEnter } from "@/components/shared/cover-flight"
 import { CoverRowBones } from "@/components/shared/cover-bones"
 import { useRowCoverWidth } from "@/components/shared/cover-sizes"
+import { PagePart } from "@/components/ui/core/page-parts"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/language/app-language"
 import { useClock } from "@/lib/helpers/use-clock"
@@ -96,20 +97,20 @@ export const AnimeTab = React.memo(function AnimeTab() {
             genre={genre} onClearGenre={clearGenre} empty={t("Nothing is trending right now.", "Gerade ist nichts angesagt.")}
             renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} />} />
         {below > 0 && <BecauseYouWatchedBlocks />}
-        {below > 1 && <SeasonBlock season={seasons.current} genre={genre} onClearGenre={clearGenre}
+        {below > 1 && <SeasonBlock part={3} season={seasons.current} genre={genre} onClearGenre={clearGenre}
             title={seasonTitle(t, "top", seasons.current)} />}
-        {below > 2 && <SeasonBlock season={seasons.previous} genre={genre} onClearGenre={clearGenre}
+        {below > 2 && <SeasonBlock part={4} season={seasons.previous} genre={genre} onClearGenre={clearGenre}
             title={seasonTitle(t, "best", seasons.previous)} />}
         {below > 3 && <RecentBlock row={recent} />}
         {below > 4 && <MissedBlock />}
-        {below > 5 && <AnimeBlock title={t("Coming soon", "Demnächst")} seeAll={seeAllLinks.upcoming()} variables={UPCOMING} releaseMark={false}
+        {below > 5 && <AnimeBlock part={7} title={t("Coming soon", "Demnächst")} seeAll={seeAllLinks.upcoming()} variables={UPCOMING} releaseMark={false}
             empty={t("No announced anime right now.", "Gerade sind keine Anime angekündigt.")} />}
-        {below > 6 && <AnimeBlock title={t("Trending movies", "Angesagte Filme")} seeAll={seeAllLinks.movies()} variables={MOVIES}
+        {below > 6 && <AnimeBlock part={8} title={t("Trending movies", "Angesagte Filme")} seeAll={seeAllLinks.movies()} variables={MOVIES}
             empty={t("No movies are trending right now.", "Gerade sind keine Filme angesagt.")} />}
     </>
 })
 
-/** The anime rows under the first screen, staged in AnimeTab */
+/** The anime rows under the first screen, staged in AnimeTab; their `part` is their order from the top (page-parts.tsx) */
 const BELOW_ROWS = 7
 
 const UPCOMING: AnimeSearchInput = { page: 1, perPage: 20, sort: ["TRENDING_DESC"], status: ["NOT_YET_RELEASED"] }
@@ -122,18 +123,19 @@ const sortedByScore = (data: AnimeSearchPage | null) => {
 }
 
 /** Top of this season / best of last season: score-sorted with the score under each cover, by the shared genre. */
-function SeasonBlock({ season, genre, onClearGenre, title }: { season: SeasonYear, genre: string | null, onClearGenre: () => void, title: string }) {
+function SeasonBlock({ part, season, genre, onClearGenre, title }: { part: number, season: SeasonYear, genre: string | null, onClearGenre: () => void, title: string }) {
     const t = useTr()
     const row = useRowItems(usePhoneListAnime({
         page: 1, perPage: 20, sort: ["SCORE_DESC"], season: season.season, seasonYear: season.year, genres: genre ? [genre] : undefined,
     }, true), sortedByScore)
-    return <DiscoverRow title={title} qualifier={genre ? genreLabel(t, genre) : undefined} seeAll={seeAllLinks.season(season, genre)} row={row}
+    return <DiscoverRow part={part} title={title} qualifier={genre ? genreLabel(t, genre) : undefined} seeAll={seeAllLinks.season(season, genre)} row={row}
         genre={genre} onClearGenre={onClearGenre} empty={t("No rated anime for this season yet.", "Für diese Saison gibt es noch keine bewerteten Anime.")}
         renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} line="score" />} />
 }
 
 /** Coming soon and trending movies: no genre. */
-function AnimeBlock({ title, seeAll, variables, empty, releaseMark = true }: {
+function AnimeBlock({ part, title, seeAll, variables, empty, releaseMark = true }: {
+    part: number
     title: string
     seeAll: string
     variables: AnimeSearchInput
@@ -141,7 +143,7 @@ function AnimeBlock({ title, seeAll, variables, empty, releaseMark = true }: {
     releaseMark?: boolean
 }) {
     const row = useRowItems(usePhoneListAnime(variables, true), mediaOf)
-    return <DiscoverRow title={title} seeAll={seeAll} row={row} empty={empty}
+    return <DiscoverRow part={part} title={title} seeAll={seeAll} row={row} empty={empty}
         renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} releaseMark={releaseMark} />} />
 }
 
@@ -153,7 +155,7 @@ function RecentBlock({ row }: { row: RowItems<Airing> }) {
     const t = useTr()
     const now = useClock()
     if (row.items && !row.items.length) return null
-    return <DiscoverRow title={t("Aired recently", "Kürzlich ausgestrahlt")} row={row} empty=""
+    return <DiscoverRow part={5} title={t("Aired recently", "Kürzlich ausgestrahlt")} row={row} empty=""
         renderCard={(item, width) => <DiscoverCover media={item.media!} type="anime" width={width} tag={episodeTag(t, item)} after={airedAgoLabel(t, item.airingAt, now)} />} />
 }
 
@@ -165,7 +167,7 @@ function MissedBlock() {
     const t = useTr()
     const row = useRowItems(usePhoneMissedSequels(true), missedOf)
     if (!row.failed && !row.offline && !row.items?.length) return null
-    return <DiscoverRow title={t("You might have missed", "Vielleicht verpasst")} row={row} empty=""
+    return <DiscoverRow part={6} title={t("You might have missed", "Vielleicht verpasst")} row={row} empty=""
         note={t("Sequels to anime on your list that you have not added yet.", "Fortsetzungen von Anime auf deiner Liste, die dort noch fehlen.")}
         renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} />} />
 }
@@ -177,10 +179,10 @@ function MissedBlock() {
  */
 function BecauseYouWatchedBlocks() {
     const rows = useBecauseYouWatched()
-    return <>{rows.map(row => <BecauseYouWatchedRow key={row.source.id} row={row} />)}</>
+    return <>{rows.map((row, index) => <BecauseYouWatchedRow key={row.source.id} part={index + 1} row={row} />)}</>
 }
 
-function BecauseYouWatchedRow({ row }: { row: BecauseRow }) {
+function BecauseYouWatchedRow({ part, row }: { part: number, row: BecauseRow }) {
     const t = useTr()
     const coverWidth = useRowCoverWidth()
     const template = t("Because you watched {0}", "Weil du {0} geschaut hast")
@@ -191,7 +193,7 @@ function BecauseYouWatchedRow({ row }: { row: BecauseRow }) {
     const [before, after] = at < 0 ? [template, ""] : [template.slice(0, at), template.slice(at + 3)]
     // PhoneSection's head; a long title wraps to a second line (some are a sentence long), a wide screen keeps one
     return (
-        <View className="gap-3">
+        <PagePart order={part}><View className="gap-3">
             <View className="min-h-9 flex-row items-center">
                 <SectionTitle className="min-w-0 shrink" numberOfLines={2} ellipsizeMode="tail">
                     {!!before && <Text className="text-xl leading-[27px] font-medium text-sm-text-muted">{before}</Text>}
@@ -205,6 +207,6 @@ function BecauseYouWatchedRow({ row }: { row: BecauseRow }) {
                 <MediaCardRow data={row.items} keyOf={media => String(media.id)} renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} />}
                     desired={coverWidth} bottom={4} />
             )}
-        </View>
+        </View></PagePart>
     )
 }

@@ -2,7 +2,7 @@ import { DISTANCE, PAGE_CROSSFADE, pageRiseFrom, swapTiming } from "@/lib/theme/
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { useIsTabletScreen } from "@/lib/device/use-tablet-ui"
 import { coverFlightRunning } from "@/components/shared/cover-flight-store"
-import { PageFocusContext } from "@/components/ui/core/page-focus"
+import { PageAttachedContext, PageFocusContext } from "@/components/ui/core/page-focus"
 import { createPageWarmup, WARM_DATA } from "@/components/ui/core/page-warmup"
 import { type TabSlotProps } from "expo-router/ui"
 import React from "react"
@@ -132,7 +132,7 @@ const DETACH_AFTER_SWAP_MS = 120
  * incoming page has risen in (react-native-screens activityState 0: its fragment is removed, React keeps the tree, the
  * state and the shadow tree's layout, so measureInWindow still answers for the cover's way back); the switch itself
  * stays as cheap as before, the detach lands after the animation. A page coming back attaches in the render that
- * focuses it, under its fade from 0. Each page has its own container, so the pages' order and their pointerEvents stay
+ * focuses it, under its fade from 0 (a long page's parts outside the window a little later: page-parts.tsx). Each page has its own container, so the pages' order and their pointerEvents stay
  * those of the slot's plain views (two screens in one container could stack a left one over the page in front).
  */
 function PageViews({ focused, children }: { focused: boolean, children: React.ReactNode }) {
@@ -147,7 +147,7 @@ function PageViews({ focused, children }: { focused: boolean, children: React.Re
     return (
         <ScreenContainer enabled style={StyleSheet.absoluteFill}>
             <Screen enabled activityState={attached || focused ? 2 : 0} freezeOnBlur={false} style={StyleSheet.absoluteFill}>
-                {children}
+                <PageAttachedContext.Provider value={attached || focused}>{children}</PageAttachedContext.Provider>
             </Screen>
         </ScreenContainer>
     )

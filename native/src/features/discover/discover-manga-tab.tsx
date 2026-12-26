@@ -33,8 +33,8 @@ export const MangaTab = React.memo(function MangaTab() {
         <GenreChips genre={genre} onChange={setGenre} />
         <Spotlight key={genre ?? ALL} items={spotlight} type="manga" loading={spotlightLoading(jp, spotlight)} stale={jp.stale} />
         <MangaRow country="JP" genre={genre} row={{ ...jp, items: rest }} onClearGenre={clearGenre} />
-        <MangaRow country="KR" genre={genre} row={kr} onClearGenre={clearGenre} />
-        <MangaRow country="CN" genre={genre} row={cn} onClearGenre={clearGenre} />
+        <MangaRow part={1} country="KR" genre={genre} row={kr} onClearGenre={clearGenre} />
+        <MangaRow part={2} country="CN" genre={genre} row={cn} onClearGenre={clearGenre} />
     </>
 })
 
@@ -48,9 +48,9 @@ const MANGA_ROWS: Record<string, [string, string]> = {
     CN: ["Trending manhua", "Angesagte Manhua"],
 }
 
-function MangaRow({ country, genre, row, onClearGenre }: { country: string, genre: string | null, row: RowItems, onClearGenre: () => void }) {
+function MangaRow({ part, country, genre, row, onClearGenre }: { part?: number, country: string, genre: string | null, row: RowItems, onClearGenre: () => void }) {
     const t = useTr()
-    return <DiscoverRow title={t(...MANGA_ROWS[country])} qualifier={genre ? genreLabel(t, genre) : undefined} seeAll={seeAllLinks.manga(country, genre)}
+    return <DiscoverRow part={part} title={t(...MANGA_ROWS[country])} qualifier={genre ? genreLabel(t, genre) : undefined} seeAll={seeAllLinks.manga(country, genre)}
         row={row} genre={genre} onClearGenre={onClearGenre} empty={t("Nothing is trending here right now.", "Hier ist gerade nichts angesagt.")}
         renderCard={(media, width) => <DiscoverCover media={media} type="manga" width={width} />} />
 }
