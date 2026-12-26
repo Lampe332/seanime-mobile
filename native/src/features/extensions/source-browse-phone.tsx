@@ -304,6 +304,12 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
     const [chosen, setChosen] = React.useState<number | null>(null)
     const colors = useThemeColors()
 
+    const open = React.useRef(true)
+    React.useEffect(() => {
+        open.current = true
+        return () => { open.current = false }
+    }, [])
+
     const choose = async (candidate: Candidate) => {
         setFailed(null)
         setChosen(candidate.id)
@@ -315,6 +321,8 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
                 await mapManga.mutateAsync({ provider, mediaId: candidate.id, mangaId: hit.id })
                 setMangaChoice(prev => withMappedSource("manga", prev, candidate.id, provider))
             }
+            // closed while the link was being saved: it is saved, the page stays where it is
+            if (!open.current) return
             onClose()
             router.push(entryHref(kind, candidate.id))
         } catch (error) {
