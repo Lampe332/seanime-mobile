@@ -775,6 +775,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the skip button alone on the small card stands where the lines are: they go over it while it stands there
     const skipSubMargin = subMargin !== null && smallCard && skipAlone && !menuOpen
         ? barsSubtitleMargin({ picture, resting: subMargin, bars: skipBottom + skipHeight, fontSize: subFontSize }) : null
+    // elsewhere a long line wraps beside it, as with the bars
+    const restingMarginX = skipAlone && !menuOpen && skipSubMargin === null ? subMarginX : SUB_MARGIN_X
 
     // Only the place, set when the bars change (never per frame); after applySubtitleStyle, which sets the resting one. An
     // ASS track moves by sub-pos, which leaves its signs where they are
@@ -787,14 +789,15 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (playingSubKind === "text") mpv.current?.setPropertyString("sub-scale", String(scale)).catch(() => {})
         }
         const raised = () => bars.get() && !menuCovers
-        const follow = () => raised() ? place(barsSubMargin, subMarginX, subScale) : place(skipSubMargin ?? subMargin, SUB_MARGIN_X, 1)
-        if (raised() || skipSubMargin !== null) follow()
+        const follow = () => raised() ? place(barsSubMargin, subMarginX, subScale) : place(skipSubMargin ?? subMargin, restingMarginX, 1)
+        const moved = () => raised() || skipSubMargin !== null || restingMarginX !== SUB_MARGIN_X
+        if (moved()) follow()
         const stop = bars.subscribe(follow)
         return () => {
             stop()
-            if (raised() || skipSubMargin !== null) place(subMargin, SUB_MARGIN_X, 1)
+            if (moved()) place(subMargin, SUB_MARGIN_X, 1)
         }
-    }, [bars, barsSubMargin, skipSubMargin, subMarginX, subScale, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
+    }, [bars, barsSubMargin, skipSubMargin, restingMarginX, subMarginX, subScale, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
 
     // the picture above the open sheet: in fullscreen mpv moves it in its frame, the card's page scrolls to it
     const pictureAlign = sheetOpen && fullscreen ? sheetPictureAlign(window.height, picture.height, Math.max(SHEET_PICTURE_TOP, insets.top)) : 0
