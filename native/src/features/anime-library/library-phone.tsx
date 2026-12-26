@@ -158,18 +158,19 @@ export function LibraryPhoneSheet() {
     const { unmatchedFiles, unknownGroups, ignoredFiles, stats, hasEntries } = useLibraryQueues()
     const folders = useLibraryFolders()
 
-    const [listOnly, setListOnly] = React.useState(true)
+    // "Only anime on my AniList" follows whether the list has anime: without any, the switch is off and locked
+    const hasListAnime = !!userMedia?.length
+    const [listOnly, setListOnly] = React.useState(hasListAnime)
     const [skipLocked, setSkipLocked] = React.useState(true)
     const [skipIgnored, setSkipIgnored] = React.useState(true)
     const [offlineDatabase, setOfflineDatabase] = React.useState(true)
     const [confirmRemove, setConfirmRemove] = React.useState(false)
-    // "Only anime on my AniList" follows whether the list has anime; a closed sheet forgets the remove question
-    const hasListAnime = !!userMedia?.length
     const [hadListAnime, setHadListAnime] = React.useState(hasListAnime)
     if (hadListAnime !== hasListAnime) {
         setHadListAnime(hasListAnime)
         setListOnly(hasListAnime)
     }
+    // A closed sheet forgets the remove question
     const [wasOpen, setWasOpen] = React.useState(open)
     if (wasOpen !== open) {
         setWasOpen(open)
