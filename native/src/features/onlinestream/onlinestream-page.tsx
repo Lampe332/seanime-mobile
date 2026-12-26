@@ -59,6 +59,7 @@ import { useOnlinePlayer } from "@/features/onlinestream/logic/use-online-player
 import { useOnlineSourceChoice, useResetFor } from "@/features/onlinestream/logic/use-online-source-choice"
 import { ADD_PROVIDER, useOnlineSourceSwitch } from "@/features/onlinestream/logic/use-online-source-switch"
 import { useOnlineStream } from "@/features/onlinestream/logic/use-online-stream"
+import { useDebounce } from "@/hooks/use-debounce"
 import { useOnlineVideoSource } from "@/features/onlinestream/logic/use-online-video-source"
 import { useStreamPlace } from "@/features/onlinestream/logic/use-stream-place"
 import { EpisodeBox, EpisodeHeading } from "@/features/onlinestream/onlinestream-episode-box"
@@ -78,6 +79,8 @@ const onlinestreamEpisodeViewModeAtom = atomWithStorage<"list" | "grid">("sea-on
 
 /** How long a playlist's next episode waits for the player of the last one to close */
 const CLOSE_WAIT_MS = 3000
+/** How long the chosen episode has to stay the same before its source is asked */
+const EPISODE_SETTLE_MS = 400
 
 export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, bottomSection?: React.ReactNode }) {
     const colors = useThemeColors()
@@ -128,6 +131,9 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         toast.warning(missingText(episode))
     }
 
+    // tapped through quickly only the episode stopped at is looked up: four lookups at once took the last one from 5 to 18 s
+    const settledEpisode = useDebounce(currentEpisodeNumber, EPISODE_SETTLE_MS)
+    const episodeSettled = settledEpisode === null || settledEpisode === currentEpisodeNumber
     const {
         data: episodeSource,
         isLoading: loadingEpisodeSource,
@@ -141,14 +147,14 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         currentEpisodeNumber,
         sourceDubbed,
         !!mediaId && currentEpisodeNumber !== null && (episodeListFetched || (!!episodes && !episodeListFailed))
-            && chosen && !!episodes?.some(e => e.number === currentEpisodeNumber),
+            && chosen && episodeSettled && !!episodes?.some(e => e.number === currentEpisodeNumber),
     )
     const { mutateAsync: refreshEpisodeSource } = useReloadStreamEpisodeSource()
 
     const episodeListLoading = episodeList.fetchingEpisodeList || loadingEpisodeList
     const waitingForList = loadingEpisodeList && !episodes
     const { listWait, retryList } = useEpisodeListWait(waitingForList, episodeList.listKey, episodeList.retryEpisodeList)
-    const episodeLoading = loadingEpisodeSource || fetchingEpisodeSource
+    const episodeLoading = loadingEpisodeSource || fetchingEpisodeSource || !episodeSettled
 
     const source = useOnlineVideoSource({ mediaId, episodeNumber: currentEpisodeNumber, episodeSource, provider, server, setServer, quality, dubbed, sourceDubbed })
     const { serverStatuses, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest, languageSources, languages, pin, setAudioPin,
