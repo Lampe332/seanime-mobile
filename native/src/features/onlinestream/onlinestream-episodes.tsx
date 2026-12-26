@@ -5,6 +5,7 @@ import { Muted, Text } from "@/components/ui/text/text"
 import { useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { startedPercent } from "@/features/onlinestream/logic/episode-progress"
 import { useTr } from "@/lib/language/app-language"
+import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { EpisodeRow, IconAction } from "@/features/entry/episode-list/episode-row"
 import { WindowedRows } from "@/features/entry/episode-list/windowed-rows"
@@ -41,10 +42,7 @@ export function OnlinestreamEpisodes({ viewMode, episodes, listed, onShowAll, me
     [media, selected, progress, watchHistory, onSelect, onMenu])
 
     if (viewMode === "grid") return <View className="mt-4">
-        <View className="flex-row flex-wrap gap-2">
-            {episodes.map(episode => <OnlineEpisodeTile key={episode.number} episode={episode}
-                selected={episode.number === selected} watched={!!progress && episode.number <= progress} onSelect={onSelect} />)}
-        </View>
+        <OnlineEpisodeGrid mediaId={media.id} episodes={episodes} selected={selected} progress={progress} onSelect={onSelect} />
     </View>
     return <View className="mt-4">
         {/* only the rows near the screen are drawn: long series have 1000 and more */}
@@ -58,6 +56,59 @@ export function OnlinestreamEpisodes({ viewMode, episodes, listed, onShowAll, me
             : !!episodes.length && <Muted className="py-2 text-center">{t("End", "Ende")}</Muted>}
     </View>
 }
+
+/** From this many episodes on the grid has columns of one width, and its lines come a few per frame */
+const LONG_GRID = 100
+const TILE_GAP = 8
+/** a tile's height and the gap under it */
+const GRID_LINE = 48 + TILE_GAP
+/** the lines a screen shows at once, and how many follow per frame */
+const FIRST_LINES = 8
+const LINES_PER_FRAME = 2
+/** a tile's width for numbers up to 999, up to 9999 and longer ones ("1155.5") */
+const tileWidth = (episodes: readonly OnlineEpisode[]) => [56, 64, 80][Math.min(2, Math.max(3, ...episodes.map(episode => String(episode.number).length)) - 3)]
+
+/**
+ * The episodes as numbers. One Piece's 1100 tiles at once froze the page for 350 ms (Pixel Tablet), so a long series
+ * keeps the full height from the start and fills it line by line. Lines once drawn stay: drawing them while scrolling
+ * made the scroll itself stutter.
+ */
+function OnlineEpisodeGrid({ mediaId, episodes, selected, progress, onSelect }: {
+    mediaId: number, episodes: readonly OnlineEpisode[], selected: number | null, progress: number, onSelect: (number: number) => void
+}) {
+    const [width, setWidth] = React.useState(0)
+    const long = episodes.length >= LONG_GRID
+    const columns = Math.max(1, Math.floor((width + TILE_GAP) / (tileWidth(episodes) + TILE_GAP)))
+    const lines = React.useMemo(() => long && width
+        ? Array.from({ length: Math.ceil(episodes.length / columns) }, (_, i) => episodes.slice(i * columns, (i + 1) * columns)) : [],
+    [episodes, long, width, columns])
+    const shown = useStagedCount(lines.length, { first: FIRST_LINES, step: LINES_PER_FRAME, active: long && !!width, key: `${mediaId}|${columns}` })
+
+    if (long) return <View onLayout={event => setWidth(Math.floor(event.nativeEvent.layout.width))}
+        style={width ? { minHeight: lines.length * GRID_LINE } : undefined}>
+        {lines.slice(0, shown).map(line => <OnlineEpisodeLine key={line[0].number} line={line} columns={columns}
+            selected={line.some(episode => episode.number === selected) ? selected : null}
+            // a line only needs to know how far it is watched itself
+            progress={Math.min(progress, line[line.length - 1].number)} onSelect={onSelect} />)}
+    </View>
+    return <View className="flex-row flex-wrap gap-2">
+        {episodes.map(episode => <OnlineEpisodeTile key={episode.number} episode={episode}
+            selected={episode.number === selected} watched={!!progress && episode.number <= progress} onSelect={onSelect} />)}
+    </View>
+}
+
+/** One line of a long grid; memo: the lines above stay as they are while more come in */
+const OnlineEpisodeLine = React.memo(function OnlineEpisodeLine({ line, columns, selected, progress, onSelect }: {
+    line: readonly OnlineEpisode[], columns: number, selected: number | null, progress: number, onSelect: (number: number) => void
+}) {
+    return <View className="mb-2 flex-row gap-2">
+        {/* the last line keeps the columns' width */}
+        {Array.from({ length: columns }, (_, i) => line[i]).map((episode, i) => <View key={i} className="flex-1">
+            {episode && <OnlineEpisodeTile episode={episode} selected={episode.number === selected}
+                watched={!!progress && episode.number <= progress} onSelect={onSelect} />}
+        </View>)}
+    </View>
+})
 
 type OnlineEpisodeRowProps = {
     episode: OnlineEpisode
