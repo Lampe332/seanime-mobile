@@ -76,6 +76,9 @@ const onlineEpisodeItems = forEpisodeType("onlinestream")
 
 const onlinestreamEpisodeViewModeAtom = atomWithStorage<"list" | "grid">("sea-onlinestream-episode-view-mode", "list")
 
+/** How long a playlist's next episode waits for the player of the last one to close */
+const CLOSE_WAIT_MS = 3000
+
 export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, bottomSection?: React.ReactNode }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -430,6 +433,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     React.useEffect(() => {
         if (startWhenClosed && !onlineInPlayer) startAfterClose()
     }, [startWhenClosed, onlineInPlayer, startAfterClose])
+    // the ended session closes the player at once or not at all: a wait left standing (the same episode opened again loads
+    // nothing) started the episode anew when the user closed the player later
+    React.useEffect(() => {
+        if (!startWhenClosed) return
+        const timer = setTimeout(() => setStartWhenClosed(false), CLOSE_WAIT_MS)
+        return () => clearTimeout(timer)
+    }, [startWhenClosed])
 
     // ── The player's view of this stream ──
     // the running episode at a source whose list lacks it (the source was changed elsewhere)
