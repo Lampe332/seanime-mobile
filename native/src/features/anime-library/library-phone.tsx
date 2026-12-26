@@ -164,10 +164,11 @@ export function LibraryPhoneSheet() {
     const [offlineDatabase, setOfflineDatabase] = React.useState(true)
     const [confirmRemove, setConfirmRemove] = React.useState(false)
     // "Only anime on my AniList" follows whether the list has anime; a closed sheet forgets the remove question
-    const [seenMedia, setSeenMedia] = React.useState(userMedia)
-    if (seenMedia !== userMedia) {
-        setSeenMedia(userMedia)
-        setListOnly(!!userMedia?.length)
+    const hasListAnime = !!userMedia?.length
+    const [hadListAnime, setHadListAnime] = React.useState(hasListAnime)
+    if (hadListAnime !== hasListAnime) {
+        setHadListAnime(hasListAnime)
+        setListOnly(hasListAnime)
     }
     const [wasOpen, setWasOpen] = React.useState(open)
     if (wasOpen !== open) {
