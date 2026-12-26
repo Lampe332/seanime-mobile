@@ -14,8 +14,12 @@ function tabState(state: NavState | undefined): NavState | undefined {
 export function useTidyHistory(pathname: string) {
     const container = useNavigationContainerRef()
     React.useEffect(() => {
-        const tabs = tabState(container.getRootState() as unknown as NavState | undefined)
-        const history = tabs?.history && oncePerPage(tabs.history)
-        if (tabs && history) container.dispatch({ type: "RESET", payload: { ...tabs, history }, target: tabs.key })
+        // after the page's own effects: Settings takes its `?tab=` out of the address there, and a state read before that
+        // put it back for good (More > Settings then kept the area left open last)
+        setTimeout(() => {
+            const tabs = tabState(container.getRootState() as unknown as NavState | undefined)
+            const history = tabs?.history && oncePerPage(tabs.history)
+            if (tabs && history) container.dispatch({ type: "RESET", payload: { ...tabs, history }, target: tabs.key })
+        })
     }, [pathname, container])
 }
