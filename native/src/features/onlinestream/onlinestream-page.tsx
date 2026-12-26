@@ -60,6 +60,7 @@ import { useOnlineSourceChoice, useResetFor } from "@/features/onlinestream/logi
 import { ADD_PROVIDER, useOnlineSourceSwitch } from "@/features/onlinestream/logic/use-online-source-switch"
 import { useOnlineStream } from "@/features/onlinestream/logic/use-online-stream"
 import { useDebounce } from "@/hooks/use-debounce"
+import { useShowPlayerBox } from "@/features/onlinestream/logic/use-show-player-box"
 import { useOnlineVideoSource } from "@/features/onlinestream/logic/use-online-video-source"
 import { useStreamPlace } from "@/features/onlinestream/logic/use-stream-place"
 import { EpisodeBox, EpisodeHeading } from "@/features/onlinestream/onlinestream-episode-box"
@@ -487,7 +488,12 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         letGo()
     }, [setOnline, letGo])
 
-    const selectEpisodeStable = useLatestFunction(selectEpisode)
+    const showPlayerBox = useShowPlayerBox("online")
+    const selectFromList = useLatestFunction((number: number) => {
+        selectEpisode(number)
+        // a stream addon shows its streams first
+        if (!stremio) showPlayerBox()
+    })
     const openEpisodeMenu = React.useCallback((anchor: CardMenuAnchor, episode: OnlineEpisode, title: string) =>
         setPluginMenu({ anchor, episode, title }), [])
     const { data: watchHistory } = useWatchPositions()
@@ -632,7 +638,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
                 aniDBEpisode={currentEpisode?.metadata?.aniDBEpisode || String(currentEpisodeNumber)} />}
 
             <OnlinestreamEpisodes viewMode={viewMode} episodes={episodeList.sortedEpisodes} listed={episodeList.listed} onShowAll={episodeList.showAll} media={media}
-                selected={currentEpisodeNumber} progress={progress} watchHistory={watchHistory} onSelect={selectEpisodeStable}
+                selected={currentEpisodeNumber} progress={progress} watchHistory={watchHistory} onSelect={selectFromList}
                 onMenu={pluginItems.length > 0 ? openEpisodeMenu : undefined} />
         </>}
 
