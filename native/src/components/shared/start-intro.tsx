@@ -249,6 +249,13 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         releaseSplash()
         startPlayer(a, next.muted)
         setCovered(false)
+        // a film that stopped on its way (another app in front for a moment, or one that took the sound) never reports its
+        // end: the logo then stood there until a tap
+        later(() => {
+            if (mainSent.current) return
+            mainSent.current = true
+            step("mainEnd")
+        }, INTRO_TIMELINE.mainLatest)
         later(() => step("latest"), INTRO_TIMELINE.leaveLatest)
     }, [a, later, step])
 

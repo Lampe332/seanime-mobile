@@ -63,6 +63,8 @@ export const introVideoSize = (splashLogoWidth: number = SPLASH_LOGO_WIDTH) =>
 export const INTRO_TIMELINE = {
     /** the main part ends here (mainEnd): the video goes over into the app once it is ready (introStep), else it plays on and loops */
     leaveStart: INTRO_VIDEO.mainEnd * 1000,
+    /** the main part counts as over by then, whether the video said so or not */
+    mainLatest: INTRO_VIDEO.mainEnd * 1000 + 1500,
     /** the way into the app (revealFrame): the film opens towards the viewer while the page below settles in */
     leave: 500,
     /** the fade starts here at the latest, ready or not (the app then shows its own loading): a very slow start */
