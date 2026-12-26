@@ -18,7 +18,7 @@ import { useAutoPlaySelectedTorrent } from "@/features/autoplay/logic/autoplay.a
 import { playerSessionAtom } from "@/features/player/logic/native-player.atoms"
 import { playerBoxSlotAtom, playerNowAtom } from "@/features/player/player-box"
 import { miniFrame, miniPlayerShown, playlistButtonBottom } from "@/features/player/logic/player-chrome"
-import { playerMiniAtom } from "@/features/player/logic/player.atoms"
+import { playerFullscreenAtom, playerMiniAtom } from "@/features/player/logic/player.atoms"
 import { playingEpisodeText, playlistEpisodeKey, samePlaylistEpisode } from "@/features/playlists/logic/mobile-playlist-state"
 import {
     type PlaylistDirection,
@@ -266,6 +266,8 @@ function PlaylistControls({ playlist }: { playlist: AnimePlaylist }) {
     const colors = useThemeColors()
     const [open, setOpen] = React.useState(false)
     const playerActive = useAtomValue(playerSessionAtom).active
+    // an online episode runs outside that session: in fullscreen the button lay on the player's own fullscreen button
+    const fullscreen = useAtomValue(playerFullscreenAtom)
     const running = useAtomValue(runningEpisodeAtom)
     const pending = useAtomValue(requestPendingAtom)
     const stopPlaylist = useSetAtom(stopPlaylistAtom)
@@ -273,7 +275,7 @@ function PlaylistControls({ playlist }: { playlist: AnimePlaylist }) {
 
     return (
         <>
-            {!playerActive && <PlaylistButton open={open} onPress={() => setOpen(!open)} />}
+            {!playerActive && !fullscreen && <PlaylistButton open={open} onPress={() => setOpen(!open)} />}
             <Sheet
                 open={open && !playerActive}
                 onOpenChange={setOpen}
