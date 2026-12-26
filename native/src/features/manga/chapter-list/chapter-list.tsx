@@ -70,17 +70,29 @@ const ROW_MIN_HEIGHT = 56
 // rows arrive a few per frame: the list landing at once was one 68 ms frame on a phone (37 ms of it drawing the icons)
 const ROWS_FIRST = 5
 const ROWS_PER_FRAME = 5
+// a jump far down a long manga asks for hundreds of rows at once: they are there after this many frames at the latest
+const ROWS_MAX_FRAMES = 40
 
 function useStagedRows(target: number, key: unknown) {
     const [staged, setStaged] = React.useState({ key, steps: 0 })
     const steps = Object.is(staged.key, key) ? staged.steps : 0
-    const count = Math.min(target, ROWS_FIRST + steps * ROWS_PER_FRAME)
+    const count = Math.min(target, ROWS_FIRST + steps * Math.max(ROWS_PER_FRAME, Math.ceil(target / ROWS_MAX_FRAMES)))
     React.useEffect(() => {
         if (count >= target) return
         const frame = requestAnimationFrame(() => setStaged({ key, steps: steps + 1 }))
         return () => cancelAnimationFrame(frame)
     }, [count, target, key, steps])
     return count
+}
+
+/** What the rows call; one object that stays the same, so a new batch of rows draws only itself */
+type RowActions = { open: (chapter: SourceChapter) => void, download: (chapter: SourceChapter) => void, retry: () => void, layout: (id: string, y: number) => void }
+
+/** titles that only repeat the number ("Chapter 2") do not get the number again underneath */
+function chapterMeta(chapter: SourceChapter, showLanguage: boolean, t: ReturnType<typeof useTr>) {
+    const language = chapter.language ? LANGUAGE_NAMES[chapter.language]?.nativeName || chapter.language : null
+    const repeatsNumber = !chapter.title || chapter.title.trim().toLowerCase().replace(/^(chapter|ch\.?|kapitel)\s*/, "") === String(chapter.chapter).toLowerCase()
+    return [repeatsNumber ? null : t(`Chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter}`), chapter.scanlator, showLanguage ? language : null].filter(Boolean).join(" · ")
 }
 
 /** The row's download arrow (lucide `download`, 20) from three plain views: an SVG per row cost five native views each */
@@ -100,6 +112,38 @@ const RowCheckIcon = React.memo(function RowCheckIcon({ color }: { color: string
         <View style={{ width: 20.17, height: 20.17, borderRadius: 10.09, borderWidth: 1.83, borderColor: color }} />
         <View style={{ position: "absolute", left: 9.25, top: 7.04, width: 3.5, height: 6.1, borderRightWidth: 1.83, borderBottomWidth: 1.83,
             borderColor: color, transform: [{ rotate: "45deg" }] }} />
+    </View>
+})
+
+/** One chapter: drawn again only when something of its own changed, not with every batch of rows under it */
+const ChapterRow = React.memo(function ChapterRow({ chapter, meta, read, marked, downloaded, queued, failed, local, busy, retrying, actions }: {
+    chapter: SourceChapter, meta: string, read: boolean, marked: boolean, downloaded: boolean, queued: boolean, failed: boolean, local: boolean,
+    busy: boolean, retrying: boolean, actions: RowActions,
+}) {
+    const t = useTr()
+    const colors = useThemeColors()
+    const canDownload = !local && !downloaded && !queued && !failed
+    return <View onLayout={event => actions.layout(chapter.id, event.nativeEvent.layout.y)}
+        className={cn("flex-row items-center gap-1 border-b border-sm-line", marked && "rounded-lg bg-sm-accent-soft")}>
+        <Pressable accessibilityRole="button" onPress={() => actions.open(chapter)} className="min-h-14 min-w-0 flex-1 justify-center gap-0.5 px-1 py-2.5 active:bg-sm-surface-raised">
+            <Text numberOfLines={2} className={cn("text-[15px] leading-[20.25px]", read ? "font-medium text-sm-text-subtle" : "font-[550]")}>{chapter.title || t(`Chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter}`)}</Text>
+            {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{meta}</Text>}
+        </Pressable>
+        {canDownload && <Pressable accessibilityRole="button" disabled={busy} onPress={() => actions.download(chapter)}
+            accessibilityLabel={t(`Download chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter} herunterladen`)}
+            className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
+            <RowDownloadIcon color={colors.smTextMuted} />
+        </Pressable>}
+        {queued && <Text className="px-3 text-xs text-sm-text-subtle">{t("Queued", "In der Warteschlange")}</Text>}
+        {failed && <View className="flex-row items-center">
+            <Text className="pl-2 text-xs text-sm-danger">{t("Download failed", "Download fehlgeschlagen")}</Text>
+            <Pressable accessibilityRole="button" disabled={retrying} onPress={actions.retry} className="min-h-12 justify-center px-3 active:opacity-70">
+                <Text className="text-xs font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
+            </Pressable>
+        </View>}
+        {downloaded && <View accessibilityLabel={t("Downloaded", "Heruntergeladen")} className="h-12 w-12 items-center justify-center">
+            <RowCheckIcon color={colors.smAccent} />
+        </View>}
     </View>
 })
 
@@ -218,18 +262,33 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
         setMobileVisible(visible => visibleCountFor(index, MOBILE_PAGE_SIZE, visible))
         setHighlightedChapterId(list[index].id)
     }
-    // once the jumped-to row is laid out: scroll it into view, and let the mark fade after a moment
+    // once the jumped-to row is laid out: scroll it into view, and let the mark fade a moment after that
+    const fade = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+    const landOn = React.useCallback((y: number) => {
+        onJumpTo(rowsY.current + y)
+        clearTimeout(fade.current)
+        fade.current = setTimeout(() => setHighlightedChapterId(null), 3500)
+    }, [onJumpTo])
     const onRowLayout = (id: string, y: number) => {
         rowY.current.set(id, y)
-        if (id === highlightedChapterId) onJumpTo(rowsY.current + y)
+        if (id === highlightedChapterId) landOn(y)
     }
     React.useEffect(() => {
         if (!highlightedChapterId) return
         const y = rowY.current.get(highlightedChapterId)
-        if (y !== undefined) onJumpTo(rowsY.current + y)
-        const timer = setTimeout(() => setHighlightedChapterId(null), 3500)
-        return () => clearTimeout(timer)
-    }, [highlightedChapterId, onJumpTo])
+        if (y !== undefined) landOn(y)
+        return () => clearTimeout(fade.current)
+    }, [highlightedChapterId, landOn])
+    const latestActions = React.useRef<RowActions | null>(null)
+    React.useLayoutEffect(() => {
+        latestActions.current = { open, download: chapter => downloadChapters([chapter]), retry: retryFailed, layout: onRowLayout }
+    })
+    const [rowActions] = React.useState<RowActions>(() => ({
+        open: chapter => latestActions.current?.open(chapter),
+        download: chapter => latestActions.current?.download(chapter),
+        retry: () => latestActions.current?.retry(),
+        layout: (id, y) => latestActions.current?.layout(id, y),
+    }))
 
     // The header shows this as the page's main action
     const setReadAction = useSetAtom(mangaReadActionAtom)
@@ -370,40 +429,11 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                         {/* plain rows on the page with a hairline under each, no cards */}
                         <View accessibilityLabel={t("Chapters", "Kapitel")}
                             onLayout={event => { rowsY.current = event.nativeEvent.layout.y }}>
-                            {chapters.slice(0, shownRows).map(chapter => {
-                                const downloaded = isChapterDownloaded(chapter)
-                                const queued = isChapterQueued(chapter)
-                                const failed = isChapterErrored(chapter)
-                                const canDownload = !isChapterLocal(chapter) && !downloaded && !queued && !failed
-                                const language = chapter.language ? LANGUAGE_NAMES[chapter.language]?.nativeName || chapter.language : null
-                                // titles that only repeat the number ("Chapter 2") do not get the number again underneath
-                                const repeatsNumber = !chapter.title || chapter.title.trim().toLowerCase().replace(/^(chapter|ch\.?|kapitel)\s*/, "") === String(chapter.chapter).toLowerCase()
-                                const meta = [repeatsNumber ? null : t(`Chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter}`), chapter.scanlator,
-                                    selectedExtension?.settings?.supportsMultiLanguage ? language : null].filter(Boolean).join(" · ")
-                                const read = !isUnread(chapter)
-                                return <View key={chapter.id} onLayout={event => onRowLayout(chapter.id, event.nativeEvent.layout.y)}
-                                    className={cn("flex-row items-center gap-1 border-b border-sm-line", highlightedChapterId === chapter.id && "rounded-lg bg-sm-accent-soft")}>
-                                    <Pressable accessibilityRole="button" onPress={() => open(chapter)} className="min-h-14 min-w-0 flex-1 justify-center gap-0.5 px-1 py-2.5 active:bg-sm-surface-raised">
-                                        <Text numberOfLines={2} className={cn("text-[15px] leading-[20.25px]", read ? "font-medium text-sm-text-subtle" : "font-[550]")}>{chapter.title || t(`Chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter}`)}</Text>
-                                        {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{meta}</Text>}
-                                    </Pressable>
-                                    {canDownload && <Pressable accessibilityRole="button" disabled={isSendingDownloadRequest} onPress={() => downloadChapters([chapter])}
-                                        accessibilityLabel={t(`Download chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter} herunterladen`)}
-                                        className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
-                                        <RowDownloadIcon color={colors.smTextMuted} />
-                                    </Pressable>}
-                                    {queued && <Text className="px-3 text-xs text-sm-text-subtle">{t("Queued", "In der Warteschlange")}</Text>}
-                                    {failed && <View className="flex-row items-center">
-                                        <Text className="pl-2 text-xs text-sm-danger">{t("Download failed", "Download fehlgeschlagen")}</Text>
-                                        <Pressable accessibilityRole="button" disabled={isRetrying} onPress={retryFailed} className="min-h-12 justify-center px-3 active:opacity-70">
-                                            <Text className="text-xs font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
-                                        </Pressable>
-                                    </View>}
-                                    {downloaded && <View accessibilityLabel={t("Downloaded", "Heruntergeladen")} className="h-12 w-12 items-center justify-center">
-                                        <RowCheckIcon color={colors.smAccent} />
-                                    </View>}
-                                </View>
-                            })}
+                            {chapters.slice(0, shownRows).map(chapter => <ChapterRow key={chapter.id} chapter={chapter}
+                                meta={chapterMeta(chapter, !!selectedExtension?.settings?.supportsMultiLanguage, t)}
+                                read={!isUnread(chapter)} marked={highlightedChapterId === chapter.id}
+                                downloaded={isChapterDownloaded(chapter)} queued={isChapterQueued(chapter)} failed={isChapterErrored(chapter)} local={isChapterLocal(chapter)}
+                                busy={isSendingDownloadRequest} retrying={isRetrying} actions={rowActions} />)}
                         </View>
                         {/* "Show more" as a raised block, "Download unread" the same but plain, in the accent */}
                         {rowsReady && chapters.length > mobileVisible && <Pressable accessibilityRole="button" onPress={() => setMobileVisible(v => v + MOBILE_PAGE_SIZE)}
