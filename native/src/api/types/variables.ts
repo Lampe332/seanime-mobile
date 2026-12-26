@@ -61,7 +61,6 @@ export type EditLocalFileInput = Pick<LocalFile, "path" | "metadata" | "locked" 
 export type EditLocalFilesInput = { paths: string[]; action: string; mediaId?: number }
 export type DeleteLocalFilesInput = { paths: string[] }
 export type ScanLibraryInput = Flags<"enhanced" | "enhanceWithOfflineDatabase" | "skipLockedFiles" | "skipIgnoredFiles">
-export type MobileStorageAccessInput = ByPath
 
 type PlaylistContent = Required<Pick<AnimePlaylist, "name" | "episodes">>
 

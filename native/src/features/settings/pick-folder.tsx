@@ -3,21 +3,18 @@ import { Button } from "@/components/ui/button/button"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { Translate } from "@/lib/language/app-language"
 import { folderPickProblemText } from "@/lib/files/folder-path"
-import { pickServerFolder } from "@/lib/files/folder-picker"
-import { serverAuthTokenAtom } from "@/state/server-status.atoms"
-import { useAtomValue } from "jotai"
+import { pickFolder } from "@/lib/files/folder-picker"
 import FolderOpen from "lucide-react-native/icons/folder-open"
 import React from "react"
 import { Platform } from "react-native"
 
-/** Opens the system folder picker (lib/folder-picker); the path goes to the caller, a problem to a toast. */
+/** Opens the system folder picker (lib/files/folder-picker); the path goes to the caller, a problem to a toast. */
 export function usePickFolder(t: Translate) {
-    const password = useAtomValue(serverAuthTokenAtom)
     const [picking, setPicking] = React.useState(false)
     const pick = React.useCallback(async (): Promise<string | null> => {
         setPicking(true)
         try {
-            const result = await pickServerFolder(password)
+            const result = await pickFolder()
             if ("path" in result) return result.path
             const problem = folderPickProblemText(result.problem, t)
             if (problem) toast.error(problem)
@@ -26,7 +23,7 @@ export function usePickFolder(t: Translate) {
         finally {
             setPicking(false)
         }
-    }, [password, t])
+    }, [t])
     return { pick, picking, available: Platform.OS === "android" }
 }
 

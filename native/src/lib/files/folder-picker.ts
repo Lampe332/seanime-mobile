@@ -1,31 +1,20 @@
-import { buildSeaQuery } from "@/api/client/requests"
-import type { MobileStorageAccessInput } from "@/api/types/variables"
-import { API_ENDPOINTS } from "@/api/endpoints"
-import type { StorageAccess } from "@/api/types"
 import { accessProblem, androidUserId, type FolderPickProblem, treeUriToPath } from "@/lib/files/folder-path"
 import * as Application from "expo-application"
 import { Directory, Paths } from "expo-file-system"
 import * as IntentLauncher from "expo-intent-launcher"
 import { PermissionsAndroid, Platform } from "react-native"
+import DeviceFacts from "../../../modules/core-download"
 
 /*
- * "Choose folder" for the library and manga folders (old MainActivity.startFolderPicker / onFolderPicked). The Go server
- * reads plain paths, so it needs "All files access": the server checks it (backend/internal/mobilestorage), the app opens
- * the system screen for it and checks again on return, then opens the folder picker and turns the tree URI into a path.
+ * "Choose folder" for the library and manga folders. The core reads plain paths, so it needs "All files access": the app
+ * opens Android's screen for it, checks again on return, then opens the folder picker and turns its URI into a path.
  */
 
 type FolderPickResult = { path: string } | { problem: FolderPickProblem }
 
 const needsAllFiles = () => Platform.OS === "android" && Number(Platform.Version) >= 30
 
-async function serverAccess(path: string, password: string | undefined) {
-    return await buildSeaQuery<StorageAccess, MobileStorageAccessInput>({
-        endpoint: API_ENDPOINTS.MOBILE_STORAGE.MobileStorageAccess.endpoint,
-        method: API_ENDPOINTS.MOBILE_STORAGE.MobileStorageAccess.methods[0],
-        data: { path },
-        password,
-    }).catch(() => undefined) ?? null
-}
+const folderAccess = (path: string) => DeviceFacts.folderAccess(path).catch(() => null)
 
 async function openAllFilesSettings() {
     try {
@@ -45,22 +34,22 @@ async function openAllFilesSettings() {
     }
 }
 
-/** True when the server may read shared storage; asks for it first (Android 11+: system screen, older: permission). */
-async function ensureFileAccess(storage: string, password: string | undefined) {
+/** True when the app may read shared storage; asks for it first (Android 11+: system screen, older: permission). */
+async function ensureFileAccess(storage: string) {
     if (Platform.OS !== "android") return true
     if (!needsAllFiles()) {
         const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE).catch(() => null)
         return result === PermissionsAndroid.RESULTS.GRANTED
     }
-    if ((await serverAccess(storage, password))?.allFilesAccess) return true
+    if ((await folderAccess(storage))?.allFilesAccess) return true
     // the promise settles when the user comes back from the settings screen
     if (!(await openAllFilesSettings())) return false
-    return !!(await serverAccess(storage, password))?.allFilesAccess
+    return !!(await folderAccess(storage))?.allFilesAccess
 }
 
-export async function pickServerFolder(password: string | undefined): Promise<FolderPickResult> {
+export async function pickFolder(): Promise<FolderPickResult> {
     const userId = androidUserId(Paths.document.uri)
-    if (!(await ensureFileAccess(`/storage/emulated/${userId}`, password))) return { problem: "permission" }
+    if (!(await ensureFileAccess(`/storage/emulated/${userId}`))) return { problem: "permission" }
     let uri: string
     try {
         uri = (await Directory.pickDirectoryAsync()).uri
@@ -70,6 +59,6 @@ export async function pickServerFolder(password: string | undefined): Promise<Fo
     }
     const path = treeUriToPath(uri, userId)
     if (!path) return { problem: "not-local" }
-    const problem = accessProblem(await serverAccess(path, password), needsAllFiles())
+    const problem = accessProblem(await folderAccess(path), needsAllFiles())
     return problem ? { problem } : { path }
 }

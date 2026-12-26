@@ -197,9 +197,6 @@ export const API_ENDPOINTS = {
         MobileOfflinePrefetch: route("MOBILE-OFFLINE-mobile-offline-prefetch", "mobile-offline/prefetch", "POST"),
         MobileOfflineCacheManga: route("MOBILE-OFFLINE-mobile-offline-cache-manga", "mobile-offline/manga", "POST"),
     },
-    MOBILE_STORAGE: {
-        MobileStorageAccess: route("MOBILE-STORAGE-mobile-storage-access", "mobile-storage/access", "POST"),
-    },
     NAKAMA: {
         GetNakamaAnimeLibrary: route("NAKAMA-get-nakama-anime-library", "nakama/host/anime/library", "GET"),
         GetNakamaAnimeLibraryShared: route("NAKAMA-get-nakama-anime-library-shared", "nakama/host/anime/library/shared", "GET"),

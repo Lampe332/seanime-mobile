@@ -32,8 +32,6 @@ export type LibraryFileTree = {
     localFiles?: Record<string, LocalFile>
 }
 
-export type StorageAccess = { path: string } & Flags<"exists" | "readable" | "allFilesAccess">
-
 export type ScanSummaryFile = {
     id: string
     localFile?: LocalFile

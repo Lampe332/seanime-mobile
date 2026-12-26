@@ -45,8 +45,8 @@ export function treeUriToPath(uri: string, userId = 0): string | null {
 export type FolderPickProblem = "cancelled" | "not-local" | "permission" | "missing" | "unreadable" | "unavailable"
 
 /**
- * What the server said about a picked folder (POST /api/v1/mobile-storage/access), as the problem to show; null = fine.
- * needsAllFiles: Android 11+ (before that the read permission is enough and the server's write probe means nothing).
+ * What the device says about a picked folder, as the problem to show; null = fine.
+ * needsAllFiles: Android 11+ (before that the read permission is enough).
  */
 export function accessProblem(access: { exists: boolean, readable: boolean, allFilesAccess: boolean } | null | undefined,
     needsAllFiles = true): FolderPickProblem | null {

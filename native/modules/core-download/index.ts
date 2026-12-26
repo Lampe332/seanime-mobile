@@ -80,6 +80,8 @@ export type FeedbackState = {
 
 /** Device facts that came with the server module until stage 8a-1; they never needed the server */
 type DeviceFacts = {
+    /** What the app may do with a folder of the shared storage */
+    folderAccess(path: string): Promise<{ exists: boolean, readable: boolean, allFilesAccess: boolean }>
     /** Settings Seanime Mobile 2.0.33 kept in SharedPreferences (only the keys that exist), see lib/legacy-preferences.ts. */
     legacyPreferences(): LegacyPreferences
     /** Device facts for touch feedback (lib/feedback.ts): vibration motor, ringer on, other audio playing. */

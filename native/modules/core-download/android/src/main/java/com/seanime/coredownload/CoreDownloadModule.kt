@@ -1,12 +1,15 @@
 // geschrieben nach: Expo Modules API (Module, ModuleDefinition, Record, Events) nach dem Muster des früheren Server-Moduls (bis Stufe 8a-1); docs/EIGENER-KERN.md §4o; kein Server-Quelltext
 package com.seanime.coredownload
 
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
+import java.io.File
 import java.security.MessageDigest
 
 class EnqueueOptions : Record {
@@ -140,6 +143,16 @@ class CoreDownloadModule : Module() {
         Function("appLocales") {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) null
             else context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags()
+        }
+
+        // Whether the app may read a folder of the shared storage; before Android 11 the read permission alone decides
+        AsyncFunction("folderAccess") { path: String ->
+            val folder = File(path)
+            mapOf(
+                "exists" to folder.isDirectory,
+                "readable" to (folder.listFiles() != null),
+                "allFilesAccess" to (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()),
+            )
         }
 
         // How often the phone has started: Android can lose the app's language with a restart (lib/android-app-language.ts)
