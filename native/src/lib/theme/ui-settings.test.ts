@@ -1,4 +1,4 @@
-import { isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
+import { SAME_EVERYWHERE_KEYS, isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
 import {
     chooseLayoutPresetAtom, deviceGlassLevel, ENTRY_BANNER_KEY, entryBannerShown, styleChoices, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
     PARTS_WITHOUT_NEW, partsForPreset, presetForParts, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
@@ -13,6 +13,7 @@ describe("UI settings (4.6.0 package 1)", () => {
         for (const part of UI_PARTS) {
             expect(partKey(part)).toBe(`sea-ui-settings-part-${part}`)
             expect(isSyncDeviceKey(partKey(part))).toBe(true)
+            expect(SAME_EVERYWHERE_KEYS).toContain(partKey(part))
         }
         for (const key of [LAYOUT_KEY, "sea-ui-settings-glass", "sea-ui-settings-color-mode", "sea-ui-settings-motion"]) expect(isSyncDeviceKey(key)).toBe(true)
         expect(Object.values(partsForPreset("classic")).every(v => v === "classic")).toBe(true)

@@ -17,6 +17,7 @@ import { resolveBanner } from "@/lib/theme/home-banner"
 import { stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { subtitleLook } from "@/features/player/logic/player-menu-logic"
 import { playerSettingsAtom } from "@/features/player/logic/video-core.atoms"
+import { useTrueNote } from "@/features/settings/settings-row-parts"
 import { useSettingValue, useThemeValue } from "@/features/settings/settings-values"
 import type { SettingsSectionId } from "@/features/settings/logic/settings-phone"
 import { buildSearchDocs, type SearchConditions, searchSettings, type SettingsSearchDoc, type SettingsSearchSection } from "@/features/settings/logic/settings-search"
@@ -180,15 +181,16 @@ const HitRow = React.memo(function HitRow({ hit, Icon, accent, onOpen }: {
     accent: string
     onOpen: (hit: SettingsSearchDoc) => void
 }) {
+    const note = useTrueNote(hit.note)
     return (
         <Pressable accessibilityRole="button" onPress={() => onOpen(hit)}
-            accessibilityLabel={[hit.title, hit.path, hit.note].filter(Boolean).join(", ")}
+            accessibilityLabel={[hit.title, hit.path, note].filter(Boolean).join(", ")}
             className={cn("min-h-16 w-full flex-row items-center bg-sm-surface-raised py-3 active:bg-sm-surface-control", Icon ? "gap-3.5 px-4" : "px-3.5")}>
             {Icon && <Icon size={22} color={accent} />}
             <View className="min-w-0 flex-1 gap-0.5">
                 <Text className="text-base">{hit.title}</Text>
                 {!!hit.path && <Text numberOfLines={1} className="text-xs font-medium text-sm-accent">{hit.path}</Text>}
-                {!!hit.note && <Muted numberOfLines={3} className="text-[13px] leading-[19px]">{hit.note}</Muted>}
+                {!!note && <Muted numberOfLines={3} className="text-[13px] leading-[19px]">{note}</Muted>}
             </View>
         </Pressable>
     )

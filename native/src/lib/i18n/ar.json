@@ -3780,6 +3780,8 @@
   "Your account has data from another device. Bring it to this one.": "في حسابك بيانات من جهاز آخر. انقلها إلى هذا الجهاز.",
   "Syncing…": "جارٍ المزامنة…",
   "Sync now": "المزامنة الآن",
+  "Everything the same on all devices": "كل شيء متطابق على كل الأجهزة",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "يزامن أيضًا التخطيط ولغة التطبيق وشريط الحالة وحجم البطاقة وAnime4K. تنتقل إعدادات هذا الجهاز إلى الأجهزة الأخرى. يبقى فك ترميز الفيديو والمشغّلات الخارجية منفصلة.",
   "Sign out to join again": "تسجيل الخروج للانضمام مجددًا",
   "The data on this device stays. Then sign in again.": "تبقى البيانات على هذا الجهاز. ثم سجّل الدخول مجددًا.",
   "Devices": "الأجهزة",

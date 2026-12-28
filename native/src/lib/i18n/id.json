@@ -3185,6 +3185,8 @@
   "Your account has data from another device. Bring it to this one.": "Akunmu punya data dari perangkat lain. Bawa ke perangkat ini.",
   "Syncing…": "Menyinkronkan…",
   "Sync now": "Sinkronkan sekarang",
+  "Everything the same on all devices": "Semua sama di semua perangkat",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "Juga menyinkronkan tata letak, bahasa aplikasi, bilah status, ukuran kartu, dan Anime4K. Setelan perangkat ini diterapkan ke perangkat lain. Decoding video dan pemutar eksternal tetap terpisah.",
   "Sign out to join again": "Keluar untuk bergabung lagi",
   "The data on this device stays. Then sign in again.": "Data di perangkat ini tetap ada. Lalu masuk lagi.",
   "Devices": "Perangkat",

@@ -6,12 +6,13 @@ import {
     turnOffCodeOnly, turnOffWebEdit, turnOnCodeOnly, turnOnWebEdit,
 } from "@/lib/account/account-app"
 import { accountDate, accountErrorText, eventText, syncFailureText, syncedAgo } from "@/lib/account/account-view"
+import { sameEverywhereAtom } from "@/lib/account/same-everywhere"
 import { appLanguageAtom, type Translate } from "@/lib/language/app-language"
 import { ConfirmSheet } from "@/features/settings/settings-confirm"
 import { InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/features/settings/settings-kit"
 import { InputSheet, RecoveryCodeSheet, ChangePasswordSheet, ChangeKeySheet, NewPasswordSheet } from "@/features/settings/account-sheets"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useAtomValue, useSetAtom } from "jotai"
+import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { View } from "react-native"
 
@@ -28,6 +29,7 @@ export function Overview({ t }: { t: Translate }) {
     const lastSync = useAtomValue(lastSyncAtom)
     const syncing = useAtomValue(syncingAtom)
     const setImportDismissed = useSetAtom(importDismissedAtom)
+    const [sameEverywhere, setSameEverywhere] = useAtom(sameEverywhereAtom)
     const queryClient = useQueryClient()
     const [now, setNow] = React.useState(Date.now)
     const [sheet, setSheet] = React.useState<"recovery" | "password" | "signout" | "data" | "delete" | "google" | "code-only" | "web-edit" | "new-password" | null>(null)
@@ -133,6 +135,15 @@ export function Overview({ t }: { t: Translate }) {
             <LinkRow label={syncing ? t("Syncing…", "Wird synchronisiert …") : t("Sync now", "Jetzt synchronisieren")} disabled={syncing} tone={syncing ? undefined : "accent"}
                 note={[syncedAgo(t, account.lastSyncAt, Math.max(now, account.lastSyncAt ?? 0)), syncNote].filter(Boolean).join("\n")} chevron={false}
                 onPress={() => void syncNowPressed()} />
+            {/* until the account's data is imported here, this device has nothing to give to the others */}
+            <LocalSwitch label={t("Everything the same on all devices", "Alles auf allen Geräten gleich")}
+                note={t("Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.",
+                    "Synchronisiert auch Layout, App-Sprache, Statusleiste, Kartengröße und Anime4K. Die Einstellungen dieses Geräts gehen an die anderen. Video-Dekodierung und externe Player bleiben getrennt.")}
+                checked={sameEverywhere} disabled={lastSync?.state === "import-available"}
+                onCheckedChange={checked => {
+                    setSameEverywhere(checked)
+                    void syncNowPressed()
+                }} />
             {/* the device keeps its old key: it joins again only through a new sign-in (password, recovery code or approval) */}
             {(lastSync?.state === "key-untrusted" || lastSync?.state === "key-changed") && <LinkRow label={t("Sign out to join again", "Abmelden, um dich neu zu verbinden")}
                 tone="accent" note={t("The data on this device stays. Then sign in again.", "Die Daten auf diesem Gerät bleiben. Danach meldest du dich neu an.")} onPress={() => setSheet("signout")} />}

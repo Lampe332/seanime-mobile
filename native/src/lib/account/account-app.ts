@@ -18,7 +18,7 @@ import { waitingRequests } from "@/lib/account/account-view"
 import { keystoreSignerStore } from "@/lib/account/keystore-signer"
 import { takeSyncedProfilePicture } from "@/lib/account/profile-picture-photo"
 import { type AppStateName, type SyncClock, createSyncClock } from "@/lib/account/sync-clock"
-import { isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
+import { SAME_EVERYWHERE_KEY, SAME_EVERYWHERE_KEYS, isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
 import { appPreferences, writeAppPreferences, writeSafetyBackup } from "@/lib/backup/app-backup"
 import { APP_VARIANT, APP_VARIANT_NAME } from "@/lib/app-variant"
 import { storage } from "@/lib/storage"
@@ -67,6 +67,7 @@ const engine = new SyncEngine({
         appVersion: Application.nativeApplicationVersion ?? "",
         preferences: appPreferences,
         isDeviceKey: isSyncDeviceKey,
+        everywhere: { key: SAME_EVERYWHERE_KEY, keys: SAME_EVERYWHERE_KEYS },
         writePreferences: writeAppPreferences,
         safetyBackup: writeSafetyBackup,
         // the change times of the synced parts (core/account/package.ts): this device's own, a device key of the store

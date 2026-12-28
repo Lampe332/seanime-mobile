@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 import { createRequire } from "node:module"
 import { gunzipSync, gzipSync } from "fflate"
 import { sqlDriverFor } from "@/api/client/core-database"
-import { isDeviceKey, isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
+import { SAME_EVERYWHERE_KEY, SAME_EVERYWHERE_KEYS, isDeviceKey, isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
 import { openDatabaseSync } from "../../../test/expo-sqlite"
 import { beforeAll, describe, expect, it } from "vitest"
 import { anilistChanges, appearance, extensionUserConfigs, playlists, settingsSections, watchPositions } from "../database/schema"
@@ -68,7 +68,7 @@ const sodiumOpen = (blob: Uint8Array, version: number) => decryptPackage(sodium,
 
 let clock = Date.parse("2026-11-17T10:00:00.000Z")
 
-async function phone(server: FakeServer, options: { imported: boolean, patienceMs?: number, clockOff?: number }) {
+async function phone(server: FakeServer, options: { imported: boolean, patienceMs?: number, clockOff?: number, before464?: boolean }) {
     const now = () => clock + (options.clockOff ?? 0)
     const one = device(driver, now)
     const store = memoryStore()
@@ -81,10 +81,12 @@ async function phone(server: FakeServer, options: { imported: boolean, patienceM
     const ledgerStore = { read: () => ledger, write: (text: string) => void (ledger = text) }
     // the app hands in isSyncDeviceKey (account-app.ts); a build before C3 handed in the file backup's isDeviceKey
     let deviceKeys = isSyncDeviceKey
+    const everywhere = { key: SAME_EVERYWHERE_KEY, keys: options.before464 ? [] as string[] : [...SAME_EVERYWHERE_KEYS] }
     const local = coreLocalData(one.environment, {
         appVersion: "4.2.0",
         preferences: () => Object.fromEntries(one.preferences),
         isDeviceKey: key => deviceKeys(key),
+        everywhere,
         writePreferences: (preferences, removed) => {
             for (const [key, value] of Object.entries(preferences)) one.preferences.set(key, value)
             for (const key of removed) one.preferences.delete(key)
@@ -93,7 +95,7 @@ async function phone(server: FakeServer, options: { imported: boolean, patienceM
         safetyBackup: async () => void safetyBackups++,
     })
     const engine = new SyncEngine({ api: server, session, sodium, gzip, local, now, patienceMs: options.patienceMs })
-    return { ...one, store, session, engine, safetyBackups: () => safetyBackups, ledger: () => ledger, ledgerStore, useDeviceKeys: (keys: (key: string) => boolean) => void (deviceKeys = keys) }
+    return { ...one, store, session, engine, safetyBackups: () => safetyBackups, ledger: () => ledger, ledgerStore, update: () => void everywhere.keys.push(...SAME_EVERYWHERE_KEYS), useDeviceKeys: (keys: (key: string) => boolean) => void (deviceKeys = keys) }
 }
 
 const playlist = (name: string) => ({ name, episodes: [], createdAt: clock, updatedAt: clock })
@@ -1035,5 +1037,117 @@ describe("a clock set back, and an older app beside this one", () => {
         }
         // no upload goes back and forth between the two for ever
         for (const one of [old, next, old, next]) expect(await one.engine.sync("manual")).toMatchObject({ state: "up-to-date" })
+    })
+})
+
+describe("everything the same on all devices", () => {
+    const LAYOUT = "sea-ui-settings-layout"
+    const BAR = "sea-ui-settings-show-status-bar"
+    const SIZE = "sea-ui-settings-card-size"
+    const DECODING = "sea-player-decoding"
+    type Phone = Awaited<ReturnType<typeof phone>>
+    const look = (one: Phone) => Object.fromEntries([LAYOUT, BAR, SIZE].map(key => [key, one.preferences.get(key)]))
+    const put = (one: Phone, values: Record<string, string>) => {
+        for (const [key, value] of Object.entries(values)) one.preferences.set(key, value)
+    }
+    /** Both sync in turn, a minute apart, until nothing is left to say */
+    const settle = async (...all: Phone[]) => {
+        for (let round = 0; round < 3; round++) for (const one of all) {
+            clock += 60_000
+            await one.engine.sync("manual")
+        }
+        for (const one of all) expect(await one.engine.sync("manual")).toMatchObject({ state: "up-to-date" })
+    }
+    /** A tablet and a phone of one account, each with its own look */
+    const pair = async (options: { before464?: boolean } = {}) => {
+        const server = new FakeServer()
+        const tablet = await phone(server, { imported: true })
+        put(tablet, { [LAYOUT]: "\"new\"", [BAR]: "true", [DECODING]: "\"hardware\"" })
+        const mobile = await phone(server, { imported: true, ...options })
+        put(mobile, { [LAYOUT]: "\"classic\"", [SIZE]: "\"large\"", [DECODING]: "\"software\"" })
+        await settle(tablet, mobile)
+        return { server, tablet, mobile }
+    }
+
+    it("off: each device keeps its look", async () => {
+        const { tablet, mobile } = await pair()
+        expect(look(tablet)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined })
+        expect(look(mobile)).toEqual({ [LAYOUT]: "\"classic\"", [BAR]: undefined, [SIZE]: "\"large\"" })
+    })
+
+    it("turned on, the device's look goes to the others, also what stands at its default; the decoding stays", async () => {
+        const { tablet, mobile } = await pair()
+        put(tablet, { [SAME_EVERYWHERE_KEY]: "true" })
+        await settle(tablet, mobile)
+        expect(look(mobile)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined })
+        expect(look(tablet)).toEqual(look(mobile))
+        expect([tablet.preferences.get(DECODING), mobile.preferences.get(DECODING)]).toEqual(["\"hardware\"", "\"software\""])
+    })
+
+    it("a change the other device made before it heard of the switch does not win", async () => {
+        const { tablet, mobile } = await pair()
+        put(tablet, { [SAME_EVERYWHERE_KEY]: "true" })
+        clock += 60_000
+        await tablet.engine.sync("manual")
+        put(mobile, { [LAYOUT]: "\"custom\"" })
+        await settle(mobile, tablet)
+        expect(look(mobile)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined })
+        expect(look(tablet)).toEqual(look(mobile))
+    })
+
+    it("while on, a change travels both ways, also back to the default and to a setting never touched before", async () => {
+        const { tablet, mobile } = await pair()
+        put(tablet, { [SAME_EVERYWHERE_KEY]: "true" })
+        await settle(tablet, mobile)
+        put(mobile, { [SIZE]: "\"small\"" })
+        mobile.preferences.delete(BAR)
+        await settle(mobile, tablet)
+        expect(look(tablet)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: undefined, [SIZE]: "\"small\"" })
+        put(tablet, { [LAYOUT]: "\"classic\"" })
+        await settle(tablet, mobile)
+        expect(look(mobile)).toEqual(look(tablet))
+    })
+
+    it("turned off, nothing is lost and each device goes its own way again; on again, the last one to turn it on leads", async () => {
+        const { tablet, mobile } = await pair()
+        put(tablet, { [SAME_EVERYWHERE_KEY]: "true" })
+        await settle(tablet, mobile)
+        put(mobile, { [SAME_EVERYWHERE_KEY]: "false" })
+        await settle(mobile, tablet)
+        expect(tablet.preferences.get(SAME_EVERYWHERE_KEY)).toBe("false")
+        const same = { [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined }
+        expect([look(tablet), look(mobile)]).toEqual([same, same])
+        put(mobile, { [LAYOUT]: "\"classic\"" })
+        await settle(mobile, tablet)
+        expect(look(tablet)).toEqual(same)
+        put(mobile, { [SAME_EVERYWHERE_KEY]: "true" })
+        await settle(mobile, tablet)
+        expect(look(tablet)).toEqual({ ...same, [LAYOUT]: "\"classic\"" })
+    })
+
+    it("a new device that imports takes the look over", async () => {
+        const { server, tablet, mobile } = await pair()
+        put(tablet, { [SAME_EVERYWHERE_KEY]: "true" })
+        await settle(tablet, mobile)
+        const fresh = await phone(server, { imported: false })
+        put(fresh, { [LAYOUT]: "\"classic\"", [SIZE]: "\"large\"" })
+        await fresh.engine.importFromAccount()
+        await settle(fresh, tablet, mobile)
+        expect(look(fresh)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined })
+        expect(look(tablet)).toEqual(look(fresh))
+    })
+
+    it("a device of an older version keeps its look and takes none away; updated, it follows the account", async () => {
+        const { tablet, mobile } = await pair({ before464: true })
+        put(tablet, { [SAME_EVERYWHERE_KEY]: "true" })
+        await settle(tablet, mobile)
+        put(mobile, { "marketplace-url": "\"https://example.org/m.json\"" })
+        await settle(mobile, tablet)
+        expect(look(mobile)).toEqual({ [LAYOUT]: "\"classic\"", [BAR]: undefined, [SIZE]: "\"large\"" })
+        expect(look(tablet)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined })
+        mobile.update()
+        await settle(mobile, tablet)
+        expect(look(tablet)).toEqual({ [LAYOUT]: "\"new\"", [BAR]: "true", [SIZE]: undefined })
+        expect(look(mobile)).toEqual(look(tablet))
     })
 })

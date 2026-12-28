@@ -3185,6 +3185,8 @@
   "Your account has data from another device. Bring it to this one.": "Hesabında başka bir cihazdan veriler var. Bu cihaza getir.",
   "Syncing…": "Senkronize ediliyor…",
   "Sync now": "Şimdi senkronize et",
+  "Everything the same on all devices": "Tüm cihazlarda her şey aynı",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "Düzeni, uygulama dilini, durum çubuğunu, kart boyutunu ve Anime4K'yı da eşitler. Bu cihazın ayarları diğerlerine geçer. Video çözme ve harici oynatıcılar ayrı kalır.",
   "Sign out to join again": "Yeniden katılmak için çıkış yap",
   "The data on this device stays. Then sign in again.": "Bu cihazdaki veriler kalır. Sonra yeniden giriş yap.",
   "Devices": "Cihazlar",

@@ -3185,6 +3185,8 @@
   "Your account has data from another device. Bring it to this one.": "Tài khoản có dữ liệu từ thiết bị khác. Đưa sang thiết bị này.",
   "Syncing…": "Đang đồng bộ…",
   "Sync now": "Đồng bộ ngay",
+  "Everything the same on all devices": "Mọi thứ giống nhau trên mọi thiết bị",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "Đồng bộ cả bố cục, ngôn ngữ ứng dụng, thanh trạng thái, cỡ thẻ và Anime4K. Cài đặt của thiết bị này sẽ áp dụng cho các thiết bị khác. Giải mã video và trình phát ngoài vẫn riêng biệt.",
   "Sign out to join again": "Đăng xuất để tham gia lại",
   "The data on this device stays. Then sign in again.": "Dữ liệu trên thiết bị này vẫn còn. Sau đó đăng nhập lại.",
   "Devices": "Thiết bị",

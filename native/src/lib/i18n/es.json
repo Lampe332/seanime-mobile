@@ -3216,6 +3216,8 @@
   "Your account has data from another device. Bring it to this one.": "Tu cuenta tiene datos de otro dispositivo. Tráelos a este.",
   "Syncing…": "Sincronizando…",
   "Sync now": "Sincronizar ahora",
+  "Everything the same on all devices": "Todo igual en todos los dispositivos",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "También sincroniza el diseño, el idioma de la app, la barra de estado, el tamaño de las tarjetas y Anime4K. Los ajustes de este dispositivo pasan a los demás. La decodificación de video y los reproductores externos siguen por separado.",
   "Sign out to join again": "Cerrar sesión para volver a unirte",
   "The data on this device stays. Then sign in again.": "Los datos de este dispositivo se mantienen. Luego inicia sesión de nuevo.",
   "Devices": "Dispositivos",

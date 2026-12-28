@@ -37,7 +37,7 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
     const playerApp = preset?.packageName ?? (externalPlayerLink ? "custom" : "none")
 
     return <>
-        <SettingsGroup title={t("Files on this device", "Dateien auf diesem Gerät")}
+        <SettingsGroup staysHere title={t("Files on this device", "Dateien auf diesem Gerät")}
             note={t("How episodes from your local library play. Only on this device.", "Womit Folgen aus deiner lokalen Bibliothek abgespielt werden. Nur auf diesem Gerät.")}>
             <SelectRow label={t("Player for files", "Player für Dateien")}
                 value={external ? PlaybackDownloadedMedia.ExternalPlayerLink : PlaybackDownloadedMedia.Default}
@@ -57,7 +57,7 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
                 onChange={value => setDownloadedMediaPlayback(value as PlaybackDownloadedMedia)} />
         </SettingsGroup>
 
-        <SettingsGroup title={t("External player", "Externer Player")}
+        <SettingsGroup staysHere title={t("External player", "Externer Player")}
             // right under "Player for files": picking "External player" there needs the app chosen here
             note={t("Used for files if you chose it above, and in the episode menu. Only on this device.", "Gilt für Dateien, wenn du ihn oben gewählt hast, und im Folgenmenü. Nur auf diesem Gerät.")}
             notice={external && !externalPlayerLink ? <Notice text={t("Choose a player app first.", "Wähle zuerst eine Player-App.")} /> : undefined}>

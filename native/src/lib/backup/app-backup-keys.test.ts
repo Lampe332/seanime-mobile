@@ -1,7 +1,7 @@
 // geschrieben nach: lib/backup/app-backup-keys.ts; Werte erfunden, keine Anfrage verlässt den Test
 
 import { describe, expect, it } from "vitest"
-import { isDeviceKey, isSyncDeviceKey, withoutDeviceKeys } from "./app-backup-keys"
+import { SAME_EVERYWHERE_KEY, SAME_EVERYWHERE_KEYS, isDeviceKey, isSyncDeviceKey, withoutDeviceKeys } from "./app-backup-keys"
 
 describe("the keys a backup may carry", () => {
     it("keeps the user's choices", () => {
@@ -68,6 +68,12 @@ describe("the keys a backup may carry", () => {
             expect(isDeviceKey(key)).toBe(false)
         }
         expect(isSyncDeviceKey("sea-ui-settings-winter")).toBe(false)
+    })
+
+    it("the switch for the same look is synced itself and names only settings that otherwise stay with the device", () => {
+        expect(isSyncDeviceKey(SAME_EVERYWHERE_KEY)).toBe(false)
+        for (const key of SAME_EVERYWHERE_KEYS) expect([key, isSyncDeviceKey(key), isDeviceKey(key)]).toEqual([key, true, false])
+        for (const key of ["sea-player-decoding", "sea-player-video-output", "sea-playback-external-player-link", "sea-ui-settings-winter-gift"]) expect(SAME_EVERYWHERE_KEYS).not.toContain(key)
     })
 
     it("matches whole names only where the list says so", () => {

@@ -3387,6 +3387,8 @@
   "Your account has data from another device. Bring it to this one.": "Ton compte contient des données d'un autre appareil. Récupère-les sur celui-ci.",
   "Syncing…": "Synchronisation…",
   "Sync now": "Synchroniser maintenant",
+  "Everything the same on all devices": "Tout identique sur tous les appareils",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "Synchronise aussi la disposition, la langue de l'app, la barre d'état, la taille des cartes et Anime4K. Les réglages de cet appareil sont repris sur les autres. Le décodage vidéo et les lecteurs externes restent séparés.",
   "Sign out to join again": "Se déconnecter pour revenir",
   "The data on this device stays. Then sign in again.": "Les données de cet appareil restent. Reconnecte-toi ensuite.",
   "Devices": "Appareils",

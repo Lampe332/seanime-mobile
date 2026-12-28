@@ -58,7 +58,23 @@ const SYNC_DEVICE_KEYS = [
     /^sea-playback-external-player-link-encode-path$/,
 ]
 
-/** isDeviceKey for the account's sync (account-app.ts): what never goes into a sync package and is never taken from one */
+/** "Everything the same on all devices" (settings → Account → Sync): on, the sync carries SAME_EVERYWHERE_KEYS too. Synced itself. */
+export const SAME_EVERYWHERE_KEY = "sea-ui-settings-same-everywhere"
+
+/**
+ * The keys of SYNC_DEVICE_KEYS that follow the account while the switch is on: how the app looks and moves. Whole names,
+ * so that a setting left at its default (no entry in the store) can be named too. What depends on the hardware or the
+ * installed apps stays with the device: the video decoding and output, the players for files, the winter gift's state.
+ */
+export const SAME_EVERYWHERE_KEYS: readonly string[] = [
+    "seanime-mobile-language",
+    ...["show-status-bar", "show-navigation-bar", "amoled", "card-size", "navigation-preload-mode", "layout", "glass", "color-mode", "motion", "entry-banner", "winter-snow",
+        ...["navigation-bar", "headers", "home-header", "home-rows", "cards", "anime-header", "episode-list", "lists", "discover", "downloads", "more", "player-controls", "accent", "cover-color"].map(part => `part-${part}`),
+    ].map(name => `sea-ui-settings-${name}`),
+    "sea-player-anime4k",
+]
+
+/** isDeviceKey for the account's sync (account-app.ts): what never goes into a sync package and is never taken from one (SAME_EVERYWHERE_KEYS do while the switch is on, core/account/sync.ts) */
 export function isSyncDeviceKey(key: string): boolean {
     return isDeviceKey(key) || SYNC_DEVICE_KEYS.some(pattern => pattern.test(key))
 }

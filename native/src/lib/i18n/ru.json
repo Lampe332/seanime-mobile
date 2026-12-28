@@ -3424,6 +3424,8 @@
   "Your account has data from another device. Bring it to this one.": "В твоём аккаунте есть данные с другого устройства. Перенеси их на это.",
   "Syncing…": "Синхронизация…",
   "Sync now": "Синхронизировать",
+  "Everything the same on all devices": "Всё одинаково на всех устройствах",
+  "Also syncs the layout, app language, status bar, card size and Anime4K. The settings of this device go to the others. Video decoding and external players stay separate.": "Синхронизирует также макет, язык приложения, строку состояния, размер карточек и Anime4K. Настройки этого устройства перейдут на остальные. Декодирование видео и внешние плееры остаются отдельными.",
   "Sign out to join again": "Выйти, чтобы подключиться снова",
   "The data on this device stays. Then sign in again.": "Данные на этом устройстве остаются. Затем войди снова.",
   "Devices": "Устройства",

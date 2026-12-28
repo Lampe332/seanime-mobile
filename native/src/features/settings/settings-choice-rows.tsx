@@ -17,7 +17,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right"
 import React from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { Tabs } from "@/components/ui/tabs/tabs"
-import { type SettingScope, useShownScope, ROW, RowHighlight, RowText, spoken, SUB, changedText, scopeText, rowHeight, WRAPPED_VALUE_STYLE, VALUE } from "@/features/settings/settings-row-parts"
+import { type SettingScope, useShownScope, useTrueNote, ROW, RowHighlight, RowText, spoken, SUB, changedText, scopeText, rowHeight, WRAPPED_VALUE_STYLE, VALUE } from "@/features/settings/settings-row-parts"
 
 
 /** A colour circle: its name for the screen reader, the colour it shows */
@@ -155,7 +155,7 @@ function fitsSegments(options: Option[], value: string) {
  * current value and opens a sheet with all of them, the current one checked. With `defaultValue` a dot marks a changed
  * value and the sheet offers the way back.
  */
-export function SelectRow({ label, note, value, options, onChange, disabled, sub, scope: storedIn, defaultValue }: {
+export function SelectRow({ label, note: given, value, options, onChange, disabled, sub, scope: storedIn, defaultValue }: {
     label: string
     note?: string
     value: string
@@ -168,6 +168,7 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
 }) {
     const colors = useThemeColors()
     const t = useTr()
+    const note = useTrueNote(given)
     const scope = useShownScope(storedIn)
     const { height: windowHeight } = useWindowDimensions()
     // the tablet's side sheet (sheet.tsx) bounds its body itself

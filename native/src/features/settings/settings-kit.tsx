@@ -8,7 +8,7 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { THEME_DEFAULT_VALUES } from "@/lib/theme/theme-hooks"
 import { SettingsPageTitleContext, useGroupReady, useJumpTarget } from "@/features/settings/settings-page"
 import { repeatsPageTitle } from "@/features/settings/logic/settings-page-layout"
-import { GroupTitleContext, type SettingScope, useShownScope, spoken, scopeText, changedText, ROW, rowHeight, SUB, RowHighlight, RowText, PATH_STYLE, VALUE_STYLE, VALUE, WRAPPED_VALUE_STYLE } from "@/features/settings/settings-row-parts"
+import { GroupTitleContext, type SettingScope, useShownScope, useTrueNote, spoken, scopeText, changedText, ROW, rowHeight, SUB, RowHighlight, RowText, PATH_STYLE, VALUE_STYLE, VALUE, WRAPPED_VALUE_STYLE } from "@/features/settings/settings-row-parts"
 import { useSaveSetting, useSettingValue, useSaveTheme, useThemeValue } from "@/features/settings/settings-values"
 import type { LucideIcon } from "lucide-react-native"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -17,9 +17,11 @@ import { Pressable, View } from "react-native"
 
 
 /** A small heading over a card of rows (as the list of areas: round corners, fine lines), an optional note under the heading */
-export function SettingsGroup({ title, note, notice, children }: {
+export function SettingsGroup({ title, note: given, staysHere, notice, children }: {
     title?: string
     note?: string
+    /** Its settings stay with the device whatever the account syncs (useTrueNote) */
+    staysHere?: boolean
     /**
      * A Notice of its own above the rows (inside the rows its round corners sat on the square top of the next row,
      * the rows looked stuck to it); the rows keep their own rounded block below it
@@ -29,6 +31,7 @@ export function SettingsGroup({ title, note, notice, children }: {
 }) {
     // On a page with jump chips the title is one of them (settings-page.tsx)
     const ref = useJumpTarget(title)
+    const note = useTrueNote(given, staysHere)
     const repeated = repeatsPageTitle(title, React.useContext(SettingsPageTitleContext))
     // rows of groups further down mount after the page's first frames (settings-page.tsx GroupGate)
     const ready = useGroupReady()
@@ -48,7 +51,7 @@ export function SettingsGroup({ title, note, notice, children }: {
 }
 
 /** The switch row all three kinds share */
-function SwitchSettingRow({ label, note, checked, onCheckedChange, disabled, sub, scope: storedIn, changed }: {
+function SwitchSettingRow({ label, note: given, checked, onCheckedChange, disabled, sub, scope: storedIn, changed }: {
     label: string
     note?: string
     checked: boolean
@@ -59,6 +62,7 @@ function SwitchSettingRow({ label, note, checked, onCheckedChange, disabled, sub
     changed?: boolean
 }) {
     const t = useTr()
+    const note = useTrueNote(given)
     const scope = useShownScope(storedIn)
     return (
         <Pressable accessibilityRole="switch" accessibilityState={{ checked, disabled: !!disabled }}

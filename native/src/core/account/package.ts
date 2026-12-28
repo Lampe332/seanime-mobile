@@ -527,6 +527,14 @@ export function stampChanges(before: Ledger | null, items: Map<string, unknown>,
     return ledger
 }
 
+/** Whether the ledger last saw this part with this very content */
+export function lastSaw(ledger: Ledger, key: string, value: unknown): boolean {
+    return ledger.items[key]?.[0] === hashOf(contentOf(key, value))
+}
+
+/** The part of a preference */
+export const preferencePart = (key: string) => PREFERENCE_PART + key
+
 /** The ledger after a package was applied: the device's parts as they are now, with the times the package gave them */
 export function settledLedger(before: Ledger | null, items: Map<string, unknown>, stamps: Stamps): Ledger {
     const ledger: Ledger = { items: {}, deleted: {} }
@@ -540,7 +548,7 @@ export function settledLedger(before: Ledger | null, items: Map<string, unknown>
 }
 
 /** The change time of all a device holds when it joins an account without importing: before any change made in the account */
-const BEFORE_THE_ACCOUNT = -1
+export const BEFORE_THE_ACCOUNT = -1
 
 /**
  * The ledger of a device that joins the account anew without importing (the account has no data, or so the server

@@ -2,6 +2,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/language/app-language"
 import { accountAtom } from "@/lib/account/account-app"
+import { noteWithout, sameEverywhereAtom } from "@/lib/account/same-everywhere"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { type RowReveal, useRowFocus } from "@/features/settings/settings-page"
 import { useAtomValue } from "jotai"
@@ -101,6 +102,14 @@ export function scopeText(t: Translate, scope: SettingScope | undefined) {
 export function useShownScope(scope: SettingScope | undefined) {
     const signedIn = useAtomValue(accountAtom).signedIn
     return scope === "synced" && !signedIn ? undefined : scope
+}
+
+/** A note as it is true now: with "Everything the same on all devices" on, no "Only on this device." */
+export function useTrueNote(note: string | undefined, staysHere = false) {
+    const t = useTr()
+    const signedIn = useAtomValue(accountAtom).signedIn
+    const same = useAtomValue(sameEverywhereAtom)
+    return note && same && signedIn && !staysHere ? noteWithout(note, t("Only on this device.", "Nur auf diesem Gerät.")) : note
 }
 
 export function changedText(t: Translate, changed: boolean | undefined) {

@@ -5,8 +5,8 @@ import { AccountApiError, type AccountClient, ConflictError, RateLimitedError, U
 import { AccountCryptoError, UntrustedKeyChangeError } from "./crypto"
 import { pickUpDeviceKey } from "./devices"
 import {
-    type Gzip, type Ledger, type PackageEnvironment, type Stamps, type SyncPackage, applyPackage, joiningLedger, ledgerStamps, makePackage, mayHoldSecret, openPackage, packageHash,
-    packageItems, sealPackage, settledLedger, stampChanges,
+    BEFORE_THE_ACCOUNT, type Gzip, type Ledger, type PackageEnvironment, type Stamps, type SyncPackage, applyPackage, joiningLedger, lastSaw, ledgerStamps, makePackage, mayHoldSecret,
+    openPackage, packageHash, packageItems, preferencePart, sealPackage, settledLedger, stampChanges,
 } from "./package"
 import type { AccountSession, AccountState } from "./session"
 import type { Sodium } from "./sodium"
@@ -101,13 +101,32 @@ export function coreLocalData(environment: PackageEnvironment, app: {
     preferences: () => Record<string, string>
     /** lib/backup/app-backup-keys.ts isSyncDeviceKey: the file backup's device keys and the app's language */
     isDeviceKey: (key: string) => boolean
+    /**
+     * "Everything the same on all devices": while the synced preference `key` is on, the device keys in `keys` are synced
+     * like any other. The device it is turned on at gives its values to the others, also "not set" (the default);
+     * turned off, every device keeps what it has. A device that finds it on (sync.ts look) never counts its own
+     * values as changes: they are older than the account's.
+     */
+    everywhere?: { key: string, keys: readonly string[] }
     /** Writes `preferences` into the app's store and takes the `removed` keys out of it */
     writePreferences: (preferences: Record<string, string>, removed: string[]) => void
     safetyBackup: () => Promise<void>
     /** Where the device keeps the change times of its parts (the app: one key of its store that isDeviceKey names) */
     ledger: LedgerStore
 }): LocalData {
-    const side = () => ({ appVersion: app.appVersion, preferences: app.preferences(), isDeviceKey: app.isDeviceKey })
+    const everywhere = app.everywhere ?? { key: "", keys: [] }
+    const isOn = (preferences: Record<string, string>) => preferences[everywhere.key] === "true"
+    const side = (on?: boolean) => {
+        const preferences = app.preferences()
+        const shared = new Set((on ?? isOn(preferences)) ? everywhere.keys : [])
+        return { appVersion: app.appVersion, preferences, isDeviceKey: (key: string) => app.isDeviceKey(key) && !shared.has(key) }
+    }
+    /** Whether the switch is on once the package is merged: the newer side's state (package.ts mergePackages) */
+    const isOnAfter = (pkg: SyncPackage, mine: SyncPackage): boolean => {
+        const part = preferencePart(everywhere.key)
+        const time = (stamps: Stamps | undefined, there: boolean) => stamps?.changed[part] ?? stamps?.deleted[part] ?? (there ? 0 : -Infinity)
+        return isOn(time(pkg.stamps, everywhere.key in pkg.preferences) > time(mine.stamps, everywhere.key in mine.preferences) ? pkg.preferences : mine.preferences)
+    }
 
     /*
      * A ledger entry is the content hash of a part (cyrb53: quick, and a short password could be guessed against it).
@@ -118,9 +137,10 @@ export function coreLocalData(environment: PackageEnvironment, app: {
     const readLedger = async (account: string): Promise<Ledger | null> => {
         const parts = [await app.ledger.read(), await environment.secret(SECRET_LEDGER)].map(text => parseLedger(text, account))
         if (!parts[0]) return null
+        const { isDeviceKey } = side()
         // a preference that belongs to the device (the app's language since C3) has no time here: the entry an older build
         // kept for it names no removal (package.ts packageItems: a preference's part is "p/<key>")
-        const synced = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([key]) => !(key.startsWith("p/") && app.isDeviceKey(key.slice(2)))))
+        const synced = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([key]) => !(key.startsWith("p/") && isDeviceKey(key.slice(2)))))
         return { items: synced({ ...parts[0].items, ...parts[1]?.items }), deleted: synced({ ...parts[0].deleted, ...parts[1]?.deleted }) }
     }
     /** `items`: the device's parts the ledger was made from (their content tells which of them may hold a secret) */
@@ -155,7 +175,16 @@ export function coreLocalData(environment: PackageEnvironment, app: {
         const pkg = await makePackage(environment, side())
         const items = packageItems(pkg)
         const settling = await readSettling(account)
-        const ledger = stampChanges(await readLedger(account), items, environment.now(), settling ?? undefined)
+        const before = await readLedger(account)
+        const now = environment.now()
+        const shared = isOn(pkg.preferences) ? everywhere.keys.map(preferencePart) : []
+        const part = preferencePart(everywhere.key)
+        // turned on at this device: all it shares from now on counts as changed here. Else what was never shared is older
+        const turnedOn = before !== null && settling?.changed[part] === undefined && !lastSaw(before, part, "true")
+        const known = (key: string) => before?.items[key] !== undefined || before?.deleted[key] !== undefined
+        const older = turnedOn ? [] : shared.filter(key => !known(key)).map(key => [key, 0] as const)
+        const ledger = stampChanges(before, items, now, settling || older.length > 0 ? { changed: { ...Object.fromEntries(older), ...settling?.changed }, deleted: settling?.deleted ?? {} } : undefined)
+        for (const key of shared) if (!items.has(key)) ledger.deleted[key] ??= turnedOn ? now : BEFORE_THE_ACCOUNT
         await writeLedger(account, ledger, items)
         if (settling && environment.keepSecret) await environment.keepSecret(SETTLING, null)
         return { ...pkg, stamps: ledgerStamps(ledger) }
@@ -165,7 +194,7 @@ export function coreLocalData(environment: PackageEnvironment, app: {
         make: look,
         apply: async (pkg, mode, account) => {
             const mine = mode === "merge" ? await look(account) : null
-            const applied = await applyPackage(environment, pkg, mode, { ...side(), stamps: mine?.stamps },
+            const applied = await applyPackage(environment, pkg, mode, { ...side(mine ? isOnAfter(pkg, mine) : isOn(pkg.preferences)), stamps: mine?.stamps },
                 stamps => environment.keepSecret!(SETTLING, JSON.stringify({ account, ...stamps })))
             app.writePreferences(applied.preferences, applied.removedPreferences)
             // the device's parts as they are now carry the times the package gave them: nothing of it counts as a change here
