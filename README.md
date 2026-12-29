@@ -16,6 +16,12 @@
 </p>
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=Ewkl9bjW2QQ"><b>Watch the app tour</b> (2:19)</a>
+  &nbsp; · &nbsp;
+  <a href="https://www.youtube.com/watch?v=CuApI85gGWM">Watch the 3D trailer (1:31)</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Lampe332/seanime-mobile/releases/latest"><img src="https://img.shields.io/github/v/release/Lampe332/seanime-mobile?style=flat-square&label=version&color=6152df&labelColor=1b1a2b" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-6152df?style=flat-square&labelColor=1b1a2b" alt="Android 7.0 or newer">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-6152df?style=flat-square&labelColor=1b1a2b" alt="License: GPL-3.0"></a>
