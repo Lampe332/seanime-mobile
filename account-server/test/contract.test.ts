@@ -266,7 +266,7 @@ describe("reset request", () => {
 });
 
 describe("rotation", () => {
-  it("puts D1 back when R2 fails, then rotates; without the recovery code it asks to renew it", async () => {
+  it("changes nothing when R2 fails, then rotates; without the recovery code it asks to renew it", async () => {
     const a = await signupUser();
     const recovery = b64(rand(72));
     expect((await api("/v1/account/keys", { method: "PUT", token: a.token, body: { dekId: a.keys.dekId, recoveryWrappedDek: recovery, recoveryProof: b64(rand(32)) } })).status).toBe(200);
@@ -288,6 +288,7 @@ describe("rotation", () => {
         throw new Error("R2 unavailable");
       },
       get: (key: string) => env.SNAPSHOTS.get(key),
+      head: (key: string) => env.SNAPSHOTS.head(key),
       delete: (key: string) => env.SNAPSHOTS.delete(key),
     };
     const brokenEnv = new Proxy(env, { get: (target, key) => (key === "SNAPSHOTS" ? brokenR2 : Reflect.get(target, key)) });

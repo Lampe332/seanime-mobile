@@ -1,5 +1,6 @@
 import { CODE_MAX_ATTEMPTS } from "./codelogin";
 import { sendMail } from "./mail";
+import { sweepPackages } from "./packages";
 import { ACTIVE_INSTALLS_KEEP_DAYS, utcDay } from "./ping";
 import { CODE_WINDOW_SECONDS, deleteUserData } from "./routes";
 import { now, SESSION_IDLE_SECONDS } from "./session";
@@ -17,11 +18,13 @@ export interface CleanupResult {
   deletedUnverified: number;
   warnedInactive: number;
   deletedInactive: number;
+  sweptPackages: number;
 }
 
 /**
  * Daily cleanup: expired tokens, requests, nonces, counters and sessions; unconfirmed accounts after 7 days;
- * 180 days inactive -> warning mail; still inactive 14 days after the warning -> account deleted (D1 + R2).
+ * 180 days inactive -> warning mail; still inactive 14 days after the warning -> account deleted (D1 + R2);
+ * packages that cut-off uploads or deletes left in R2.
  */
 export async function cleanup(env: Env): Promise<CleanupResult> {
   const t = now();
@@ -44,7 +47,7 @@ export async function cleanup(env: Env): Promise<CleanupResult> {
     env.DB.prepare("DELETE FROM active_installs WHERE day < ?").bind(utcDay(new Date((t - ACTIVE_INSTALLS_KEEP_DAYS * DAY) * 1000))),
   ]);
 
-  const result: CleanupResult = { deletedUnverified: 0, warnedInactive: 0, deletedInactive: 0 };
+  const result: CleanupResult = { deletedUnverified: 0, warnedInactive: 0, deletedInactive: 0, sweptPackages: 0 };
 
   // 1. Unconfirmed accounts older than 7 days.
   const unverifiedBefore = t - UNVERIFIED_MAX_AGE;
@@ -95,6 +98,9 @@ export async function cleanup(env: Env): Promise<CleanupResult> {
     }
     if (results.length < BATCH) break;
   }
+
+  // 4. R2: what cut-off uploads and deletes left behind.
+  result.sweptPackages = await sweepPackages(env, t);
 
   console.log(JSON.stringify({ msg: "cleanup", ...result }));
   return result;

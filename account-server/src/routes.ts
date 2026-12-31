@@ -13,6 +13,7 @@ import {
 } from "./ratelimit";
 import { AuthKeyBody, DEFAULT_KDF, DekId, KeysBody, LoginBody, PasswordBody, PreloginBody, SignupBody, StartFreshBody, Uuid } from "./schemas";
 import { eventStatement, notify, sendMail } from "./mail";
+import { currentPackage, deletePackages, snapshotRow, store, tidy } from "./packages";
 import { issueToken, requirePassword, VERIFY_TTL } from "./identity";
 import { issueChallenge, verifySignIn } from "./signature";
 import {
@@ -50,8 +51,6 @@ export const MAX_SNAPSHOT_BYTES = 10 * 1024 * 1024;
 const SIGNUP_LIMIT_IP = 5;
 export const UPLOAD_LIMIT = 30;
 export const HOUR = 3600;
-
-export const snapKey = (userId: string) => `snap/${userId}`;
 
 export async function authHash(env: Env, authKey: string): Promise<Uint8Array> {
   return hmacSha256(env.PEPPER_V1, fromB64url(authKey)!);
@@ -660,7 +659,7 @@ export async function changePassword(ctx: Ctx): Promise<Response> {
 }
 
 /**
- * Removes every trace of an account: all D1 rows in one transaction, then the R2 blob.
+ * Removes every trace of an account: all D1 rows in one transaction, then the packages in R2.
  * `onlyIf` is an extra SQL condition on the users row (e.g. "still unconfirmed"), checked inside the same
  * transaction, so the cron never deletes an account that changed in the meantime. Returns whether it was deleted.
  */
@@ -672,7 +671,7 @@ export async function deleteUserData(env: Env, userId: string, onlyIf = "1 = 1")
       .concat(env.DB.prepare(`DELETE FROM users WHERE id = ? AND ${onlyIf}`).bind(userId)),
   );
   const deleted = (results.at(-1)?.meta.changes ?? 0) > 0;
-  if (deleted) await env.SNAPSHOTS.delete(snapKey(userId));
+  if (deleted) await tidy(env, userId);
   return deleted;
 }
 
@@ -823,7 +822,7 @@ async function startFreshWait(env: Env, session: Session, resetAt: number | null
 /**
  * Start fresh (plan 2, 6.3, 6.8): the old DEK is lost (no device, no recovery code). In one transaction the synced
  * snapshot, every device and its key, open approval requests and all other sessions go; the account gets the new
- * dekId, its wraps and this device sealed to the new key. The R2 blob is deleted afterwards.
+ * dekId, its wraps and this device sealed to the new key. The packages in R2 are deleted afterwards.
  */
 export async function startFresh(ctx: Ctx): Promise<Response> {
   const { env } = ctx;
@@ -895,25 +894,12 @@ export async function startFresh(ctx: Ctx): Promise<Response> {
     env.DB.prepare("UPDATE sessions SET device_id = ? WHERE token_hash = ?").bind(deviceId, session.tokenHash),
     copyDeviceKey(env, session.tokenHash),
   ]);
-  await env.SNAPSHOTS.delete(snapKey(userId));
+  await tidy(env, userId);
   await notify(env, userId, user.email, { kind: "start_fresh" });
   return json({ dekId: body.dekId, deviceId });
 }
 
 // ---------------------------------------------------------------- sync
-
-interface SnapshotRow {
-  version: number;
-  size: number;
-  dek_id: string;
-  updated_at: number;
-}
-
-export function snapshotRow(env: Env, userId: string): Promise<SnapshotRow | null> {
-  return env.DB.prepare("SELECT version, size, dek_id, updated_at FROM snapshots WHERE user_id = ?")
-    .bind(userId)
-    .first<SnapshotRow>();
-}
 
 export async function syncMeta(ctx: Ctx): Promise<Response> {
   const session = await requireSession(ctx.request, ctx.env);
@@ -965,7 +951,7 @@ export async function getSnapshot(ctx: Ctx): Promise<Response> {
   // 4.2.x: or the website after it proved the key, with Edit on the website on (60 reads per hour per account).
   const { via } = await snapshotAccess(ctx, session);
   if (via === "web") await fixedWindow(ctx.env, await rateKey(ctx.env, "web-read", session.userId), WEB_READ_LIMIT, HOUR);
-  const obj = await ctx.env.SNAPSHOTS.get(snapKey(session.userId));
+  const obj = await currentPackage(ctx.env, session.userId);
   if (!obj) throw new HttpError(404, "not_found", "No snapshot stored.");
   return new Response(obj.body, {
     headers: {
@@ -1010,33 +996,12 @@ export async function putSnapshot(ctx: Ctx): Promise<Response> {
   const next = current + 1;
   const t = now();
 
-  // Claim the version in D1 first; a concurrent upload loses here with 409.
-  const claim = previous
-    ? env.DB.prepare(
-        "UPDATE snapshots SET version = ?, size = ?, dek_id = ?, updated_at = ? WHERE user_id = ? AND version = ?",
-      ).bind(next, blob.byteLength, dekId.data, t, session.userId, current)
-    : env.DB.prepare(
-        "INSERT INTO snapshots (user_id, version, size, dek_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING",
-      ).bind(session.userId, next, blob.byteLength, dekId.data, t);
-  const claimed = await claim.run();
-  if (claimed.meta.changes === 0) {
-    throw new HttpError(409, "version_conflict", "The snapshot changed. Download, merge and retry.", {}, { version: current });
-  }
-
-  try {
-    await env.SNAPSHOTS.put(snapKey(session.userId), blob, {
-      httpMetadata: { contentType: "application/octet-stream" },
-      customMetadata: { version: String(next), dekId: dekId.data },
-    });
-  } catch (err) {
-    // Roll the metadata back so it never points at a blob that was not written.
-    await (previous
-      ? env.DB.prepare(
-          "UPDATE snapshots SET version = ?, size = ?, dek_id = ?, updated_at = ? WHERE user_id = ? AND version = ?",
-        ).bind(previous.version, previous.size, previous.dek_id, previous.updated_at, session.userId, next)
-      : env.DB.prepare("DELETE FROM snapshots WHERE user_id = ? AND version = ?").bind(session.userId, next)
-    ).run();
-    throw err;
+  // Finished even when the sender hangs up in the middle; packages.ts keeps D1 and R2 in step at every point.
+  const work = store(env, session.userId, previous, { version: next, size: blob.byteLength, dek_id: dekId.data }, blob, t);
+  ctx.waitUntil(work.catch(() => undefined));
+  if (!(await work)) {
+    const version = (await snapshotRow(env, session.userId))?.version ?? 0;
+    throw new HttpError(409, "version_conflict", "The snapshot changed. Download, merge and retry.", {}, { version });
   }
   if (via === "web") {
     // The first save of a website key session is listed, without a mail (its unlock was mailed)
@@ -1052,12 +1017,6 @@ export async function deleteSync(ctx: Ctx): Promise<Response> {
   // Any session of the account (also the website's): deleting the encrypted copy reveals nothing, and every signed-in
   // device uploads its own data again at its next sync.
   const session = await requireSession(ctx.request, ctx.env);
-  // The version counts on instead of starting at 0 again: the devices refuse a version below the highest they saw
-  // (rollback), so a reset would stop every other device's sync for good. Size 0 marks "no data"; the next upload
-  // builds on this version.
-  await ctx.env.DB.prepare("UPDATE snapshots SET version = version + 1, size = 0, updated_at = ? WHERE user_id = ? AND size > 0")
-    .bind(now(), session.userId)
-    .run();
-  await ctx.env.SNAPSHOTS.delete(snapKey(session.userId));
+  await deletePackages(ctx.env, session.userId);
   return noContent();
 }

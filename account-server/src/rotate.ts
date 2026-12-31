@@ -9,14 +9,16 @@
  *
  * D1 is changed in one batch (a transaction). Every statement after the first only applies when the first
  * one switched the account to the new dekId, so the batch applies fully or not at all. The new DEK goes only to
- * the devices in `devices` (the user's choice, S2); every other row is removed in the same batch. The R2 blob is
- * written afterwards; if that fails, the key rows are put back. Afterwards wraps of the old dekId are
- * rejected everywhere (keys, snapshot upload, approval, reset).
+ * the devices in `devices` (the user's choice, S2); every other row is removed in the same batch. The new
+ * package is stored next to the current one before the batch and replaces it afterwards (packages.ts), so a rotation cut
+ * off at any point either did not happen or is complete. Afterwards wraps of the old dekId are rejected everywhere
+ * (keys, snapshot upload, approval, reset).
  */
 import { sealEscrow } from "./codelogin";
 import { HttpError, json, MAX_JSON_BYTES, readLimited } from "./http";
 import { notify } from "./mail";
-import { MAX_SNAPSHOT_BYTES, proofHash, removeDeviceStatements, snapKey, snapshotRow, type Ctx } from "./routes";
+import { publish, snapshotRow, stage, unstage } from "./packages";
+import { MAX_SNAPSHOT_BYTES, proofHash, removeDeviceStatements, type Ctx } from "./routes";
 import { RotateMeta } from "./schemas";
 import { now, requireDevice, requireRecentAuth, requireSession } from "./session";
 
@@ -75,26 +77,15 @@ export async function rotate(ctx: Ctx): Promise<Response> {
 
   const userId = session.userId;
   const user = await env.DB.prepare(
-    `SELECT email, dek_id, auth_hash, wrapped_dek, recovery_wrapped_dek, recovery_proof, rewrap_needed, rotation_required,
-       recovery_renewal_needed, dek_proof, chain_from, chain_mac, chain_rotator, chain_removed, escrow_dek
-     FROM users WHERE id = ?`,
+    "SELECT email, dek_id, auth_hash, recovery_wrapped_dek, recovery_renewal_needed, escrow_dek FROM users WHERE id = ?",
   )
     .bind(userId)
     .first<{
       email: string;
       dek_id: string | null;
       auth_hash: string | null;
-      wrapped_dek: string | null;
       recovery_wrapped_dek: string | null;
-      recovery_proof: string | null;
-      rewrap_needed: number;
-      rotation_required: number;
       recovery_renewal_needed: number;
-      dek_proof: string | null;
-      chain_from: string | null;
-      chain_mac: string | null;
-      chain_rotator: string | null;
-      chain_removed: string | null;
       escrow_dek: string | null;
     }>();
   if (!user) throw new HttpError(401, "unauthorized");
@@ -113,16 +104,13 @@ export async function rotate(ctx: Ctx): Promise<Response> {
   // S3: any device row may rotate; rows only come from the owner (password, recovery code, approval, first key, start
   // fresh), never from a copied key alone.
   const { results: devices } = await env.DB.prepare(
-    "SELECT id, name, device_pub, sealed_dek, dek_id, mac, signed_out_at FROM devices WHERE user_id = ?",
+    "SELECT id, name, device_pub, signed_out_at FROM devices WHERE user_id = ?",
   )
     .bind(userId)
     .all<{
       id: string;
       name: string;
       device_pub: string;
-      sealed_dek: string | null;
-      dek_id: string | null;
-      mac: string | null;
       signed_out_at: number | null;
     }>();
   const rotator = devices.find((d) => d.id === session.deviceId);
@@ -212,62 +200,20 @@ export async function rotate(ctx: Ctx): Promise<Response> {
           ).bind(userId, next, parts.snapshot.byteLength, meta.dekId, t, userId, meta.dekId),
     );
   }
+  const conflict = () => new HttpError(409, "rotation_conflict", "The account changed during rotation. Reload and retry.");
+  const target = { version: next, size: parts.snapshot?.byteLength ?? 0, dek_id: meta.dekId };
+  const placed = parts.snapshot ? await stage(env, userId, target, parts.snapshot) : null;
+  if (placed && !placed.staged) throw conflict();
   const [claim] = await env.DB.batch(statements);
   if (!claim || claim.meta.changes === 0) {
-    throw new HttpError(409, "rotation_conflict", "The account changed during rotation. Reload and retry.");
+    if (placed) await unstage(env, userId, target);
+    throw conflict();
   }
 
   if (parts.snapshot) {
-    try {
-      await env.SNAPSHOTS.put(snapKey(userId), parts.snapshot, {
-        httpMetadata: { contentType: "application/octet-stream" },
-        customMetadata: { version: String(next), dekId: meta.dekId },
-      });
-    } catch (err) {
-      // Put D1 back so the account never points at a key the stored blob does not use. Devices the user left out stay
-      // removed; the account then still asks for a key change.
-      await env.DB.batch([
-        env.DB.prepare(
-          `UPDATE users SET dek_id = ?, dek_proof = ?, chain_from = ?, chain_mac = ?, chain_rotator = ?, chain_removed = ?,
-             wrapped_dek = ?, recovery_wrapped_dek = ?, recovery_proof = ?, rewrap_needed = ?, rotation_required = ?,
-             recovery_renewal_needed = ?, escrow_dek = ?
-           WHERE id = ? AND dek_id = ?`,
-        ).bind(
-          user.dek_id,
-          user.dek_proof,
-          user.chain_from,
-          user.chain_mac,
-          user.chain_rotator,
-          user.chain_removed,
-          user.wrapped_dek,
-          user.recovery_wrapped_dek,
-          user.recovery_proof,
-          user.rewrap_needed,
-          dropped.length > 0 ? 1 : user.rotation_required,
-          user.recovery_renewal_needed,
-          user.escrow_dek,
-          userId,
-          meta.dekId,
-        ),
-        ...devices.map((d) =>
-          env.DB.prepare("UPDATE devices SET sealed_dek = ?, dek_id = ?, mac = ? WHERE id = ? AND user_id = ?").bind(
-            d.sealed_dek,
-            d.dek_id,
-            d.mac,
-            d.id,
-            userId,
-          ),
-        ),
-        previous
-          ? env.DB.prepare(
-              "UPDATE snapshots SET version = ?, size = ?, dek_id = ?, updated_at = ? WHERE user_id = ? AND version = ?",
-            ).bind(previous.version, previous.size, previous.dek_id, previous.updated_at, userId, next)
-          : env.DB.prepare("DELETE FROM snapshots WHERE user_id = ? AND version = ?").bind(userId, next),
-      ]);
-      // NEU4-5 (I5): the left-out devices stay removed, so the owner gets the mail and the event for each of them
-      for (const d of dropped) await notify(env, userId, user.email, { kind: "device_removed", deviceName: d.name });
-      throw err;
-    }
+    const work = publish(env, userId, target, parts.snapshot, previous, placed?.current);
+    ctx.waitUntil(work);
+    await work;
   }
   for (const d of dropped) await notify(env, userId, user.email, { kind: "device_removed", deviceName: d.name });
   await notify(env, userId, user.email, { kind: "key_rotated" });

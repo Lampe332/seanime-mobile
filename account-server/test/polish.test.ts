@@ -179,35 +179,49 @@ describe("NEU4-5: security events stay visible (I5)", () => {
     expect(list.at(-1)).toEqual(expect.objectContaining({ kind: "device_signed_out", deviceName: "Old phone" }));
   });
 
-  it("when R2 fails during a key change, the left-out devices stay removed and are mailed and listed", async () => {
+  it("when R2 fails during a key change nothing happens; when it fails after the change, the change counts and is mailed and listed", async () => {
     const a = await signupUser();
     const tabletToken = await loginToken(a.email, a.keys.authKey);
     const tablet = deviceKeys("Old Tablet");
     expect((await api("/v1/account/keys", { method: "PUT", token: tabletToken, body: { dekId: a.keys.dekId, dekProof: a.keys.dekProof, device: tablet } })).status).toBe(200);
     expect((await upload(a.token, rand(64), 0, a.keys.dekId)).status).toBe(200);
     await sink.take(a.email);
-    vi.spyOn(env.SNAPSHOTS, "put").mockRejectedValueOnce(new Error("R2 down"));
-    const meta = {
-      oldDekId: a.keys.dekId,
-      dekId: `dek-${b64(rand(6))}`,
-      dekProof: b64(rand(32)),
-      chainMac: b64(rand(32)),
-      devices: [{ deviceId: a.deviceId, sealedDek: b64(rand(120)), mac: b64(rand(32)) }],
-      wrappedDek: b64(rand(72)),
-      removed: [tablet.devicePub],
+    const rotate = async () => {
+      const meta = {
+        oldDekId: a.keys.dekId,
+        dekId: `dek-${b64(rand(6))}`,
+        dekProof: b64(rand(32)),
+        chainMac: b64(rand(32)),
+        devices: [{ deviceId: a.deviceId, sealedDek: b64(rand(120)), mac: b64(rand(32)) }],
+        wrappedDek: b64(rand(72)),
+        removed: [tablet.devicePub],
+      };
+      const form = new FormData();
+      form.append("meta", JSON.stringify(meta));
+      form.append("snapshot", new Blob([rand(64)]));
+      const request = new Request("https://api.example.com/v1/account/rotate", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${a.token}`, "If-Match": "1", "CF-Connecting-IP": freshIp() },
+        body: form,
+      });
+      return exports.default.fetch(await signed(request, keyOf(a.token)));
     };
-    const form = new FormData();
-    form.append("meta", JSON.stringify(meta));
-    form.append("snapshot", new Blob([rand(64)]));
-    const request = new Request("https://api.example.com/v1/account/rotate", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${a.token}`, "If-Match": "1", "CF-Connecting-IP": freshIp() },
-      body: form,
-    });
-    const res = await exports.default.fetch(await signed(request, keyOf(a.token)));
-    expect(res.status).toBeGreaterThanOrEqual(500);
+    const realPut = env.SNAPSHOTS.put.bind(env.SNAPSHOTS);
+    vi.spyOn(env.SNAPSHOTS, "put").mockRejectedValueOnce(new Error("R2 down"));
+    expect((await rotate()).status).toBeGreaterThanOrEqual(500);
+    expect((await api("/v1/sync/meta", { token: tabletToken })).status).toBe(200);
+    expect(await mailsTo(a.email, "A device was removed")).toHaveLength(0);
+
+    // the package is stored, only the write that makes it the current one fails
+    vi.spyOn(env.SNAPSHOTS, "put").mockImplementation((async (key: string, ...rest: [never, never]) => {
+      if (key === `snap/${a.userId}`) throw new Error("R2 down");
+      return realPut(key, ...rest);
+    }) as never);
+    expect((await rotate()).status).toBe(200);
+    vi.restoreAllMocks();
+    expect((await api("/v1/sync/snapshot", { token: a.token })).headers.get("X-Snapshot-Version")).toBe("2");
     expect((await api("/v1/sync/meta", { token: tabletToken })).status).toBe(401);
-    expect((await mailsTo(a.email, "A device was removed")).length).toBe(1);
+    expect(await mailsTo(a.email, "A device was removed")).toHaveLength(1);
     expect((await events(a.token)).map((e) => e.kind)).toContain("device_removed");
   });
 });
