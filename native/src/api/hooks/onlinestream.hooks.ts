@@ -20,7 +20,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/language/app-language"
 import { createAheadLine } from "@/features/onlinestream/logic/onlinestream-ahead"
 import { EPISODE_LIST_LIMIT_MS } from "@/features/onlinestream/logic/onlinestream-episode-wait"
-import { completedSource } from "@/features/onlinestream/logic/onlinestream-partial"
+import { completedSource, refreshedList } from "@/features/onlinestream/logic/onlinestream-partial"
 import { providerTimeoutMs } from "@/features/onlinestream/logic/onlinestream-provider-trial"
 import type { Nullish } from "@/types/common"
 import { useQueryClient } from "@tanstack/react-query"
@@ -44,15 +44,52 @@ function episodeList(id: Id, provider: Nullish<string>, dubbed: boolean) {
     return { key: [String(id), provider, dubbed], data: { mediaId: Number(id), provider, dubbed } }
 }
 
-export function useStreamEpisodes(id: Id, provider: Nullish<string>, dubbed: boolean) {
-    return useCoreQuery<OnlineEpisodeList>(ONLINESTREAM.GetOnlineStreamEpisodeList, {
-        ...episodeList(id, provider, dubbed),
+/**
+ * With `wanted` (the episode the page is after, null = any) the list of an earlier visit comes at once, if it has that
+ * episode; the source's list of now follows into the same query
+ */
+export function useStreamEpisodes(id: Id, provider: Nullish<string>, dubbed: boolean, wanted?: number | null) {
+    const { key, data } = episodeList(id, provider, dubbed)
+    const query = useCoreQuery<OnlineEpisodeList>(ONLINESTREAM.GetOnlineStreamEpisodeList, {
+        key,
+        data: wanted === undefined ? data : { ...data, acceptsStale: true, episodeNumber: wanted },
         enabled: !!id,
         muteError: true,
         gcTime: 0,
         timeLimit: sourceTimeLimit(EPISODE_LIST_LIMIT_MS),
     })
+    const queryClient = useQueryClient()
+    const { seaFetch } = useSeaQuery()
+    const stale = wanted !== undefined && query.data?.stale ? query.data : null
+    useEffect(() => {
+        if (!stale) return
+        const { key: route, endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeList
+        const { key, data } = episodeList(id, provider, dubbed)
+        const queryKey = [route, ...key]
+        void refreshedList(stale, () => seaFetch<OnlineEpisodeList>(endpoint, methods[0], { ...data, background: true })).then(list => {
+            if (queryClient.getQueryData(queryKey) === stale) queryClient.setQueryData(queryKey, list)
+        })
+    }, [stale, id, provider, dubbed, queryClient, seaFetch])
+    return query
 }
+
+/** Once after the start, when nothing else is to do: the core opens the source watched with last, if that was lately */
+export function useWarmStreamProvider() {
+    const { seaFetch } = useSeaQuery()
+    useEffect(() => {
+        const { endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeList
+        let idle: number | undefined
+        const timer = setTimeout(() => {
+            idle = requestIdleCallback(() => void seaFetch(endpoint, methods[0], { warm: true }).catch(() => undefined))
+        }, START_WARM_MS)
+        return () => {
+            clearTimeout(timer)
+            if (idle !== undefined) cancelIdleCallback(idle)
+        }
+    }, [seaFetch])
+}
+
+const START_WARM_MS = 4_000
 
 /** Switching sub/dub looks at the other track first; the page's query then takes this answer from the cache */
 export function useFetchStreamEpisodes() {
@@ -72,8 +109,8 @@ export function useFetchStreamEpisodes() {
 
 const sourceKey = (id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean) => [String(id), provider, episodeNumber, dubbed]
 
-/** The answer comes as soon as one server has something to play; the others follow into the same query */
-export function useStreamEpisodeSource(id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean, enabled: boolean, prefer?: PreferredStream) {
+/** The answer comes as soon as one server has something to play; the others follow into the same query. `beforeList`: the core has to get the list first */
+export function useStreamEpisodeSource(id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean, enabled: boolean, prefer?: PreferredStream, beforeList = false) {
     const query = useCoreQuery<OnlineEpisodeSource>(ONLINESTREAM.GetOnlineStreamEpisodeSource, {
         key: sourceKey(id, provider, episodeNumber, dubbed),
         data: { mediaId: Number(id), episodeNumber, dubbed, provider, acceptsPartial: true, prefer },
@@ -81,7 +118,7 @@ export function useStreamEpisodeSource(id: Id, provider: Nullish<string>, episod
         muteError: true,
         gcTime: 0,
         // stream addons get more time (CA2)
-        timeLimit: sourceTimeLimit(Math.max(EPISODE_LIST_LIMIT_MS, providerTimeoutMs(provider))),
+        timeLimit: sourceTimeLimit(Math.max(EPISODE_LIST_LIMIT_MS, providerTimeoutMs(provider)) + (beforeList ? EPISODE_LIST_LIMIT_MS : 0)),
     })
     const queryClient = useQueryClient()
     const { seaFetch } = useSeaQuery()
@@ -105,9 +142,9 @@ const aheadLine = createAheadLine()
 export function useFetchStreamSourceAhead() {
     const { seaFetch } = useSeaQuery()
 
-    return useCallback((id: Id, provider: string, episodeNumber: number, dubbed: boolean) => {
+    return useCallback((id: Id, provider: string, episodeNumber: number, dubbed: boolean, prefer?: PreferredStream) => {
         const { endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeSource
-        return aheadLine(() => seaFetch(endpoint, methods[0], { mediaId: Number(id), episodeNumber, dubbed, provider, ahead: true }))
+        return aheadLine(() => seaFetch(endpoint, methods[0], { mediaId: Number(id), episodeNumber, dubbed, provider, ahead: true, prefer }))
     }, [seaFetch])
 }
 

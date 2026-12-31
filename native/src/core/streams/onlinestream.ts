@@ -8,9 +8,11 @@ import type { Errand } from "../extensions/helpers/shared-run"
 import { type ManageEnvironment, loaderOf, onlinestreamProviders, preferencesOf, savedUserConfig } from "../extensions/manage/manage"
 import { SandboxError } from "../extensions/sandbox/sandbox"
 import type { CoreEnvironment } from "../registry"
-import { animeWithEpisodes } from "../library/library"
+import { animeWithEpisodes, homeTitle } from "../library/library"
+import { animeMetadata } from "../library/metadata"
 import { isTvmazeId } from "../tvmaze/tvmaze"
 import { type Found, type StreamMedia, chooseEntry } from "./choose"
+import { type StoredEpisodes, forgetStoredEpisodes, lastStoredProvider, readStoredEpisodes, storeMark, writeStoredEpisodes } from "./episode-store"
 import { mappingOf, removeMapping, setMapping } from "./mappings"
 import { isStremioProvider, stremioEpisodeList, stremioEpisodeSource, stremioMapping, stremioNoMapping } from "../stremio/provider"
 import { isRecord, type Json, recordOf, text, withoutUndefined } from "../values"
@@ -34,8 +36,14 @@ const EPISODES_BEHIND_KEEP_MS = 10 * 60_000
 export const SOURCES_KEEP_MS = 10 * 60_000
 /** The same when an extension's partial answer never got its rest: the next request asks for it again */
 const SHORTENED_KEEP_MS = 60_000
-/** How long a request that takes a partial answer waits on for the server, language or quality the user chose before */
+/** How long a request that takes a partial answer waits on for the quality the user chose before */
 export const PREFERRED_WAIT_MS = 1_500
+/** The same for the language or server, counted from the moment the extension was asked for the episode */
+export const PREFERRED_LANGUAGE_WAIT_MS = 8_000
+/** How long the entry found for an anime is taken again without a search */
+const ENTRY_KEEP_MS = 24 * 60 * 60_000
+/** Online streaming counts as used lately for this long (warmLastProvider) */
+const USED_LATELY_MS = 14 * 24 * 60 * 60_000
 
 export type StreamEnvironment = {
     manage: ManageEnvironment
@@ -67,8 +75,14 @@ type Kept = { value: Promise<unknown>, until: number, mediaId: number, started: 
 
 const kept = new Map<string, Kept>()
 
-/** Forgets what the core kept of one anime, or of all (the tests, "empty cache" without an anime) */
-export function forgetStreamCache(mediaId?: number): void {
+/** Forgets what the core kept of one anime, or of all (the tests, "empty cache" without an anime); done once the promise is */
+export function forgetStreamCache(mediaId?: number): Promise<void> {
+    forgetKeptAnswers(mediaId)
+    return forgetStoredEpisodes(mediaId)
+}
+
+/** Only what lies in memory: like an app restart, the stored episode lists stay */
+export function forgetKeptAnswers(mediaId?: number): void {
     for (const [key, entry] of kept) if (mediaId === undefined || entry.mediaId === mediaId) kept.delete(key)
 }
 
@@ -159,12 +173,28 @@ export function failureOf(id: string, method: string, error: unknown): CoreError
 
 type Provider = {
     id: string
+    /** The extension's version and settings: an episode list made with others does not count. None = its lists are not stored */
+    stamp?: string
+    /** Opens its sandbox, so that the first call finds it running */
+    warm?: () => Promise<void>
     call: <T>(method: string, ...args: unknown[]) => Promise<T>
     /**
      * Several calls of one method at once; an extension's sandbox runs those of `call` one after the other. While the
      * `errand` is `behind`, other calls do not wait for these.
      */
     callEach?: (method: string, lists: unknown[][], errand?: Errand) => Promise<unknown>[]
+}
+
+/** A short sign of a text (FNV-1a, twice): the settings may hold a password and are not written down */
+function textHash(value: string): string {
+    let one = 0x811c9dc5
+    let two = 0x9747b28c
+    for (let index = 0; index < value.length; index++) {
+        const code = value.charCodeAt(index)
+        one = Math.imul(one ^ code, 0x01000193)
+        two = Math.imul(two ^ code, 0x5bd1e995) ^ (two >>> 13)
+    }
+    return `${(one >>> 0).toString(36)}-${(two >>> 0).toString(36)}`
 }
 
 async function providerOf(environment: StreamEnvironment, id: string): Promise<Provider> {
@@ -180,6 +210,8 @@ async function providerOf(environment: StreamEnvironment, id: string): Promise<P
     const preferences = preferencesOf(manifest, saved)
     return {
         id,
+        stamp: textHash(JSON.stringify([manifest.version, manifest.payload.length, preferences])),
+        warm: () => loaderOf(environment.manage).use(manifest, preferences, async () => undefined),
         call: async <T>(method: string, ...args: unknown[]) => {
             await environment.core.pause(`streams: ${id} ${method}`)
             environment.core.mark?.(`${id} ${method}: sandbox`)
@@ -226,12 +258,56 @@ function behindWhile(provider: Provider, behind: () => boolean): Provider {
 /** `out`: how many main episodes are out by AniList (library/library.ts episodesOut) */
 type Anime = { media: Json, episodes: Json[], out: number }
 
+/** After this long without AniList's answer the kept anime is taken, also an older one */
+const KEPT_ANIME_AFTER_MS = 500
+
 /**
- * The anime and its episodes' metadata, the core's own (library/library.ts)
+ * AniList's anime, or the kept one when AniList takes long (after a 429 up to a minute). An older copy still counts an
+ * episode aired since as out. Only with nothing kept AniList is waited for.
  */
-async function animeOf(environment: StreamEnvironment, mediaId: number): Promise<Anime> {
-    const { media, episodes, out } = await animeWithEpisodes(environment.core, mediaId)
-    return { media, episodes, out }
+async function keptWhenSlow(environment: StreamEnvironment, mediaId: number, patient: Promise<Anime>, metadata: Promise<unknown>): Promise<Anime> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let answered = false
+    // the metadata first: with it still on its way, AniList is not what is slow
+    const late = metadata.catch(() => null).then(() => new Promise<void>(resolve => {
+        if (answered) resolve()
+        else timer = setTimeout(resolve, KEPT_ANIME_AFTER_MS)
+    })).then(async (): Promise<Anime> => {
+        if (answered) return patient
+        const { media, out, episode } = await homeTitle(environment.core, mediaId)
+        const episodes: Json[] = []
+        for (let number = 1; number <= out; number++) {
+            if (number % 250 === 0) await environment.core.pause("library episodes")
+            episodes.push(episode(number))
+        }
+        return { media, episodes, out }
+    }).catch(() => patient)
+    try {
+        return await Promise.race([patient, late])
+    }
+    finally {
+        answered = true
+        clearTimeout(timer)
+    }
+}
+
+/** The anime and its episodes' metadata, the core's own (library/library.ts) */
+function animeOf(environment: StreamEnvironment, mediaId: number): Promise<Anime> {
+    const metadata = animeMetadata(environment.core, mediaId)
+    return keptWhenSlow(environment, mediaId, animeWithEpisodes(environment.core, mediaId, () => metadata), metadata)
+}
+
+/**
+ * The anime for the provider's search: without its episodes' metadata, unless only that tells how many are out. The
+ * count is the same as animeOf's, so both share one episode list.
+ */
+async function animeForSource(environment: StreamEnvironment, mediaId: number): Promise<Anime> {
+    const none = Promise.resolve(null)
+    const anime = await keptWhenSlow(environment, mediaId, animeWithEpisodes(environment.core, mediaId, () => none), none)
+    const next = isRecord(anime.media.nextAiringEpisode) ? Number(anime.media.nextAiringEpisode.episode) : 0
+    const { status } = anime.media
+    const certain = status === "NOT_YET_RELEASED" || (next > 0 && anime.out === next - 1) || (status !== "RELEASING" && anime.out > 0)
+    return certain ? anime : animeOf(environment, mediaId)
 }
 
 /** The anime as the contract's `Media` declares it */
@@ -268,10 +344,8 @@ async function search(provider: Provider, media: StreamMedia, query: string, dub
     return (Array.isArray(results) ? results : []).map(foundOf).filter((found): found is Found => found !== null && found.id !== "")
 }
 
-/** The provider's entry for the anime: the user's mapping, else the best search result (choose.ts) */
-async function entryOf(environment: StreamEnvironment, provider: Provider, mediaId: number, media: StreamMedia, dub: boolean): Promise<string> {
-    const mapped = await mappingOf(environment.manage, provider.id, mediaId)
-    if (mapped) return mapped
+/** The provider's entry for the anime by its best search result (choose.ts) */
+async function searchedEntry(provider: Provider, media: StreamMedia, dub: boolean): Promise<string> {
     const queries = [...new Set([media.romajiTitle, media.englishTitle].filter((title): title is string => !!title))]
     for (const query of queries) {
         const chosen = chooseEntry(media, await search(provider, media, query, dub), dub)
@@ -291,16 +365,67 @@ function episodesOf(value: unknown): ProviderEpisode[] {
     return episodes.sort((a, b) => a.number - b.number)
 }
 
+/** Where a list came from, for the store: by the list itself, which every request gets from memory */
+type Origin = Omit<StoredEpisodes, "stamp" | "episodes"> & { mark: number, written?: "episodes" | "list" }
+const origins = new WeakMap<ProviderEpisode[], Origin>()
+
+/** The list stored for this provider, anime and sub/dub, unless the extension, its settings or the mapping changed since */
+async function storedOf(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean): Promise<StoredEpisodes | null> {
+    if (!provider.stamp) return null
+    const [stored, mapping] = await Promise.all([
+        readStoredEpisodes(environment.manage.database, { provider: provider.id, mediaId, dub }).catch(() => null),
+        mappingOf(environment.manage, provider.id, mediaId),
+    ])
+    return stored?.stamp === provider.stamp && stored.mapping === mapping ? stored : null
+}
+
+/** Stores the list once, and once more with the page's answer. Nobody waits for it */
+function storeEpisodes(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean, episodes: ProviderEpisode[], list?: StoredEpisodes["list"]): void {
+    const origin = origins.get(episodes)
+    if (!origin || !provider.stamp || !episodes.length || origin.written === "list" || (!list && origin.written)) return
+    origin.written = list ? "list" : "episodes"
+    const { mapping, entry, entryAt, mark } = origin
+    void writeStoredEpisodes(environment.manage.database, { provider: provider.id, mediaId, dub },
+        { stamp: provider.stamp, mapping, entry, entryAt, episodes, list: list ?? origin.list }, environment.core.now(), mark)
+}
+
+const listKey = (provider: Provider, mediaId: number, dub: boolean) => `${provider.id}|${mediaId}|${dub}|episodes|`
+
+/** The episode as a list in memory has it, whatever count of episodes out it was made for: for that no anime is needed */
+async function episodeInMemory(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean, number: number): Promise<ProviderEpisode | undefined> {
+    const start = listKey(provider, mediaId, dub)
+    const lists = [...kept].filter(([key, entry]) => key.startsWith(start) && key.endsWith(`|${provider.stamp ?? ""}`)
+        && entry.settled && entry.until > environment.core.now())
+    for (const [, entry] of lists.reverse()) {
+        const episode = (await entry.value as ProviderEpisode[]).find(item => item.number === number)
+        if (episode) return episode
+    }
+    return undefined
+}
+
 /**
  * The provider's episodes of the anime, kept for EPISODES_KEEP_MS; for EPISODES_BEHIND_KEEP_MS while the provider has
- * fewer than AniList says are out. Kept under AniList's count of the episodes out: an episode out since asks anew.
+ * fewer than AniList says are out. Kept under AniList's count of the episodes out: an episode out since asks anew. The
+ * entry is the user's mapping, else the one found within ENTRY_KEEP_MS, else searched.
  */
 function providerEpisodes(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean, anime: Anime): Promise<ProviderEpisode[]> {
     const lifetime = (episodes: ProviderEpisode[]) => ((episodes.at(-1)?.number ?? 0) < anime.out ? EPISODES_BEHIND_KEEP_MS : EPISODES_KEEP_MS)
-    return keptFor(environment, `${provider.id}|${mediaId}|${dub}|episodes|${anime.out}`, mediaId, lifetime, async () => {
-        const media = streamMediaOf(anime.media)
-        const entry = await entryOf(environment, provider, mediaId, media, dub)
-        return episodesOf(await provider.call<unknown>("findEpisodes", entry))
+    return keptFor(environment, `${listKey(provider, mediaId, dub)}${anime.out}|${provider.stamp ?? ""}`, mediaId, lifetime, async () => {
+        const mark = storeMark()
+        const now = environment.core.now()
+        const listOf = async (entry: string) => episodesOf(await provider.call<unknown>("findEpisodes", entry))
+        const [stored, mapping] = await Promise.all([storedOf(environment, provider, mediaId, dub), mappingOf(environment.manage, provider.id, mediaId)])
+        const before = !mapping && stored && now - stored.entryAt < ENTRY_KEEP_MS ? stored : null
+        let entry = mapping ?? before?.entry
+        let episodes = before ? await listOf(before.entry).catch(() => []) : []
+        if (!episodes.length) {
+            entry = mapping ?? await searchedEntry(provider, streamMediaOf(anime.media), dub)
+            episodes = await listOf(entry)
+        }
+        const found = !!before && entry === before.entry
+        const sameNumbers = stored?.episodes.length === episodes.length && episodes.every((episode, index) => stored.episodes[index]?.number === episode.number)
+        origins.set(episodes, { mapping, entry: entry!, entryAt: found ? before.entryAt : now, mark, list: sameNumbers ? stored.list : undefined })
+        return episodes
     })
 }
 
@@ -320,21 +445,44 @@ export function listedEpisode(episode: ProviderEpisode, metadata: Json | undefin
 
 // ---- the answers ----
 
-/** POST /api/v1/onlinestream/episode-list */
+/**
+ * POST /api/v1/onlinestream/episode-list. With `acceptsStale` the list stored before the app's restart comes at once
+ * (`stale` in the answer), if it has `episodeNumber`; the same request without it then brings the provider's list of
+ * now, as an errand with `background`. `warm` alone asks for no list, it opens the last provider's sandbox.
+ */
 export async function episodeList(environment: StreamEnvironment, body: unknown) {
+    if (recordOf(body).warm === true) {
+        await warmLastProvider(environment)
+        return { episodes: [] }
+    }
     if (isStremioProvider(recordOf(body).provider)) return stremioEpisodeList(environment, body)
     const request = recordOf(body)
     const mediaId = mediaIdOf(request)
     const provider = await providerOf(environment, textOf(request, "provider"))
     const dub = request.dubbed === true
+    openAhead(provider)
+    if (request.acceptsStale === true) {
+        const stored = await storedOf(environment, provider, mediaId, dub)
+        if (stored?.list && servesStale(stored, request.episodeNumber)) return { ...stored.list, stale: true }
+    }
     const anime = await animeOf(environment, mediaId)
-    const episodes = await providerEpisodes(environment, provider, mediaId, dub, anime)
+    const lister = behindWhile(provider, () => request.background === true)
+    const episodes = await providerEpisodes(environment, lister, mediaId, dub, anime)
     const { media, episodes: metadata } = anime
     const byNumber = new Map<number, Json>()
     for (const episode of metadata) {
         if (episode.type === "main" && typeof episode.progressNumber === "number" && !byNumber.has(episode.progressNumber)) byNumber.set(episode.progressNumber, episode)
     }
-    return { episodes: episodes.map(episode => listedEpisode(episode, byNumber.get(episode.number), media)), media }
+    const listed = episodes.map(episode => listedEpisode(episode, byNumber.get(episode.number), media))
+    // without the metadata, which says the same at length: the refresh brings it
+    storeEpisodes(environment, provider, mediaId, dub, episodes, { episodes: listed.map(({ metadata: _, ...episode }) => episode), media })
+    return { episodes: listed, media }
+}
+
+/** A stored list without the episode the page is after would make it choose another; a film's one episode has any number */
+function servesStale({ episodes, list }: StoredEpisodes, wanted: unknown): boolean {
+    if (typeof wanted !== "number") return true
+    return episodes.some(episode => episode.number === wanted) || (episodes.length === 1 && list?.media.episodes === 1)
 }
 
 function sourcesOf(answer: Json, server: string) {
@@ -388,6 +536,12 @@ type SourceRun = {
     /** the servers of the provider's settings, once known */
     servers: string[]
     parts: VideoSource[][][]
+    /** the servers that have answered in full or failed */
+    done: boolean[]
+    /** when the extension was asked for the episode */
+    askedAt: number
+    /** the language and server the extension was asked to look for first */
+    prefer: ExtensionWish | undefined
     /** false once every server has answered in full: the whole answer is there in a moment */
     open: boolean
     /** an extension gave a part and then failed on the rest */
@@ -401,8 +555,8 @@ type SourceRun = {
 let wished = ""
 
 const runs = new Map<string, SourceRun>()
-/** The answers that are missing the rest of a partial one (SHORTENED_KEEP_MS) */
-const shortened = new WeakSet<object>()
+/** The answers that are missing the rest of a partial one (SHORTENED_KEEP_MS), by their key */
+const shortened = new Map<string, { answer: object, run: SourceRun }>()
 
 /** One server's answer, or a list of them for one name (a provider with no server names of its own), each with sources */
 function partsOf(value: unknown, server: string): VideoSource[][] {
@@ -456,40 +610,83 @@ function preferredOf(value: unknown): Preferred {
     }
 }
 
+/** `prefer` of an episode for findEpisodeServer: what the extension should look for first */
+type ExtensionWish = { server?: string, audio?: string[] }
+
+function extensionWish({ server, audio }: Preferred): ExtensionWish | undefined {
+    // the first spelling may be the name of the language as the player shows it
+    const codes = [...new Set(audio)].filter(code => /^[a-z]{2,3}$/.test(code))
+    return server || codes.length ? withoutUndefined({ server, audio: codes.length ? codes : undefined }) as ExtensionWish : undefined
+}
+
 const languageOf = (code: string) => code.toLowerCase().split(/[-_]/)[0]!
 const qualityOf = (quality: string) => /\d{3,4}(?=p)/i.exec(quality)?.[0] ?? quality.trim().toLowerCase()
 
-/** One of the sources so far is what the user chose before. Where none names its language, there is none to wait for */
+/** Where no source names its language, there is none to wait for */
+const isHeard = (source: VideoSource, audio: string[]) => !!source.audioLanguages?.some(code => audio.includes(languageOf(code)))
+const namesLanguages = (sources: VideoSource[]) => sources.some(source => source.audioLanguages)
+
+/**
+ * What of the user's wishes this run can still bring: a server chosen at another provider is none to wait for, nor one
+ * that has answered without sources; one that gives names of its own may still bring it
+ */
+function possible(sources: VideoSource[], run: SourceRun, preferred: Preferred): Preferred {
+    const { server } = preferred
+    if (!server || sources.some(source => source.server === server)) return preferred
+    const index = run.servers.indexOf(server)
+    const open = index >= 0 ? !run.done[index] : sources.some(source => !run.servers.includes(source.server))
+    return open ? preferred : { ...preferred, server: undefined }
+}
+
+/** One of the sources so far is what the user chose before */
 function hasPreferred(sources: VideoSource[], { server, quality, audio }: Preferred): boolean {
-    const namesLanguages = sources.some(source => source.audioLanguages)
+    const named = namesLanguages(sources)
     return sources.some(source => (!server || source.server === server)
         && (!quality || qualityOf(source.quality) === qualityOf(quality) || source.quality.toLowerCase() === "auto")
-        && (!audio.length || !namesLanguages || !!source.audioLanguages?.some(code => audio.includes(languageOf(code)))))
+        && (!audio.length || !named || isHeard(source, audio)))
+}
+
+/** The language is there; the server decides where there is none to go by, as when the app picks the stream */
+function hasLanguage(sources: VideoSource[], { server, audio }: Preferred): boolean {
+    if (audio.length && namesLanguages(sources)) return sources.some(source => isHeard(source, audio))
+    return !server || sources.some(source => source.server === server)
 }
 
 /** The whole answer, or a `partial` one as soon as there is something to play while other servers are still asked */
-function firstAnswer(number: number, run: SourceRun, full: Promise<SourceAnswer>, preferred: Preferred): Promise<SourceAnswer> {
-    let timer: ReturnType<typeof setTimeout> | undefined
+function firstAnswer(number: number, run: SourceRun, full: Promise<SourceAnswer>, preferred: Preferred, now: () => number): Promise<SourceAnswer> {
+    let short: ReturnType<typeof setTimeout> | undefined
+    let long: ReturnType<typeof setTimeout> | undefined
+    let late = false
     let watch = () => {}
     return new Promise<SourceAnswer>((resolve, reject) => {
         full.then(resolve, reject)
         const give = () => {
-            if (run.open) resolve({ ...answerOf(number, run), partial: true })
+            if (run.open && run.parts.flat(2).length) resolve({ ...answerOf(number, run), partial: true })
         }
         watch = () => {
+            if (run.servers.length) {
+                long ??= setTimeout(() => {
+                    late = true
+                    give()
+                }, Math.max(0, run.askedAt + PREFERRED_LANGUAGE_WAIT_MS - now()))
+            }
             const sources = run.parts.flat(2)
             if (!sources.length) return
-            // a server chosen at another provider is none to wait for; one that gives names of its own may still bring it
-            const known = run.servers.includes(preferred.server ?? "") || sources.some(source => !run.servers.includes(source.server))
-            if (hasPreferred(sources, known ? preferred : { ...preferred, server: undefined })) give()
-            else timer ??= setTimeout(give, PREFERRED_WAIT_MS)
+            const wish = possible(sources, run, preferred)
+            if (late || hasPreferred(sources, wish)) give()
+            else if (hasLanguage(sources, wish)) short ??= setTimeout(give, PREFERRED_WAIT_MS)
         }
         run.watchers.add(watch)
         watch()
     }).finally(() => {
         run.watchers.delete(watch)
-        clearTimeout(timer)
+        clearTimeout(short)
+        clearTimeout(long)
     })
+}
+
+function tell(run: SourceRun): void {
+    for (const watch of [...run.watchers]) watch()
 }
 
 /**
@@ -499,7 +696,7 @@ function firstAnswer(number: number, run: SourceRun, full: Promise<SourceAnswer>
 async function askServer(run: SourceRun, index: number, server: string, asked: Promise<unknown>, askRest: () => Promise<unknown>): Promise<void> {
     const take = (parts: VideoSource[][]) => {
         run.parts[index] = parts
-        for (const watch of [...run.watchers]) watch()
+        tell(run)
     }
     const first = await asked
     const partial = partsOf(first, server)
@@ -520,10 +717,14 @@ async function askServer(run: SourceRun, index: number, server: string, asked: P
  * that has some come back in the order its settings name them, and only those servers are listed (a server without
  * sources or with an error is left out, as the server does). Kept for SOURCES_KEEP_MS; `refresh` asks anew.
  *
- * With `acceptsPartial` the first server with sources is enough (`partial` in the answer; `prefer`: what is worth a short
- * wait, PREFERRED_WAIT_MS); the same request without it then waits for the rest of the same work. `ahead`: the app asks
+ * With `acceptsPartial` the first server with sources is enough (`partial` in the answer; `prefer`: what is worth a wait,
+ * PREFERRED_LANGUAGE_WAIT_MS and PREFERRED_WAIT_MS, and what the extension is told to look for first); a partial answer
+ * made for another wish is not handed out for this one. The same request without it then waits for the rest of the same work. `ahead`: the app asks
  * before the user does; the first real request joins that work however old it is, one for another episode drops it when
  * no server was asked yet.
+ *
+ * The episode comes from the stored list when there is one, without waiting for the anime; if nothing plays with it, once
+ * more from the provider's list of now.
  *
  * What the user does not wait for (`ahead`, the rest of a partial answer, the servers left once one has sources) is an
  * errand: another episode's request does not stand behind it in the extension's sandbox.
@@ -549,12 +750,25 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
         before.ahead = false
         before.started = environment.core.now()
     }
+    const preferred = preferredOf(request.prefer)
+    const prefer = extensionWish(preferred)
+    if (request.acceptsPartial === true && prefer) {
+        const other = runs.get(key) ?? shortened.get(key)?.run
+        if (other && JSON.stringify(other.prefer) !== JSON.stringify(prefer)) {
+            const sources = other.parts.flat(2)
+            // not asked yet: the extension hears the new wish
+            if (other.open && !other.servers.length) other.prefer = prefer
+            else if (!sources.length || !hasPreferred(sources, { ...possible(sources, other, preferred), quality: undefined })) kept.delete(key)
+        }
+    }
     // work that already has something to play does not hang
     const joinable = ahead || !!runs.get(key)?.parts.flat(2).length
-    const lifetime = (answer: SourceAnswer) => (shortened.has(answer) ? SHORTENED_KEEP_MS : SOURCES_KEEP_MS)
+    const lifetime = (answer: SourceAnswer) => (shortened.get(key)?.answer === answer ? SHORTENED_KEEP_MS : SOURCES_KEEP_MS)
     const full = keptFor<SourceAnswer>(environment, key, mediaId, lifetime, async () => {
-        const run: SourceRun = { servers: [], parts: [], open: true, shortened: false, watchers: new Set(), ahead }
+        const run: SourceRun = { servers: [], parts: [], done: [], askedAt: 0, prefer, open: true, shortened: false, watchers: new Set(), ahead }
         runs.set(key, run)
+        shortened.delete(key)
+        if (!ahead) openAhead(provider)
         const wish = wished
         const wanted = () => {
             if (!run.ahead || wished === wish) return true
@@ -564,37 +778,67 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
         }
         // the list may serve the user's other episode too: from then on its steps are the user's
         const lister = behindWhile(provider, () => run.ahead && wished === wish)
-        try {
-            const [episodes, providers] = await Promise.all([
-                animeOf(environment, mediaId).then(anime => providerEpisodes(environment, lister, mediaId, dub, anime)),
-                onlinestreamProviders(environment.manage),
-            ])
+        const listed = async (): Promise<Json> => {
+            const episodes = await providerEpisodes(environment, lister, mediaId, dub, await animeForSource(environment, mediaId))
+            storeEpisodes(environment, provider, mediaId, dub, episodes)
             const episode = episodes.find(item => item.number === number)
             if (!episode) throw new CoreError(`${provider.id}: episode ${number} not found`, 404)
-            const settings = providers.find(item => item.id === provider.id)
-            const servers = settings && settings.episodeServers.length > 0 ? settings.episodeServers : [""]
-            run.servers = servers
-            run.parts = servers.map(() => [])
-            const lists = servers.map(server => [{ ...episode, acceptsPartial: true }, server])
+            return episode
+        }
+        const ask = async (listedAs: Json, servers: string[]): Promise<SourceAnswer> => {
             if (!wanted()) throw new CoreError(`${provider.id}: episode ${number} is no longer wanted`, 409)
+            const episode = withoutUndefined({ ...listedAs, acceptsPartial: true, prefer: run.prefer })
+            run.askedAt = environment.core.now()
+            run.parts = servers.map(() => [])
+            run.done = servers.map(() => false)
+            run.servers = servers
+            tell(run)
+            const lists = servers.map(server => [episode, server])
             const errand: Errand = { behind: run.ahead, wanted }
             // with something to play, the servers still asked are nothing the user waits for
-            run.watchers.add(() => {
+            const step = () => {
                 if (errand.behind || !run.parts.flat(2).length) return
                 errand.behind = true
                 errand.onBehind?.()
-            })
+            }
+            run.watchers.add(step)
             const answers = provider.callEach && (lists.length > 1 || run.ahead) ? provider.callEach("findEpisodeServer", lists, errand)
                 : lists.map(args => provider.call<unknown>("findEpisodeServer", ...args))
             const rest = behindWhile(provider, () => true)
             const asked = await Promise.allSettled(servers.map((server, index) => askServer(run, index, server, answers[index]!,
-                () => rest.call("findEpisodeServer", { ...episode, acceptsPartial: true, complete: true }, server))))
+                () => rest.call("findEpisodeServer", { ...episode, complete: true }, server)).finally(() => {
+                run.done[index] = true
+                tell(run)
+            })))
+            run.watchers.delete(step)
             const answer = answerOf(number, run)
-            if (run.shortened) shortened.add(answer)
+            if (run.shortened) shortened.set(key, { answer, run })
             if (answer.videoSources.length > 0) return answer
             const failed = asked.find(settled => settled.status === "rejected")
             if (failed) throw failed.reason
             throw new CoreError(`${provider.id}: no video sources found for episode ${number}`, 404)
+        }
+        try {
+            let stored: Json | undefined
+            // a list at hand comes first: the anime may have to wait for AniList
+            const atHand = async (): Promise<Json> => {
+                const known = await episodeInMemory(environment, provider, mediaId, dub, number)
+                if (known) return known
+                stored = (await storedOf(environment, provider, mediaId, dub))?.episodes.find(item => item.number === number)
+                return stored ?? listed()
+            }
+            const [episode, providers] = await Promise.all([atHand(), onlinestreamProviders(environment.manage, provider.id)])
+            const settings = providers.find(item => item.id === provider.id)
+            const servers = settings && settings.episodeServers.length > 0 ? settings.episodeServers : [""]
+            try {
+                return await ask(episode, servers)
+            }
+            catch (error) {
+                if (!stored || !wanted()) throw error
+                const now = await listed().catch(() => null)
+                if (!now || JSON.stringify(now) === JSON.stringify(stored)) throw error
+                return await ask(now, servers)
+            }
         }
         finally {
             run.open = false
@@ -605,7 +849,7 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     if (ahead && entry && entry !== before) entry.ahead = true
     const run = runs.get(key)
     if (request.acceptsPartial !== true || !run) return full
-    const first = firstAnswer(number, run, full, preferredOf(request.prefer))
+    const first = firstAnswer(number, run, full, preferred, environment.core.now)
     const join = environment.manage.place.join
     return join ? join(first) : first
 }
@@ -633,7 +877,7 @@ export async function manualMapping(environment: StreamEnvironment, body: unknow
     const request = recordOf(body)
     const mediaId = mediaIdOf(request)
     await setMapping(environment.manage, textOf(request, "provider"), mediaId, textOf(request, "animeId"))
-    forgetStreamCache(mediaId)
+    await forgetStreamCache(mediaId)
     return true
 }
 
@@ -643,12 +887,25 @@ export async function deleteMapping(environment: StreamEnvironment, body: unknow
     const request = recordOf(body)
     const mediaId = mediaIdOf(request)
     await removeMapping(environment.manage, textOf(request, "provider"), mediaId)
-    forgetStreamCache(mediaId)
+    await forgetStreamCache(mediaId)
     return true
 }
 
 /** DELETE /api/v1/onlinestream/cache */
 export async function emptyCache(_environment: StreamEnvironment, body: unknown): Promise<true> {
-    forgetStreamCache(mediaIdOf(recordOf(body)))
+    await forgetStreamCache(mediaIdOf(recordOf(body)))
     return true
+}
+
+// ---- ahead of the first request ----
+
+/** Opens the sandbox while the anime and the stored list are still read; a failure is the first call's to report */
+function openAhead(provider: Provider): void {
+    provider.warm?.().catch(() => undefined)
+}
+
+/** After the app's start: the sandbox of the provider watched with last, when online streaming was used lately */
+async function warmLastProvider(environment: StreamEnvironment): Promise<void> {
+    const id = await lastStoredProvider(environment.manage.database, environment.core.now(), USED_LATELY_MS).catch(() => null)
+    if (id) await providerOf(environment, id).then(provider => provider.warm?.()).catch(() => undefined)
 }

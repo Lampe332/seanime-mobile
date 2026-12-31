@@ -1,4 +1,4 @@
-import type { OnlineEpisodeSource } from "@/api/types"
+import type { OnlineEpisodeList, OnlineEpisodeSource } from "@/api/types"
 import { type LanguagePin, sameLanguage, type Source } from "@/features/onlinestream/logic/onlinestream-languages"
 
 /*
@@ -17,6 +17,13 @@ export async function completedSource(partial: OnlineEpisodeSource, ask: () => P
     const first = new Set(partial.videoSources?.map(source => source.server))
     const inOrder = <T extends { server: string }>(items: T[]) => [...items.filter(item => first.has(item.server)), ...items.filter(item => !first.has(item.server))]
     return { ...full, partial: undefined, videoSources: inOrder(full.videoSources), servers: full.servers && inOrder(full.servers) }
+}
+
+/** The source's list of now in place of a `stale` one. Without it the old one stands, as the list of now */
+export async function refreshedList(stale: OnlineEpisodeList, ask: () => Promise<OnlineEpisodeList | undefined>): Promise<OnlineEpisodeList> {
+    const { stale: _, ...own } = stale
+    const list = await ask().catch(() => undefined)
+    return list?.episodes?.length ? list : own
 }
 
 /** What plays from a partial answer, with the choices it was made by */

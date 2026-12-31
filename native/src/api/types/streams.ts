@@ -13,7 +13,12 @@ export type OnlineEpisode = Partial<Texts<"title" | "image" | "description">> & 
     isFiller?: boolean
     metadata?: AnimeEpisode
 }
-export type OnlineEpisodeList = { episodes?: OnlineEpisode[]; media?: AnilistAnime }
+export type OnlineEpisodeList = {
+    episodes?: OnlineEpisode[]
+    media?: AnilistAnime
+    /** the list of an earlier visit; the source's list of now follows */
+    stale?: boolean
+}
 
 export type StreamVideo = Texts<"server" | "url" | "quality"> & {
     label?: string

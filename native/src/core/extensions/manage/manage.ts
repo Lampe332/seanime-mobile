@@ -192,9 +192,10 @@ async function settingsOf(environment: ManageEnvironment, manifest: ExtensionMan
     }
 }
 
-async function loadedOfType(environment: ManageEnvironment, type: string) {
+/** With `id` that one alone: the others' sandboxes need not open for it */
+async function loadedOfType(environment: ManageEnvironment, type: string, id?: string) {
     const { extensions, files } = await installedOf(environment)
-    const ofType = extensions.filter(extension => extension.type === type)
+    const ofType = extensions.filter(extension => extension.type === type && (id === undefined || extension.id === id))
     const loaded = await Promise.all(ofType.map(async manifest => ({ manifest, settings: await settingsOf(environment, manifest, files.get(manifest.id) ?? fileOf(manifest.id)) })))
     return loaded.filter(entry => entry.settings !== null)
 }
@@ -276,8 +277,8 @@ export async function mangaProviders(environment: ManageEnvironment) {
         .concat((await hostMangaProviders(environment.database)).map(({ id, name, lang, settings }) => ({ id, name, lang, settings: settings as unknown })))
 }
 
-export async function onlinestreamProviders(environment: ManageEnvironment) {
-    return (await loadedOfType(environment, "onlinestream-provider")).map(({ manifest, settings }) => {
+export async function onlinestreamProviders(environment: ManageEnvironment, id?: string) {
+    return (await loadedOfType(environment, "onlinestream-provider", id)).map(({ manifest, settings }) => {
         const { episodeServers, supportsDub } = (settings ?? {}) as { episodeServers?: unknown, supportsDub?: unknown }
         return { id: manifest.id, name: manifest.name, lang: manifest.lang, episodeServers: Array.isArray(episodeServers) ? episodeServers.map(String) : [], supportsDub: supportsDub === true }
     }).concat((await hostOnlinestreamProviders(environment.database)).map(({ id, name, lang, episodeServers, supportsDub }) => ({ id, name, lang, episodeServers, supportsDub })))

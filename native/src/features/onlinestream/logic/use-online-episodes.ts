@@ -7,13 +7,15 @@ import { isNoEntryFound } from "@/features/onlinestream/logic/onlinestream-sourc
 import React from "react"
 
 /** The source's episode list of the page: which episode is chosen, its neighbours and the wanted one the source lacks */
-export function useOnlineEpisodes({ mediaId, provider, dubbed, progress, urlEpisode, playing }: {
+export function useOnlineEpisodes({ mediaId, provider, dubbed, progress, urlEpisode, wanted, playing }: {
     mediaId: number
     provider: string | null
     dubbed: boolean
     progress: number
     /** the episode asked for in the page's link */
     urlEpisode: number | undefined
+    /** the episode the page is after (wantedEpisode) */
+    wanted: number | null
     playing: boolean
 }) {
     // The chosen episode belongs to its anime
@@ -30,7 +32,7 @@ export function useOnlineEpisodes({ mediaId, provider, dubbed, progress, urlEpis
         isError: episodeListFailed,
         error: episodeListFailure,
         refetch: retryEpisodeList,
-    } = useStreamEpisodes(mediaId, provider, dubbed)
+    } = useStreamEpisodes(mediaId, provider, dubbed, currentEpisodeNumber ?? wanted)
     // The list goes with its last reader (gcTime 0) and the hidden Online tab does not read: shown again, the page
     // keeps the list it had for this anime, provider and audio while the list is fetched again, instead of building its
     // skeleton and then all rows anew

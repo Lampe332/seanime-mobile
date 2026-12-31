@@ -43,6 +43,26 @@ export function wantedEpisode({ mediaId, progress, total, urlEpisode }: Wanted):
 }
 
 /**
+ * The episode whose source is asked for, or null. While the list is still on its way that is the chosen or wanted one
+ * (the core gets the list itself); once it is there, only one it has.
+ */
+export function askedEpisode({ listPending, listReady, providerReady, chosen, current, wanted, settled, numbers }: {
+    listPending: boolean
+    listReady: boolean
+    /** the provider is known for sure, with its sub/dub */
+    providerReady: boolean
+    /** `current` belongs to this anime */
+    chosen: boolean
+    current: number | null
+    wanted: number | null
+    settled: boolean
+    numbers: number[]
+}): number | null {
+    if (listPending) return !providerReady ? null : chosen && current !== null ? (settled ? current : null) : wanted
+    return listReady && chosen && settled && current !== null && numbers.includes(current) ? current : null
+}
+
+/**
  * the wanted episode if the list lacks it. The page may show another one then (getMobileInitialEpisode), but it must
  * not start it by itself.
  */

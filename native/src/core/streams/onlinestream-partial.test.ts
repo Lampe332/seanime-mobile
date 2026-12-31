@@ -135,15 +135,14 @@ describe("servers on their own", () => {
         expect(asked("server")).toHaveLength(2)
     })
 
-    it("waits shortly for the server chosen before, and not for one this provider does not have", async () => {
+    it("waits for the server chosen before, longer than for a quality, and not for one this provider does not have", async () => {
         const [other, atOnce] = await timed(source("servers", 2, { ...PART, prefer: { server: "elsewhere" } }))
         expect(urls(other)).toEqual(["quick"])
         expect(atOnce).toBeLessThan(1000)
         expect(urls(await source("servers", 3, { ...PART, prefer: { server: "slow" } }))).toEqual(["slow", "quick"])
         const [far, waited] = await timed(source("servers", 1, { ...PART, prefer: { server: "slow" } }))
-        expect(urls(far)).toEqual(["quick"])
-        expect(waited).toBeGreaterThan(PREFERRED_WAIT_MS - 50)
-        expect(waited).toBeLessThan(PREFERRED_WAIT_MS + 700)
+        expect(urls(far)).toEqual(["slow", "quick"])
+        expect(waited).toBeGreaterThan(PREFERRED_WAIT_MS + 500)
     })
 })
 

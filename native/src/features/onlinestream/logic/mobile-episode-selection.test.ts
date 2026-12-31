@@ -1,5 +1,28 @@
 import { describe, it, expect } from "vitest"
-import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode, episodeForList, missingWantedEpisode } from "./mobile-episode-selection"
+import { askedEpisode, getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode, episodeForList, missingWantedEpisode } from "./mobile-episode-selection"
+
+describe("the episode whose source is asked for", () => {
+    const opening = { listPending: true, listReady: false, providerReady: true, chosen: false, current: null, wanted: 5, settled: true, numbers: [] }
+
+    it("is the wanted one before the list is there, once the provider is known", () => {
+        expect(askedEpisode(opening)).toBe(5)
+        expect(askedEpisode({ ...opening, providerReady: false })).toBeNull()
+        expect(askedEpisode({ ...opening, wanted: null })).toBeNull()
+    })
+
+    it("stays the chosen one while another source's list loads", () => {
+        expect(askedEpisode({ ...opening, chosen: true, current: 3 })).toBe(3)
+        expect(askedEpisode({ ...opening, chosen: true, current: 3, settled: false })).toBeNull()
+    })
+
+    it("is only one the list has, once that is there", () => {
+        const listed = { ...opening, listPending: false, listReady: true, chosen: true, current: 5, numbers: [1, 5] }
+        expect(askedEpisode(listed)).toBe(5)
+        expect(askedEpisode({ ...listed, current: 6 })).toBeNull()
+        expect(askedEpisode({ ...listed, settled: false })).toBeNull()
+        expect(askedEpisode({ ...listed, listReady: false })).toBeNull()
+    })
+})
 
 describe("previous/next with gaps in the numbering", () => {
     it("steps to the nearest episode the provider has", () => {

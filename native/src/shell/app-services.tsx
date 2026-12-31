@@ -1,3 +1,4 @@
+import { useWarmStreamProvider } from "@/api/hooks/onlinestream.hooks"
 import { useLiveOfflineSnapshot, useReportNetworkToServer } from "@/api/hooks/mobile-offline.hooks"
 import { useAccountService } from "@/features/account/logic/account-service"
 import { useAnilistSyncService } from "@/features/anilist/anilist-sync"
@@ -55,6 +56,7 @@ function NetworkReporter() {
     useReportNetworkToServer()
     // download notices follow the server's snapshots (finished, failed, waiting for Wi-Fi)
     useDownloadNotifications()
+    useWarmStreamProvider()
     // "Download next episodes automatically" looks once after the start, when the network report is in and the first screen is up
     React.useEffect(() => {
         const timer = setTimeout(() => void import("@/api/client/core-prefetch").then(module => module.requestPrefetch()).catch(error => logger("AppServices").warning("Start prefetch failed", error)), START_PREFETCH_MS)

@@ -1,13 +1,27 @@
 import { describe, expect, it } from "vitest"
 import type { OnlineEpisodeSource } from "@/api/types"
 import type { Source } from "./onlinestream-languages"
-import { completedSource, type HeldSource, sourcePlayingOn } from "./onlinestream-partial"
+import { completedSource, type HeldSource, refreshedList, sourcePlayingOn } from "./onlinestream-partial"
 import { cyclerStep, firstRun, nextCandidateOf } from "./use-onlinestream-auto-provider-cycler"
 
 const video = (server: string, more: Partial<Source> = {}) => ({ url: `https://cdn.example/${server}`, server, quality: "auto", type: "m3u8", headers: {}, ...more }) as Source
 const answer = (sources: Source[], partial?: true) => ({
     number: 1, videoSources: sources, servers: sources.map(({ server }) => ({ server, status: "available" })), ...(partial && { partial }),
 }) as OnlineEpisodeSource
+
+describe("the list of an earlier visit", () => {
+    const stale = { stale: true, episodes: [{ number: 1 }] }
+
+    it("gives way to the source's list of now", async () => {
+        const now = { episodes: [{ number: 1 }, { number: 2 }] }
+        expect(await refreshedList(stale, async () => now)).toBe(now)
+    })
+
+    it("stands when that one fails or is empty", async () => {
+        expect(await refreshedList(stale, async () => { throw new Error("down") })).toEqual({ episodes: [{ number: 1 }] })
+        expect(await refreshedList(stale, async () => ({ episodes: [] }))).toEqual({ episodes: [{ number: 1 }] })
+    })
+})
 
 describe("the rest of a partial answer", () => {
     it("keeps the servers known first in front", async () => {

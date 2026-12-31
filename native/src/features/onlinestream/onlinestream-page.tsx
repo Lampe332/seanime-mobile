@@ -29,7 +29,7 @@ import { EpisodeDownloadButton } from "@/features/onlinestream/episode-download-
 import { OnlinestreamManualMappingSheet } from "@/features/onlinestream/onlinestream-manual-matching"
 import { OnlinestreamTorrents } from "@/features/onlinestream/onlinestream-torrents"
 import { isStremioProvider, serverErrorOf, sourceErrorInAppLanguage } from "@/api/hooks/stremio.hooks"
-import { episodeInList, missingWantedEpisode, rememberMobileEpisode, wantedEpisode } from "@/features/onlinestream/logic/mobile-episode-selection"
+import { askedEpisode, episodeInList, missingWantedEpisode, rememberMobileEpisode, wantedEpisode } from "@/features/onlinestream/logic/mobile-episode-selection"
 import { playRequestAtom } from "@/features/entry/logic/play-request"
 import { sourceAudio } from "@/features/onlinestream/logic/onlinestream-audio-switch"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -118,7 +118,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     const { dubbed: sourceDubbed, canSwitch: canSwitchAudio } = sourceAudio(extension, dubbed)
     const place = useStreamPlace()
 
-    const episodeList = useOnlineEpisodes({ mediaId, provider, dubbed: sourceDubbed, progress, urlEpisode, playing: active })
+    const upcoming = wantedEpisode({ mediaId, progress, total: media.episodes, urlEpisode })
+    const episodeList = useOnlineEpisodes({ mediaId, provider, dubbed: sourceDubbed, progress, urlEpisode, wanted: upcoming, playing: active })
     const {
         episodes, currentEpisodeNumber, currentEpisode, setSelectedEpisodeNumber, chosen, episodeNumbers, previousNumber, nextNumber, missing, setMissing,
         loadingEpisodeList, episodeListFetched, episodeListFailed, episodeListError,
@@ -142,28 +143,24 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         if (settledEpisode === null || settledEpisode === currentEpisodeNumber) setAskedAtOnce(number)
     }
     const prefer = usePreferredStream(mediaId, server, quality)
-    const {
-        data: episodeSource,
-        isLoading: loadingEpisodeSource,
-        isFetching: fetchingEpisodeSource,
-        isError: episodeSourceError,
-        error: episodeSourceErrorValue,
-        refetch: retryEpisodeSource,
-    } = useStreamEpisodeSource(
-        mediaId,
-        provider,
-        currentEpisodeNumber,
-        sourceDubbed,
-        !!mediaId && currentEpisodeNumber !== null && (episodeListFetched || (!!episodes && !episodeListFailed))
-            && chosen && episodeSettled && !!episodes?.some(e => e.number === currentEpisodeNumber),
-        prefer,
-    )
+    const waitingForList = loadingEpisodeList && !episodes
+    // the source is asked for as soon as provider and episode are known, not only once the list is on screen
+    const askedNumber = askedEpisode({ listPending: waitingForList, listReady: episodeListFetched || (!!episodes && !episodeListFailed),
+        providerReady: !!provider && (extensionsReady || !dubbed), chosen, current: currentEpisodeNumber, wanted: upcoming, settled: episodeSettled, numbers: episodeNumbers })
+    const sourceQuery = useStreamEpisodeSource(mediaId, provider, askedNumber ?? currentEpisodeNumber, sourceDubbed, !!mediaId && askedNumber !== null, prefer, waitingForList)
+    // until the list has the episode, the page says nothing of its source: the list's own failure comes first
+    const sourceListed = !!episodes?.some(e => e.number === currentEpisodeNumber)
+    const episodeSource = episodes ? sourceQuery.data : undefined
+    const loadingEpisodeSource = sourceListed && sourceQuery.isLoading
+    const fetchingEpisodeSource = sourceListed && sourceQuery.isFetching
+    const episodeSourceError = sourceListed && sourceQuery.isError
+    const episodeSourceErrorValue = sourceListed ? sourceQuery.error : null
+    const retryEpisodeSource = sourceQuery.refetch
     const { mutateAsync: reloadEpisodeSource } = useReloadStreamEpisodeSource()
     const refreshEpisodeSource = (request: Parameters<typeof reloadEpisodeSource>[0]) => reloadEpisodeSource({ ...request, acceptsPartial: true, prefer })
     const fetchSourceAhead = useFetchStreamSourceAhead()
 
     const episodeListLoading = episodeList.fetchingEpisodeList || loadingEpisodeList
-    const waitingForList = loadingEpisodeList && !episodes
     const { listWait, retryList } = useEpisodeListWait(waitingForList, episodeList.listKey, episodeList.retryEpisodeList)
     const episodeLoading = loadingEpisodeSource || fetchingEpisodeSource || !episodeSettled
 
@@ -364,7 +361,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         if (!provider || nextNumber === null || !isOnline || stremio || cycler.isTrying) return
         const key = `${mediaId}/${provider}/${sourceDubbed}/${nextNumber}`
         const { watch, due } = watchAhead(aheadRef.current, { key, seconds, minutes: media.duration })
-        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed) ? { ...watch, asked: true } : watch
+        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed, prefer) ? { ...watch, asked: true } : watch
     }
     const eventsRef = React.useRef<OnlinePlayerEvents | null>(null)
     React.useLayoutEffect(() => {
