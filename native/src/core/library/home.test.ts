@@ -340,6 +340,34 @@ describe("library collection (home)", () => {
         expect(askedTitles()).toEqual([1, 2, 8, 9])
     }, 120_000)
 
+    it("an anime's page shows its kept title without waiting for AniList and tells about news; an unknown one waits", async () => {
+        const opened = await environment.database()
+        await keepAnswer(opened, "library-media:8", media(8), now)
+        for (const id of [8, 9]) titles[id] = media(id, { nextAiringEpisode: { airingAt: seconds(now + 6 * DAY), timeUntilAiring: 1, episode: 8 } })
+        titlesHeld = []
+        let told = 0
+        const end = onCoreEvent(event => void (event.type === "library-titles-refreshed" && told++))
+        const page = async (id: number) => (await call("GET", `/api/v1/library/anime-entry/${id}`) as Json).media as Json
+        const started = Date.now()
+        expect((await page(8)).nextAiringEpisode).toEqual(media(8).nextAiringEpisode)
+        expect(Date.now() - started).toBeLessThan(3000)
+        let there = false
+        const unknown = page(9).then(found => {
+            there = true
+            return found
+        })
+        await new Promise(resolve => setTimeout(resolve, 700))
+        expect(there).toBe(false)
+        for (const release of titlesHeld) release()
+        titlesHeld = null
+        expect((await unknown).id).toBe(9)
+        await expect.poll(() => told, { timeout: 5000 }).toBe(1)
+        // read again: the news, without another question
+        expect((await page(8)).nextAiringEpisode).toMatchObject({ episode: 8 })
+        end()
+        expect(asked.filter(item => item.variables.id === 8)).toHaveLength(1)
+    }, 60_000)
+
     it("builds only the next episode of a title with very many (L6)", async () => {
         await lists([entry(1, "CURRENT", { progress: 1499 }, { status: "FINISHED", episodes: 3000, nextAiringEpisode: null })])
         const places: string[] = []

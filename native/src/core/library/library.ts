@@ -80,7 +80,7 @@ const JUST_ASKED_MS = 5 * 60_000
 /** Late answers that arrive within this time are told together */
 const TELL_TOGETHER_MS = 1000
 
-/** Tells the app that titles of the home page got news after it was given (account-service.ts reads the home page again) */
+/** Tells the app that titles of the home page or an anime's page got news after they were given (account-service.ts reads both again) */
 export const TITLES_REFRESHED = "library-titles-refreshed"
 
 type Asking = { running: Map<number, Promise<Json>>, answeredAt: Map<number, number>, late: Set<number>, timer: ReturnType<typeof setTimeout> | null }
@@ -95,8 +95,9 @@ function askingOf(database: CoreDatabase): Asking {
 /**
  * `mediaOf` for the home page, which never waits for AniList: an answer that takes long gives the copy instead (without
  * one it fails, and the title is left out). The asking goes on, keeps its answer and tells the app once it is there.
+ * `patient`: without a copy it waits like `mediaOf`.
  */
-async function quickMediaOf(environment: Environment, database: CoreDatabase, id: number): Promise<Json> {
+async function quickMediaOf(environment: Environment, database: CoreDatabase, id: number, patient = false): Promise<Json> {
     const listed = await listCopy(database, id)
     if (listed && !nextEpisodeAired(listed, environment.now())) return listed
     const answer = listed ?? await storedAnswer(database, titleQuestion(id))
@@ -123,6 +124,7 @@ async function quickMediaOf(environment: Environment, database: CoreDatabase, id
             }, TELL_TOGETHER_MS)
         }).catch(() => undefined)
     }
+    if (patient && !copy) return running
     let timer: ReturnType<typeof setTimeout> | undefined
     const patience = new Promise<Json>((resolve, reject) => {
         timer = setTimeout(() => {
@@ -239,8 +241,8 @@ export function homeTitle(environment: Environment, id: number): Promise<Title> 
 }
 
 /** The anime and its main episodes as the core builds them (also for the online streams, streams/onlinestream.ts) */
-export async function animeWithEpisodes(environment: Environment, id: number, readMetadata = animeMetadata): Promise<Built> {
-    const { media, metadata, out, episode } = await titleOf(environment, id, mediaOf, readMetadata)
+export async function animeWithEpisodes(environment: Environment, id: number, readMetadata = animeMetadata, readMedia: typeof mediaOf = mediaOf): Promise<Built> {
+    const { media, metadata, out, episode } = await titleOf(environment, id, readMedia, readMetadata)
     const episodes: Json[] = []
     for (let number = 1; number <= out; number++) {
         // a long-running anime has a thousand episodes and more: the thread of the screens gets its turn between them
@@ -259,7 +261,8 @@ export async function episodeCollection(request: CoreRequest, environment: Envir
 /** GET /api/v1/library/anime-entry/{id} */
 export async function libraryEntry(request: CoreRequest, environment: Environment): Promise<Json> {
     const id = mediaIdOf(request)
-    const { media, metadata, episodes, out } = await animeWithEpisodes(environment, id)
+    // a page opened before does not wait for AniList, which lets nobody through for up to a minute once its limit is reached
+    const { media, metadata, episodes, out } = await animeWithEpisodes(environment, id, animeMetadata, (core, database, title) => quickMediaOf(core, database, title, true))
     const entry = await storedEntry(await environment.database(), "ANIME", id)
     // a title of TVmaze: its progress as the device keeps it (tvmaze/own-shows.ts), never an AniList entry
     const own = !entry && isTvmazeId(id) ? await ownShowOf(environment, id) : null

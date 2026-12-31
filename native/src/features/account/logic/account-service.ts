@@ -58,7 +58,10 @@ export function useAccountService() {
         onAccountDataChange(() => void reloadAfterSync(queryClient))
         // AniList's late answers about titles of the home page (core/library/library.ts)
         const endTitles = onCoreEvent(event => {
-            if (event.type === TITLES_REFRESHED) void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
+            if (event.type === TITLES_REFRESHED) {
+                void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
+                void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
+            }
         })
         let clock: SyncClock | null = null
         let alive = true
