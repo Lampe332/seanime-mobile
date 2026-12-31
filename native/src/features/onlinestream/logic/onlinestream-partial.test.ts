@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest"
+import type { OnlineEpisodeSource } from "@/api/types"
+import type { Source } from "./onlinestream-languages"
+import { completedSource, type HeldSource, sourcePlayingOn } from "./onlinestream-partial"
+import { cyclerStep, firstRun, nextCandidateOf } from "./use-onlinestream-auto-provider-cycler"
+
+const video = (server: string, more: Partial<Source> = {}) => ({ url: `https://cdn.example/${server}`, server, quality: "auto", type: "m3u8", headers: {}, ...more }) as Source
+const answer = (sources: Source[], partial?: true) => ({
+    number: 1, videoSources: sources, servers: sources.map(({ server }) => ({ server, status: "available" })), ...(partial && { partial }),
+}) as OnlineEpisodeSource
+
+describe("the rest of a partial answer", () => {
+    it("keeps the servers known first in front", async () => {
+        const whole = await completedSource(answer([video("two")], true), async () => answer([video("one"), video("two"), video("three")]))
+        expect(whole.partial).toBeUndefined()
+        expect(whole.videoSources?.map(source => source.server)).toEqual(["two", "one", "three"])
+        expect(whole.servers?.map(({ server }) => server)).toEqual(["two", "one", "three"])
+    })
+
+    it("failed or empty, the first answer stands as a whole one", async () => {
+        const partial = answer([video("two")], true)
+        for (const ask of [async () => Promise.reject(new Error("down")), async () => undefined, async () => answer([])]) {
+            const whole = await completedSource(partial, ask)
+            expect(whole).not.toHaveProperty("partial")
+            expect(whole.videoSources).toEqual(partial.videoSources)
+        }
+    })
+})
+
+describe("the source that plays on", () => {
+    const playing = video("two", { audioLanguages: ["ja"] })
+    const held: HeldSource = { request: "r", server: "two", quality: "1080p", source: playing, language: "ja" }
+    const now = { request: "r", server: "two", quality: "1080p", pin: null, answer: answer([video("two"), video("one", { audioLanguages: ["de"] })]) }
+
+    it("is the very same object when others come, better ones too", () => {
+        expect(sourcePlayingOn(held, now)).toBe(playing)
+        expect(sourcePlayingOn({ ...held, server: "gone" }, now)).toBe(playing)
+    })
+
+    it("takes subtitles it had none of, at the same address", () => {
+        const subtitles = [{ url: "https://cdn.example/en.vtt", language: "English", isDefault: true }] as Source["subtitles"]
+        expect(sourcePlayingOn(held, { ...now, answer: answer([video("two", { subtitles })]) })).toEqual({ ...playing, subtitles })
+    })
+
+    it("ends with another episode, server, quality or language, and with new addresses", () => {
+        expect(sourcePlayingOn(null, now)).toBeNull()
+        expect(sourcePlayingOn(held, { ...now, request: "other" })).toBeNull()
+        expect(sourcePlayingOn(held, { ...now, server: "one" })).toBeNull()
+        expect(sourcePlayingOn(held, { ...now, quality: "720p" })).toBeNull()
+        const pin = (language: string) => ({ request: "r", language, source: undefined }) as unknown as NonNullable<Parameters<typeof sourcePlayingOn>[1]["pin"]>
+        expect(sourcePlayingOn(held, { ...now, pin: pin("de") })).toBeNull()
+        expect(sourcePlayingOn(held, { ...now, pin: pin("ja") })).toBe(playing)
+        expect(sourcePlayingOn(held, { ...now, answer: answer([video("two", { url: "https://cdn.example/new" })]) })).toBeNull()
+    })
+})
+
+describe("the automatic change of source while servers are still to come", () => {
+    const run = { providers: ["a", "b"], provider: 0, server: 0 }
+
+    it("goes on to a server that is not there yet instead of the next source", () => {
+        expect(nextCandidateOf(run, ["s1"], true)).toMatchObject({ provider: 0, server: 1 })
+        expect(nextCandidateOf(run, ["s1"])).toMatchObject({ provider: 1, server: 0 })
+        const start = { available: [{ id: "a" }, { id: "b" }], provider: "a", servers: ["s1"], server: "s1", failed: true }
+        expect(firstRun({ ...start, more: true })).toMatchObject({ provider: 0, server: 1 })
+        expect(firstRun(start)).toMatchObject({ provider: 1, server: 0 })
+    })
+
+    it("waits for it, and leaves the source once the answer is whole without it", () => {
+        const view = (episodeSource: OnlineEpisodeSource) => ({
+            provider: "a", server: "s1", currentEpisodeNumber: 1, episodeListResponse: { episodes: [{ number: 1 }] }, episodeListLoading: false,
+            isEpisodeListFetched: true, isEpisodeListError: false, episodeSource, episodeSourceLoading: false, isEpisodeSourceError: false,
+        }) as unknown as Parameters<typeof cyclerStep>[0]
+        const course = { run: { ...run, server: 1 }, fault: null, reloading: false }
+        expect(cyclerStep(view(answer([video("s1")], true)), course)).toEqual({ kind: "wait" })
+        expect(cyclerStep(view(answer([video("s1"), video("s2")])), course)).toEqual({ kind: "server", value: "s2" })
+        expect(cyclerStep(view(answer([video("s1")])), course)).toEqual({ kind: "nextProvider" })
+    })
+})

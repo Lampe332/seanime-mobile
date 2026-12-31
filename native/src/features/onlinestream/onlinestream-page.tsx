@@ -2,7 +2,7 @@ import { askPlayOnLoad, playEpisodeKey } from "@/features/player/logic/player-ch
 import type { AnimeEntry, OnlineEpisode } from "@/api/types"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { forEpisodeType, usePluginActions, useRunPluginAction } from "@/features/plugin/plugin-actions"
-import { useStreamEpisodeSource, useClearStreamCache, useReloadStreamEpisodeSource } from "@/api/hooks/onlinestream.hooks"
+import { useStreamEpisodeSource, useClearStreamCache, useFetchStreamSourceAhead, useReloadStreamEpisodeSource } from "@/api/hooks/onlinestream.hooks"
 import { PhoneEmpty } from "@/components/shared/phone-section"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { TimeLimitError } from "@/api/client/requests"
@@ -61,7 +61,8 @@ import { ADD_PROVIDER, useOnlineSourceSwitch } from "@/features/onlinestream/log
 import { useOnlineStream } from "@/features/onlinestream/logic/use-online-stream"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useShowPlayerBox } from "@/features/onlinestream/logic/use-show-player-box"
-import { useOnlineVideoSource } from "@/features/onlinestream/logic/use-online-video-source"
+import { useOnlineVideoSource, usePreferredStream } from "@/features/onlinestream/logic/use-online-video-source"
+import { type AheadWatch, watchAhead } from "@/features/onlinestream/logic/onlinestream-ahead"
 import { useStreamPlace } from "@/features/onlinestream/logic/use-stream-place"
 import { EpisodeBox, EpisodeHeading } from "@/features/onlinestream/onlinestream-episode-box"
 import { OnlinestreamEpisodes } from "@/features/onlinestream/onlinestream-episodes"
@@ -134,7 +135,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
 
     // tapped through quickly only the episode stopped at is looked up: four lookups at once took the last one from 5 to 18 s
     const settledEpisode = useDebounce(currentEpisodeNumber, EPISODE_SETTLE_MS)
-    const episodeSettled = settledEpisode === null || settledEpisode === currentEpisodeNumber
+    // one tap or step away from an episode that had settled is meant as it is
+    const [askedAtOnce, setAskedAtOnce] = React.useState<number | null>(null)
+    const episodeSettled = settledEpisode === null || settledEpisode === currentEpisodeNumber || askedAtOnce === currentEpisodeNumber
+    const askAtOnce = (number: number) => {
+        if (settledEpisode === null || settledEpisode === currentEpisodeNumber) setAskedAtOnce(number)
+    }
+    const prefer = usePreferredStream(mediaId, server, quality)
     const {
         data: episodeSource,
         isLoading: loadingEpisodeSource,
@@ -149,15 +156,18 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         sourceDubbed,
         !!mediaId && currentEpisodeNumber !== null && (episodeListFetched || (!!episodes && !episodeListFailed))
             && chosen && episodeSettled && !!episodes?.some(e => e.number === currentEpisodeNumber),
+        prefer,
     )
-    const { mutateAsync: refreshEpisodeSource } = useReloadStreamEpisodeSource()
+    const { mutateAsync: reloadEpisodeSource } = useReloadStreamEpisodeSource()
+    const refreshEpisodeSource = (request: Parameters<typeof reloadEpisodeSource>[0]) => reloadEpisodeSource({ ...request, acceptsPartial: true, prefer })
+    const fetchSourceAhead = useFetchStreamSourceAhead()
 
     const episodeListLoading = episodeList.fetchingEpisodeList || loadingEpisodeList
     const waitingForList = loadingEpisodeList && !episodes
     const { listWait, retryList } = useEpisodeListWait(waitingForList, episodeList.listKey, episodeList.retryEpisodeList)
     const episodeLoading = loadingEpisodeSource || fetchingEpisodeSource || !episodeSettled
 
-    const source = useOnlineVideoSource({ mediaId, episodeNumber: currentEpisodeNumber, episodeSource, provider, server, setServer, quality, dubbed, sourceDubbed })
+    const source = useOnlineVideoSource({ mediaId, active, episodeNumber: currentEpisodeNumber, episodeSource, provider, server, setServer, quality, dubbed, sourceDubbed })
     const { serverStatuses, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest, languageSources, languages, pin, setAudioPin,
         isFreshDub, setFreshDub, heard, videoSource } = source
     const [picker, setPicker] = React.useState<"box" | "full" | null>(null)
@@ -204,7 +214,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     })
     // The episode starts: its language and source are settled once, over all servers. A stream the cycler found stays
     if (active && !pin && languages.length && !cycler.isTrying) {
-        const choice = url ? heard : audioSource(languageSources, { server, quality, wishes: source.wishes })
+        const choice = url || source.playingOn ? heard : audioSource(languageSources, { server, quality, wishes: source.wishes })
         if (choice) {
             setAudioPin({ request: sourceRequest, language: choice.language, source: { server: choice.source.server, quality: choice.source.quality }, remember: isFreshDub ? "anime" : undefined })
             if (choice.source.server !== server) setServer(choice.source.server)
@@ -294,6 +304,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         }
         rememberMobileEpisode(mediaId, number)
         clearStream()
+        askAtOnce(number)
         setSelectedEpisodeNumber(number)
         // with a stream addon the episode loads behind the picker before start(): not at the place of the one before
         place.startAt()
@@ -321,6 +332,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         setMissing(null)
         rememberMobileEpisode(mediaId, target)
         clearStream()
+        askAtOnce(target)
         setSelectedEpisodeNumber(target)
         // the page's arrows only turn the page until something plays: its card has the play button
         if (!stepPlays(fromPage, active)) return setSteppedTo(target)
@@ -347,6 +359,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     }
 
     // ── What the player reports back ──
+    const aheadRef = React.useRef<AheadWatch | null>(null)
+    const askNextAhead = (seconds: number) => {
+        if (!provider || nextNumber === null || !isOnline || stremio || cycler.isTrying) return
+        const key = `${mediaId}/${provider}/${sourceDubbed}/${nextNumber}`
+        const { watch, due } = watchAhead(aheadRef.current, { key, seconds, minutes: media.duration })
+        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed) ? { ...watch, asked: true } : watch
+    }
     const eventsRef = React.useRef<OnlinePlayerEvents | null>(null)
     React.useLayoutEffect(() => {
         eventsRef.current = {
@@ -364,6 +383,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
             time: seconds => {
                 place.onTime(seconds)
                 cycler.onTimeUpdate(seconds)
+                askNextAhead(seconds)
             },
             // a stream that played already shows its error; one that never started goes to the cycler (refresh, next).
             // The cycler knows which: the kept place is still that of the stream before a source or server switch

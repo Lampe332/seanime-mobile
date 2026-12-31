@@ -88,7 +88,10 @@ export type StartTorrentStreamInput = StartStream & { preload?: boolean }
 export type StartDebridStreamInput = StartStream & { fileId: string }
 export type ForgetBatchHistoryInput = OfMedia
 
-export type StreamEpisodeSourceInput = AtProvider & { episodeNumber: number; dubbed: boolean; refresh?: boolean }
+/** What the user chose before; `audio` = the spellings of one language */
+export type PreferredStream = { server?: string; quality?: string; audio?: string[] }
+/** `acceptsPartial`: the first server with sources is enough; `prefer`: worth a short wait */
+export type StreamEpisodeSourceInput = AtProvider & { episodeNumber: number; dubbed: boolean; refresh?: boolean; acceptsPartial?: boolean; prefer?: PreferredStream }
 export type ClearStreamCacheInput = OfMedia
 export type SearchStreamMatchInput = Texts<"provider" | "query"> & { dubbed: boolean }
 export type SaveStreamMatchInput = AtProvider & { animeId: string }

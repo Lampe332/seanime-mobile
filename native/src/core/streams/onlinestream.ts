@@ -4,6 +4,7 @@ import { hostOnlinestreamProviders } from "@/aniyomi"
 
 import { CoreError, errorText } from "../errors"
 import { readInstalled } from "../extensions/manage/installed"
+import { PROVIDER } from "../extensions/manage/loader"
 import { type ManageEnvironment, loaderOf, onlinestreamProviders, preferencesOf, savedUserConfig } from "../extensions/manage/manage"
 import { SandboxError } from "../extensions/sandbox/sandbox"
 import type { CoreEnvironment } from "../registry"
@@ -31,6 +32,10 @@ export const EPISODES_KEEP_MS = 60 * 60_000
 const EPISODES_BEHIND_KEEP_MS = 10 * 60_000
 /** How long an episode's sources are kept: the addresses of providers stop working after a while */
 export const SOURCES_KEEP_MS = 10 * 60_000
+/** The same when an extension's partial answer never got its rest: the next request asks for it again */
+const SHORTENED_KEEP_MS = 60_000
+/** How long a request that takes a partial answer waits on for the server, language or quality the user chose before */
+export const PREFERRED_WAIT_MS = 1_500
 
 export type StreamEnvironment = {
     manage: ManageEnvironment
@@ -58,7 +63,7 @@ function mediaIdOf(body: Json): number {
 // ---- what the core keeps ----
 
 /** `until`: endless while the work runs (`started`), then the answer's time plus its lifetime */
-type Kept = { value: Promise<unknown>, until: number, mediaId: number, started: number, settled: boolean }
+type Kept = { value: Promise<unknown>, until: number, mediaId: number, started: number, settled: boolean, ahead?: boolean }
 
 const kept = new Map<string, Kept>()
 
@@ -96,14 +101,14 @@ function withinLimit<T>(work: Promise<T>, ms: number, what: string): Promise<T> 
 
 /**
  * The kept answer under `key`, else `work`'s. `lifetime` counts from the answer, and may depend on it. A failure and an
- * empty list are not kept; work still running is joined only while it is younger than PENDING_JOIN_MS.
+ * empty list are not kept; work still running is joined only while it is younger than PENDING_JOIN_MS, or `joinable`.
  */
-export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId: number, lifetime: number | ((result: T) => number), work: () => Promise<T>): Promise<T> {
+export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId: number, lifetime: number | ((result: T) => number), work: () => Promise<T>, joinable = false): Promise<T> {
     const now = environment.core.now()
     const known = kept.get(key)
     // another request asking the same: waiting for it is a wait for the watch of the app's thread (§4l)
     const join = environment.manage.place.join
-    if (known && known.until > now && (known.settled || now - known.started < PENDING_JOIN_MS)) {
+    if (known && known.until > now && (known.settled || joinable || now - known.started < PENDING_JOIN_MS)) {
         return (join ? join(known.value) : known.value) as Promise<T>
     }
     const value = withinLimit(work(), WORK_LIMIT_MS, key)
@@ -155,6 +160,8 @@ export function failureOf(id: string, method: string, error: unknown): CoreError
 type Provider = {
     id: string
     call: <T>(method: string, ...args: unknown[]) => Promise<T>
+    /** Several calls of one method at once; an extension's sandbox runs those of `call` one after the other */
+    callEach?: (method: string, lists: unknown[][]) => Promise<unknown>[]
 }
 
 async function providerOf(environment: StreamEnvironment, id: string): Promise<Provider> {
@@ -179,6 +186,22 @@ async function providerOf(environment: StreamEnvironment, id: string): Promise<P
             catch (error) {
                 throw failureOf(id, method, error)
             }
+        },
+        callEach: (method, lists) => {
+            const { join } = environment.manage.place
+            const waiting: { resolve: (value: unknown) => void, reject: (error: unknown) => void }[] = []
+            const answers = lists.map(() => new Promise<unknown>((resolve, reject) => waiting.push({ resolve, reject })))
+            const work = async () => {
+                await environment.core.pause(`streams: ${id} ${method}`)
+                environment.core.mark?.(`${id} ${method}: sandbox`)
+                await loaderOf(environment.manage).use(manifest, preferences, sandbox => sandbox.callEach(`${PROVIDER}.${method}`, lists, (index, result) => {
+                    if (result.status === "fulfilled") waiting[index]?.resolve(result.value)
+                    else waiting[index]?.reject(failureOf(id, method, result.reason))
+                }))
+            }
+            // the time limit or a broken engine ends all that are still open
+            work().catch(error => waiting.forEach(({ reject }) => reject(failureOf(id, method, error))))
+            return join ? answers.map(answer => join(answer)) : answers
         },
     }
 }
@@ -343,10 +366,143 @@ function mpvOptionsOf(value: unknown): [string, string][] | undefined {
     return pairs.length ? pairs : undefined
 }
 
+type VideoSource = ReturnType<typeof sourcesOf>[number]
+
+/** What the servers gave so far for one episode, by the settings' order, while the rest is still being asked */
+type SourceRun = {
+    /** the servers of the provider's settings, once known */
+    servers: string[]
+    parts: VideoSource[][][]
+    /** false once every server has answered in full: the whole answer is there in a moment */
+    open: boolean
+    /** an extension gave a part and then failed on the rest */
+    shortened: boolean
+    watchers: Set<() => void>
+}
+
+const runs = new Map<string, SourceRun>()
+/** The answers that are missing the rest of a partial one (SHORTENED_KEEP_MS) */
+const shortened = new WeakSet<object>()
+
+/** One server's answer, or a list of them for one name (a provider with no server names of its own), each with sources */
+function partsOf(value: unknown, server: string): VideoSource[][] {
+    return (Array.isArray(value) ? value : [value])
+        .filter((answer): answer is Json => isRecord(answer) && answer.status !== "unavailable")
+        .map(answer => sourcesOf(answer, server))
+        .filter(sources => sources.length > 0)
+}
+
+/** The extension has more to come: `partial` on its answer, or on the first of a list */
+function isPartial(value: unknown): boolean {
+    const answer: unknown = Array.isArray(value) ? value[0] : value
+    return isRecord(answer) && answer.partial === true
+}
+
+/** The full answer with every source of the partial one still in it: one of them may be playing */
+function withPlayed(full: VideoSource[][], partial: VideoSource[][]): VideoSource[][] {
+    const slot = (source: VideoSource) => JSON.stringify([source.server, source.quality, source.label, source.type, source.audioLanguages])
+    const merged = full.map(sources => [...sources])
+    for (const source of partial.flat()) {
+        if (merged.some(sources => sources.some(other => other.url === source.url))) continue
+        // the same stream under a new address: the one handed out first stays
+        const place = merged.find(sources => sources.some(other => slot(other) === slot(source)))
+        if (place) {
+            place[place.findIndex(other => slot(other) === slot(source))] = source
+            continue
+        }
+        const own = merged.find(sources => sources[0]!.server === source.server)
+        if (own) own.push(source)
+        else merged.push([source])
+    }
+    return merged
+}
+
+function answerOf(number: number, run: SourceRun) {
+    const parts = run.parts.flat()
+    return { number, videoSources: parts.flat(), servers: parts.map(sources => ({ server: sources[0]!.server, status: "available" })) }
+}
+
+type SourceAnswer = ReturnType<typeof answerOf> & { partial?: true }
+
+/** What the user chose before; `audio` = the spellings of one language */
+type Preferred = { server?: string, quality?: string, audio: string[] }
+
+function preferredOf(value: unknown): Preferred {
+    const wish = recordOf(value)
+    return {
+        server: text(wish.server) || undefined,
+        quality: text(wish.quality) || undefined,
+        audio: (Array.isArray(wish.audio) ? wish.audio : []).filter((code): code is string => typeof code === "string").map(languageOf),
+    }
+}
+
+const languageOf = (code: string) => code.toLowerCase().split(/[-_]/)[0]!
+const qualityOf = (quality: string) => /\d{3,4}(?=p)/i.exec(quality)?.[0] ?? quality.trim().toLowerCase()
+
+/** One of the sources so far is what the user chose before. Where none names its language, there is none to wait for */
+function hasPreferred(sources: VideoSource[], { server, quality, audio }: Preferred): boolean {
+    const namesLanguages = sources.some(source => source.audioLanguages)
+    return sources.some(source => (!server || source.server === server)
+        && (!quality || qualityOf(source.quality) === qualityOf(quality) || source.quality.toLowerCase() === "auto")
+        && (!audio.length || !namesLanguages || !!source.audioLanguages?.some(code => audio.includes(languageOf(code)))))
+}
+
+/** The whole answer, or a `partial` one as soon as there is something to play while other servers are still asked */
+function firstAnswer(number: number, run: SourceRun, full: Promise<SourceAnswer>, preferred: Preferred): Promise<SourceAnswer> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let watch = () => {}
+    return new Promise<SourceAnswer>((resolve, reject) => {
+        full.then(resolve, reject)
+        const give = () => {
+            if (run.open) resolve({ ...answerOf(number, run), partial: true })
+        }
+        watch = () => {
+            const sources = run.parts.flat(2)
+            if (!sources.length) return
+            // a server chosen at another provider is none to wait for; one that gives names of its own may still bring it
+            const known = run.servers.includes(preferred.server ?? "") || sources.some(source => !run.servers.includes(source.server))
+            if (hasPreferred(sources, known ? preferred : { ...preferred, server: undefined })) give()
+            else timer ??= setTimeout(give, PREFERRED_WAIT_MS)
+        }
+        run.watchers.add(watch)
+        watch()
+    }).finally(() => {
+        run.watchers.delete(watch)
+        clearTimeout(timer)
+    })
+}
+
+/**
+ * One server's sources into the run. An extension that knows `acceptsPartial` may answer with its first source and
+ * `partial`; it is then asked once more (`complete`) for all of them, and its first ones stay should that fail.
+ */
+async function askServer(run: SourceRun, index: number, server: string, asked: Promise<unknown>, askRest: () => Promise<unknown>): Promise<void> {
+    const take = (parts: VideoSource[][]) => {
+        run.parts[index] = parts
+        for (const watch of [...run.watchers]) watch()
+    }
+    const first = await asked
+    const partial = partsOf(first, server)
+    take(partial)
+    if (!isPartial(first)) return
+    try {
+        const full = partsOf(await askRest(), server)
+        if (full.length) return take(withPlayed(full, partial))
+    }
+    catch (error) {
+        if (!partial.length) throw error
+    }
+    run.shortened = true
+}
+
 /**
  * POST /api/v1/onlinestream/episode-source. All of the provider's servers are asked at once; the sources of every server
  * that has some come back in the order its settings name them, and only those servers are listed (a server without
  * sources or with an error is left out, as the server does). Kept for SOURCES_KEEP_MS; `refresh` asks anew.
+ *
+ * With `acceptsPartial` the first server with sources is enough (`partial` in the answer; `prefer`: what is worth a short
+ * wait, PREFERRED_WAIT_MS); the same request without it then waits for the rest of the same work. `ahead`: the app asks
+ * before the user does; the first real request joins that work however old it is.
  */
 export async function episodeSource(environment: StreamEnvironment, body: unknown) {
     if (isStremioProvider(recordOf(body).provider)) return stremioEpisodeSource(environment, body)
@@ -358,34 +514,53 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     const dub = request.dubbed === true
     const key = `${provider.id}|${mediaId}|${dub}|source|${number}`
     if (request.refresh === true) kept.delete(key)
-    return keptFor(environment, key, mediaId, SOURCES_KEEP_MS, async () => {
-        const episodes = await providerEpisodes(environment, provider, mediaId, dub, await animeOf(environment, mediaId))
-        const episode = episodes.find(item => item.number === number)
-        if (!episode) throw new CoreError(`${provider.id}: episode ${number} not found`, 404)
-        const settings = (await onlinestreamProviders(environment.manage)).find(item => item.id === provider.id)
-        const servers = settings && settings.episodeServers.length > 0 ? settings.episodeServers : [""]
-        const answers = await Promise.allSettled(servers.map(server => provider.call<unknown>("findEpisodeServer", episode, server)))
-        const videoSources: ReturnType<typeof sourcesOf> = []
-        const listed: { server: string, status: string }[] = []
-        let failure: unknown = null
-        answers.forEach((settled, index) => {
-            if (settled.status === "rejected") {
-                failure ??= settled.reason
-                return
-            }
-            // one server, or a list of them for one name (a provider with no server names of its own)
-            for (const answer of Array.isArray(settled.value) ? settled.value : [settled.value]) {
-                if (!isRecord(answer) || answer.status === "unavailable") continue
-                const sources = sourcesOf(answer, servers[index]!)
-                if (sources.length === 0) continue
-                videoSources.push(...sources)
-                listed.push({ server: sources[0]!.server, status: "available" })
-            }
-        })
-        if (videoSources.length > 0) return { number, videoSources, servers: listed }
-        if (failure) throw failure
-        throw new CoreError(`${provider.id}: no video sources found for episode ${number}`, 404)
-    })
+    const ahead = request.ahead === true
+    const before = kept.get(key)
+    if (before?.ahead && !ahead) {
+        before.ahead = false
+        before.started = environment.core.now()
+    }
+    // work that already has something to play does not hang
+    const joinable = ahead || !!runs.get(key)?.parts.flat(2).length
+    const lifetime = (answer: SourceAnswer) => (shortened.has(answer) ? SHORTENED_KEEP_MS : SOURCES_KEEP_MS)
+    const full = keptFor<SourceAnswer>(environment, key, mediaId, lifetime, async () => {
+        const run: SourceRun = { servers: [], parts: [], open: true, shortened: false, watchers: new Set() }
+        runs.set(key, run)
+        try {
+            const [episodes, providers] = await Promise.all([
+                animeOf(environment, mediaId).then(anime => providerEpisodes(environment, provider, mediaId, dub, anime)),
+                onlinestreamProviders(environment.manage),
+            ])
+            const episode = episodes.find(item => item.number === number)
+            if (!episode) throw new CoreError(`${provider.id}: episode ${number} not found`, 404)
+            const settings = providers.find(item => item.id === provider.id)
+            const servers = settings && settings.episodeServers.length > 0 ? settings.episodeServers : [""]
+            run.servers = servers
+            run.parts = servers.map(() => [])
+            const lists = servers.map(server => [{ ...episode, acceptsPartial: true }, server])
+            const answers = provider.callEach && lists.length > 1 ? provider.callEach("findEpisodeServer", lists)
+                : lists.map(args => provider.call<unknown>("findEpisodeServer", ...args))
+            const asked = await Promise.allSettled(servers.map((server, index) => askServer(run, index, server, answers[index]!,
+                () => provider.call("findEpisodeServer", { ...episode, acceptsPartial: true, complete: true }, server))))
+            const answer = answerOf(number, run)
+            if (run.shortened) shortened.add(answer)
+            if (answer.videoSources.length > 0) return answer
+            const failed = asked.find(settled => settled.status === "rejected")
+            if (failed) throw failed.reason
+            throw new CoreError(`${provider.id}: no video sources found for episode ${number}`, 404)
+        }
+        finally {
+            run.open = false
+            if (runs.get(key) === run) runs.delete(key)
+        }
+    }, joinable)
+    const entry = kept.get(key)
+    if (ahead && entry && entry !== before) entry.ahead = true
+    const run = runs.get(key)
+    if (request.acceptsPartial !== true || !run) return full
+    const first = firstAnswer(number, run, full, preferredOf(request.prefer))
+    const join = environment.manage.place.join
+    return join ? join(first) : first
 }
 
 /** POST /api/v1/onlinestream/search: the provider's results for the user's words, unchosen */

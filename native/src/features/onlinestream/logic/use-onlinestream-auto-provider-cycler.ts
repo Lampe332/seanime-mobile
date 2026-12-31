@@ -78,18 +78,20 @@ export function providersToTry(extensions: ProviderExtension[], dubbed: boolean)
 }
 
 /** A run starts at what is chosen now, or right after it when that has just failed */
-export function firstRun({ available, provider, servers, server, failed }: {
+export function firstRun({ available, provider, servers, server, failed, more = false }: {
     available: { id: string }[]
     provider: string | null
     servers: string[]
     server: string | undefined
     failed: boolean
+    /** other servers of this source are still being asked */
+    more?: boolean
 }): ProviderRun {
     const providers = orderProviders(available, provider)
     const at = server === undefined ? -1 : servers.indexOf(server)
     const run = { providers, provider: 0, server: Math.max(at, 0) }
     if (!failed || providers[0] !== provider) return run
-    if (at >= 0 && at + 1 < servers.length) return { ...run, server: at + 1 }
+    if (at >= 0 && (more || at + 1 < servers.length)) return { ...run, server: at + 1 }
     return nextProviderOf(run) ?? run
 }
 
@@ -97,9 +99,9 @@ function nextProviderOf(run: ProviderRun): ProviderRun | null {
     return run.provider + 1 < run.providers.length ? { ...run, provider: run.provider + 1, server: 0 } : null
 }
 
-/** The next server of this source, else the next source; null when all were tried */
-export function nextCandidateOf(run: ProviderRun, servers: string[]): ProviderRun | null {
-    return run.server + 1 < servers.length ? { ...run, server: run.server + 1 } : nextProviderOf(run)
+/** The next server of this source, else the next source; null when all were tried. With `more` to come it is waited for */
+export function nextCandidateOf(run: ProviderRun, servers: string[], more = false): ProviderRun | null {
+    return more || run.server + 1 < servers.length ? { ...run, server: run.server + 1 } : nextProviderOf(run)
 }
 
 type SourceView = Pick<CyclerProps, "provider" | "server" | "currentEpisodeNumber" | "episodeListResponse" | "episodeListLoading"
@@ -149,7 +151,7 @@ export function cyclerStep(view: SourceView, { run, fault, reloading }: Course):
     const servers = serversOf(view.episodeSource)
     if (!servers.length) return { kind: "failed", value: "no video sources" }
     const step = trialServerStep(servers, run.server, view.server)
-    if (step.kind === "exhausted") return { kind: "nextProvider" }
+    if (step.kind === "exhausted") return view.episodeSource.partial ? WAIT : { kind: "nextProvider" }
     return step.kind === "select" ? { kind: "server", value: step.server } : WAIT
 }
 
@@ -245,7 +247,7 @@ export function useOnlinestreamAutoProviderCycler(props: CyclerProps) {
 
     const giveUpSource = (reason: string) => {
         if (live.current.run) {
-            continueWith(nextCandidateOf(live.current.run, serversOf(episodeSource)))
+            continueWith(nextCandidateOf(live.current.run, serversOf(episodeSource), !!episodeSource?.partial))
             return
         }
         change({ fault: reason })
@@ -317,7 +319,7 @@ export function useOnlinestreamAutoProviderCycler(props: CyclerProps) {
             return
         }
         const servers = serversOf(episodeSource)
-        const start = firstRun({ available, provider, servers, server, failed: !!live.current.fault })
+        const start = firstRun({ available, provider, servers, server, failed: !!live.current.fault, more: !!episodeSource?.partial })
         const target = start.providers[start.provider]
         played.current = 0
         change({ run: start, fault: null })

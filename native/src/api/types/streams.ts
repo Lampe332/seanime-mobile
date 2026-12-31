@@ -23,6 +23,8 @@ export type StreamVideo = Texts<"server" | "url" | "quality"> & {
 }
 export type OnlineEpisodeSource = {
     number: number
+    /** other servers are still being asked */
+    partial?: boolean
     videoSources?: StreamVideo[]
     servers?: (Texts<"server" | "status"> & { error?: string })[]
 }

@@ -1,6 +1,7 @@
 import { useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
 import { type TimeLimit, useSeaQuery, withTimeLimit } from "@/api/client/requests"
 import type {
+    PreferredStream,
     StreamMatchInput,
     StreamEpisodeSourceInput,
     SaveStreamMatchInput,
@@ -17,11 +18,13 @@ import type {
 } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/language/app-language"
+import { createAheadLine } from "@/features/onlinestream/logic/onlinestream-ahead"
 import { EPISODE_LIST_LIMIT_MS } from "@/features/onlinestream/logic/onlinestream-episode-wait"
+import { completedSource } from "@/features/onlinestream/logic/onlinestream-partial"
 import { providerTimeoutMs } from "@/features/onlinestream/logic/onlinestream-provider-trial"
 import type { Nullish } from "@/types/common"
 import { useQueryClient } from "@tanstack/react-query"
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 
 const { ONLINESTREAM } = API_ENDPOINTS
 
@@ -69,16 +72,43 @@ export function useFetchStreamEpisodes() {
 
 const sourceKey = (id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean) => [String(id), provider, episodeNumber, dubbed]
 
-export function useStreamEpisodeSource(id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean, enabled: boolean) {
-    return useCoreQuery<OnlineEpisodeSource>(ONLINESTREAM.GetOnlineStreamEpisodeSource, {
+/** The answer comes as soon as one server has something to play; the others follow into the same query */
+export function useStreamEpisodeSource(id: Id, provider: Nullish<string>, episodeNumber: Nullish<number>, dubbed: boolean, enabled: boolean, prefer?: PreferredStream) {
+    const query = useCoreQuery<OnlineEpisodeSource>(ONLINESTREAM.GetOnlineStreamEpisodeSource, {
         key: sourceKey(id, provider, episodeNumber, dubbed),
-        data: { mediaId: Number(id), episodeNumber, dubbed, provider },
+        data: { mediaId: Number(id), episodeNumber, dubbed, provider, acceptsPartial: true, prefer },
         enabled: enabled && !!provider,
         muteError: true,
         gcTime: 0,
         // stream addons get more time (CA2)
         timeLimit: sourceTimeLimit(Math.max(EPISODE_LIST_LIMIT_MS, providerTimeoutMs(provider))),
     })
+    const queryClient = useQueryClient()
+    const { seaFetch } = useSeaQuery()
+    const partial = query.data?.partial ? query.data : null
+    useEffect(() => {
+        if (!partial) return
+        const { key: route, endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeSource
+        const queryKey = [route, ...sourceKey(id, provider, episodeNumber, dubbed)]
+        const data = { mediaId: Number(id), episodeNumber, dubbed, provider }
+        void completedSource(partial, () => seaFetch<OnlineEpisodeSource>(endpoint, methods[0], data)).then(source => {
+            // asked anew meanwhile: that answer brings its own rest
+            if (queryClient.getQueryData(queryKey) === partial) queryClient.setQueryData(queryKey, source)
+        })
+    }, [partial, id, provider, episodeNumber, dubbed, queryClient, seaFetch])
+    return query
+}
+
+const aheadLine = createAheadLine()
+
+/** Has the core look up an episode's source before the user wants it; it keeps the answer. False while another is on its way */
+export function useFetchStreamSourceAhead() {
+    const { seaFetch } = useSeaQuery()
+
+    return useCallback((id: Id, provider: string, episodeNumber: number, dubbed: boolean) => {
+        const { endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeSource
+        return aheadLine(() => seaFetch(endpoint, methods[0], { mediaId: Number(id), episodeNumber, dubbed, provider, ahead: true }))
+    }, [seaFetch])
 }
 
 export function useReloadStreamEpisodeSource() {

@@ -3,17 +3,38 @@ import { sureQuality } from "@/core/offline/quality"
 import { isStremioProvider, type StremioTorrent } from "@/api/hooks/stremio.hooks"
 import { episodeServers, pickedVideoSource, carriedStreamPick, type StreamPick, playableVideoSources, streamChoices } from "@/features/onlinestream/logic/onlinestream-source"
 import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, sourceLanguages } from "@/features/onlinestream/logic/onlinestream-languages"
+import { type HeldSource, sourcePlayingOn } from "@/features/onlinestream/logic/onlinestream-partial"
+import { rememberedCodes } from "@/features/player/logic/player-menu-logic"
+import { languageList } from "@/features/player/logic/player-logic"
 import { atom, useAtomValue } from "jotai"
 import React from "react"
 import type { OnlineEpisodeSource } from "@/api/types"
+import type { PreferredStream } from "@/api/types/variables"
 import { useResetFor } from "@/features/onlinestream/logic/use-online-source-choice"
 
 /** The pinned language of one episode at one provider (see `audioPin`) */
 type AudioPin = LanguagePin & { request: string }
 
+/** The language last heard in this anime, and the ones chosen for all */
+function useKeptAudio(mediaId: number) {
+    const ownLanguages = useAtomValue(ownAudioLanguagesAtom)
+    const animeLanguage = useAtomValue(React.useMemo(() => atom(get => get(playerTrackMemoryAtom)[String(mediaId)]?.audio), [mediaId]))
+    return { ownLanguages, animeLanguage }
+}
+
+/** What a first, partial answer of the source should have to be played at once */
+export function usePreferredStream(mediaId: number, server: string | undefined, quality: string | undefined): PreferredStream {
+    const { ownLanguages, animeLanguage } = useKeptAudio(mediaId)
+    const language = ownAudioWishes(animeLanguage, ownLanguages, !!ownLanguages)[0]
+    const codes = language ? rememberedCodes({ id: 0, type: "audio", lang: language, title: "" }) : null
+    return { server, quality, audio: language ? [language, ...languageList(codes ?? "")] : [] }
+}
+
 /** What the source answered for the chosen episode: its servers, streams and languages, and the one of them to play */
-export function useOnlineVideoSource({ mediaId, episodeNumber, episodeSource, provider, server, setServer, quality, dubbed, sourceDubbed }: {
+export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSource, provider, server, setServer, quality, dubbed, sourceDubbed }: {
     mediaId: number
+    /** the page's stream plays or is wanted */
+    active: boolean
     episodeNumber: number | null
     episodeSource: OnlineEpisodeSource | undefined
     provider: string | null
@@ -30,8 +51,7 @@ export function useOnlineVideoSource({ mediaId, episodeNumber, episodeSource, pr
     const [audioPin, setAudioPin] = React.useState<AudioPin | null>(null)
     // Sub/Dub just picked: the provider's first source of that kind plays, not the language kept from the other
     const [freshDub, setFreshDub] = React.useState<string | null>(null)
-    const ownLanguages = useAtomValue(ownAudioLanguagesAtom)
-    const animeLanguage = useAtomValue(React.useMemo(() => atom(get => get(playerTrackMemoryAtom)[String(mediaId)]?.audio), [mediaId]))
+    const { ownLanguages, animeLanguage } = useKeptAudio(mediaId)
     useResetFor(mediaId, () => setAudioPin(null))
 
     const serverStatuses = React.useMemo(() => episodeSource?.servers ?? [], [episodeSource?.servers])
@@ -59,10 +79,24 @@ export function useOnlineVideoSource({ mediaId, episodeNumber, episodeSource, pr
     const isFreshDub = freshDub === `${mediaId}|${dubbed}`
     const wishes = React.useMemo(() => pin ? (pin.language ? [pin.language] : [])
         : isFreshDub ? [] : ownAudioWishes(animeLanguage, ownLanguages, !!ownLanguages), [pin, isFreshDub, animeLanguage, ownLanguages])
-    const heard = React.useMemo(() => languages.length ? audioSource(videoSources, { server, quality, pinned: pin?.source, wishes }) : null,
-        [languages, videoSources, server, quality, pin?.source, wishes])
-    const videoSource = React.useMemo(() => heard?.source ?? (episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined),
-        [heard, episodeSource, videoSources, server, quality, picked])
+    // What plays from a partial answer plays on when the whole one comes
+    const [held, setHeld] = React.useState<HeldSource | null>(null)
+    const playingOn = React.useMemo(() => episodeSource?.partial ? null
+        : sourcePlayingOn(held, { request: sourceRequest, server, quality, pin, answer: episodeSource }), [held, sourceRequest, server, quality, pin, episodeSource])
+    const heldLanguage = held?.language ?? null
+    const heard = React.useMemo(() => !languages.length ? null
+        : playingOn ? { source: playingOn, language: pin?.language ?? heldLanguage ?? playingOn.audioLanguages?.[0] ?? null }
+        : audioSource(videoSources, { server, quality, pinned: pin?.source, wishes }),
+    [languages, playingOn, pin?.language, heldLanguage, videoSources, server, quality, pin?.source, wishes])
+    const videoSource = React.useMemo(() => playingOn ?? heard?.source ?? (episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined),
+        [playingOn, heard, episodeSource, videoSources, server, quality, picked])
+    if (!active) {
+        if (held) setHeld(null)
+    }
+    else if (episodeSource?.partial && videoSource && (held?.source !== videoSource || held.request !== sourceRequest || held.server !== server
+        || held.quality !== quality || held.language !== (heard?.language ?? null))) {
+        setHeld({ request: sourceRequest, server, quality, source: videoSource, language: heard?.language ?? null })
+    }
     // what the core's download of this episode will take, which need not be what the player plays
     const downloadQuality = React.useMemo(() => sureQuality(episodeSource?.videoSources ?? [], server ?? "", quality || "Auto"), [episodeSource, server, quality])
 
@@ -70,5 +104,5 @@ export function useOnlineVideoSource({ mediaId, episodeNumber, episodeSource, pr
     if (servers.length && (!server || !servers.includes(server))) setServer(servers[0])
 
     return { serverStatuses, selectedServerStatus, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest,
-        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, videoSource, downloadQuality }
+        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, downloadQuality }
 }

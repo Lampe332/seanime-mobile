@@ -1,0 +1,196 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { sqlDriverFor } from "@/api/client/core-database"
+import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
+import { type CoreDatabase, openCoreDatabase } from "../database/database"
+import type { ExtensionPlace } from "../extensions/manage/installed"
+import { closeExtensionSandboxes } from "../extensions/manage/manage"
+import { nodeSandboxEngine } from "../extensions/sandbox/node-engine"
+import { type CoreEnvironment, matchCoreRoute } from "../registry"
+import { PENDING_JOIN_MS, PREFERRED_WAIT_MS, forgetStreamCache } from "./onlinestream"
+
+/*
+ * Two made-up providers. "servers" has a slow and a quick server by name and knows nothing of `partial`; "steps" answers
+ * for all of its servers at once, first in part. Both wait by asking wait.example, which answers after the given time.
+ */
+const head = (servers: string) => `
+class Provider {
+    getSettings() { return { episodeServers: ${servers}, supportsDub: false } }
+    async search(opts) {
+        return [{ id: "show", title: opts.media.englishTitle, url: "https://site.example/show", subOrDub: "sub" }]
+    }
+    async findEpisodes(id) {
+        return [1, 2, 3].map(number => ({ id: id + "/" + number, number, url: "https://site.example/" + number }))
+    }`
+const SERVERS = `${head(`["slow", "quick"]`)}
+    async findEpisodeServer(episode, server) {
+        console.log("server " + server)
+        await fetch("https://wait.example/" + (server === "slow" ? (episode.number === 1 ? 2500 : 300) : 50))
+        return { server, headers: {}, videoSources: [{ url: "https://cdn.example/" + server, type: "m3u8", quality: "auto", subtitles: [] }] }
+    }
+}`
+const STEPS = `${head("[]")}
+    async findEpisodeServer(episode, server) {
+        console.log("server " + (episode.acceptsPartial ? "partial" : "-") + (episode.complete ? " complete" : ""))
+        const source = (name, language, address) => ({ server: name, headers: {}, videoSources: [
+            { url: "https://cdn.example/" + (address || name), type: "m3u8", quality: "1080p", subtitles: [], audioLanguages: [language] }] })
+        if (!episode.complete) return [{ ...source("two", "ja"), partial: true }]
+        await fetch("https://wait.example/300")
+        if (episode.number === 2) throw new Error("the rest is down")
+        return [source("one", "de"), source("two", "ja", "two-again"), source("three", "en")]
+    }
+}`
+
+let place: ExtensionPlace
+let environment: CoreEnvironment
+let calls: string[]
+let now: number
+
+beforeEach(() => {
+    forgetDatabases()
+    forgetStreamCache()
+    calls = []
+    now = 1_000_000
+    const files = new Map(Object.entries({ servers: SERVERS, steps: STEPS }).map(([id, payload]) => [`${id}.json`, JSON.stringify({
+        id, name: id, version: "1.0.0", manifestURI: `https://ext.example/${id}.json`, language: "javascript",
+        type: "onlinestream-provider", description: "", author: "tester", icon: "", website: "", readme: "", lang: "en", payload,
+    })]))
+    place = {
+        folder: {
+            names: async () => [...files.keys()],
+            read: async name => files.get(name) ?? null,
+            write: async (name, text) => void files.set(name, text),
+            remove: async name => void files.delete(name),
+            stamp: async name => (files.has(name) ? "1" : null),
+        },
+        serverCache: async () => null,
+        serverCacheStamp: async () => null,
+        writeServerCache: async () => undefined,
+        customSourceNumbers: async () => ({}),
+        serverMappings: async () => [],
+        engine: async () => nodeSandboxEngine,
+        fetch: async url => {
+            await new Promise(resolve => setTimeout(resolve, Number(url.split("/").pop())))
+            return { status: 200, statusText: "OK", url, redirected: false, headers: new Headers(), text: async () => "" }
+        },
+        log: (_id, _level, text) => void calls.push(text),
+    }
+    let database: Promise<CoreDatabase> | null = null
+    environment = {
+        fetch: async () => ({ status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ data: { Media: {
+            id: 105333, title: { romaji: "Dr. STONE", english: "Dr. STONE" }, synonyms: [], episodes: 3, format: "TV", status: "FINISHED", startDate: { year: 2019 },
+        } } }) }),
+        secret: async () => "token",
+        database: () => database ??= openCoreDatabase(sqlDriverFor(openDatabaseSync("core.db") as never), () => now),
+        now: () => now,
+        pause: async () => undefined,
+        extensions: async () => place,
+    }
+})
+afterEach(() => closeExtensionSandboxes(place))
+
+type Answer = { partial?: boolean, videoSources: { server: string, url: string }[], servers: { server: string }[] }
+
+function source(provider: string, episodeNumber: number, more: object = {}): Promise<Answer> {
+    const match = matchCoreRoute("POST", "/api/v1/onlinestream/episode-source")!
+    return match.route.answer({ path: match.path, query: null, body: { mediaId: 105333, dubbed: false, provider, episodeNumber, ...more } }, environment) as Promise<Answer>
+}
+const urls = (answer: Answer) => answer.videoSources.map(item => item.url.replace("https://cdn.example/", ""))
+const asked = (start: string) => calls.filter(call => call.startsWith(start))
+async function timed<T>(work: Promise<T>): Promise<[T, number]> {
+    const start = performance.now()
+    return [await work, performance.now() - start]
+}
+const PART = { acceptsPartial: true }
+
+describe("servers on their own", () => {
+    it("a slow server no longer holds back the quick one (time to the first source, before and after)", async () => {
+        const [whole, before] = await timed(source("servers", 1))
+        forgetStreamCache()
+        const [first, after] = await timed(source("servers", 1, PART))
+        console.info(`[streams] first source with a 2.5 s server: ${before.toFixed(0)} ms before, ${after.toFixed(0)} ms after`)
+        expect(urls(whole)).toEqual(["slow", "quick"])
+        expect(whole.partial).toBeUndefined()
+        expect(urls(first)).toEqual(["quick"])
+        expect(first.partial).toBe(true)
+        expect(before).toBeGreaterThan(2400)
+        expect(after).toBeLessThan(1000)
+    })
+
+    it("the rest comes from the same work, in the settings' order", async () => {
+        await source("servers", 2, PART)
+        const rest = await source("servers", 2)
+        expect(urls(rest)).toEqual(["slow", "quick"])
+        expect(rest.partial).toBeUndefined()
+        expect(asked("server")).toEqual(["server slow", "server quick"])
+        expect(urls(await source("servers", 2, PART))).toEqual(["slow", "quick"])
+        expect(asked("server")).toHaveLength(2)
+    })
+
+    it("waits shortly for the server chosen before, and not for one this provider does not have", async () => {
+        const [other, atOnce] = await timed(source("servers", 2, { ...PART, prefer: { server: "elsewhere" } }))
+        expect(urls(other)).toEqual(["quick"])
+        expect(atOnce).toBeLessThan(1000)
+        expect(urls(await source("servers", 3, { ...PART, prefer: { server: "slow" } }))).toEqual(["slow", "quick"])
+        const [far, waited] = await timed(source("servers", 1, { ...PART, prefer: { server: "slow" } }))
+        expect(urls(far)).toEqual(["quick"])
+        expect(waited).toBeGreaterThan(PREFERRED_WAIT_MS - 50)
+        expect(waited).toBeLessThan(PREFERRED_WAIT_MS + 700)
+    })
+})
+
+describe("an extension that answers in part", () => {
+    it("is asked once more for the rest; the source handed out first stays in it", async () => {
+        const first = await source("steps", 1, PART)
+        expect(first).toMatchObject({ partial: true, servers: [{ server: "two" }] })
+        const [again, rest] = await Promise.all([source("steps", 1, PART), source("steps", 1)])
+        expect(again.partial).toBe(true)
+        expect(rest.partial).toBeUndefined()
+        expect(urls(rest)).toEqual(["one", "two", "three"])
+        expect(asked("server")).toEqual(["server partial", "server partial complete"])
+    })
+
+    it("gives a request that does not take a part the whole answer", async () => {
+        const whole = await source("steps", 1)
+        expect(whole.partial).toBeUndefined()
+        expect(urls(whole)).toEqual(["one", "two", "three"])
+    })
+
+    it("waits shortly for the language chosen before", async () => {
+        expect(urls(await source("steps", 1, { ...PART, prefer: { audio: ["de"] } }))).toEqual(["one", "two", "three"])
+        expect(urls(await source("steps", 3, { ...PART, prefer: { audio: ["ja"] } }))).toEqual(["two"])
+    })
+
+    it("keeps the part when the rest fails, for a minute", async () => {
+        expect((await source("steps", 2, PART)).partial).toBe(true)
+        const rest = await source("steps", 2)
+        expect(rest.partial).toBeUndefined()
+        expect(urls(rest)).toEqual(["two"])
+        now += 59_000
+        await source("steps", 2)
+        expect(asked("server")).toHaveLength(2)
+        now += 2_000
+        await source("steps", 2)
+        expect(asked("server")).toHaveLength(4)
+    })
+})
+
+describe("asked for ahead", () => {
+    it("the tap joins the running work, however old, and gets what is there", async () => {
+        const ahead = source("servers", 1, { ahead: true })
+        await new Promise(resolve => setTimeout(resolve, 400))
+        now += PENDING_JOIN_MS + 1
+        const [first, waited] = await timed(source("servers", 1, PART))
+        expect(urls(first)).toEqual(["quick"])
+        expect(waited).toBeLessThan(200)
+        expect(urls(await ahead)).toEqual(["slow", "quick"])
+        expect(asked("server")).toHaveLength(2)
+    })
+
+    it("an answer that is there is given at once", async () => {
+        await source("steps", 1, { ahead: true })
+        const [answer, waited] = await timed(source("steps", 1, PART))
+        expect(answer.partial).toBeUndefined()
+        expect(waited).toBeLessThan(100)
+        expect(asked("server")).toHaveLength(2)
+    })
+})

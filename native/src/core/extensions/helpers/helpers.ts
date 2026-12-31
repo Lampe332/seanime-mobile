@@ -9,7 +9,7 @@
 import { DOC_HELPERS_SCRIPT, HELPERS_SCRIPT } from "./bundle.generated"
 import { type BrowserSession, DEFAULT_BROWSER_TIMEOUT_MS } from "../browser/browser"
 import { type ExtensionBrowser, CloudflareError, hostOf, isCloudflareCheck } from "../browser/cloudflare"
-import { AnswerWithBody, type HostFunctions, type Sandbox, type SandboxEngine, type SandboxLimits, openSandbox } from "../sandbox/sandbox"
+import { AnswerWithBody, type HostFunctions, type Sandbox, type SandboxEngine, type SandboxLimits, SandboxError, openSandbox } from "../sandbox/sandbox"
 import { errorText } from "../../errors"
 
 /** The app's network, as the global fetch of the app or of Node */
@@ -53,7 +53,29 @@ export type ExtensionSandbox = Sandbox & {
     helpersMs: number
     /** How long the second script (LoadDoc, Doc, $goFeed) took, once code that names them was loaded; else undefined */
     docHelpersMs: () => number | undefined
+    /**
+     * Calls one function with several lists of arguments at once and hands on each result as it comes. The engine runs
+     * one `call` after the other, so calls that mostly wait for the network have to share one.
+     */
+    callEach: (path: string, lists: unknown[][], settle: (index: number, result: PromiseSettledResult<unknown>) => void) => Promise<void>
 }
+
+const CALL_EACH = `
+globalThis.__callEach = async function (path, round, lists) {
+    const names = path.split(".")
+    const method = names.pop()
+    const owner = names.reduce((value, name) => value[name], globalThis)
+    await Promise.all(lists.map(async (args, index) => {
+        try {
+            await host.ask("settled", { round, index, value: await owner[method](...args) })
+        }
+        catch (error) {
+            const text = error && error.message !== undefined ? (error.name || "Error") + ": " + error.message : String(error)
+            await host.ask("settled", { round, index, error: text })
+        }
+    }))
+}
+`
 
 /**
  * Code that names one of these needs the second helper script. It is about as large as all light helpers together,
@@ -189,7 +211,15 @@ export async function openExtensionSandbox(engine: SandboxEngine, options: Exten
     const now = options.now ?? (() => performance.now())
     const pages = browserThroughApp(options.browser)
     const fetching = fetchThroughApp(options.fetch, options.browser)
+    const rounds = new Map<number, (index: number, result: PromiseSettledResult<unknown>) => void>()
+    let lastRound = 0
+    let callEachLoaded: Promise<void> | undefined
     const host: HostFunctions = {
+        settled: payload => {
+            const { round, index, value = null, error } = payload as { round: number, index: number, value?: unknown, error?: string }
+            rounds.get(round)?.(index, error === undefined ? { status: "fulfilled", value } : { status: "rejected", reason: new SandboxError("thrown", error) })
+            return null
+        },
         // the page crosses beside the JSON of the rest (sandbox.ts, HostReply)
         fetch: async payload => {
             const { body, ...rest } = await fetching(payload)
@@ -229,6 +259,17 @@ export async function openExtensionSandbox(engine: SandboxEngine, options: Exten
                 docHelpersMs = now() - docStart
             }
             await sandbox.load(code, name)
+        },
+        callEach: async (path, lists, settle) => {
+            const round = ++lastRound
+            rounds.set(round, settle)
+            try {
+                await (callEachLoaded ??= sandbox.load(CALL_EACH, "call-each.js"))
+                await sandbox.call("__callEach", path, round, lists)
+            }
+            finally {
+                rounds.delete(round)
+            }
         },
     }
 }
