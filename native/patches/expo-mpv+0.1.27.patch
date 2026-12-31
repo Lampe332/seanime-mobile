@@ -48,10 +48,18 @@ index 30f9748..8abfafb 100644
          }
      }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
-index 3dc1ab9..0c2da60 100644
+index 3dc1ab9..07cdfd2 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
-@@ -12,6 +12,8 @@ class ExpoMpvModule : Module() {
+@@ -3,6 +3,7 @@ package expo.modules.mpv
+ import expo.modules.kotlin.Promise
+ import expo.modules.kotlin.modules.Module
+ import expo.modules.kotlin.modules.ModuleDefinition
++import kotlin.concurrent.thread
+ 
+ class ExpoMpvModule : Module() {
+     override fun definition() = ModuleDefinition {
+@@ -12,6 +13,8 @@ class ExpoMpvModule : Module() {
              ExpoMpvFontDecoder.fontFamilies(input)
          }
  
@@ -60,7 +68,7 @@ index 3dc1ab9..0c2da60 100644
          AsyncFunction("decodeWoff2") { input: String, output: String ->
              ExpoMpvFontDecoder.decodeWoff2(input, output)
          }
-@@ -27,7 +29,9 @@ class ExpoMpvModule : Module() {
+@@ -27,7 +30,9 @@ class ExpoMpvModule : Module() {
                  "onBuffer",
                  "onSeek",
                  "onVolumeChange",
@@ -71,7 +79,7 @@ index 3dc1ab9..0c2da60 100644
              )
  
              // Props (same as iOS)
-@@ -89,6 +93,12 @@ class ExpoMpvModule : Module() {
+@@ -89,6 +94,12 @@ class ExpoMpvModule : Module() {
                  }
              }
  
@@ -84,6 +92,24 @@ index 3dc1ab9..0c2da60 100644
              // Async functions (same as iOS)
              AsyncFunction("play") { view: ExpoMpvView ->
                  view.play()
+@@ -170,12 +181,13 @@ class ExpoMpvModule : Module() {
+                 view.getPlaybackInfo()
+             }
+ 
+-            AsyncFunction("getTrackList") { view: ExpoMpvView ->
+-                view.getTrackList()
++            // mpv answers only once a subtitle file it is fetching is in: never wait for that on the main thread
++            AsyncFunction("getTrackList") { view: ExpoMpvView, promise: Promise ->
++                thread { promise.resolve(view.getTrackList()) }
+             }
+ 
+-            AsyncFunction("getCurrentTrackIds") { view: ExpoMpvView ->
+-                view.getCurrentTrackIds()
++            AsyncFunction("getCurrentTrackIds") { view: ExpoMpvView, promise: Promise ->
++                thread { promise.resolve(view.getCurrentTrackIds()) }
+             }
+ 
+             AsyncFunction("getMediaInfo") { view: ExpoMpvView ->
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
 index 5a8262d..dd50a7d 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
