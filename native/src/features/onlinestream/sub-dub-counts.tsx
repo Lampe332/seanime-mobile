@@ -33,8 +33,8 @@ export function SubDubCounts({ mediaId }: { mediaId: number }) {
     const installed = React.useMemo(() => (providers ?? []).map(p => p.id), [providers])
     const provider = providers?.length ? providerForMedia(byMedia, mediaId, preferred, installed) : null
     const info = providers?.find(p => p.id === provider)
-    const { data: sub } = useStreamEpisodes(provider ? mediaId : null, provider, false)
-    const { data: dub } = useStreamEpisodes(provider && info?.supportsDub ? mediaId : null, provider, true)
+    const { data: sub } = useStreamEpisodes(provider ? mediaId : null, provider, false, null)
+    const { data: dub } = useStreamEpisodes(provider && info?.supportsDub ? mediaId : null, provider, true, null)
     const subCount = sub?.episodes?.length ?? 0
     const dubCount = info?.supportsDub ? dub?.episodes?.length ?? null : null
 

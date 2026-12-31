@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { OnlineEpisodeSource } from "@/api/types"
 import type { Source } from "./onlinestream-languages"
-import { completedSource, type HeldSource, refreshedList, sourcePlayingOn } from "./onlinestream-partial"
+import { completedSource, type HeldSource, lacksWanted, refreshedList, sourcePlayingOn } from "./onlinestream-partial"
 import { cyclerStep, firstRun, nextCandidateOf } from "./use-onlinestream-auto-provider-cycler"
 
 const video = (server: string, more: Partial<Source> = {}) => ({ url: `https://cdn.example/${server}`, server, quality: "auto", type: "m3u8", headers: {}, ...more }) as Source
@@ -15,6 +15,16 @@ describe("the list of an earlier visit", () => {
     it("gives way to the source's list of now", async () => {
         const now = { episodes: [{ number: 1 }, { number: 2 }] }
         expect(await refreshedList(stale, async () => now)).toBe(now)
+    })
+
+    it("is no answer for a page that is after an episode it lacks", () => {
+        expect(lacksWanted(stale, 1)).toBe(false)
+        expect(lacksWanted(stale, 2)).toBe(true)
+        expect(lacksWanted(stale, null)).toBe(false)
+        expect(lacksWanted(undefined, 2)).toBe(false)
+        // the source's list of now lacks it for real
+        expect(lacksWanted({ episodes: [{ number: 1 }] }, 2)).toBe(false)
+        expect(lacksWanted({ ...stale, media: { id: 1, episodes: 1 } as never }, 2)).toBe(false)
     })
 
     it("stands when that one fails or is empty", async () => {

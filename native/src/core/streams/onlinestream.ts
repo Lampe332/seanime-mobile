@@ -628,13 +628,14 @@ const namesLanguages = (sources: VideoSource[]) => sources.some(source => source
 
 /**
  * What of the user's wishes this run can still bring: a server chosen at another provider is none to wait for, nor one
- * that has answered without sources; one that gives names of its own may still bring it
+ * that has answered without sources; one that gives names of its own may still bring it, but not once the language is
+ * there (such names may be languages: "German" kept for all anime, English heard in this one)
  */
 function possible(sources: VideoSource[], run: SourceRun, preferred: Preferred): Preferred {
-    const { server } = preferred
+    const { server, audio } = preferred
     if (!server || sources.some(source => source.server === server)) return preferred
     const index = run.servers.indexOf(server)
-    const open = index >= 0 ? !run.done[index] : sources.some(source => !run.servers.includes(source.server))
+    const open = index >= 0 ? !run.done[index] : sources.some(source => !run.servers.includes(source.server)) && !sources.some(source => isHeard(source, audio))
     return open ? preferred : { ...preferred, server: undefined }
 }
 

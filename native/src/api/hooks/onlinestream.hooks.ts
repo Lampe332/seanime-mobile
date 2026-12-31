@@ -45,14 +45,15 @@ function episodeList(id: Id, provider: Nullish<string>, dubbed: boolean) {
 }
 
 /**
- * With `wanted` (the episode the page is after, null = any) the list of an earlier visit comes at once, if it has that
- * episode; the source's list of now follows into the same query
+ * The list of an earlier visit comes at once (`stale`), if it has `wanted` (the episode the page is after, null = any);
+ * the source's list of now follows into the same query. All readers share that query, so whoever asks first must take
+ * a stale list as well; one that is after an episode looks whether it is in there (lacksWanted)
  */
-export function useStreamEpisodes(id: Id, provider: Nullish<string>, dubbed: boolean, wanted?: number | null) {
+export function useStreamEpisodes(id: Id, provider: Nullish<string>, dubbed: boolean, wanted: number | null) {
     const { key, data } = episodeList(id, provider, dubbed)
     const query = useCoreQuery<OnlineEpisodeList>(ONLINESTREAM.GetOnlineStreamEpisodeList, {
         key,
-        data: wanted === undefined ? data : { ...data, acceptsStale: true, episodeNumber: wanted },
+        data: { ...data, acceptsStale: true, episodeNumber: wanted },
         enabled: !!id,
         muteError: true,
         gcTime: 0,
@@ -60,7 +61,7 @@ export function useStreamEpisodes(id: Id, provider: Nullish<string>, dubbed: boo
     })
     const queryClient = useQueryClient()
     const { seaFetch } = useSeaQuery()
-    const stale = wanted !== undefined && query.data?.stale ? query.data : null
+    const stale = query.data?.stale ? query.data : null
     useEffect(() => {
         if (!stale) return
         const { key: route, endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeList

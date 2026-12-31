@@ -1,6 +1,7 @@
 import { useStreamEpisodes } from "@/api/hooks/onlinestream.hooks"
 import { EPISODE_LIST_SLOW_MS, episodeListWait } from "@/features/onlinestream/logic/onlinestream-episode-wait"
 import { episodeWindow } from "@/features/onlinestream/logic/episode-window"
+import { lacksWanted } from "@/features/onlinestream/logic/onlinestream-partial"
 import { episodeForList, neighbourEpisode } from "@/features/onlinestream/logic/mobile-episode-selection"
 import { useKeptEpisodeList } from "@/features/onlinestream/logic/onlinestream-player.atoms"
 import { isNoEntryFound } from "@/features/onlinestream/logic/onlinestream-source"
@@ -24,15 +25,21 @@ export function useOnlineEpisodes({ mediaId, provider, dubbed, progress, urlEpis
     const initializedMedia = selection?.mediaId ?? null
     const setSelectedEpisodeNumber = React.useCallback((episode: number | null) => setSelection({ mediaId, episode }), [mediaId])
 
+    const after = currentEpisodeNumber ?? wanted
     const {
-        data: fetchedEpisodeList,
+        data: anyEpisodeList,
         isFetching: fetchingEpisodeList,
-        isLoading: loadingEpisodeList,
-        isSuccess: episodeListFetched,
+        isLoading: loadingFirstList,
+        isSuccess: anyListFetched,
         isError: episodeListFailed,
         error: episodeListFailure,
         refetch: retryEpisodeList,
-    } = useStreamEpisodes(mediaId, provider, dubbed, currentEpisodeNumber ?? wanted)
+    } = useStreamEpisodes(mediaId, provider, dubbed, after)
+    // the counts of the page's head share the query and take any list of an earlier visit
+    const lacking = lacksWanted(anyEpisodeList, after)
+    const fetchedEpisodeList = lacking ? undefined : anyEpisodeList
+    const loadingEpisodeList = loadingFirstList || lacking
+    const episodeListFetched = anyListFetched && !lacking
     // The list goes with its last reader (gcTime 0) and the hidden Online tab does not read: shown again, the page
     // keeps the list it had for this anime, provider and audio while the list is fetched again, instead of building its
     // skeleton and then all rows anew

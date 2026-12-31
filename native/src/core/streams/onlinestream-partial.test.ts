@@ -168,6 +168,12 @@ describe("an extension that answers in part", () => {
         expect(urls(await source("steps", 3, { ...PART, prefer: { audio: ["ja"] } }))).toEqual(["two"])
     })
 
+    it("starts in this anime's language although the server kept for all anime is another language", async () => {
+        const [first, atOnce] = await timed(source("steps", 3, { ...PART, prefer: { server: "German", audio: ["ja"] } }))
+        expect(urls(first)).toEqual(["two"])
+        expect(atOnce).toBeLessThan(1000)
+    })
+
     it("keeps the part when the rest fails, for a minute", async () => {
         expect((await source("steps", 2, PART)).partial).toBe(true)
         const rest = await source("steps", 2)

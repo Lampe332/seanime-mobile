@@ -26,6 +26,13 @@ export async function refreshedList(stale: OnlineEpisodeList, ask: () => Promise
     return list?.episodes?.length ? list : own
 }
 
+/** A `stale` list without the episode the page is after: it would choose another one. A film's one episode has any number */
+export function lacksWanted(list: OnlineEpisodeList | undefined, wanted: number | null): boolean {
+    if (!list?.stale || wanted === null) return false
+    const { episodes = [], media } = list
+    return !episodes.some(episode => episode.number === wanted) && !(episodes.length === 1 && media?.episodes === 1)
+}
+
 /** What plays from a partial answer, with the choices it was made by */
 export type HeldSource = { request: string, server: string | undefined, quality: string | undefined, source: Source, language: string | null }
 
