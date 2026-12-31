@@ -39,6 +39,15 @@ const STEPS = `${head("[]")}
         return [source("one", "de"), source("two", "ja", "two-again"), source("three", "en")]
     }
 }`
+/** Its first answer takes 50 ms, the rest 3 s */
+const LONG = `${head("[]")}
+    async findEpisodeServer(episode) {
+        console.log("server " + episode.number + (episode.complete ? " complete" : ""))
+        await fetch("https://wait.example/" + (episode.complete ? 3000 : 50))
+        return [{ server: "one", headers: {}, partial: !episode.complete, videoSources: [
+            { url: "https://cdn.example/" + episode.number, type: "m3u8", quality: "1080p", subtitles: [] }] }]
+    }
+}`
 
 let place: ExtensionPlace
 let environment: CoreEnvironment
@@ -50,7 +59,7 @@ beforeEach(() => {
     forgetStreamCache()
     calls = []
     now = 1_000_000
-    const files = new Map(Object.entries({ servers: SERVERS, steps: STEPS }).map(([id, payload]) => [`${id}.json`, JSON.stringify({
+    const files = new Map(Object.entries({ servers: SERVERS, steps: STEPS, long: LONG }).map(([id, payload]) => [`${id}.json`, JSON.stringify({
         id, name: id, version: "1.0.0", manifestURI: `https://ext.example/${id}.json`, language: "javascript",
         type: "onlinestream-provider", description: "", author: "tester", icon: "", website: "", readme: "", lang: "en", payload,
     })]))
@@ -192,5 +201,56 @@ describe("asked for ahead", () => {
         expect(answer.partial).toBeUndefined()
         expect(waited).toBeLessThan(100)
         expect(asked("server")).toHaveLength(2)
+    })
+})
+
+describe("another episode than the one still being looked up", () => {
+    const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+    it("does not wait for the rest of the one before", async () => {
+        await source("long", 1, PART)
+        const rest = source("long", 1)
+        await pause(50)
+        const [answer, waited] = await timed(source("long", 2, PART))
+        console.info(`[streams] another episode beside a 3 s rest: ${waited.toFixed(0)} ms`)
+        expect(urls(answer)).toEqual(["2"])
+        expect(waited).toBeLessThan(300)
+        expect((await rest).partial).toBeUndefined()
+        expect(asked("server 1")).toEqual(["server 1", "server 1 complete"])
+    })
+
+    it("does not wait for the one looked up ahead, which is finished", async () => {
+        await source("long", 1, PART)
+        const ahead = source("long", 2, { ahead: true })
+        await pause(200)
+        expect(asked("server 2")).toEqual(["server 2", "server 2 complete"])
+        const [answer, waited] = await timed(source("long", 3, PART))
+        expect(urls(answer)).toEqual(["3"])
+        expect(waited).toBeLessThan(300)
+        expect(urls(await ahead)).toEqual(["2"])
+    })
+
+    it("does not wait for a slow server once the one before has something to play", async () => {
+        await source("servers", 1, PART)
+        const [answer, waited] = await timed(source("servers", 2, PART))
+        expect(urls(answer)).toEqual(["quick"])
+        expect(waited).toBeLessThan(300)
+    })
+
+    it("drops one asked for ahead that has not begun; asked for later it is looked up anew", async () => {
+        const ahead = source("long", 2, { ahead: true }).then(() => "answered", () => "dropped")
+        const tap = source("long", 3, PART)
+        expect(await ahead).toBe("dropped")
+        expect(urls(await tap)).toEqual(["3"])
+        expect(asked("server 2")).toEqual([])
+        expect(urls(await source("long", 2, PART))).toEqual(["2"])
+    })
+
+    it("the rest of the playing episode does not drop the next one", async () => {
+        await source("long", 1, PART)
+        const ahead = source("long", 2, { ahead: true })
+        const rest = source("long", 1)
+        expect(urls(await ahead)).toEqual(["2"])
+        await rest
     })
 })

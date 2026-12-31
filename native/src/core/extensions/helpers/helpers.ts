@@ -9,8 +9,9 @@
 import { DOC_HELPERS_SCRIPT, HELPERS_SCRIPT } from "./bundle.generated"
 import { type BrowserSession, DEFAULT_BROWSER_TIMEOUT_MS } from "../browser/browser"
 import { type ExtensionBrowser, CloudflareError, hostOf, isCloudflareCheck } from "../browser/cloudflare"
-import { AnswerWithBody, type HostFunctions, type Sandbox, type SandboxEngine, type SandboxLimits, SandboxError, openSandbox } from "../sandbox/sandbox"
+import { AnswerWithBody, type HostFunctions, type Sandbox, type SandboxEngine, type SandboxLimits, openSandbox } from "../sandbox/sandbox"
 import { errorText } from "../../errors"
+import { type Errand, type Settle, SHARED_RUN_SCRIPT, sharedRuns } from "./shared-run"
 
 /** The app's network, as the global fetch of the app or of Node */
 export type HelperFetch = (url: string, init: {
@@ -46,6 +47,8 @@ type ExtensionSandboxOptions = {
     offline?: boolean
     /** A clock in milliseconds, for how long the helpers took to load */
     now?: () => number
+    /** A wait for another request's work, seen by the watch of the app's thread (`ExtensionPlace.join`) */
+    join?: <T>(pending: Promise<T>) => Promise<T>
 }
 
 export type ExtensionSandbox = Sandbox & {
@@ -55,27 +58,11 @@ export type ExtensionSandbox = Sandbox & {
     docHelpersMs: () => number | undefined
     /**
      * Calls one function with several lists of arguments at once and hands on each result as it comes. The engine runs
-     * one `call` after the other, so calls that mostly wait for the network have to share one.
+     * one `call` after the other, so calls that mostly wait for the network have to share one. With an `errand`, later
+     * calls run beside these while it is `behind` (shared-run.ts).
      */
-    callEach: (path: string, lists: unknown[][], settle: (index: number, result: PromiseSettledResult<unknown>) => void) => Promise<void>
+    callEach: (path: string, lists: unknown[][], settle: Settle, errand?: Errand) => Promise<void>
 }
-
-const CALL_EACH = `
-globalThis.__callEach = async function (path, round, lists) {
-    const names = path.split(".")
-    const method = names.pop()
-    const owner = names.reduce((value, name) => value[name], globalThis)
-    await Promise.all(lists.map(async (args, index) => {
-        try {
-            await host.ask("settled", { round, index, value: await owner[method](...args) })
-        }
-        catch (error) {
-            const text = error && error.message !== undefined ? (error.name || "Error") + ": " + error.message : String(error)
-            await host.ask("settled", { round, index, error: text })
-        }
-    }))
-}
-`
 
 /**
  * Code that names one of these needs the second helper script. It is about as large as all light helpers together,
@@ -211,15 +198,27 @@ export async function openExtensionSandbox(engine: SandboxEngine, options: Exten
     const now = options.now ?? (() => performance.now())
     const pages = browserThroughApp(options.browser)
     const fetching = fetchThroughApp(options.fetch, options.browser)
-    const rounds = new Map<number, (index: number, result: PromiseSettledResult<unknown>) => void>()
-    let lastRound = 0
-    let callEachLoaded: Promise<void> | undefined
+    const join = options.join ?? (pending => pending)
+    const runs = sharedRuns({
+        limits: options.limits,
+        now,
+        start: id => sandbox.call("__serve", id),
+        close: () => sandbox.close(),
+    })
+    let sharedRunLoaded: Promise<void> | undefined
+    /** Through a shared run, else as a run of its own (`alone`), started in the same step: no other gets in between */
+    async function inTurn(path: string, lists: unknown[][], settle: Settle, errand: Errand | undefined, alone: () => Promise<void>): Promise<void> {
+        for (;;) {
+            const work = runs.call(path, lists, settle, errand)
+            if (work) return join(work)
+            const ending = runs.ending()
+            if (!ending) return alone()
+            await join(ending)
+        }
+    }
     const host: HostFunctions = {
-        settled: payload => {
-            const { round, index, value = null, error } = payload as { round: number, index: number, value?: unknown, error?: string }
-            rounds.get(round)?.(index, error === undefined ? { status: "fulfilled", value } : { status: "rejected", reason: new SandboxError("thrown", error) })
-            return null
-        },
+        settled: runs.settled,
+        next: id => join(runs.next(id)),
         // the page crosses beside the JSON of the rest (sandbox.ts, HostReply)
         fetch: async payload => {
             const { body, ...rest } = await fetching(payload)
@@ -260,16 +259,27 @@ export async function openExtensionSandbox(engine: SandboxEngine, options: Exten
             }
             await sandbox.load(code, name)
         },
-        callEach: async (path, lists, settle) => {
-            const round = ++lastRound
-            rounds.set(round, settle)
-            try {
-                await (callEachLoaded ??= sandbox.load(CALL_EACH, "call-each.js"))
-                await sandbox.call("__callEach", path, round, lists)
-            }
-            finally {
-                rounds.delete(round)
-            }
+        call: async <Result>(path: string, ...args: unknown[]) => {
+            let answer: PromiseSettledResult<unknown> | undefined
+            await inTurn(path, [args], (_index, result) => {
+                answer = result
+            }, undefined, async () => {
+                answer = { status: "fulfilled", value: await sandbox.call(path, ...args) }
+            })
+            if (answer?.status === "rejected") throw answer.reason
+            return answer?.value as Result
+        },
+        callEach: async (path, lists, settle, errand) => {
+            await (sharedRunLoaded ??= sandbox.load(SHARED_RUN_SCRIPT, "shared-run.js"))
+            await inTurn(path, lists, settle, errand, async () => {
+                const { round, end } = runs.round(settle)
+                try {
+                    await sandbox.call("__callEach", path, round, lists)
+                }
+                finally {
+                    end()
+                }
+            })
         },
     }
 }

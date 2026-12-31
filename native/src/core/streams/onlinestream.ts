@@ -4,7 +4,7 @@ import { hostOnlinestreamProviders } from "@/aniyomi"
 
 import { CoreError, errorText } from "../errors"
 import { readInstalled } from "../extensions/manage/installed"
-import { PROVIDER } from "../extensions/manage/loader"
+import type { Errand } from "../extensions/helpers/shared-run"
 import { type ManageEnvironment, loaderOf, onlinestreamProviders, preferencesOf, savedUserConfig } from "../extensions/manage/manage"
 import { SandboxError } from "../extensions/sandbox/sandbox"
 import type { CoreEnvironment } from "../registry"
@@ -160,8 +160,11 @@ export function failureOf(id: string, method: string, error: unknown): CoreError
 type Provider = {
     id: string
     call: <T>(method: string, ...args: unknown[]) => Promise<T>
-    /** Several calls of one method at once; an extension's sandbox runs those of `call` one after the other */
-    callEach?: (method: string, lists: unknown[][]) => Promise<unknown>[]
+    /**
+     * Several calls of one method at once; an extension's sandbox runs those of `call` one after the other. While the
+     * `errand` is `behind`, other calls do not wait for these.
+     */
+    callEach?: (method: string, lists: unknown[][], errand?: Errand) => Promise<unknown>[]
 }
 
 async function providerOf(environment: StreamEnvironment, id: string): Promise<Provider> {
@@ -187,22 +190,34 @@ async function providerOf(environment: StreamEnvironment, id: string): Promise<P
                 throw failureOf(id, method, error)
             }
         },
-        callEach: (method, lists) => {
+        callEach: (method, lists, errand) => {
             const { join } = environment.manage.place
             const waiting: { resolve: (value: unknown) => void, reject: (error: unknown) => void }[] = []
             const answers = lists.map(() => new Promise<unknown>((resolve, reject) => waiting.push({ resolve, reject })))
             const work = async () => {
                 await environment.core.pause(`streams: ${id} ${method}`)
                 environment.core.mark?.(`${id} ${method}: sandbox`)
-                await loaderOf(environment.manage).use(manifest, preferences, sandbox => sandbox.callEach(`${PROVIDER}.${method}`, lists, (index, result) => {
+                await loaderOf(environment.manage).callEach(manifest, preferences, method, lists, (index, result) => {
                     if (result.status === "fulfilled") waiting[index]?.resolve(result.value)
                     else waiting[index]?.reject(failureOf(id, method, result.reason))
-                }))
+                }, errand)
             }
             // the time limit or a broken engine ends all that are still open
             work().catch(error => waiting.forEach(({ reject }) => reject(failureOf(id, method, error))))
             return join ? answers.map(answer => join(answer)) : answers
         },
+    }
+}
+
+/** The provider with its calls made in the background as long as `behind` says so */
+function behindWhile(provider: Provider, behind: () => boolean): Provider {
+    const { callEach } = provider
+    if (!callEach) return provider
+    return {
+        ...provider,
+        call: <T>(method: string, ...args: unknown[]) => (behind()
+            ? callEach(method, [args], { behind: true })[0] as Promise<T>
+            : provider.call<T>(method, ...args)),
     }
 }
 
@@ -378,7 +393,12 @@ type SourceRun = {
     /** an extension gave a part and then failed on the rest */
     shortened: boolean
     watchers: Set<() => void>
+    /** asked for ahead, and the user has not wanted this episode since */
+    ahead: boolean
 }
+
+/** The episode the user asked for last: one asked for ahead before that changed is no longer the next */
+let wished = ""
 
 const runs = new Map<string, SourceRun>()
 /** The answers that are missing the rest of a partial one (SHORTENED_KEEP_MS) */
@@ -502,7 +522,11 @@ async function askServer(run: SourceRun, index: number, server: string, asked: P
  *
  * With `acceptsPartial` the first server with sources is enough (`partial` in the answer; `prefer`: what is worth a short
  * wait, PREFERRED_WAIT_MS); the same request without it then waits for the rest of the same work. `ahead`: the app asks
- * before the user does; the first real request joins that work however old it is.
+ * before the user does; the first real request joins that work however old it is, one for another episode drops it when
+ * no server was asked yet.
+ *
+ * What the user does not wait for (`ahead`, the rest of a partial answer, the servers left once one has sources) is an
+ * errand: another episode's request does not stand behind it in the extension's sandbox.
  */
 export async function episodeSource(environment: StreamEnvironment, body: unknown) {
     if (isStremioProvider(recordOf(body).provider)) return stremioEpisodeSource(environment, body)
@@ -516,6 +540,11 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     if (request.refresh === true) kept.delete(key)
     const ahead = request.ahead === true
     const before = kept.get(key)
+    if (!ahead) {
+        wished = `${mediaId}|${number}`
+        const running = runs.get(key)
+        if (running) running.ahead = false
+    }
     if (before?.ahead && !ahead) {
         before.ahead = false
         before.started = environment.core.now()
@@ -524,11 +553,20 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     const joinable = ahead || !!runs.get(key)?.parts.flat(2).length
     const lifetime = (answer: SourceAnswer) => (shortened.has(answer) ? SHORTENED_KEEP_MS : SOURCES_KEEP_MS)
     const full = keptFor<SourceAnswer>(environment, key, mediaId, lifetime, async () => {
-        const run: SourceRun = { servers: [], parts: [], open: true, shortened: false, watchers: new Set() }
+        const run: SourceRun = { servers: [], parts: [], open: true, shortened: false, watchers: new Set(), ahead }
         runs.set(key, run)
+        const wish = wished
+        const wanted = () => {
+            if (!run.ahead || wished === wish) return true
+            // gone at once: a request for this episode from now on starts anew
+            if (runs.get(key) === run) kept.delete(key)
+            return false
+        }
+        // the list may serve the user's other episode too: from then on its steps are the user's
+        const lister = behindWhile(provider, () => run.ahead && wished === wish)
         try {
             const [episodes, providers] = await Promise.all([
-                animeOf(environment, mediaId).then(anime => providerEpisodes(environment, provider, mediaId, dub, anime)),
+                animeOf(environment, mediaId).then(anime => providerEpisodes(environment, lister, mediaId, dub, anime)),
                 onlinestreamProviders(environment.manage),
             ])
             const episode = episodes.find(item => item.number === number)
@@ -538,10 +576,19 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
             run.servers = servers
             run.parts = servers.map(() => [])
             const lists = servers.map(server => [{ ...episode, acceptsPartial: true }, server])
-            const answers = provider.callEach && lists.length > 1 ? provider.callEach("findEpisodeServer", lists)
+            if (!wanted()) throw new CoreError(`${provider.id}: episode ${number} is no longer wanted`, 409)
+            const errand: Errand = { behind: run.ahead, wanted }
+            // with something to play, the servers still asked are nothing the user waits for
+            run.watchers.add(() => {
+                if (errand.behind || !run.parts.flat(2).length) return
+                errand.behind = true
+                errand.onBehind?.()
+            })
+            const answers = provider.callEach && (lists.length > 1 || run.ahead) ? provider.callEach("findEpisodeServer", lists, errand)
                 : lists.map(args => provider.call<unknown>("findEpisodeServer", ...args))
+            const rest = behindWhile(provider, () => true)
             const asked = await Promise.allSettled(servers.map((server, index) => askServer(run, index, server, answers[index]!,
-                () => provider.call("findEpisodeServer", { ...episode, acceptsPartial: true, complete: true }, server))))
+                () => rest.call("findEpisodeServer", { ...episode, acceptsPartial: true, complete: true }, server))))
             const answer = answerOf(number, run)
             if (run.shortened) shortened.add(answer)
             if (answer.videoSources.length > 0) return answer
