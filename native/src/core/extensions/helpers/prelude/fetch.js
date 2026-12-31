@@ -189,6 +189,7 @@ export function makeFetch(URL, URLSearchParams) {
         // an empty page arrives without a body (sandbox.ts, HostReply)
         const text = answer.body ?? ""
         const length = Number(joined["content-length"])
+        let counted = Number.isFinite(length) && joined["content-length"] !== undefined ? length : undefined
         return {
             status: answer.status,
             statusText: answer.statusText,
@@ -200,7 +201,11 @@ export function makeFetch(URL, URLSearchParams) {
             cookies: cookiesOf(raw["set-cookie"] ?? []),
             redirected: answer.redirected,
             contentType: joined["content-type"] ?? "",
-            contentLength: Number.isFinite(length) && joined["content-length"] !== undefined ? length : Buffer.byteLength(text, "utf8"),
+            // counted only when asked for: a pass over the whole page that hardly any extension needs
+            get contentLength() {
+                counted ??= Buffer.byteLength(text, "utf8")
+                return counted
+            },
             text: () => text,
             json: () => JSON.parse(text),
         }

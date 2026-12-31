@@ -98,4 +98,29 @@ describe("the page fetch answers", () => {
             await sandbox.close()
         }
     })
+
+    it("is counted only when the extension asks for its length, and once", async () => {
+        const fetcher: HelperFetch = async url => ({ status: 200, statusText: "OK", url, redirected: false, headers: new Headers(), text: async () => "Größe" })
+        const sandbox = await openExtensionSandbox(nodeSandboxEngine, { fetch: fetcher })
+        try {
+            await sandbox.load(`
+                async function probe(url) {
+                    let counts = 0
+                    const count = Buffer.byteLength
+                    Buffer.byteLength = (...values) => {
+                        counts++
+                        return count(...values)
+                    }
+                    const answer = await fetch(url)
+                    answer.text()
+                    const before = counts
+                    return [before, answer.contentLength, answer.contentLength, counts]
+                }
+            `)
+            expect(await sandbox.call("probe", "https://example.org/a")).toEqual([0, 7, 7, 1])
+        }
+        finally {
+            await sandbox.close()
+        }
+    })
 })
