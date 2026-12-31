@@ -153,6 +153,18 @@ export function buildOnlineStream(source: StreamVideo & VideoSourceExtras, baseU
     }
 }
 
+/**
+ * The stream built anew while it plays: what is the same stays the same object, so subtitles that came later reach the
+ * player without a new list of open options.
+ */
+export function rebuiltStream(playing: OnlineStream | null, next: OnlineStream): OnlineStream {
+    if (!playing) return next
+    const { subtitles: had, ...open } = playing
+    const { subtitles, ...nextOpen } = next
+    if (JSON.stringify(open) !== JSON.stringify(nextOpen)) return next
+    return JSON.stringify(had) === JSON.stringify(subtitles) ? playing : { ...playing, subtitles }
+}
+
 /** Whether a source needs the proxy, i.e. whether its stream URL carries the app's token. */
 export function needsProxy(source: StreamVideo) {
     return !!source.headers && Object.keys(source.headers).length > 0

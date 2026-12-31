@@ -39,5 +39,9 @@ export function sourcePlayingOn(held: HeldSource | null, { request, server, qual
     // asked for anew it has another address
     const now = answer?.videoSources?.find(other => other.url === source.url)
     if (!now) return null
-    return source.subtitles?.length || !now.subtitles?.length ? source : { ...source, subtitles: now.subtitles }
+    // only its subtitles grow, in the order of the whole answer
+    const had = source.subtitles ?? []
+    const all = now.subtitles ?? []
+    if (all.every(sub => had.some(other => other.url === sub.url))) return source
+    return { ...source, subtitles: [...all, ...had.filter(sub => !all.some(other => other.url === sub.url))] }
 }

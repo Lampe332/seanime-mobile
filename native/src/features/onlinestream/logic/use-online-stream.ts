@@ -1,7 +1,7 @@
 import type { OnlineEpisodeSource, StreamVideo } from "@/api/types"
 import { useTr } from "@/lib/language/app-language"
 import { logger } from "@/lib/helpers/debug"
-import { buildOnlineStream, errorOfSource, onlineSourceKey, onlineStreamKey, type OnlineStream } from "@/features/onlinestream/logic/onlinestream-source"
+import { buildOnlineStream, errorOfSource, onlineSourceKey, onlineStreamKey, rebuiltStream, type OnlineStream } from "@/features/onlinestream/logic/onlinestream-source"
 import React from "react"
 
 /** The stream built from the chosen source while the page plays, and the playback error of that source */
@@ -57,7 +57,10 @@ export function useOnlineStream({ active, provider, server, sourceDubbed, episod
         void (async () => {
             // the headers go to mpv itself; names and counts only in the log, never addresses or values
             logger("Onlinestream").info(`playing directly, no proxy: ${source.type ?? "-"}, header fields ${Object.keys(source.headers ?? {}).join("/") || "none"}, subtitles ${source.subtitles?.length ?? 0}`)
-            if (!cancelled) setBuilt({ key: streamKey, stream: buildOnlineStream(source, "", "", true) })
+            if (!cancelled) {
+                const next = buildOnlineStream(source, "", "", true)
+                setBuilt(last => ({ key: streamKey, stream: rebuiltStream(last?.key === streamKey ? last.stream : null, next) }))
+            }
         })()
         return () => {
             cancelled = true

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 import {
     matchedTitle,
     buildOnlineStream,
+    rebuiltStream,
     chooseVideoSource,
     episodeServers,
     needsProxy,
@@ -283,5 +284,27 @@ describe("carriedStreamPick", () => {
     it("gives nothing when no stream has that name, or nothing was picked", () => {
         expect(carriedStreamPick(choices, { episode: 1, quality: "c1", name: "Other\n4K" }, 2)).toBeUndefined()
         expect(carriedStreamPick(choices, null, 2)).toBeUndefined()
+    })
+})
+
+describe("a stream built anew while it plays", () => {
+    const build = (more: Partial<StreamVideo> = {}) => buildOnlineStream({
+        url: "https://cdn.example/a.m3u8", server: "s", quality: "auto", type: "m3u8", headers: { Referer: "https://a.example" },
+        subtitles: [{ url: "https://cdn.example/en.vtt", language: "English", isDefault: true }], ...more,
+    } as StreamVideo, "", "", true)
+
+    it("opens nothing again for more subtitles", () => {
+        const playing = build()
+        expect(rebuiltStream(playing, build())).toBe(playing)
+        const more = rebuiltStream(playing, build({ subtitles: ["en", "de"].map(language => ({ url: `https://cdn.example/${language}.vtt`, language, isDefault: false })) }))
+        expect(more.subtitles).toHaveLength(2)
+        expect(more.url).toBe(playing.url)
+        expect(more.headers).toBe(playing.headers)
+    })
+
+    it("takes the new one whole when more than that changed", () => {
+        const next = build({ headers: { Referer: "https://b.example" } })
+        expect(rebuiltStream(build(), next)).toBe(next)
+        expect(rebuiltStream(null, next)).toBe(next)
     })
 })

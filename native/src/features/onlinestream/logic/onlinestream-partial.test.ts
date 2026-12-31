@@ -42,6 +42,15 @@ describe("the source that plays on", () => {
         expect(sourcePlayingOn(held, { ...now, answer: answer([video("two", { subtitles })]) })).toEqual({ ...playing, subtitles })
     })
 
+    it("takes the ones that came later, in the order of the whole answer, and changes nothing else", () => {
+        const sub = (language: string) => ({ url: `https://cdn.example/${language}.vtt`, language, isDefault: false })
+        const source = video("two", { subtitles: [sub("en"), sub("old")] })
+        const from = { ...held, source }
+        const more = sourcePlayingOn(from, { ...now, answer: answer([video("two", { subtitles: [sub("ar"), sub("en"), sub("de")] })]) })
+        expect(more).toEqual({ ...source, subtitles: [sub("ar"), sub("en"), sub("de"), sub("old")] })
+        expect(sourcePlayingOn(from, { ...now, answer: answer([video("two", { subtitles: [sub("en")] })]) })).toBe(source)
+    })
+
     it("ends with another episode, server, quality or language, and with new addresses", () => {
         expect(sourcePlayingOn(null, now)).toBeNull()
         expect(sourcePlayingOn(held, { ...now, request: "other" })).toBeNull()
