@@ -1,7 +1,7 @@
 import type { PlaybackInfo } from "@/api/types"
 import { useAtomValue } from "jotai"
 import React from "react"
-import { MPV_OPEN_OPTIONS, mpvHeaderOptions, streamHeadersOf, sourceMpvOptions, sourceMpvOptionValues } from "./player-logic"
+import { MPV_OPEN_OPTIONS, mpvHeaderOptions, streamHeadersOf, streamOpenOptions, sourceMpvOptions, sourceMpvOptionValues } from "./player-logic"
 import { playerAnime4kAtom, playerDecodingAtom, playerVideoOutputAtom } from "./player.atoms"
 import { anime4kModeOf } from "./player-anime4k"
 import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
@@ -57,19 +57,20 @@ export function useOpenOptions({ mpv, info, online, offline, continuity, progres
     const anime4k = anime4kModeOf(useAtomValue(playerAnime4kAtom))
     const hwdec = mpvHwdec(videoDecodingOf(useAtomValue(playerDecodingAtom)))
     const videoOutput = videoOutputOf(useAtomValue(playerVideoOutputAtom))
+    const streamed = !!online
     React.useEffect(() => {
         const view = mpv.current
         if (!view) return
         let alive = true
         // the bundled subtitle font goes in with them, before any subtitle track loads (player-subtitle-font.ts)
         void Promise.all([anime4kOpenOptions(anime4k), subtitleFontOpenOptions()])
-            .then(([shaderOptions, fontOptions]) => Promise.all([...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions, ...fontOptions]
+            .then(([shaderOptions, fontOptions]) => Promise.all([...MPV_OPEN_OPTIONS, ...streamOpenOptions(streamed), ...headerOptions, ...sourceOptionValues, ...shaderOptions, ...fontOptions]
                 .map(([name, value]) => view.setPropertyString(name, value).catch(() => {}))))
             .then(() => alive && setOptionsView(optionsKey))
         return () => {
             alive = false
         }
-    }, [optionsKey, headerOptions, sourceOptionValues, anime4k, mpv])
+    }, [optionsKey, streamed, headerOptions, sourceOptionValues, anime4k, mpv])
 
     return { waiting, startPosition, viewKey, fileHeaders, hwdec, videoOutput, mpvOptionsSet }
 }

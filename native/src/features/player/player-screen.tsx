@@ -158,6 +158,7 @@ import { useSkipSegments } from "./logic/use-skip-segments"
 import { useCountdown, useSleepTimer } from "./logic/use-player-countdowns"
 import { usePlayerGestures } from "./logic/use-player-gestures"
 import { usePictureWait } from "./logic/use-picture-wait"
+import { useStartTimes } from "./logic/player-start-times"
 import { usePlayerBack } from "./logic/use-player-back"
 import { usePlayerFrames, SHAPED_ROW, SHAPED } from "./logic/use-player-frames"
 import { PlayerNotes } from "./player-notes"
@@ -641,6 +642,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const stalled = buffering || !hasVideo || (!started && !playbackError && !videoError)
     const slow = usePictureWait({ mpv, loaded, started, setStarted, stalled })
     const spinning = stalled && slow
+    useStartTimes({ id: info?.id, address: !!info?.streamUrl, handed: !!source, opened: hasVideo, picture: hasVideo && started })
     const title = playerEpisodeTitle(info?.episode?.displayTitle, progressNumber, t)
     const animeTitle = info?.media?.title?.userPreferred ?? ""
 

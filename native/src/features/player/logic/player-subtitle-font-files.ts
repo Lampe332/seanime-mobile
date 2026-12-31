@@ -19,10 +19,16 @@ async function subtitleFontFolder(): Promise<string> {
     return folder.uri
 }
 
+// asked for by the app's idle preparation and by a player at the same time: one copy, never two into the same file
+let running: Promise<string> | null = null
+
 /** The open options for the bundled subtitle font. Never rejects: without the font mpv keeps its default one. */
 export async function subtitleFontOpenOptions(): Promise<[string, string][]> {
     try {
-        return subtitleFontOptions(await subtitleFontFolder())
+        running ??= subtitleFontFolder().finally(() => {
+            running = null
+        })
+        return subtitleFontOptions(await running)
     } catch {
         return []
     }

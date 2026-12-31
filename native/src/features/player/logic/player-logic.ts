@@ -479,6 +479,20 @@ export const MPV_OPEN_OPTIONS: [string, string][] = [
 ]
 
 /**
+ * What an online stream opens with. Both are set for every other file too, at the values it had before.
+ * - cache-pause-initial: expo-mpv's "yes" holds the picture back until 1 s is buffered ahead (cache-pause-wait), also
+ *   after a jump. "no" is mpv's own default; cache-pause still stops a stream that runs dry
+ * - http_multiple (ffmpeg's hls demuxer): by default it opens the second segment of every playlist before it hands out
+ *   the first one. Off, the segments follow each other over the connection that is kept open. mp4 does not know it
+ */
+export function streamOpenOptions(online: boolean): [string, string][] {
+    return [
+        ["cache-pause-initial", online ? "no" : "yes"],
+        ["demuxer-lavf-o", online ? "http_multiple=0" : ""],
+    ]
+}
+
+/**
  * The mpv option for a stream whose provider wants its own headers (Referer, Origin, User-Agent), used when the stream
  * is played without the server's proxy (core area "streams"). mpv sends these fields with every
  * request of the stream: playlist, keys, segments and subtitle files. `http-header-fields` is a list separated by

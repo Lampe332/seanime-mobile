@@ -57,6 +57,7 @@ import {
     holdHostWhilePlaying,
     holdsHostNow,
     sourceMpvOptionValues,
+    streamOpenOptions,
     MPV_SOURCE_OPTIONS,
     sourceAudioFiles,
     sourceMpvOptions,
@@ -708,6 +709,11 @@ describe("a source's own mpv options and audio files", () => {
         expect(sourceMpvOptions(undefined)).toEqual([])
         expect(sourceAudioFiles({ streamUrl: "https://cdn.example.invalid/v.m3u8" })).toEqual([])
         expect(sourceAudioFiles(null)).toEqual([])
+    })
+
+    it("opens online streams without the start buffer and the second hls connection, every other file as before", () => {
+        expect(streamOpenOptions(true)).toEqual([["cache-pause-initial", "no"], ["demuxer-lavf-o", "http_multiple=0"]])
+        expect(streamOpenOptions(false)).toEqual([["cache-pause-initial", "yes"], ["demuxer-lavf-o", ""]])
     })
 
     it("sets every option of the list, the ones a source leaves out back to mpv's defaults (quality/server change)", () => {

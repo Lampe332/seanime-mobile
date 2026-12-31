@@ -37,10 +37,9 @@ export function usePlayerContinuity(playbackId: Nullish<string>, mediaId: Nullis
         if (!playbackId) return
         let alive = true
         // resolves when the refetch has settled; a refetch it was cancelled by is still running (fetching) then
-        void Promise.all([
-            qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] }),
-            qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistoryItem.key] }),
-        ]).catch(() => undefined).then(() => {
+        // the start needs this anime's item only; the whole list is renewed beside it, the episode does not wait for it
+        void qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] })
+        void qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistoryItem.key] }).catch(() => undefined).then(() => {
             if (alive) setRefreshedFor(playbackId)
         })
         return () => {

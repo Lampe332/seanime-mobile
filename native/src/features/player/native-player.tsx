@@ -20,19 +20,34 @@ import {
 import { playerOnlineAtom } from "@/features/onlinestream/logic/onlinestream-player.atoms"
 import { usePlayedStream } from "@/features/onlinestream/logic/use-pageless-stream"
 import { useQueryClient } from "@tanstack/react-query"
-import { useAtom, useSetAtom, useStore } from "jotai"
+import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
 import React from "react"
 import { type CoreStreamEvent, errorReason, startsFresh, stateAfter } from "./logic/native-player-events"
 import { dropPlayOnLoad } from "./logic/player-chrome"
 import { playerErrorText } from "./logic/player-error"
+import { anime4kModeOf } from "./logic/player-anime4k"
+import { anime4kOpenOptions } from "./logic/player-anime4k-files"
+import { subtitleFontOpenOptions } from "./logic/player-subtitle-font-files"
 import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed, requestEnded } from "./logic/player-open-gate"
 import { latestStreamStart, type StreamStart } from "./logic/player-restart"
 import type { OfflinePosition } from "./logic/player-offline"
 import { PlayerScreen } from "./player-screen"
-import { playerMiniAtom, playerOfflineItemAtom, playerTorrentStateAtom } from "./logic/player.atoms"
+import { playerAnime4kAtom, playerMiniAtom, playerOfflineItemAtom, playerTorrentStateAtom } from "./logic/player.atoms"
 import { heardStreamState } from "./logic/torrent-stream-state"
 
 const log = logger("NATIVE PLAYER")
+
+/** Copies the subtitle font and the shaders out of the app while it is idle, so the first episode does not wait for them */
+function usePreparedFiles() {
+    const anime4k = anime4kModeOf(useAtomValue(playerAnime4kAtom))
+    React.useEffect(() => {
+        const idle = requestIdleCallback(() => {
+            void subtitleFontOpenOptions()
+            void anime4kOpenOptions(anime4k)
+        }, { timeout: 5000 })
+        return () => cancelIdleCallback(idle)
+    }, [anime4k])
+}
 
 /** Follows the core's streams. The atoms are read at the moment of an event: two can come before the next render. */
 function useCoreStream() {
@@ -138,6 +153,7 @@ export function NativePlayer() {
     const setMini = useSetAtom(playerMiniAtom)
     const playedStream = usePlayedStream(online)
     const { start, endOnline, close, markRetry } = useCoreStream()
+    usePreparedFiles()
 
     React.useEffect(() => {
         void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistoryItem.key] })
