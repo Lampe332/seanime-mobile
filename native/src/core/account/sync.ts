@@ -49,7 +49,8 @@ const MAX_UPLOAD_ATTEMPTS = 3
 /** How long a step that ends the account on this device (sign-out, …) waits for a running sync before it gives it up */
 const EXCLUSIVE_PATIENCE_MS = 5000
 
-export type SyncTrigger = "interval" | "start" | "return" | "leave" | "manual"
+/** "change": this device's data may have changed (lib/account/change-sync.ts); the server is asked only when it did */
+export type SyncTrigger = "interval" | "start" | "return" | "leave" | "manual" | "change"
 
 export type SyncOutcome =
     | { state: "signed-out" }
@@ -450,9 +451,18 @@ export class SyncEngine {
         return { pkg, version: snapshot.version }
     }
 
+    /** Whether this device holds something the last sync did not have. What a sync took over is in its hash already. */
+    private async changedHere(run: Parts, state: AccountState | null): Promise<boolean> {
+        if (!state?.dek) return false
+        run.sodium.memzero(state.dek)
+        if (!state.dekId || !state.imported) return false
+        return packageHash(run.sodium, await run.local.make(state.userId)) !== state.lastHash
+    }
+
     private async run(run: Parts, trigger: SyncTrigger): Promise<SyncResult> {
         const loaded = await run.session.load()
         if (loaded && !this.isDue(trigger, loaded)) return { state: "skipped", ...NO_FLAGS }
+        if (trigger === "change" && !(await this.changedHere(run, loaded))) return { state: "skipped", ...NO_FLAGS }
         const current = await this.metaOrState(run)
         if ("state" in current) return current
         const flags: SyncFlags = { rotationRequired: current.rotationRequired, rewrapNeeded: current.rewrapNeeded, recoveryRenewalNeeded: current.recoveryRenewalNeeded === true }

@@ -1,6 +1,8 @@
 // geschrieben nach: Plan „Account + Sync“ (Abschnitte 2, 6.1–6.9, 8) und den Kern-Schnittstellen core/account/{flows,sync,devices,session,client}.ts; Speicher expo-secure-store, Bildschirmsperre expo-local-authentication
 
 import { corePackageEnvironment } from "@/api/client/core-switch"
+import { onCoreEvent } from "@/core"
+import { databaseChanges } from "@/core/account/changes"
 import { type AccountInfo, AccountClient, type ApprovalRequest, type HttpFetch } from "@/core/account/client"
 import {
     type ApproverTurn, type PendingApproval, answerRequest, approveRequest, checkApproval, checkedDevices, compareRequest, confirmApproval, denyRequest, openRequests,
@@ -15,6 +17,7 @@ import { SyncEngine, type SyncResult, type SyncTrigger, coreLocalData } from "@/
 import { accountSodium } from "@/lib/account/account-sodium"
 import { accountApiBase, checkAccountUrl } from "@/lib/account/account-config"
 import { waitingRequests } from "@/lib/account/account-view"
+import { createChangeSync } from "@/lib/account/change-sync"
 import { keystoreSignerStore } from "@/lib/account/keystore-signer"
 import { takeSyncedProfilePicture } from "@/lib/account/profile-picture-photo"
 import { type AppStateName, type SyncClock, createSyncClock } from "@/lib/account/sync-clock"
@@ -22,6 +25,7 @@ import { SAME_EVERYWHERE_KEY, SAME_EVERYWHERE_KEYS, isSyncDeviceKey } from "@/li
 import { appPreferences, writeAppPreferences, writeSafetyBackup } from "@/lib/backup/app-backup"
 import { APP_VARIANT, APP_VARIANT_NAME } from "@/lib/app-variant"
 import { storage } from "@/lib/storage"
+import { onlineManager } from "@tanstack/react-query"
 import * as Application from "expo-application"
 import { fetch as expoFetch } from "expo/fetch"
 import * as SecureStore from "expo-secure-store"
@@ -58,12 +62,14 @@ const deps = { client, session, sodium: accountSodium }
 /** Named like the core's own switches, so app-backup-keys.ts keeps it out of every backup and package */
 const SYNC_LEDGER_KEY = "seanime-core-sync-ledger"
 
+const environment = corePackageEnvironment()
+
 const engine = new SyncEngine({
     api: client,
     session,
     sodium: accountSodium,
     gzip: { gzip: data => gzipSync(data, { mtime: 0 }), gunzip: gunzipSync },
-    local: coreLocalData(corePackageEnvironment(), {
+    local: coreLocalData(environment, {
         appVersion: Application.nativeApplicationVersion ?? "",
         preferences: appPreferences,
         isDeviceKey: isSyncDeviceKey,
@@ -161,10 +167,12 @@ async function refreshInfoAfter(change: Pick<AccountInfo, "codeOnly" | "webEdit"
 /** One sync run; the answer goes to lastSyncAtom ("skipped" ticks change nothing) */
 async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> {
     if (!store.get(accountAtom).signedIn) return null
-    store.set(syncingAtom, true)
+    // after a change it runs unseen: no spinner, and a failure is left to the clock
+    const unseen = trigger === "change"
+    if (!unseen) store.set(syncingAtom, true)
     try {
         const result = await engine.sync(trigger)
-        if (result.state === "skipped") return result
+        if (result.state === "skipped" || (unseen && result.state === "rate-limited")) return result
         store.set(lastSyncAtom, result)
         store.set(lastSyncErrorAtom, null)
         if (result.state === "removed") {
@@ -185,15 +193,15 @@ async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> {
         // a newer profile picture of another device (profile-picture-sync.ts)
         await takeSyncedProfilePicture()
         await refreshAccount()
-        if (result.state !== "signed-out" && result.state !== "removed") await refreshInfo()
+        if (!unseen && result.state !== "signed-out" && result.state !== "removed") await refreshInfo()
         return result
     }
     catch (error) {
-        store.set(lastSyncErrorAtom, error)
+        if (!unseen) store.set(lastSyncErrorAtom, error)
         throw error
     }
     finally {
-        store.set(syncingAtom, false)
+        if (!unseen) store.set(syncingAtom, false)
     }
 }
 
@@ -206,13 +214,59 @@ async function checkApprovalRequests(): Promise<void> {
 
 let clock: SyncClock | null = null
 
+/** Counts what may have changed outside the core's database: the synced preferences and the extensions */
+let otherChanges = 0
+
+function watchOtherChanges(): () => void {
+    const everywhere = new Set(SAME_EVERYWHERE_KEYS)
+    const preferences = storage.addOnValueChangedListener(key => {
+        if (!isSyncDeviceKey(key) || (everywhere.has(key) && storage.getString(SAME_EVERYWHERE_KEY) === "true")) otherChanges++
+    })
+    const endExtensions = onCoreEvent(event => {
+        if (event.type === "extensions-reloaded") otherChanges++
+    })
+    return () => {
+        preferences.remove()
+        endExtensions()
+    }
+}
+
 /** The clock of AppServices; started once */
 export function startAccountClock(state: AppStateName, every: (ms: number, run: () => void) => () => void): SyncClock {
     clock?.stop()
     // the app starts anew after a restore: a backup's profile picture is shown from here, with or without an account
     void takeSyncedProfilePicture()
-    clock = createSyncClock({ sync: runSync, checkRequests: checkApprovalRequests, now: Date.now, every })
-    clock.start(state)
+    const ticks = createSyncClock({ sync: runSync, checkRequests: checkApprovalRequests, now: Date.now, every })
+    const changes = createChangeSync({
+        mark: async () => `${await databaseChanges(await environment.database())}/${otherChanges}`,
+        ready: () => {
+            const account = store.get(accountAtom)
+            return account.signedIn && account.hasKey
+        },
+        online: () => onlineManager.isOnline(),
+        sync: async () => {
+            const result = await runSync("change")
+            return result !== null && result.state !== "skipped"
+        },
+        now: Date.now,
+        every,
+    })
+    const endOtherChanges = watchOtherChanges()
+    clock = {
+        ...ticks,
+        appState(next) {
+            ticks.appState(next)
+            if (next === "active") changes.front()
+            else if (next === "background") changes.stop()
+        },
+        stop() {
+            ticks.stop()
+            changes.stop()
+            endOtherChanges()
+        },
+    }
+    ticks.start(state)
+    if (state === "active") changes.front()
     return clock
 }
 

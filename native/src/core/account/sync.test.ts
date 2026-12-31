@@ -114,6 +114,41 @@ describe("sync engine", () => {
         expect(server.uploads).toBe(2)
     })
 
+    it("a change uploads at once, and without one the server is not asked", async () => {
+        const server = new FakeServer()
+        const a = await phone(server, { imported: true })
+        await a.engine.sync("start")
+        let asked = 0
+        const meta = server.syncMeta
+        server.syncMeta = async () => (asked++, meta())
+        expect(await a.engine.sync("change")).toMatchObject({ state: "skipped" })
+        expect(asked).toBe(0)
+        await (await a.db()).insert(playlists).values(playlist("Evening"))
+        expect(await a.engine.sync("change")).toMatchObject({ state: "uploaded", version: 2 })
+        expect(await a.engine.sync("change")).toMatchObject({ state: "skipped" })
+        expect(asked).toBe(1)
+        expect(server.uploads).toBe(2)
+    })
+
+    it("what came from the account is no change of this device; before the import and signed out a change asks nothing", async () => {
+        const server = new FakeServer()
+        const a = await phone(server, { imported: true })
+        await (await a.db()).insert(playlists).values(playlist("Evening"))
+        await a.engine.sync("start")
+        const b = await phone(server, { imported: false })
+        await (await b.db()).insert(playlists).values(playlist("Fresh install"))
+        expect(await b.engine.sync("change")).toMatchObject({ state: "skipped" })
+        await b.engine.importFromAccount()
+        expect(await b.engine.sync("change")).toMatchObject({ state: "skipped" })
+        await (await a.db()).insert(playlists).values(playlist("Morning"))
+        await a.engine.sync("change")
+        expect(await b.engine.sync("start")).toMatchObject({ state: "updated", version: 2 })
+        expect(await b.engine.sync("change")).toMatchObject({ state: "skipped" })
+        await b.session.clear()
+        expect(await b.engine.sync("change")).toMatchObject({ state: "skipped" })
+        expect(server.uploads).toBe(2)
+    })
+
     it("a new device never uploads first: it offers the import, which makes a local backup and brings the data", async () => {
         const server = new FakeServer()
         const a = await phone(server, { imported: true })
