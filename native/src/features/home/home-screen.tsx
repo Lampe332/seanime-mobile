@@ -31,6 +31,7 @@ import { MediaCardRow, MediaCardRowSkeleton } from "@/features/media/media-card-
 import { MediaEntryCard } from "@/features/media/media-entry-card"
 import { useIsSimulatedUser, useServerStatus } from "@/state/use-server-status"
 import { useHandleMangaCollection } from "@/features/manga/logic/use-manga-collection"
+import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useSetAtom } from "jotai"
 import { usePlaylistEditorManager } from "@/features/playlists/logic/playlist-editor-manager"
 import Plus from "lucide-react-native/icons/plus"
@@ -61,6 +62,7 @@ import { HomeWinter } from "./home-winter"
 import { MyShowsRow } from "./my-shows-row"
 import { FeatureBones } from "@/components/shared/cover-bones"
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated"
+import { followFreshTitles } from "./logic/fresh-titles"
 import { homeBones, homeRowKind } from "./logic/home-rows"
 import { HomeRowNew } from "./home-rows-new"
 import { usePart } from "@/lib/theme/use-ui-settings"
@@ -96,6 +98,8 @@ export function HomeScreen() {
     const { data: savedItems, isLoading: loadingItems, isError: itemsError, refetch: retryItems } = useHomeItems()
     const { isError: collectionError, refetch: retryCollection } = useAnimeLibrary()
     const library = useHandleLibraryCollection()
+    const queryClient = useQueryClient()
+    React.useEffect(() => followFreshTitles(queryClient), [queryClient])
     // the home screen widget shows the same "Continue watching" list
     useContinueWatchingWidget(library.continueWatchingList, !library.isLoading && !collectionError)
     // Keeps the manga collection (and its chapter-number atoms) loaded while Home is open
