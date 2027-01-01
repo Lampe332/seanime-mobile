@@ -25,6 +25,7 @@ import javax.crypto.spec.SecretKeySpec
  * After every finished part the record says how far it is, so a run started again goes on behind the last whole part;
  * a plain whole file goes on from its bytes on disk (Range), a segment starts again. A source that refuses for the
  * moment (429, 5xx) is waited for on the run's own thread and asked for the same part again (LoaderRules.kt).
+ * The parts that follow come side by side meanwhile (LoaderAhead.kt); the run only joins those, in their order.
  */
 internal object LoaderParts {
     private const val TRIES = 3
@@ -35,8 +36,6 @@ internal object LoaderParts {
     /** How much of a run may be read only to be dropped, for sources that answer a byte range with the whole file */
     private const val DISCARD_LIMIT = 64L * 1024L * 1024L
     private val OWN_HEADERS = setOf("range", "if-range", "accept-encoding")
-
-    private class Refused(val status: Int, val retryAfter: String? = null) : RuntimeException("HTTP $status")
 
     private class Unusable(message: String) : RuntimeException(message)
 
@@ -120,7 +119,7 @@ internal object LoaderParts {
             .put("number", number)
     }
 
-    private fun connectionTo(address: String, headers: JSONObject?, run: Run): HttpURLConnection {
+    private fun connectionTo(address: String, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit): HttpURLConnection {
         val connection = URL(address).openConnection() as HttpURLConnection
         connection.connectTimeout = 30_000
         connection.readTimeout = 30_000
@@ -131,29 +130,81 @@ internal object LoaderParts {
         }
         // without this the platform asks for gzip and unpacks it: byte counts and Range would not fit the file
         connection.setRequestProperty("Accept-Encoding", "identity")
-        run.connection = connection
+        hold(connection)
         return connection
     }
 
-    /** The 16 bytes of an AES-128 key, fetched once per address and run */
-    private fun keyOf(address: String, headers: JSONObject?, run: Run, known: HashMap<String, ByteArray>): ByteArray {
-        val have = known[address]
-        if (have != null) return have
-        val connection = connectionTo(address, headers, run)
-        try {
-            val status = connection.responseCode
-            if (status != 200) throw Refused(status, connection.getHeaderField("Retry-After"))
-            if (connection.contentLengthLong > 1024L) throw Unusable("the key is not 16 bytes long")
-            val key = connection.inputStream.use { it.readBytes() }
-            if (key.size != 16) throw Unusable("the key is not 16 bytes long")
-            known[address] = key
-            return key
-        } finally {
-            run.connection = null
+    /** The 16 bytes of an AES-128 key, fetched once per address and run: the parts that load side by side wait for it */
+    private fun keyOf(address: String, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray>): ByteArray {
+        synchronized(known) {
+            val have = known[address]
+            if (have != null) return have
+            val connection = connectionTo(address, headers, hold)
             try {
-                connection.disconnect()
-            } catch (ignored: Exception) {
+                val status = connection.responseCode
+                if (status != 200) throw Refused(status, connection.getHeaderField("Retry-After"))
+                if (connection.contentLengthLong > 1024L) throw Unusable("the key is not 16 bytes long")
+                val key = connection.inputStream.use { it.readBytes() }
+                if (key.size != 16) throw Unusable("the key is not 16 bytes long")
+                known[address] = key
+                return key
+            } finally {
+                hold(null)
+                try {
+                    connection.disconnect()
+                } catch (ignored: Exception) {
+                }
             }
+        }
+    }
+
+    /** What undoes a part's AES-128; null: the part is not encrypted */
+    private fun cipherOf(part: JSONObject, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray>): Cipher? {
+        val keyed = part.optJSONObject("key") ?: return null
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        val key = keyOf(keyed.optString("url"), headers, hold, known)
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(bytesOf(keyed.optString("iv"))))
+        return cipher
+    }
+
+    /** A part may bring its own headers (the pages of a manga chapter), a side file has no others; else the request's */
+    private fun headersOf(part: JSONObject, headers: JSONObject?): JSONObject? = part.optJSONObject("headers") ?: if (part.optBoolean("extra")) null else headers
+
+    /** One part, whole and decrypted, in a file of its own (LoaderAhead.kt). Anything unusual is an error: the run then loads the part itself. */
+    private fun loadAhead(part: JSONObject, headers: JSONObject?, into: File, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray>) {
+        val cipher = cipherOf(part, headers, hold, known)
+        val from = if (part.has("from")) part.optLong("from") else -1L
+        val length = part.optLong("length")
+        val open = connectionTo(part.optString("url"), headersOf(part, headers), hold)
+        var through = false
+        try {
+            if (part.optBoolean("extra")) {
+                open.connectTimeout = 15_000
+                open.readTimeout = 15_000
+            }
+            if (from >= 0L) open.setRequestProperty("Range", "bytes=" + from + "-" + (from + length - 1L))
+            val status = open.responseCode
+            if (status != (if (from >= 0L) 206 else 200)) throw Refused(status)
+            val expected = if (from >= 0L) length else open.contentLengthLong
+            var received = 0L
+            FileOutputStream(into).use { out ->
+                open.inputStream.use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        received += read.toLong()
+                        if (cipher == null) out.write(buffer, 0, read) else cipher.update(buffer, 0, read)?.let { out.write(it) }
+                    }
+                }
+                if (cipher != null) out.write(cipher.doFinal())
+            }
+            if (expected > 0L && received != expected) throw IOException("the part has not the length it should have")
+            through = true
+        } finally {
+            hold(null)
+            // read to its end the connection serves the next part: a new one costs several round trips
+            if (!through) open.disconnect()
         }
     }
 
@@ -197,6 +248,57 @@ internal object LoaderParts {
         // one subtitle that did not come after several tries is enough: the others then get a single one
         var sidePatience = true
         var discarded = 0L
+        val hold: (HttpURLConnection?) -> Unit = { run.connection = it }
+
+        fun tell(bytes: Long, fraction: Double) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - told < 500L) return
+            told = now
+            val total = if (fraction > 0.001) (bytes.toDouble() / fraction).toLong() else 0L
+            val body = Bundle()
+            body.putString("id", id)
+            body.putDouble("bytes", bytes.toDouble())
+            body.putDouble("total", total.toDouble())
+            body.putDouble("fraction", fraction)
+            Loader.listener?.invoke("progress", body)
+            if (now - shown >= 1000L) {
+                shown = now
+                show(bytes, total)
+            }
+        }
+
+        /** The part the run stands at is in its file: notes it and goes to the next one */
+        fun joined(file: File, weight: Double) {
+            val length = if (file.isFile) file.length() else 0L
+            finished += length - base
+            weightDone += weight
+            done += 1
+            base = if (done < count && target(parts, done) == file) length else 0L
+            validator = ""
+            tries = 0
+            restarts = 0
+            refusals = 0
+            val next = done
+            val offset = base
+            val sum = finished
+            LoaderStore.change(context, id) { it.put("partsDone", next).put("offset", offset).put("finished", sum).put("validator", "") }
+        }
+
+        val stamp = ".ahead-" + System.nanoTime()
+        // what a run the system ended left behind
+        (0 until count).map { target(parts, it) }.distinct().forEach { file -> file.parentFile?.listFiles { other -> other.name.startsWith(file.name + ".ahead-") }?.forEach { it.delete() } }
+        val ahead = LoaderAhead(
+            count,
+            may = { index ->
+                val part = parts.getJSONObject(index)
+                // a file with several parts is a stream's; one that is a part by itself is a plain whole file
+                part.has("from") || part.has("key") || part.optBoolean("extra")
+                    || (index > 0 && target(parts, index - 1) == target(parts, index)) || (index + 1 < count && target(parts, index + 1) == target(parts, index))
+            },
+            place = { index -> File(target(parts, index).path + stamp + "-" + index) },
+            load = { index, into, holding -> loadAhead(parts.getJSONObject(index), headers, into, holding, keys) },
+        )
+        run.ahead = ahead
 
         while (done < count) {
             val before = halted()
@@ -215,22 +317,30 @@ internal object LoaderParts {
             val resumable = keyed == null && from < 0L
             val onDisk = if (file.isFile) file.length() else 0L
             if (onDisk < base) return Loader.fail(context, id, "UNKNOWN", 0, "the parts on disk are gone")
+            val ready = ahead.take(done) { halted() != null }
+            if (ready != null) {
+                try {
+                    cut(file, base)
+                    FileOutputStream(file, true).use { out -> ready.inputStream().use { it.copyTo(out, 256 * 1024) } }
+                } catch (error: IOException) {
+                    val full = Loader.noSpace(error) || (file.parentFile?.usableSpace ?: Long.MAX_VALUE) < 64L * 1024L
+                    return Loader.fail(context, id, if (full) "STORAGE_FULL" else "UNKNOWN", 0, error.message ?: "the file could not be written")
+                } finally {
+                    ready.delete()
+                }
+                joined(file, weight)
+                tell(finished, if (weightAll > 0.0) (weightDone / weightAll).coerceIn(0.0, 1.0) else 0.0)
+                continue
+            }
             var have = 0L
             if (resumable) have = onDisk - base else if (onDisk > base) cut(file, base)
             var connection: HttpURLConnection? = null
+            var through = false
             var undone = false
             var passOver = false
             try {
-                val cipher = if (keyed != null) {
-                    val made = Cipher.getInstance("AES/CBC/PKCS5Padding")
-                    val key = keyOf(keyed.optString("url"), headers, run, keys)
-                    made.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(bytesOf(keyed.optString("iv"))))
-                    made
-                } else {
-                    null
-                }
-                // a part may bring its own headers (the pages of a manga chapter); else the request's
-                val open = connectionTo(part.optString("url"), if (extra) part.optJSONObject("headers") else (part.optJSONObject("headers") ?: headers), run)
+                val cipher = cipherOf(part, headers, hold, keys)
+                val open = connectionTo(part.optString("url"), headersOf(part, headers), hold)
                 connection = open
                 if (extra) {
                     open.connectTimeout = 15_000
@@ -312,24 +422,8 @@ internal object LoaderParts {
                                     throw StorageProblem(error)
                                 }
                                 written += if (cipher == null) read.toLong() else (plain?.size ?: 0).toLong()
-                                val now = SystemClock.elapsedRealtime()
-                                if (now - told >= 500L) {
-                                    told = now
-                                    val within = if (expected > 0L) (have + received).toDouble() / (have + expected).toDouble() else 0.0
-                                    val fraction = if (weightAll > 0.0) ((weightDone + weight * within) / weightAll).coerceIn(0.0, 1.0) else 0.0
-                                    val bytes = finished + written
-                                    val total = if (fraction > 0.001) (bytes.toDouble() / fraction).toLong() else 0L
-                                    val body = Bundle()
-                                    body.putString("id", id)
-                                    body.putDouble("bytes", bytes.toDouble())
-                                    body.putDouble("total", total.toDouble())
-                                    body.putDouble("fraction", fraction)
-                                    Loader.listener?.invoke("progress", body)
-                                    if (now - shown >= 1000L) {
-                                        shown = now
-                                        show(bytes, total)
-                                    }
-                                }
+                                val within = if (expected > 0L) (have + received).toDouble() / (have + expected).toDouble() else 0.0
+                                tell(finished + written, if (weightAll > 0.0) ((weightDone + weight * within) / weightAll).coerceIn(0.0, 1.0) else 0.0)
                             }
                             if (expected > 0L && received < expected) throw IOException("the source ended before the end of the part")
                             if (cipher != null) {
@@ -348,19 +442,8 @@ internal object LoaderParts {
                         }
                     }
                 }
-                val length_now = if (file.isFile) file.length() else 0L
-                finished += length_now - base
-                weightDone += weight
-                done += 1
-                base = if (done < count && target(parts, done) == file) length_now else 0L
-                validator = ""
-                tries = 0
-                restarts = 0
-                refusals = 0
-                val next = done
-                val offset = base
-                val sum = finished
-                LoaderStore.change(context, id) { it.put("partsDone", next).put("offset", offset).put("finished", sum).put("validator", "") }
+                joined(file, weight)
+                through = !whole && !skip
             } catch (refused: Refused) {
                 val asked = retryAfterMs(refused.retryAfter, System.currentTimeMillis())
                 val pause = sourcePause(refused.status, asked, refusals)
@@ -406,9 +489,12 @@ internal object LoaderParts {
                 passOver = true
             } finally {
                 run.connection = null
-                try {
-                    connection?.disconnect()
-                } catch (ignored: Exception) {
+                // read to its end the connection serves the next part
+                if (!through) {
+                    try {
+                        connection?.disconnect()
+                    } catch (ignored: Exception) {
+                    }
                 }
             }
             if (passOver) {

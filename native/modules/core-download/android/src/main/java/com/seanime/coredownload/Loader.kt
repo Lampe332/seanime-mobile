@@ -30,6 +30,10 @@ internal class Run {
     @Volatile
     var connection: HttpURLConnection? = null
 
+    /** What loads beside the run's own connection; closed with the run */
+    @Volatile
+    var ahead: LoaderAhead? = null
+
     val ended = CountDownLatch(1)
 
     /** Also frees a read that waits for the source; from any thread */
@@ -83,6 +87,7 @@ internal object Loader {
             try {
                 return if (record.optInt("partCount") > 0) LoaderParts.transfer(context, id, run, halted, show) else transfer(context, id, run, halted, show)
             } finally {
+                run.ahead?.close()
                 places.release()
             }
         } finally {
