@@ -3,7 +3,8 @@ import { sureQuality } from "@/core/offline/quality"
 import { isStremioProvider, type StremioTorrent } from "@/api/hooks/stremio.hooks"
 import { episodeServers, pickedVideoSource, carriedStreamPick, type StreamPick, playableVideoSources, streamChoices } from "@/features/onlinestream/logic/onlinestream-source"
 import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, sourceLanguages } from "@/features/onlinestream/logic/onlinestream-languages"
-import { type HeldSource, sourcePlayingOn } from "@/features/onlinestream/logic/onlinestream-partial"
+import { type HeldSource, serverFor, sourcePlayingOn, type StandIn } from "@/features/onlinestream/logic/onlinestream-partial"
+import { onlinestreamSelectedServerAtom } from "@/features/onlinestream/logic/onlinestream.atoms"
 import { rememberedCodes } from "@/features/player/logic/player-menu-logic"
 import { languageList } from "@/features/player/logic/player-logic"
 import { atom, useAtomValue } from "jotai"
@@ -40,7 +41,7 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     episodeSource: OnlineEpisodeSource | undefined
     provider: string | null
     server: string | undefined
-    setServer: (server: string) => void
+    setServer: (server: string | undefined) => void
     quality: string | undefined
     /** the audio asked for */
     dubbed: boolean
@@ -105,9 +106,16 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     // what the core's download of this episode will take, which need not be what the player plays
     const downloadQuality = React.useMemo(() => sureQuality(episodeSource?.videoSources ?? [], server ?? "", quality || "Auto"), [episodeSource, server, quality])
 
-    // A server the sources do not have gives way to the first one
-    if (servers.length && (!server || !servers.includes(server))) setServer(servers[0])
+    // A server the sources do not have gives way to the first one, for this episode
+    const preferred = useAtomValue(onlinestreamSelectedServerAtom)
+    const [standIn, setStandIn] = React.useState<StandIn | null>(null)
+    const now = serverFor(standIn, { request: sourceRequest, preferred, server, servers })
+    if (now.standIn !== standIn) setStandIn(now.standIn)
+    if (now.server !== server) setServer(now.server)
+    const nextServer = serverFor(standIn, { request: "", preferred, server, servers: [] }).server
 
     return { serverStatuses, selectedServerStatus, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest,
-        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, downloadQuality }
+        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, downloadQuality,
+        /** what the next episode is asked for with */
+        nextServer }
 }

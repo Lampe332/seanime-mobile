@@ -4,6 +4,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useWatchPositions } from "@/api/hooks/continuity.hooks"
 import { startedPercent } from "@/features/onlinestream/logic/episode-progress"
+import { sameEpisodeProps } from "@/features/onlinestream/logic/onlinestream-partial"
 import { useTr } from "@/lib/language/app-language"
 import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -131,7 +132,7 @@ const OnlineEpisodeRow = React.memo(function OnlineEpisodeRow({ episode, media, 
         onPress={() => onSelect(episode.number)}
         action={onMenu ? <IconAction icon={Ellipsis} label={t("Episode options", "Optionen der Folge")}
             onPress={anchor => onMenu(anchor, episode, title)} /> : undefined} />
-})
+}, sameEpisodeProps)
 
 /** One grid tile; memo like the row */
 const OnlineEpisodeTile = React.memo(function OnlineEpisodeTile({ episode, selected, watched, onSelect }: {
@@ -147,4 +148,4 @@ const OnlineEpisodeTile = React.memo(function OnlineEpisodeTile({ episode, selec
             watched && !selected && "opacity-50")}>
         <Text className={cn("text-[15px] font-semibold", selected ? "text-white" : "text-sm-text")} style={{ fontVariant: ["tabular-nums"] }}>{episode.number}</Text>
     </Pressable>
-})
+}, sameEpisodeProps)

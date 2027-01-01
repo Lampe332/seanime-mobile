@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { OnlineEpisodeSource } from "@/api/types"
+import type { OnlineEpisode, OnlineEpisodeSource } from "@/api/types"
 import type { Source } from "./onlinestream-languages"
-import { completedSource, type HeldSource, lacksWanted, refreshedList, sourcePlayingOn } from "./onlinestream-partial"
+import { completedSource, type HeldSource, lacksWanted, refreshedList, sameEpisodeProps, serverFor, sourcePlayingOn, type StandIn } from "./onlinestream-partial"
 import { cyclerStep, firstRun, nextCandidateOf } from "./use-onlinestream-auto-provider-cycler"
 
 const video = (server: string, more: Partial<Source> = {}) => ({ url: `https://cdn.example/${server}`, server, quality: "auto", type: "m3u8", headers: {}, ...more }) as Source
@@ -30,6 +30,45 @@ describe("the list of an earlier visit", () => {
     it("stands when that one fails or is empty", async () => {
         expect(await refreshedList(stale, async () => { throw new Error("down") })).toEqual({ episodes: [{ number: 1 }] })
         expect(await refreshedList(stale, async () => ({ episodes: [] }))).toEqual({ episodes: [{ number: 1 }] })
+    })
+})
+
+describe("the rows of the list", () => {
+    const row = (episode: object, more: object = {}) => ({ episode: episode as OnlineEpisode, selected: false, ...more })
+    const shown = { number: 1, title: "Stone World", image: "https://img.example/1" }
+
+    it("stay as they are when the list of now only brings the metadata", () => {
+        expect(sameEpisodeProps(row(shown), row({ ...shown, metadata: { aniDBEpisode: "1" } }))).toBe(true)
+    })
+
+    it("draw again for anything they show, and for a plugin's menu, which gets the episode", () => {
+        expect(sameEpisodeProps(row(shown), row({ ...shown, title: "Other" }))).toBe(false)
+        expect(sameEpisodeProps(row(shown), row({ ...shown, isFiller: true }))).toBe(false)
+        expect(sameEpisodeProps(row(shown), row(shown, { selected: true }))).toBe(false)
+        const onMenu = () => undefined
+        expect(sameEpisodeProps(row(shown, { onMenu }), row({ ...shown }, { onMenu }))).toBe(false)
+    })
+})
+
+describe("a server that stands in for the chosen one", () => {
+    const first = { request: "1", preferred: "german", server: "german", servers: ["two"] }
+
+    it("plays the episode on when the chosen one comes later, and leaves with it", () => {
+        const now = serverFor(null, first)
+        expect(now.server).toBe("two")
+        expect(serverFor(now.standIn, { ...first, server: "two", servers: ["two", "german"] })).toEqual(now)
+        expect(serverFor(now.standIn, { ...first, request: "2", server: "two", servers: [] })).toEqual({ server: "german", standIn: null })
+    })
+
+    it("stays when the user picked it, or something else took its place", () => {
+        const { standIn } = serverFor(null, first)
+        expect(serverFor(standIn, { ...first, request: "2", preferred: "two", server: "two" })).toEqual({ server: "two", standIn: null })
+        expect(serverFor(standIn, { ...first, request: "2", server: "three", servers: ["three"] })).toEqual({ server: "three", standIn: null })
+    })
+
+    it("without a chosen one the first server stays for the next episodes", () => {
+        const { server, standIn } = serverFor(null, { ...first, server: undefined, servers: ["one"] })
+        expect([server, standIn]).toEqual(["one", null satisfies StandIn | null])
     })
 })
 

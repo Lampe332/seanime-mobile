@@ -1,4 +1,4 @@
-import type { OnlineEpisodeList, OnlineEpisodeSource } from "@/api/types"
+import type { OnlineEpisode, OnlineEpisodeList, OnlineEpisodeSource } from "@/api/types"
 import { type LanguagePin, sameLanguage, type Source } from "@/features/onlinestream/logic/onlinestream-languages"
 
 /*
@@ -31,6 +31,31 @@ export function lacksWanted(list: OnlineEpisodeList | undefined, wanted: number 
     if (!list?.stale || wanted === null) return false
     const { episodes = [], media } = list
     return !episodes.some(episode => episode.number === wanted) && !(episodes.length === 1 && media?.episodes === 1)
+}
+
+/** What a row of the list shows is the same: the list of now mostly brings only `metadata`, which a plugin's menu gets */
+export function sameEpisodeProps<P extends { episode: OnlineEpisode, onMenu?: unknown }>(previous: P, next: P): boolean {
+    const a = previous.episode
+    const b = next.episode
+    const alike = !next.onMenu && a.number === b.number && a.title === b.title && a.image === b.image && !!a.isFiller === !!b.isFiller
+    return (Object.keys(next) as (keyof P)[]).every(name => Object.is(previous[name], next[name]) || (name === "episode" && alike))
+}
+
+/** A server that plays the episode of `request` in place of the chosen one, which its answer did not have */
+export type StandIn = { request: string, chosen: string, server: string }
+
+/** The server for the episode: one the answer lacks gives way to the first, and the next episode takes the chosen one again */
+export function serverFor(standIn: StandIn | null, { request, preferred, server, servers }: {
+    request: string
+    /** the one the user picked last */
+    preferred: string | undefined
+    server: string | undefined
+    servers: readonly string[]
+}): { server: string | undefined, standIn: StandIn | null } {
+    if (standIn && standIn.request !== request) return { server: standIn.server === server && preferred !== server ? standIn.chosen : server, standIn: null }
+    const first = servers[0]
+    if (!first || (server && servers.includes(server))) return { server, standIn }
+    return { server: first, standIn: server ? { request, chosen: server, server: first } : null }
 }
 
 /** What plays from a partial answer, with the choices it was made by */
