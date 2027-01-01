@@ -71,12 +71,14 @@ export function forgetStoredEpisodes(mediaId?: number): Promise<void> {
     return Promise.resolve()
 }
 
-export async function readStoredEpisodes(database: Database, key: Key): Promise<StoredEpisodes | null> {
+export async function readStoredEpisodes(database: Database, key: Key): Promise<(StoredEpisodes & { writtenAt: number }) | null> {
     remember(database)
     await line
     const opened = await database()
-    const answer = (await opened.select().from(serverAnswers).where(eq(serverAnswers.question, questionOf(key))))[0]?.answer
-    return isRecord(answer) && Array.isArray(answer.episodes) && typeof answer.entry === "string" ? answer as unknown as StoredEpisodes : null
+    const row = (await opened.select().from(serverAnswers).where(eq(serverAnswers.question, questionOf(key))))[0]
+    const answer = row?.answer
+    return isRecord(answer) && Array.isArray(answer.episodes) && typeof answer.entry === "string"
+        ? { ...answer as unknown as StoredEpisodes, writtenAt: row!.changedAt } : null
 }
 
 export function writeStoredEpisodes(database: Database, key: Key, answer: StoredEpisodes, now: number, mark: number): Promise<void> {

@@ -130,7 +130,7 @@ export class ExtensionLoader {
                 settled.add(left[at]!)
                 settle(left[at]!, result)
             }, errand)
-        }, undefined, () => !errand?.behind)
+        }, undefined, () => !errand?.behind || errand.waited?.() === true)
     }
 
     async close(id: string): Promise<void> {

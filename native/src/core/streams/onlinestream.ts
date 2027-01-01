@@ -75,6 +75,14 @@ type Kept = { value: Promise<unknown>, until: number, mediaId: number, started: 
 
 const kept = new Map<string, Kept>()
 
+/** The answers that are missing the rest of a partial one (SHORTENED_KEEP_MS), by their key */
+const shortened = new Map<string, { answer: object, run: SourceRun }>()
+
+function drop(key: string): void {
+    kept.delete(key)
+    shortened.delete(key)
+}
+
 /** Forgets what the core kept of one anime, or of all (the tests, "empty cache" without an anime); done once the promise is */
 export function forgetStreamCache(mediaId?: number): Promise<void> {
     forgetKeptAnswers(mediaId)
@@ -83,7 +91,7 @@ export function forgetStreamCache(mediaId?: number): Promise<void> {
 
 /** Only what lies in memory: like an app restart, the stored episode lists stay */
 export function forgetKeptAnswers(mediaId?: number): void {
-    for (const [key, entry] of kept) if (mediaId === undefined || entry.mediaId === mediaId) kept.delete(key)
+    for (const [key, entry] of kept) if (mediaId === undefined || entry.mediaId === mediaId) drop(key)
 }
 
 /** How many answers the core keeps now (tests) */
@@ -91,9 +99,14 @@ export function keptStreamAnswers(): number {
     return kept.size
 }
 
+/** How many answers without their rest are known now (tests) */
+export function shortenedStreamAnswers(): number {
+    return shortened.size
+}
+
 /** Forgets one kept answer (`refresh` of the stream addons, stremio/provider.ts) */
 export function dropKeptAnswer(key: string): void {
-    kept.delete(key)
+    drop(key)
 }
 
 /**
@@ -128,11 +141,11 @@ export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId:
     const value = withinLimit(work(), WORK_LIMIT_MS, key)
     const entry: Kept = { value, until: Number.POSITIVE_INFINITY, mediaId, started: now, settled: false }
     // what ran out goes with the next one (running work has no end yet and stays)
-    for (const [old, other] of kept) if (other.until <= now) kept.delete(old)
+    for (const [old, other] of kept) if (other.until <= now) drop(old)
     kept.set(key, entry)
     // a failure and an empty list are not kept: a provider that answered nothing once is asked again next time
     const forget = () => {
-        if (kept.get(key) === entry) kept.delete(key)
+        if (kept.get(key) === entry) drop(key)
     }
     value.then(result => {
         if (Array.isArray(result) && result.length === 0) return forget()
@@ -248,7 +261,7 @@ function behindWhile(provider: Provider, behind: () => boolean): Provider {
     return {
         ...provider,
         call: <T>(method: string, ...args: unknown[]) => (behind()
-            ? callEach(method, [args], { behind: true })[0] as Promise<T>
+            ? callEach(method, [args], { behind: true, waited: () => !behind() })[0] as Promise<T>
             : provider.call<T>(method, ...args)),
     }
 }
@@ -370,7 +383,7 @@ type Origin = Omit<StoredEpisodes, "stamp" | "episodes"> & { mark: number, writt
 const origins = new WeakMap<ProviderEpisode[], Origin>()
 
 /** The list stored for this provider, anime and sub/dub, unless the extension, its settings or the mapping changed since */
-async function storedOf(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean): Promise<StoredEpisodes | null> {
+async function storedOf(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean): Promise<(StoredEpisodes & { writtenAt: number }) | null> {
     if (!provider.stamp) return null
     const [stored, mapping] = await Promise.all([
         readStoredEpisodes(environment.manage.database, { provider: provider.id, mediaId, dub }).catch(() => null),
@@ -388,6 +401,9 @@ function storeEpisodes(environment: StreamEnvironment, provider: Provider, media
     void writeStoredEpisodes(environment.manage.database, { provider: provider.id, mediaId, dub },
         { stamp: provider.stamp, mapping, entry, entryAt, episodes, list: list ?? origin.list }, environment.core.now(), mark)
 }
+
+/** How old a stored list may be for an episode to be taken from it unasked; the page shows an older one too, and refreshes it */
+const STORED_EPISODE_MS = 7 * 24 * 60 * 60_000
 
 const listKey = (provider: Provider, mediaId: number, dub: boolean) => `${provider.id}|${mediaId}|${dub}|episodes|`
 
@@ -555,9 +571,6 @@ type SourceRun = {
 let wished = ""
 
 const runs = new Map<string, SourceRun>()
-/** The answers that are missing the rest of a partial one (SHORTENED_KEEP_MS), by their key */
-const shortened = new Map<string, { answer: object, run: SourceRun }>()
-
 /** One server's answer, or a list of them for one name (a provider with no server names of its own), each with sources */
 function partsOf(value: unknown, server: string): VideoSource[][] {
     return (Array.isArray(value) ? value : [value])
@@ -795,7 +808,7 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
             run.servers = servers
             tell(run)
             const lists = servers.map(server => [episode, server])
-            const errand: Errand = { behind: run.ahead, wanted }
+            const errand: Errand = { behind: run.ahead, wanted, waited: () => !run.ahead && !run.parts.flat(2).length }
             // with something to play, the servers still asked are nothing the user waits for
             const step = () => {
                 if (errand.behind || !run.parts.flat(2).length) return
@@ -825,7 +838,9 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
             const atHand = async (): Promise<Json> => {
                 const known = await episodeInMemory(environment, provider, mediaId, dub, number)
                 if (known) return known
-                stored = (await storedOf(environment, provider, mediaId, dub))?.episodes.find(item => item.number === number)
+                const last = await storedOf(environment, provider, mediaId, dub)
+                // the site may have counted its episodes anew since: an old list could name another one
+                if (last && environment.core.now() - last.writtenAt < STORED_EPISODE_MS) stored = last.episodes.find(item => item.number === number)
                 return stored ?? listed()
             }
             const [episode, providers] = await Promise.all([atHand(), onlinestreamProviders(environment.manage, provider.id)])

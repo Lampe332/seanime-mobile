@@ -208,13 +208,8 @@ export async function openExtensionSandbox(engine: SandboxEngine, options: Exten
     let sharedRunLoaded: Promise<void> | undefined
     /** Through a shared run, else as a run of its own (`alone`), started in the same step: no other gets in between */
     async function inTurn(path: string, lists: unknown[][], settle: Settle, errand: Errand | undefined, alone: () => Promise<void>): Promise<void> {
-        for (;;) {
-            const work = runs.call(path, lists, settle, errand)
-            if (work) return join(work)
-            const ending = runs.ending()
-            if (!ending) return alone()
-            await join(ending)
-        }
+        const work = runs.call(path, lists, settle, errand)
+        return work ? join(work) : alone()
     }
     const host: HostFunctions = {
         settled: runs.settled,

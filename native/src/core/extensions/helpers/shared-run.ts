@@ -15,6 +15,8 @@ export type Errand = {
     behind: boolean
     /** Asked right before the call starts: false = nobody needs it any more, it fails unstarted */
     wanted?: () => boolean
+    /** true = the user waits for it by now: done once more when another call's failure closed the sandbox (loader.ts) */
+    waited?: () => boolean
     /** Set by the run; to be called after `behind` became true */
     onBehind?: () => void
 }
@@ -62,6 +64,7 @@ type Job = {
     errand?: Errand
     left: Set<number>
     started: boolean
+    late: boolean
     resolve: () => void
     reject: (error: unknown) => void
 }
@@ -76,18 +79,17 @@ type Run = {
     began?: number
     /** The script waits for its next call */
     answer?: (next: Question | null) => void
-    /** Its end; rejected with "closed" when it was cut off */
-    over: Promise<void>
 }
 
 export type SharedRuns = {
     /** The host functions `next` and `settled` */
     next: (id: unknown) => Promise<Question | null>
     settled: (payload: unknown) => null
-    /** Puts the call into a run that still takes calls; undefined when there is none and it is no errand */
+    /**
+     * Puts the call into a run; undefined when there is none and it is no errand. One the user waits for goes into a run
+     * of any age: behind a call that hangs it would wait for the end of that run's time
+     */
     call: (path: string, lists: unknown[][], settle: Settle, errand?: Errand) => Promise<void> | undefined
-    /** The end of a run that takes no more calls: one of its own must not start when that run's time closes the sandbox */
-    ending: () => Promise<void> | undefined
     /** The calls of a plain run of `__callEach`: gives its round and the end of it */
     round: (settle: Settle) => { round: number, end: () => void }
 }
@@ -100,7 +102,7 @@ export function sharedRuns({ limits, now, start, close }: {
     /** Closes the sandbox: a call ran out of memory */
     close: () => Promise<void>
 }): SharedRuns {
-    // what a late call has left of the run's time: two thirds of it
+    // a call that starts later than this has too little left of the run's time to fail by it
     const intakeMs = (limits?.timeMs ?? DEFAULT_SANDBOX_LIMITS.timeMs) / 3
     const runs = new Map<number, Run>()
     const rounds = new Map<number, (index: number, value: unknown, error: string | undefined) => void>()
@@ -111,6 +113,8 @@ export function sharedRuns({ limits, now, start, close }: {
         rounds.delete(job.round)
         if (job.errand) job.errand.onBehind = undefined
     }
+
+    const isLate = ({ began }: Run) => began !== undefined && now() - began >= intakeMs
 
     /** Answers the script's question when there is something to say: the next call, or that the run is over */
     function serve(run: Run) {
@@ -129,6 +133,7 @@ export function sharedRuns({ limits, now, start, close }: {
         run.answer = undefined
         if (job) {
             job.started = true
+            job.late = isLate(run)
             answer({ path: job.path, round: job.round, lists: job.lists })
             return
         }
@@ -137,7 +142,7 @@ export function sharedRuns({ limits, now, start, close }: {
     }
 
     function open(): Run {
-        const run: Run = { id: ++last, jobs: [], over: Promise.resolve() }
+        const run: Run = { id: ++last, jobs: [] }
         runs.set(run.id, run)
         const over = (error: SandboxError) => {
             runs.delete(run.id)
@@ -145,16 +150,11 @@ export function sharedRuns({ limits, now, start, close }: {
             for (const job of [...run.jobs]) {
                 finish(run, job)
                 // "closed" = by another call's failure: the loader asks once more (loader.ts)
-                const own = job.errand?.behind || (job.started && error.kind === "time")
+                const own = (job.errand?.behind && !job.errand.waited?.()) || (job.started && !job.late && error.kind === "time")
                 job.reject(own ? error : new SandboxError("closed", `the run it shared ended: ${error.message}`))
             }
         }
-        run.over = start(run.id).then(() => over(new SandboxError("closed", "the run is over")), error => {
-            const failure = sandboxErrorFrom(error)
-            over(failure)
-            throw new SandboxError("closed", `the run before it ended: ${failure.message}`)
-        })
-        run.over.catch(() => undefined)
+        void start(run.id).then(() => over(new SandboxError("closed", "the run is over")), error => over(sandboxErrorFrom(error)))
         return run
     }
 
@@ -175,13 +175,13 @@ export function sharedRuns({ limits, now, start, close }: {
             return null
         },
         call: (path, lists, settle, errand) => {
-            let run = [...runs.values()].find(({ began }) => began === undefined || now() - began < intakeMs)
+            let run = [...runs.values()].find(other => !errand?.behind || !isLate(other))
             if (!run && !errand) return undefined
             if (lists.length === 0) return Promise.resolve()
             run ??= open()
             const into = run
             return new Promise<void>((resolve, reject) => {
-                const job: Job = { round: ++last, path, lists, settle, errand, left: new Set(lists.keys()), started: false, resolve, reject }
+                const job: Job = { round: ++last, path, lists, settle, errand, left: new Set(lists.keys()), started: false, late: false, resolve, reject }
                 into.jobs.push(job)
                 rounds.set(job.round, (index, value, text) => {
                     const failure = text === undefined ? null : sandboxErrorFrom(new EngineFailure("error", text))
@@ -203,7 +203,6 @@ export function sharedRuns({ limits, now, start, close }: {
                 serve(into)
             })
         },
-        ending: () => runs.values().next().value?.over,
         round: settle => {
             const round = ++last
             rounds.set(round, (index, value, error) => settle(index, error === undefined

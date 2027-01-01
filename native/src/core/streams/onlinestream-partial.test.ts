@@ -6,7 +6,7 @@ import type { ExtensionPlace } from "../extensions/manage/installed"
 import { closeExtensionSandboxes } from "../extensions/manage/manage"
 import { nodeSandboxEngine } from "../extensions/sandbox/node-engine"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
-import { PENDING_JOIN_MS, PREFERRED_WAIT_MS, forgetStreamCache } from "./onlinestream"
+import { PENDING_JOIN_MS, PREFERRED_WAIT_MS, forgetStreamCache, shortenedStreamAnswers } from "./onlinestream"
 
 /*
  * Two made-up providers. "servers" has a slow and a quick server by name and knows nothing of `partial`; "steps" answers
@@ -258,4 +258,15 @@ describe("another episode than the one still being looked up", () => {
         expect(urls(await ahead)).toEqual(["2"])
         await rest
     })
+})
+
+it("an answer whose rest failed goes with its time, and with the cache", async () => {
+    await source("steps", 2)
+    expect(shortenedStreamAnswers()).toBe(1)
+    now += 3_600_000
+    await source("servers", 3)
+    expect(shortenedStreamAnswers()).toBe(0)
+    await source("steps", 2)
+    await forgetStreamCache(105333)
+    expect(shortenedStreamAnswers()).toBe(0)
 })

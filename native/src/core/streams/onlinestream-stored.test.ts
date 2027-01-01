@@ -25,8 +25,8 @@ class Provider {
     }
     async findEpisodes(id) {
         console.log("list " + id)
-        const [count, address] = (await (await fetch("https://wait.example/1500")).text()).split(" ")
-        return Array.from({ length: Number(count) }, (_, index) => ({ id: id + "/" + address + "/" + (index + 1), number: index + 1, url: "https://site.example/" + index }))
+        const [count, address, shift] = (await (await fetch("https://wait.example/1500")).text()).split(" ")
+        return Array.from({ length: Number(count) }, (_, index) => ({ id: id + "/" + address + "/" + (index + 1 + Number(shift || 0)), number: index + 1, url: "https://site.example/" + index }))
     }
     async findEpisodeServer(episode, server) {
         console.log("server " + episode.id + " " + JSON.stringify(episode.prefer || null) + (episode.complete ? " complete" : ""))
@@ -263,6 +263,15 @@ describe("the source", () => {
         restart()
         await source(1, PART)
         expect(asked("server")).toEqual(["server show/b/1 null"])
+    }, 20_000)
+
+    it("takes the list of now when the stored one is old: the site may count differently since", async () => {
+        await list()
+        restart()
+        now += 8 * 86_400_000
+        site = "3 a 1"
+        await source(1, PART)
+        expect(asked("server")).toEqual(["server show/a/2 null"])
     }, 20_000)
 })
 

@@ -53,11 +53,11 @@ afterEach(() => loader.closeAll())
 
 const open = (limits?: Partial<SandboxLimits>) => loader.use(MANIFEST, {}, async () => undefined, limits)
 const urgent = (name: string, ms: number, preferences = {}) => loader.call<string>(MANIFEST, preferences, "wait", name, ms)
-async function behind(name: string, ms: number, method = "wait", wanted?: () => boolean): Promise<unknown> {
+async function behind(name: string, ms: number, method = "wait", wanted?: () => boolean, waited?: () => boolean): Promise<unknown> {
     let answer: PromiseSettledResult<unknown> | undefined
     await loader.callEach(MANIFEST, {}, method, [[name, ms]], (_index, result) => {
         answer = result
-    }, { behind: true, wanted })
+    }, { behind: true, wanted, waited })
     if (answer?.status !== "fulfilled") throw answer?.reason
     return answer.value
 }
@@ -153,19 +153,38 @@ describe("the end of the shared run", () => {
 })
 
 describe("a shared run that is cut off", () => {
-    it("the time limit ends the background call; calls after a third of it run on their own", async () => {
+    it("the time limit ends the background call; a late call the user waits for does not wait for that", async () => {
         await open({ timeMs: 900 })
         const slow = kindOf(behind("slow", 5000))
         await pause(50)
         expect(await urgent("early", 50)).toBe("early")
         await pause(350)
         const start = performance.now()
-        // too late for this run: done once more in a new sandbox after the limit closed this one
         expect(await urgent("late", 20)).toBe("late")
-        expect(performance.now() - start).toBeGreaterThan(200)
+        expect(performance.now() - start).toBeLessThan(200)
         expect(await slow).toBe("time")
         expect(count("start late")).toBe(1)
         expect(joined).toBe(0)
+    })
+
+    it("a call that started late in the run and had not its whole time is done once more", async () => {
+        await open({ timeMs: 900 })
+        const slow = kindOf(behind("slow", 5000))
+        await pause(600)
+        expect(await urgent("late", 500)).toBe("late")
+        expect(await slow).toBe("time")
+        expect([count("start late"), count("end late")]).toEqual([2, 1])
+    })
+
+    it("one in the background the user waits for by now is done once more, the others are not", async () => {
+        await open({ memoryBytes: 24 * 1024 * 1024 })
+        const left = kindOf(behind("left", 400))
+        const taken = behind("taken", 400, "wait", undefined, () => true)
+        await pause(50)
+        expect(await kindOf(behind("fill", 0, "fill"))).toBe("memory")
+        expect(await left).not.toBe("fine")
+        expect(await taken).toBe("taken")
+        expect([count("end left"), count("end taken")]).toEqual([0, 1])
     })
 
     it("a call that was running when the time ran out says so, one that had not started runs again", async () => {
