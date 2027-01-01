@@ -104,7 +104,7 @@ describe("the preview of a file", () => {
 })
 
 describe("the preview of a playlist", () => {
-    it("measures four segments and two of the sound, and counts them up", async () => {
+    it("measures ten segments and two of the sound, and counts them up", async () => {
         offers(source("auto", "main.m3u8"))
         master(`#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="Japanese",LANGUAGE="ja",DEFAULT=YES,URI="sound.m3u8"`,
             `#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360,AUDIO="a"`, "low.m3u8",
@@ -113,7 +113,7 @@ describe("the preview of a playlist", () => {
         playlist("high", 100, 2_000_000)
         playlist("sound", 50, 60_000)
         expect(await preview("360p")).toEqual({ quality: "360p", heights: [1080, 360], bytes: 43_000_000 })
-        expect(asked.filter(line => /low-\d+\.ts/.test(line))).toHaveLength(4)
+        expect(asked.filter(line => /low-\d+\.ts/.test(line))).toHaveLength(10)
         expect(asked.filter(line => /sound-\d+\.ts/.test(line))).toHaveLength(2)
         expect(asked.filter(line => line.includes(".ts") && !line.startsWith("HEAD"))).toEqual([])
         expect((await preview("1080p")).bytes).toBe(203_000_000)
