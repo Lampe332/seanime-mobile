@@ -188,6 +188,13 @@ export function storedEpisodes(items: OfflineItem[] | undefined, mediaId: number
         .map(episodeNumber))
 }
 
+/** What the picker says of a saved episode: one dub of it can be saved, so in which language that is */
+export function savedText(items: OfflineItem[] | undefined, mediaId: number, number: number, dubbed: boolean, t: Translate): string {
+    const item = dubbed ? items?.find(other => other.mediaId === mediaId && episodeNumber(other) === number && inAudio(other, true)) : undefined
+    const label = item ? audioLabel(item, t) : ""
+    return [t("Saved", "Gespeichert"), item?.audioLanguage ? label : ""].filter(Boolean).join(" · ")
+}
+
 /** The picker's quick selections: the whole season, from the current episode on, only the current one. */
 export function downloadPresets(available: number[], current: number | null) {
     const from = current || 1

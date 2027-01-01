@@ -6,6 +6,7 @@
   - The player used to load the beginning of every episode twice. It doesn't anymore, which also saves data
   - The first good source plays right away while the app keeps looking for other languages and subtitles. Your extension has to support this, Medley does from 0.24.7 on
 - ⚡️ Online streaming: The next episode is looked up while you still watch the current one
+- 🎉 Downloads: Pick the language right in the download sheet, next to the quality. Your extension has to name its languages, Medley does
 - ⚡️ Downloads: Streamed episodes load several parts at once. In an Android emulator a German episode took 18 seconds instead of 64, and an Italian one 20 instead of 206. How much you gain depends on the source
 - ⚡️ Anime pages: A list of episodes you opened before shows at once and refreshes in the background
 - ⚡️ Player: The subtitle you use loads first, the others follow while the episode plays

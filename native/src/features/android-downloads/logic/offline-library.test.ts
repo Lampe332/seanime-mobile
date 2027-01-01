@@ -1,6 +1,6 @@
 import type { AnilistAnime, OfflinePreview, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
-import { activePreset, audioLabel, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isHeightMissing, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, previewText, resumeAction, savedQuality, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
+import { activePreset, audioLabel, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isHeightMissing, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, previewText, resumeAction, savedQuality, savedText, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -183,6 +183,7 @@ describe("episode picker", () => {
         expect([...storedEpisodes(items, 1, false)].sort()).toEqual([1, 2, 5])
         expect([...storedEpisodes(items, 1, true)]).toEqual([4])
         expect([audioLabel(item("8", { audioLanguage: "en", dubbed: true }), en => en), audioLabel(item("8", { dubbed: true }), en => en), audioLabel(item("8"), en => en)]).toEqual(["English", "Dub", "Sub"])
+        expect([savedText([item("7", { audioLanguage: "en", dubbed: true })], 1, 7, true, en => en), savedText([item("7", { dubbed: true })], 1, 7, true, en => en), savedText([item("7")], 1, 7, false, en => en)]).toEqual(["Saved · English", "Saved", "Saved"])
         // a dub in any other language is a saved dub as well
         expect([...storedEpisodes([item("7", { audioLanguage: "en", dubbed: true })], 1, true)]).toEqual([7])
     })
