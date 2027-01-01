@@ -210,6 +210,7 @@ export async function offlineAction(environment: OfflineEnvironment, body: unkno
             if (row.item.status === "failed") {
                 row.tries = 0
                 row.retryAt = 0
+                row.source = { ...row.source, spare: undefined, others: undefined }
                 await change(s, row, { status: "queued", failure: undefined, error: undefined })
             }
             break

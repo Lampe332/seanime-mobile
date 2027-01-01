@@ -47,6 +47,22 @@ export function chooseSource<T extends Labelled>(sources: T[], server: string, q
 }
 
 /**
+ * The sources a download may take, the best first: what `chooseSource` names, then what it names without that one. Another
+ * server only where the sources do not name their language: a server may stand for one, and a download never changes it.
+ */
+export function sourcesInOrder<T extends Labelled & { audioLanguages?: unknown }>(sources: T[], server: string, quality: string): T[] {
+    const first = chooseSource(sources, server, quality)
+    const ordered: T[] = []
+    let left = first ? sources.filter(source => source.server === first.server || !(first.audioLanguages || source.audioLanguages)) : []
+    for (let next = first; next; next = chooseSource(left, text(next.server), quality)) {
+        const taken = next
+        ordered.push(taken)
+        left = left.filter(source => source.url !== taken.url)
+    }
+    return ordered
+}
+
+/**
  * The quality a download of these sources will have, as far as their labels tell it for sure; null: only the files will
  * show it. An HLS address may hold several streams, its label is sure only where it names the wanted height.
  */

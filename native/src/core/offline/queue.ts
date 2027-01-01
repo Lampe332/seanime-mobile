@@ -112,6 +112,10 @@ export async function change(s: Service, row: Row, fields: Partial<OfflineItem>)
 async function failed(s: Service, row: Row, failure: OfflineFailure, error: string, again: boolean, wait = 0): Promise<void> {
     try {
         if (again && row.tries < RETRY_PAUSES_MS.length) {
+            // a new address did not help: the next try takes the provider's next source. A broken connection may be the user's own, it gets one try more.
+            if ((row.source.others ?? 0) > 0 && row.tries >= (failure === "SOURCE_REFUSED" ? 1 : 2)) {
+                row.source = { ...row.source, spare: (row.source.spare ?? 0) + 1, others: row.source.others! - 1 }
+            }
             row.retryAt = s.environment.core.now() + Math.max(RETRY_PAUSES_MS[row.tries]!, Math.min(wait, LONGEST_WAIT_MS))
             row.tries += 1
             await change(s, row, { status: "queued" })
@@ -195,6 +199,7 @@ async function begin(s: Service, row: Row): Promise<void> {
         await change(s, row, { status: "resolving", failure: undefined, error: undefined })
         const plan = await planOf(s, row)
         if (!mine()) return
+        row.source = { ...row.source, others: plan.others || undefined }
         // handing some hundred parts to the loader is a piece of its own
         await s.environment.core.pause("offline: loader")
         if (!mine()) return

@@ -270,3 +270,29 @@ it("an answer whose rest failed goes with its time, and with the cache", async (
     await forgetStreamCache(105333)
     expect(shortenedStreamAnswers()).toBe(0)
 })
+
+describe("the source of a download", () => {
+    const SAVES = { saves: true, prefer: { server: "quick" } }
+
+    it("is asked of the wanted server alone, and of all on a new try", async () => {
+        expect(urls(await source("servers", 2, SAVES))).toEqual(["quick"])
+        expect(asked("server")).toEqual(["server quick"])
+        expect(urls(await source("servers", 2, { ...SAVES, refresh: true }))).toEqual(["slow", "quick"])
+    })
+
+    it("is what the player has found, when it has", async () => {
+        await source("servers", 2)
+        expect(urls(await source("servers", 2, SAVES))).toEqual(["slow", "quick"])
+        expect(asked("server")).toHaveLength(2)
+    })
+
+    it("does not take away what the player asks for", async () => {
+        await source("servers", 2, SAVES)
+        expect(urls(await source("servers", 2))).toEqual(["slow", "quick"])
+    })
+
+    it("names the download to the extension, which then gives no part of its answer", async () => {
+        await source("steps", 1, { saves: true, prefer: { server: "one" } })
+        expect(asked("server")[0]).toBe("server -")
+    })
+})

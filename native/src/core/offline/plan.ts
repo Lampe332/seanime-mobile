@@ -4,7 +4,7 @@ import { type LoaderPart, type LoaderRequest, retryAfterMs, worthAnotherTry } fr
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { chooseAudio, chooseVariant, HlsUnavailable, isMasterPlaylist, readMaster, readMedia } from "./hls"
-import { chooseSource, heightOf, isHls, isVideoFile, qualityName } from "./quality"
+import { heightOf, isHls, isVideoFile, qualityName, sourcesInOrder } from "./quality"
 import { isRecord, text } from "../values"
 import type { Direct, OfflineFailure, OfflineItem, OfflineSubtitle, Row, Service, Subtitle } from "./types"
 
@@ -70,6 +70,27 @@ async function answerOf(core: Pick<CoreEnvironment, "fetch">, method: "GET" | "H
     }
 }
 
+/** A plain file comes in pieces of this size, several at once; one of less than two pieces comes as it is */
+const PIECE_BYTES = 4 * 1024 ** 2
+
+/** The size of a file whose source gives any piece of it (RFC 9110 §14.4); 0: it gives only the whole file */
+async function sizeInPieces(core: Pick<CoreEnvironment, "fetch">, url: string, headers: Record<string, string>): Promise<number> {
+    const patience = new AbortController()
+    const timer = setTimeout(() => patience.abort(), PLAYLIST_PATIENCE_MS)
+    try {
+        const answer = await core.fetch(url, { method: "GET", headers: { ...headers, Range: "bytes=0-0" }, signal: patience.signal })
+        return answer.status === 206 ? Number(/^bytes 0-0\/(\d+)$/i.exec(answer.headers.get("content-range")?.trim() ?? "")?.[1] ?? 0) : 0
+    }
+    catch {
+        return 0
+    }
+    finally {
+        clearTimeout(timer)
+        // a source that answers with the whole file must not send it
+        patience.abort()
+    }
+}
+
 const PICTURE_ENDINGS = ["jpg", "jpeg", "png", "webp", "avif", "gif"]
 
 export type Picture = { field: "coverAsset" | "bannerAsset" | "episodeImageAsset", url: string, name: string }
@@ -93,20 +114,24 @@ function soundLanguage(language: string, dubbed: boolean): string {
 export const wantedQuality = (row: Row): string => row.source.wanted ?? row.item.quality
 
 /** The provider's source for the episode (quality.ts chooseSource) and the label of its quality */
-async function providerSource(s: Service, row: Row): Promise<Direct & { label: string, server: string }> {
+async function providerSource(s: Service, row: Row): Promise<Direct & { label: string, server: string, others: number }> {
     const item = row.item
     const answer = await s.environment.sources({
         mediaId: item.mediaId,
         provider: item.provider,
         episodeNumber: Number(item.episode),
         dubbed: item.dubbed,
+        server: item.server,
         // after a failure the addresses the core kept may be the reason
         refresh: row.tries > 0,
     })
     const sources = (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord)
-    const chosen = chooseSource(sources, item.server, wantedQuality(row))
+    const usable = sourcesInOrder(sources, item.server, wantedQuality(row))
+    // those before it refused; the last one is asked again when none is left
+    const place = Math.min(row.source.spare ?? 0, usable.length - 1)
+    const chosen = usable[place]
     if (!chosen) throw new CoreError(`${item.provider}: no video sources found for episode ${item.episode}`, 404)
-    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server) }
+    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server), others: usable.length - 1 - place }
 }
 
 /**
@@ -126,10 +151,10 @@ function markOf(row: Row, source: Direct & { server: string, label: string }, he
  * The loader's request for an episode, the names its files will have and the quality they have. The subtitles come first: they are small, and
  * the bar then runs with the picture's parts to its end.
  */
-export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string }> {
+export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number }> {
     const { core, device } = s.environment
     const item = row.item
-    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "" } : await providerSource(s, row)
+    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0 } : await providerSource(s, row)
     let height = heightOf(source.label)
     let bandwidth = 0
     const folder = `${device.root}/episodes/${item.id}`
@@ -184,7 +209,10 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
     }
     else {
         files.video = `video.${endingOf(source.url, ["mp4", "mkv", "webm", "m4v", "mov"], "mp4")}`
-        parts.push({ url: source.url, path: `${folder}/${files.video}` })
+        const path = `${folder}/${files.video}`
+        const size = await sizeInPieces(core, source.url, source.headers)
+        if (size < 2 * PIECE_BYTES) parts.push({ url: source.url, path })
+        else for (let from = 0; from < size; from += PIECE_BYTES) parts.push({ url: source.url, path, range: { from, length: Math.min(PIECE_BYTES, size - from) } })
     }
     const mark = markOf(row, source, height, bandwidth, parts, subtitles)
     // the pictures last: the episode does not wait for them, and it is ready without them when their source gives none
@@ -195,6 +223,7 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
         audioLanguage,
         quality: qualityName(height),
         mark,
+        others: source.others,
         request: { id: item.id, url: parts[0]!.url, headers: source.headers, path: `${folder}/${files.video}`, title, parts, continueParts: true },
     }
 }
@@ -226,8 +255,9 @@ function finalAnswer(error: CoreError): boolean {
 
 /**
  * A refusal that describes the moment is tried again (loader.ts). Any other refusal of an address the provider gave
- * gets one new try with a freshly asked source: such addresses run out. The player's own address cannot be asked anew.
+ * gets one new try with a freshly asked source: such addresses run out. Refused again, it is the turn of the provider's
+ * next source (queue.ts `failed`). The player's own address cannot be asked anew.
  */
 export function refusedAgain(row: Row, status: number | null): boolean {
-    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (row.tries === 0 && !row.source.direct)
+    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (!row.source.direct && (row.tries === 0 || (row.source.others ?? 0) > 0))
 }

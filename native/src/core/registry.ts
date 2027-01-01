@@ -223,7 +223,7 @@ async function offline(environment: CoreEnvironment): Promise<OfflineEnvironment
         core: environment,
         device: await environment.offline(),
         // the extensions are opened when a download asks for its source, not before
-        sources: async request => episodeSource(await streams(environment), request),
+        sources: async ({ server, ...request }) => episodeSource(await streams(environment), { ...request, saves: true, prefer: { server } }),
         episodes: mediaId => animeWithEpisodes(environment, mediaId),
         watched: episode => offlineWatched(environment, episode),
     }

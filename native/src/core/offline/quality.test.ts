@@ -1,7 +1,7 @@
 // geschrieben nach: den Regeln in quality.ts (Wahl der Quelle und was ihr Name über die Höhe sagt); erfundene Werte, kein Server-Quelltext
 
 import { describe, expect, it } from "vitest"
-import { chooseSource, heightOf, isHls, sureQuality } from "./quality"
+import { chooseSource, heightOf, isHls, sourcesInOrder, sureQuality } from "./quality"
 
 const source = (quality: string, type = "mp4", server = "First") => ({ server, quality, type, url: `https://cdn.example/${type}` })
 
@@ -9,6 +9,14 @@ describe("the quality of a source", () => {
     it("reads the height a label names, and only a height", () => {
         expect(["1080p", "Sub - 480p", "480P HLS", "1280x720", " 720 ", "1080p60", "Addon 5.1 2160p 1234 MB"].map(heightOf)).toEqual([1080, 480, 480, 720, 720, 1080, 2160])
         expect(["", "auto", "Default", "1234 MB", "S01E100"].map(heightOf)).toEqual([0, 0, 0, 0, 0])
+    })
+
+    it("names the other sources a download may take, never one of another language", () => {
+        const named = (server: string, url: string, audioLanguages?: string[]) => ({ server, url, quality: "1080p", type: "mp4", audioLanguages })
+        const urls = (sources: ReturnType<typeof named>[], server: string) => sourcesInOrder(sources, server, "1080p").map(source => source.url)
+        expect(urls([named("English", "e", ["en"]), named("German", "a", ["de"]), named("German", "b", ["de"])], "German")).toEqual(["a", "b"])
+        expect(urls([named("First", "a"), named("Second", "b")], "Second")).toEqual(["b", "a"])
+        expect(urls([], "First")).toEqual([])
     })
 
     it("takes label, height, auto, then the nearest height, of the wanted server when it has one", () => {

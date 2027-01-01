@@ -70,14 +70,18 @@ let t: ReturnType<typeof testDevice>
 let pages: Map<string, string | number>
 /** The Content-Type of an address, where a test needs one */
 let kinds: Map<string, string>
+/** The Content-Range of an address whose source gives single pieces */
+let pieces: Map<string, string>
 let asked: { episodeNumber: number, refresh: boolean }[]
 /** Another answer of the provider than the usual sources; null: the usual ones */
 let answer: ((episodeNumber: number) => Promise<unknown>) | null
 let events: CoreEvent[]
 let endEvents = () => {}
 
-const fetchPage: HttpFetch = async url => {
+const fetchPage: HttpFetch = async (url, options) => {
     const page = pages.get(url)
+    const piece = (options?.headers as Record<string, string> | undefined)?.Range ? pieces.get(url) : undefined
+    if (piece) return { status: 206, headers: { get: name => name.toLowerCase() === "content-range" ? piece : null }, text: async () => "" }
     if (page === undefined) throw new TypeError("Network request failed")
     return { status: typeof page === "number" ? page : 200, headers: { get: name => name.toLowerCase() === "content-type" ? kinds.get(url) ?? null : null }, text: async () => (typeof page === "number" ? "" : page) }
 }
@@ -128,6 +132,7 @@ beforeEach(async () => {
     t = testDevice()
     pages = new Map()
     kinds = new Map()
+    pieces = new Map()
     asked = []
     answer = null
     events = []
@@ -456,6 +461,7 @@ describe("failures", () => {
     })
 
     it("of an address the provider gave get one new try with a freshly asked source", async () => {
+        answer = async () => ({ videoSources: [{ server: "First", url: "https://cdn.example/1.mp4", quality: "auto", type: "mp4" }] })
         await offlineBatch(environment(), batch([1]))
         await reaches("105333-1-sub", "downloading")
         t.send(failedEvent("105333-1-sub", "SOURCE_REFUSED", 403))
@@ -469,6 +475,67 @@ describe("failures", () => {
         // a failed episode may be queued again
         expect(await offlineBatch(environment(), batch([1]))).toBe(1)
         await reaches("105333-1-sub", "downloading")
+    })
+})
+
+describe("a source that refuses again with a fresh address", () => {
+    const german = (name: string) => ({ server: "German", audioLanguages: ["de"], headers: {}, url: `https://${name}.example/1.mp4`, quality: "1080p", type: "mp4" })
+    const loaded = () => t.requests.at(-1)?.parts?.[0]?.url
+
+    it("gives its place to the next one in the same language; the last one's refusal ends it, and a retry begins with the first", async () => {
+        answer = async () => ({ videoSources: [{ ...german("english"), server: "English", audioLanguages: ["en"] }, german("best"), german("spare")] })
+        await offlineBatch(environment(), batch([1], { server: "German", quality: "1080p" }))
+        for (const [index, address] of ["best", "best", "spare"].entries()) {
+            await reaches("105333-1-sub", "downloading")
+            expect(loaded()).toBe(`https://${address}.example/1.mp4`)
+            t.send(failedEvent("105333-1-sub", "SOURCE_REFUSED", 403))
+            await reaches("105333-1-sub", index < 2 ? "queued" : "failed")
+            now += RETRY_PAUSES_MS[index]! + 1
+            await lookAgain()
+        }
+        await offlineAction(environment(), { action: "retry", id: "105333-1-sub" })
+        await reaches("105333-1-sub", "downloading")
+        expect(loaded()).toBe("https://best.example/1.mp4")
+    })
+
+    it("a broken connection gets one try more before that", async () => {
+        answer = async () => ({ videoSources: [german("best"), german("spare")] })
+        await offlineBatch(environment(), batch([1], { server: "German", quality: "1080p" }))
+        const addresses: (string | undefined)[] = []
+        for (const pause of RETRY_PAUSES_MS) {
+            await reaches("105333-1-sub", "downloading")
+            addresses.push(loaded())
+            t.send(failedEvent("105333-1-sub", "CONNECTION"))
+            await reaches("105333-1-sub", "queued")
+            now += pause + 1
+            await lookAgain()
+        }
+        await reaches("105333-1-sub", "downloading")
+        expect([...addresses, loaded()].map(address => address?.slice(8, 12))).toEqual(["best", "best", "best", "spar"])
+    })
+})
+
+describe("a plain file", () => {
+    const load = async (size: string | null) => {
+        pages.set("https://cdn.example/1.mp4", "")
+        if (size) pieces.set("https://cdn.example/1.mp4", size)
+        await offlineBatch(environment(), batch([1]))
+        await reaches("105333-1-sub", "downloading")
+        return t.requests.at(-1)!.parts!.filter(part => part.path?.endsWith("video.mp4"))
+    }
+    const MB = 1024 ** 2
+
+    it("comes in pieces that make up the whole when its source gives pieces", async () => {
+        const parts = await load(`bytes 0-0/${10 * MB + 5}`)
+        expect(parts.map(part => part.range)).toEqual([{ from: 0, length: 4 * MB }, { from: 4 * MB, length: 4 * MB }, { from: 8 * MB, length: 2 * MB + 5 }])
+    })
+
+    it("comes whole when its source gives only that, does not say how long it is, or it is small", async () => {
+        expect(await load(null)).toEqual([expect.not.objectContaining({ range: expect.anything() })])
+    })
+
+    it("comes whole when it is small", async () => {
+        expect(await load(`bytes 0-0/${5 * MB}`)).toHaveLength(1)
     })
 })
 

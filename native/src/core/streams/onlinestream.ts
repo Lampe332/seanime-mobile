@@ -740,6 +740,9 @@ async function askServer(run: SourceRun, index: number, server: string, asked: P
  * The episode comes from the stored list when there is one, without waiting for the anime; if nothing plays with it, once
  * more from the provider's list of now.
  *
+ * `saves`: for a download. The extension hears it with the wanted server (`prefer`), so that it need not look for anything
+ * else; its answer may name several sources of that server, the later ones for when the first refuses.
+ *
  * What the user does not wait for (`ahead`, the rest of a partial answer, the servers left once one has sources) is an
  * errand: another episode's request does not stand behind it in the extension's sandbox.
  */
@@ -751,11 +754,15 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     if (typeof number !== "number" || !Number.isFinite(number)) throw new CoreError("episodeNumber is required", 400)
     const provider = await providerOf(environment, textOf(request, "provider"))
     const dub = request.dubbed === true
-    const key = `${provider.id}|${mediaId}|${dub}|source|${number}`
+    const saves = request.saves === true
+    const played = `${provider.id}|${mediaId}|${dub}|source|${number}`
+    const there = kept.get(played)
+    // a download takes what the player has found; else it asks for its own server alone and leaves the player's work alone
+    const key = saves && !(request.refresh !== true && there?.settled && there.until > environment.core.now()) ? `${played}|saves|${text(recordOf(request.prefer).server)}` : played
     if (request.refresh === true) kept.delete(key)
     const ahead = request.ahead === true
     const before = kept.get(key)
-    if (!ahead) {
+    if (!ahead && !saves) {
         wished = `${mediaId}|${number}`
         const running = runs.get(key)
         if (running) running.ahead = false
@@ -801,7 +808,7 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
         }
         const ask = async (listedAs: Json, servers: string[]): Promise<SourceAnswer> => {
             if (!wanted()) throw new CoreError(`${provider.id}: episode ${number} is no longer wanted`, 409)
-            const episode = withoutUndefined({ ...listedAs, acceptsPartial: true, prefer: run.prefer })
+            const episode = withoutUndefined({ ...listedAs, ...(saves ? { saves } : { acceptsPartial: true }), prefer: run.prefer })
             run.askedAt = environment.core.now()
             run.parts = servers.map(() => [])
             run.done = servers.map(() => false)
@@ -847,6 +854,12 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
             const settings = providers.find(item => item.id === provider.id)
             const servers = settings && settings.episodeServers.length > 0 ? settings.episodeServers : [""]
             try {
+                // a download needs the server it was asked for, the others only when that one fails
+                const own = text(preferred.server)
+                if (saves && request.refresh !== true && servers.length > 1 && servers.includes(own)) {
+                    const alone = await ask(episode, [own]).catch(() => null)
+                    if (alone) return alone
+                }
                 return await ask(episode, servers)
             }
             catch (error) {

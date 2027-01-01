@@ -112,7 +112,7 @@ export type OfflineDevice = {
     freeBytes?: () => Promise<number | null>
 }
 
-type SourceRequest = { mediaId: number, provider: string, episodeNumber: number, dubbed: boolean, refresh: boolean }
+type SourceRequest = { mediaId: number, provider: string, episodeNumber: number, dubbed: boolean, server: string, refresh: boolean }
 
 export type OfflineEnvironment = {
     core: Pick<CoreEnvironment, "fetch" | "now" | "pause" | "database" | "unasked">
@@ -136,10 +136,11 @@ export type Direct = { url: string, type: string, headers: Record<string, string
 /**
  * How the files of an episode are found: `direct` is the address the player had open; without it the provider is asked.
  * `wanted`: the quality the user asked for, noted once the item names the one that is loaded.
+ * `spare`: how many of the provider's sources refused before the one to take now; `others`: how many are left after it.
  * `kept`: what the parts on disk belong to (`markOf`); missing before the first run.
  */
 /** `watched`: seen to its 80 % while the player still ran; gone once the player stopped */
-export type Source = { direct?: Direct, old?: true, wanted?: string, kept?: string, watched?: true }
+export type Source = { direct?: Direct, old?: true, wanted?: string, spare?: number, others?: number, kept?: string, watched?: true }
 
 /**
  * Not written down: `run` is where the loader's present run began (its first message), `handed` that the loader has the
