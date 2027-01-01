@@ -16,7 +16,7 @@ internal class Refused(val status: Int, val retryAfter: String? = null) : Runtim
  */
 internal class LoaderAhead(
     private val count: Int,
-    /** Whether a part may come ahead; a plain whole file may not, it goes on from its bytes on disk */
+    /** Whether a part may come ahead. A plain whole file goes on from its bytes on disk, and the small hosts of subtitles refuse several at once */
     private val may: (Int) -> Boolean,
     private val place: (Int) -> File,
     private val load: (index: Int, into: File, hold: (HttpURLConnection?) -> Unit) -> Unit,
@@ -75,10 +75,15 @@ internal class LoaderAhead(
 
     private fun start() {
         if (closed || System.nanoTime() < quietUntil) return
-        for (index in at until minOf(count, at + 2 * MOST)) {
+        var near = 0
+        for (index in at until count) {
             // two episodes at the same time often have the same source: they share what one may open
             if (loading >= (if (runs.get() > 1) minOf(width, MOST_BESIDE) else width)) return
-            if (index in states || !may(index)) continue
+            if (!may(index)) continue
+            // the parts that wait for their turn take room on the disk: no more of them than this
+            near += 1
+            if (near > 2 * MOST) return
+            if (index in states) continue
             states[index] = State.LOADING
             loading += 1
             Thread({ work(index) }, "download-part").start()

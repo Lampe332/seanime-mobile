@@ -178,10 +178,6 @@ internal object LoaderParts {
         val open = connectionTo(part.optString("url"), headersOf(part, headers), hold)
         var through = false
         try {
-            if (part.optBoolean("extra")) {
-                open.connectTimeout = 15_000
-                open.readTimeout = 15_000
-            }
             if (from >= 0L) open.setRequestProperty("Range", "bytes=" + from + "-" + (from + length - 1L))
             val status = open.responseCode
             if (status != (if (from >= 0L) 206 else 200)) throw Refused(status)
@@ -292,8 +288,8 @@ internal object LoaderParts {
             may = { index ->
                 val part = parts.getJSONObject(index)
                 // a file with several parts is a stream's; one that is a part by itself is a plain whole file
-                part.has("from") || part.has("key") || part.optBoolean("extra")
-                    || (index > 0 && target(parts, index - 1) == target(parts, index)) || (index + 1 < count && target(parts, index + 1) == target(parts, index))
+                !part.optBoolean("extra") && (part.has("from") || part.has("key")
+                    || (index > 0 && target(parts, index - 1) == target(parts, index)) || (index + 1 < count && target(parts, index + 1) == target(parts, index)))
             },
             place = { index -> File(target(parts, index).path + stamp + "-" + index) },
             load = { index, into, holding -> loadAhead(parts.getJSONObject(index), headers, into, holding, keys) },
@@ -338,6 +334,7 @@ internal object LoaderParts {
             var through = false
             var undone = false
             var passOver = false
+            var reason = ""
             try {
                 val cipher = cipherOf(part, headers, hold, keys)
                 val open = connectionTo(part.optString("url"), headersOf(part, headers), hold)
@@ -449,6 +446,7 @@ internal object LoaderParts {
                 val pause = sourcePause(refused.status, asked, refusals)
                 if (extra && (!waits || pause !in 0L..SIDE_PAUSE_MS || refusals >= TRIES)) {
                     passOver = true
+                    reason = refused.message.orEmpty()
                 } else {
                     // wait as the source asks, longer each time in a row, then ask for the same part: nothing starts from the beginning
                     if (pause < 0L) return Loader.fail(context, id, "SOURCE_REFUSED", refused.status, "HTTP " + refused.status, asked)
@@ -472,6 +470,7 @@ internal object LoaderParts {
                 if (stop != null) return Loader.halt(context, id, stop)
                 if (extra && (!waits || tries >= TRIES)) {
                     passOver = true
+                    reason = error.javaClass.simpleName
                 } else {
                     // a try that brought bytes of a whole file does not count against the limit
                     val now = if (file.isFile) file.length() else 0L
@@ -501,7 +500,7 @@ internal object LoaderParts {
                 // what came of the side file goes; the next part takes its turn
                 cut(file, base)
                 if (tries > 0 || refusals > 0) sidePatience = false
-                Log.i(Loader.TAG, "a side file did not come (part " + (done + 1) + " of " + count + "), the download goes on without it")
+                Log.i(Loader.TAG, "a side file did not come (part " + (done + 1) + " of " + count + ", " + reason + "), the download goes on without it")
                 weightDone += weight
                 done += 1
                 if (done >= count || target(parts, done) != file) base = 0L
