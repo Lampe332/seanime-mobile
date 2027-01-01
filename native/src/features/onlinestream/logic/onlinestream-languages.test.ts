@@ -56,6 +56,10 @@ describe("the languages of an episode's sources", () => {
         expect(languageNotes(dub, dub[0]!, "One", undefined)).toEqual({})
         // a provider that names no languages keeps its plain list
         expect(qualityNotes([{ ...source("1080p"), label: "Fast" }, labelled[0]!])).toEqual({ German: "German · 1080p" })
+        // two sources with one height: the first one plays, and its name stands there, unless the other already plays
+        const two = ["A", "B"].map(name => ({ ...dub[0]!, quality: "720p", label: `${name} · 720p`, url: `https://cdn.example/${name}` }))
+        expect(qualityNotes(two)).toEqual({ "720p": "A · 720p" })
+        expect(qualityNotes(two, two[1])).toEqual({ "720p": "B · 720p" })
     })
 
     it("stays with the pinned source", () => {

@@ -396,7 +396,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
                 if (stremio) rememberPick(value)
                 else setQuality(value)
                 // another height of the same address: nothing else tells the player to load it
-                if (value !== videoSource?.quality && videoSources.some(other => other.quality === value && other.url === videoSource?.url)) setStreamReload(n => n + 1)
+                if (value !== videoSource?.quality && videoSources.find(other => other.quality === value)?.url === videoSource?.url) setStreamReload(n => n + 1)
                 if (heard) setAudioPin({ request: sourceRequest, ...pickedQuality({ ofServer: videoSources, heard, server, quality: value }) })
             },
             audio: (language, inStream) => {

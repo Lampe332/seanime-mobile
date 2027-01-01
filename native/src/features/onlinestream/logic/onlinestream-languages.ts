@@ -56,9 +56,9 @@ export function languageNotes(sources: Source[], running: Source, server: string
     }))
 }
 
-/** The same for each entry of "Quality" */
-export function qualityNotes(sources: Source[]): Record<string, string> {
-    return Object.fromEntries(sources.flatMap(source => source.audioLanguages?.length && source.label ? [[source.quality, source.label]] : []))
+/** The same for each entry of "Quality": of two sources with one height the first plays, unless the other already does */
+export function qualityNotes(sources: Source[], running?: Source): Record<string, string> {
+    return Object.fromEntries([...sources].reverse().concat(running ?? []).flatMap(source => source.audioLanguages?.length && source.label ? [[source.quality, source.label]] : []))
 }
 
 /**
@@ -105,7 +105,7 @@ export function streamLanguages({ sources, ofServer, heard, server, quality, swi
         language: heard.language ?? undefined,
         switching,
         notes: languageNotes(sources, heard.source, server, quality),
-        qualityNotes: qualityNotes(ofServer),
+        qualityNotes: qualityNotes(ofServer, heard.source),
     }
 }
 

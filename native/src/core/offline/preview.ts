@@ -16,7 +16,7 @@ export type OfflinePreview = { quality: string, heights: number[], bytes: number
 export const PREVIEW_PATIENCE_MS = 6_000
 
 /** So many segments stand for the picture, and for the sound, whose data rate hardly changes */
-const PICTURE_SAMPLES = 4
+const PICTURE_SAMPLES = 10
 const SOUND_SAMPLES = 2
 
 /** The length of an address in bytes without loading it; 0: it does not say */
