@@ -110,6 +110,9 @@ function soundLanguage(language: string, dubbed: boolean): string {
     return wanted.some(start => language.toLowerCase().startsWith(start)) ? wanted[0]! : ""
 }
 
+/** The host of an address, which stands for its source */
+export const hostOf = (url: string): string => /^https?:\/\/([^/?#]+)/i.exec(url)?.[1]?.toLowerCase() ?? ""
+
 /** The quality the user asked for; the item names the loaded one once its files were found */
 export const wantedQuality = (row: Row): string => row.source.wanted ?? row.item.quality
 
@@ -126,7 +129,9 @@ async function providerSource(s: Service, row: Row): Promise<Direct & { label: s
         refresh: row.tries > 0,
     })
     const sources = (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord)
-    const usable = sourcesInOrder(sources, item.server, wantedQuality(row))
+    const named = sourcesInOrder(sources, item.server, wantedQuality(row))
+    const awake = named.filter(source => (s.resting.get(hostOf(text(source.url))) ?? 0) <= s.environment.core.now())
+    const usable = awake.length > 0 ? awake : named
     // those before it refused; the last one is asked again when none is left
     const place = Math.min(row.source.spare ?? 0, usable.length - 1)
     const chosen = usable[place]
@@ -151,7 +156,7 @@ function markOf(row: Row, source: Direct & { server: string, label: string }, he
  * The loader's request for an episode, the names its files will have and the quality they have. The subtitles come first: they are small, and
  * the bar then runs with the picture's parts to its end.
  */
-export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number }> {
+export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number, host: string }> {
     const { core, device } = s.environment
     const item = row.item
     const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0 } : await providerSource(s, row)
@@ -224,6 +229,7 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
         quality: qualityName(height),
         mark,
         others: source.others,
+        host: hostOf(source.url),
         request: { id: item.id, url: parts[0]!.url, headers: source.headers, path: `${folder}/${files.video}`, title, parts, continueParts: true },
     }
 }

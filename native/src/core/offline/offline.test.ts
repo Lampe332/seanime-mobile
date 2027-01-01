@@ -13,7 +13,7 @@ import { type CoreEvent, onCoreEvent } from "../events"
 import { matchCoreRoute } from "../registry"
 import { patchAppSwitches } from "../settings/incognito"
 import { firstStart } from "../settings/settings"
-import { AT_ONCE, RETRY_PAUSES_MS } from "./queue"
+import { AT_ONCE, LONGEST_WAIT_MS, RETRY_PAUSES_MS } from "./queue"
 import { OFFLINE_EVENT, OFFLINE_FAILURES, type OfflineDevice, type OfflineEnvironment, type OfflineNetwork } from "./types"
 import { forgetOfflineService, offlineFileAddress } from "./service"
 import { offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlineSnapshot, setOfflineSettings } from "./offline"
@@ -495,6 +495,23 @@ describe("a source that refuses again with a fresh address", () => {
         }
         await offlineAction(environment(), { action: "retry", id: "105333-1-sub" })
         await reaches("105333-1-sub", "downloading")
+        expect(loaded()).toBe("https://best.example/1.mp4")
+    })
+
+    it("one that asks for a long wait rests: this episode and the next one take the other source at once", async () => {
+        answer = async () => ({ videoSources: [german("best"), german("spare")] })
+        await offlineBatch(environment(), batch([1], { server: "German", quality: "1080p" }))
+        await reaches("105333-1-sub", "downloading")
+        t.send({ ...failedEvent("105333-1-sub", "SOURCE_REFUSED", 429), retryAfterMs: 3_500_000 } as LoaderEvent)
+        await vi.waitFor(() => expect(loaded()).toBe("https://spare.example/1.mp4"))
+        await reaches("105333-1-sub", "downloading")
+        // the other one rests too: now there is nothing left but to wait
+        t.send({ ...failedEvent("105333-1-sub", "SOURCE_REFUSED", 429), retryAfterMs: 3_500_000 } as LoaderEvent)
+        await reaches("105333-1-sub", "queued")
+        expect((await itemOf("105333-1-sub"))?.retryAt).toBe(now + LONGEST_WAIT_MS)
+        now += 3_500_001
+        await offlineBatch(environment(), batch([2], { server: "German", quality: "1080p" }))
+        await reaches("105333-2-sub", "downloading")
         expect(loaded()).toBe("https://best.example/1.mp4")
     })
 

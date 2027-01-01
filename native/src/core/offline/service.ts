@@ -55,7 +55,7 @@ async function start(environment: OfflineEnvironment): Promise<Service> {
         rows: new Map((await database.select().from(offlineItems)).map((stored): [string, Row] => [stored.id, rowOf(stored)])),
         wifiOnly: (await database.select().from(offlineSettings))[0]?.wifiOnly ?? false,
         network: await environment.device.network().catch(() => UNKNOWN_NETWORK),
-        active: new Set(),
+        active: new Set(), resting: new Map(),
         turns: new Map(),
         leaving: new Map(),
         ends: [],

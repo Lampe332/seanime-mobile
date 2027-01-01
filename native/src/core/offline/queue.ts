@@ -20,6 +20,8 @@ const PROGRESS_EVERY_MS = 1_000
 
 /** The longest wait of a source (Retry-After) the queue keeps to before a new try */
 export const LONGEST_WAIT_MS = 30 * 60_000
+/** A source that asks for more than this (some close for an hour after a few episodes) is left for another one */
+const LONG_WAIT_MS = 2 * 60_000
 
 export const UNKNOWN_NETWORK: OfflineNetwork = { known: false, connected: true, metered: false }
 
@@ -111,7 +113,12 @@ export async function change(s: Service, row: Row, fields: Partial<OfflineItem>)
 /** `wait`: what the source asked for with its refusal (Retry-After); the next try never comes sooner */
 async function failed(s: Service, row: Row, failure: OfflineFailure, error: string, again: boolean, wait = 0): Promise<void> {
     try {
-        if (again && row.tries < RETRY_PAUSES_MS.length) {
+        if (wait > LONG_WAIT_MS && row.host) s.resting.set(row.host, s.environment.core.now() + wait)
+        if (again && wait > LONG_WAIT_MS && (row.source.others ?? 0) > 0) {
+            // no failed try: the next start takes the next source, this one rests. It is over once every source rests.
+            await change(s, row, { status: "queued" })
+        }
+        else if (again && row.tries < RETRY_PAUSES_MS.length) {
             // a new address did not help: the next try takes the provider's next source. A broken connection may be the user's own, it gets one try more.
             if ((row.source.others ?? 0) > 0 && row.tries >= (failure === "SOURCE_REFUSED" ? 1 : 2)) {
                 row.source = { ...row.source, spare: (row.source.spare ?? 0) + 1, others: row.source.others! - 1 }
@@ -199,6 +206,7 @@ async function begin(s: Service, row: Row): Promise<void> {
         await change(s, row, { status: "resolving", failure: undefined, error: undefined })
         const plan = await planOf(s, row)
         if (!mine()) return
+        row.host = plan.host
         row.source = { ...row.source, others: plan.others || undefined }
         // handing some hundred parts to the loader is a piece of its own
         await s.environment.core.pause("offline: loader")

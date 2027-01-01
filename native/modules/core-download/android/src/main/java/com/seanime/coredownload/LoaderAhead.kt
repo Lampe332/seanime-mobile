@@ -3,6 +3,7 @@ package com.seanime.coredownload
 
 import java.io.File
 import java.net.HttpURLConnection
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The source answered with something that is not the part */
 internal class Refused(val status: Int, val retryAfter: String? = null) : RuntimeException("HTTP $status")
@@ -32,6 +33,10 @@ internal class LoaderAhead(
     private var quietUntil = 0L
     private var closed = false
 
+    init {
+        runs.incrementAndGet()
+    }
+
     /** The file of the part the run stands at, as soon as it is there; null: the run loads it itself. The file is the run's to delete. */
     fun take(index: Int, halted: () -> Boolean): File? {
         synchronized(lock) {
@@ -53,6 +58,7 @@ internal class LoaderAhead(
     /** Ends what still loads and removes what nobody took */
     fun close() {
         val left = synchronized(lock) {
+            if (!closed) runs.decrementAndGet()
             closed = true
             states.filterValues { it == State.READY }.keys.filter { it > at }.forEach { place(it).delete() }
             open.values.toList()
@@ -70,7 +76,8 @@ internal class LoaderAhead(
     private fun start() {
         if (closed || System.nanoTime() < quietUntil) return
         for (index in at until minOf(count, at + 2 * MOST)) {
-            if (loading >= width) return
+            // two episodes at the same time often have the same source: they share what one may open
+            if (loading >= (if (runs.get() > 1) minOf(width, MOST_BESIDE) else width)) return
             if (index in states || !may(index)) continue
             states[index] = State.LOADING
             loading += 1
@@ -121,6 +128,10 @@ internal class LoaderAhead(
     companion object {
         /** At once for one episode: eight were hardly faster, and some sources refuse them */
         const val MOST = 6
+
+        /** The same while another episode loads */
+        private const val MOST_BESIDE = 4
+        private val runs = AtomicInteger()
         private const val MORE_AFTER = 20
         private const val QUIET_MS = 5_000L
     }

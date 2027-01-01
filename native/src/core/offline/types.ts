@@ -144,9 +144,10 @@ export type Source = { direct?: Direct, old?: true, wanted?: string, spare?: num
 
 /**
  * Not written down: `run` is where the loader's present run began (its first message), `handed` that the loader has the
- * request, `early` the end it reported before the queue had noted the start.
+ * request, `early` the end it reported before the queue had noted the start,
+ * `host` whose source the run loads.
  */
-export type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number, run?: { since: number, bytes: number }, handed?: boolean, early?: LoaderEvent }
+export type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number, run?: { since: number, bytes: number }, handed?: boolean, early?: LoaderEvent, host?: string }
 
 export type Service = {
     environment: OfflineEnvironment
@@ -155,6 +156,8 @@ export type Service = {
     network: OfflineNetwork
     /** The episodes that hold a place: their source is being found or their files load */
     active: Set<string>
+    /** The hosts that asked for a long wait, and until when: no episode takes a source there while it has another one */
+    resting: Map<string, number>
     /** The latest start of each episode: an earlier one that is still on its way has nothing to say any more */
     turns: Map<string, number>
     /** The removals whose files are still being deleted: the same episode queued anew waits for them */
