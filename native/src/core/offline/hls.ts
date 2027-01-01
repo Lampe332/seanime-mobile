@@ -20,11 +20,12 @@ export class HlsUnavailable extends Error {
     }
 }
 
-type HlsVariant = { url: string, height: number, bandwidth: number, audio: string }
+/** average: the data rate of the whole stream with its sound, where the playlist names it; `bandwidth` is its peak */
+export type HlsVariant = { url: string, height: number, bandwidth: number, average?: number, audio: string }
 type HlsRendition = { group: string, url: string, name: string, language: string, isDefault: boolean }
 type HlsMaster = { variants: HlsVariant[], audio: HlsRendition[] }
 /** hasMap: the parts start with an initialization section (fragmented MP4), the joined file is an MP4 then */
-type HlsMedia = { parts: LoaderPart[], hasMap: boolean }
+export type HlsMedia = { parts: LoaderPart[], hasMap: boolean }
 
 /** `reference` as an absolute address, seen from `base` (RFC 3986 §5.2); only http and https matter here */
 export function resolveAddress(base: string, reference: string): string {
@@ -117,8 +118,9 @@ export function readMaster(text: string, base: string): HlsMaster {
         }
         else if (!line.startsWith("#") && pending) {
             const height = Number(/^\d+x(\d+)$/i.exec(pending.RESOLUTION ?? "")?.[1] ?? 0)
+            const average = Number(pending["AVERAGE-BANDWIDTH"]) || 0
             streams.push({
-                variant: { url: resolveAddress(base, line), height, bandwidth: Number(pending.BANDWIDTH) || 0, audio: pending.AUDIO ?? "" },
+                variant: { url: resolveAddress(base, line), height, bandwidth: Number(pending.BANDWIDTH) || 0, ...(average > 0 ? { average } : {}), audio: pending.AUDIO ?? "" },
                 guess: height || heightOf(pending.NAME ?? "") || heightInAddress(line),
                 soundOnly: isSoundOnly(pending),
             })
@@ -177,6 +179,11 @@ export function chooseAudio(master: HlsMaster, variant: HlsVariant, dubbed: bool
         ?? group.find(rendition => rendition.isDefault)
         ?? group[0]
     return chosen && chosen.url !== "" ? chosen : null
+}
+
+/** How long a media playlist plays, in seconds: the sum of its segments (RFC 8216 §4.3.2.1); 0: it does not say */
+export function secondsOf(text: string): number {
+    return linesOf(text).reduce((sum, line) => sum + (Number.parseFloat(tagValue(line, "#EXTINF") ?? "") || 0), 0)
 }
 
 /** The IV of a segment without one in its key tag: its sequence number as a 128-bit number (RFC 8216 §5.2) */

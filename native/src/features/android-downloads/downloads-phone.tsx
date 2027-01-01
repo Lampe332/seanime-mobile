@@ -16,7 +16,7 @@ import { Dialog } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { appLanguageAtom, plural, useTr } from "@/lib/language/app-language"
+import { appLanguageAtom, plural, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { formatAverageScore } from "@/lib/helpers/score"
 import { useRouter } from "@/lib/nav/navigation"
@@ -240,6 +240,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
 }) {
     const colors = useThemeColors()
     const t = useTr()
+    const language = useAppLanguage()
     const zoom = useTextZoom()
     const glass = useGlassParts()
     const { rail } = useTabletLayout()
@@ -281,9 +282,9 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                             <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{item.title}</Text>
                             <Text className="text-[15px] font-semibold">{t("Episode", "Folge")} {item.episode}</Text>
                             {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
-                            <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>
-                                {pendingMeta(item, t)}
-                            </Text>
+                            {item.status !== "downloading" && <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>
+                                {pendingMeta(item, t, language)}
+                            </Text>}
                         </View>
                     </Pressable>
                     <ToggleButton item={item} onAction={onAction} />
@@ -291,6 +292,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         <X size={20} color={colors.smTextMuted} />
                     </Button>
                 </View>
+                {item.status === "downloading" && <LoadingLine className="pl-[122px]">{pendingMeta(item, t, language)}</LoadingLine>}
                 {/* under the row: between the picture and the two buttons it broke into seven lines */}
                 {item.status === "failed" && <Muted className="px-3 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
                 </View>)}
@@ -514,6 +516,11 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
     </>
 }
 
+/** How a download goes, under its row and in line with its text: beside the two buttons there is no room for it in one line */
+function LoadingLine({ className, children }: { className: string, children: string }) {
+    return <Text numberOfLines={1} className={cn("-mt-1.5 pb-2.5 text-[13px] text-sm-text-muted", className)} style={{ fontVariant: ["tabular-nums"] }}>{children}</Text>
+}
+
 /** Kept as it is while another episode loads: every progress event brings a new list */
 const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
     item: OfflineItem
@@ -525,10 +532,12 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
 }) {
     const colors = useThemeColors()
     const t = useTr()
+    const language = useAppLanguage()
     const share = watchedShare(item)
     const meta = item.ready
         ? [item.watchedAt ? t("Watched", "Gesehen") : isStarted(item) ? t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`) : null, audioLabel(item, t), item.duration ? `${item.duration} ${t("min", "Min.")}` : null, savedQuality(item), size(item.bytes)].filter(Boolean).join(" · ")
-        : pendingMeta(item, t)
+        : pendingMeta(item, t, language)
+    const loading = item.status === "downloading"
     return <View style={{ width }} className="border-b border-sm-line"><View className="flex-row items-center">
         <Pressable accessibilityRole="button" disabled={!item.ready} onPress={() => onPlay(item)}
             accessibilityLabel={item.ready ? t(`Play episode ${item.episode}`, `Folge ${item.episode} abspielen`) : t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
@@ -544,7 +553,7 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
                     {item.episodeTitle?.replaceAll("`", "'") || t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
                 </Text>
                 {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
-                <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>
+                {!loading && <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>}
             </View>
         </Pressable>
         {!item.ready && <ToggleButton item={item} onAction={onAction} />}
@@ -552,6 +561,7 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
             <Trash2 size={20} color={colors.smTextMuted} />
         </Button>
     </View>
+    {loading && <LoadingLine className="pl-[114px]">{meta}</LoadingLine>}
     {item.status === "failed" && <Muted className="px-1 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
     </View>
 })

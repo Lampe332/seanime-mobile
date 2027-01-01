@@ -30,7 +30,7 @@ const SERVERS = `${head(`["slow", "quick"]`)}
 }`
 const STEPS = `${head("[]")}
     async findEpisodeServer(episode, server) {
-        console.log("server " + (episode.acceptsPartial ? "partial" : "-") + (episode.complete ? " complete" : ""))
+        console.log("server " + (episode.acceptsPartial ? "partial" : "-") + (episode.complete ? " complete" : "") + (episode.prefer?.quality ? " " + episode.prefer.quality : ""))
         const source = (name, language, address) => ({ server: name, headers: {}, videoSources: [
             { url: "https://cdn.example/" + (address || name), type: "m3u8", quality: "1080p", subtitles: [], audioLanguages: [language] }] })
         if (!episode.complete) return [{ ...source("two", "ja"), partial: true }]
@@ -284,6 +284,16 @@ describe("the source of a download", () => {
         await source("servers", 2)
         expect(urls(await source("servers", 2, SAVES))).toEqual(["slow", "quick"])
         expect(asked("server")).toHaveLength(2)
+    })
+
+    it("is asked for anew when the player has found other heights only, with the wanted one", async () => {
+        await source("steps", 2)
+        calls.length = 0
+        const wish = (quality: string) => source("steps", 2, { saves: true, prefer: { server: "two", quality } })
+        await wish("1080p")
+        expect(asked("server")).toEqual([])
+        await wish("480p")
+        expect(asked("server")[0]).toBe("server - 480p")
     })
 
     it("does not take away what the player asks for", async () => {

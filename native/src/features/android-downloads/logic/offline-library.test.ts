@@ -1,6 +1,6 @@
-import type { AnilistAnime, SavedMediaOverview, OnlineEpisode } from "@/api/types"
+import type { AnilistAnime, OfflinePreview, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
-import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, resumeAction, savedQuality, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
+import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isHeightMissing, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, previewText, resumeAction, savedQuality, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -53,13 +53,56 @@ describe("offline library", () => {
     })
 
     it("keeps the line of a moving download short: the bar and the heading already say what it does", () => {
-        const loading = item("1", { status: "downloading", ready: false, progress: 0.28 })
-        expect(pendingMeta(loading, de)).toBe("28\u00A0% · Sub")
-        expect(pendingMeta({ ...loading, dubbed: true }, en)).toBe("28% · Dub")
-        expect(pendingMeta({ ...loading, progress: 0 }, de)).toBe("0\u00A0% · Sub")
+        const loading = item("1", { status: "downloading", ready: false, progress: 0.28, quality: "Auto" })
+        expect(pendingMeta(loading, de, "de")).toBe("28\u00A0% · Sub")
+        expect(pendingMeta({ ...loading, dubbed: true }, en, "en")).toBe("28% · Dub")
+        expect(pendingMeta({ ...loading, progress: 0 }, de, "de")).toBe("0\u00A0% · Sub")
         // a stopped one says why it does not move
-        expect(pendingMeta({ ...loading, status: "paused" }, de)).toBe("Pausiert · 28\u00A0% · Sub")
-        expect(pendingMeta({ ...loading, status: "queued", progress: 0 }, en)).toBe("Queued · Sub")
+        expect(pendingMeta({ ...loading, status: "paused", quality: "1080p" }, de, "de")).toBe("Pausiert · 28\u00A0% · Sub")
+        expect(pendingMeta({ ...loading, status: "queued", progress: 0, quality: "1080p" }, en, "en")).toBe("Queued · Sub")
+    })
+
+    it("says in which quality a moving download comes and how big it gets", () => {
+        const loading = item("1", { status: "downloading", ready: false, progress: 0.12, bytes: 36.7 * 1024 ** 2 })
+        expect(pendingMeta(loading, en, "en")).toBe("12% · 1080p · 37 of 306\u00A0MB")
+        expect(pendingMeta({ ...loading, dubbed: true }, de, "de")).toBe("12\u00A0% · 1080p · 37 von 306\u00A0MB · Dub")
+        // both numbers in the unit of the whole
+        expect(pendingMeta({ ...loading, progress: 0.25, bytes: 0.5 * 1024 ** 3 }, de, "de")).toBe("25\u00A0% · 1080p · 0,5 von 2\u00A0GB")
+        // too little to tell the whole from
+        expect(pendingMeta({ ...loading, progress: 0.01, bytes: 2 * 1024 ** 2 }, en, "en")).toBe("1% · 1080p")
+        expect(pendingMeta({ ...loading, progress: 0.5, bytes: 0 }, en, "en")).toBe("50% · 1080p")
+    })
+
+    describe("the picked quality before the download", () => {
+        const MB = 1024 ** 2
+        const only = (more: Partial<OfflinePreview> = {}): OfflinePreview => ({ quality: "1080p", heights: [1080], bytes: 306 * MB, ...more })
+
+        it("is named with the size of an episode, and of all picked ones", () => {
+            expect(previewText(only(), "1080p", 1, en, "en")).toBe("1080p, about 306\u00A0MB per episode.")
+            expect(previewText(only(), null, 1, de, "de")).toBe("1080p, etwa 306\u00A0MB pro Folge.")
+            expect(previewText(only(), "1080p", 10, en, "en")).toBe("1080p, about 306\u00A0MB per episode. About 3\u00A0GB in total.")
+            // 1072 lines are the source's 1080p
+            expect(previewText(only({ quality: "1072p" }), "1080p", 1, en, "en")).toBe("1072p, about 306\u00A0MB per episode.")
+        })
+
+        it("says which one comes instead when the source lacks it", () => {
+            expect(previewText(only({ quality: "480p", bytes: 190 * MB }), "360p", 1, en, "en")).toBe("360p isn't available here. 480p is loaded, about 190\u00A0MB per episode.")
+            expect(previewText(only(), "360p", 2, de, "de")).toBe("360p gibt es hier nicht. Geladen wird 1080p, etwa 306\u00A0MB pro Folge. Zusammen etwa 612\u00A0MB.")
+            expect(previewText(only({ bytes: null }), "360p", 3, en, "en")).toBe("360p isn't available here. 1080p is loaded.")
+        })
+
+        it("promises nothing the source does not say", () => {
+            expect(previewText(only({ bytes: null }), "1080p", 3, en, "en")).toBe("1080p is loaded. The source doesn't say how big it is.")
+            expect(previewText(only({ quality: "Auto", heights: [] }), "360p", 1, en, "en")).toBe("About 306\u00A0MB per episode. The source doesn't name the quality.")
+            expect(previewText(only({ quality: "Auto", heights: [], bytes: null }), "360p", 1, en, "en")).toBeNull()
+        })
+
+        it("calls a height missing only when the source's heights are known", () => {
+            expect(isHeightMissing(360, only())).toBe(true)
+            expect(isHeightMissing(1080, only({ heights: [1072, 480] }))).toBe(false)
+            expect(isHeightMissing(360, only({ heights: [] }))).toBe(false)
+            expect(isHeightMissing(360, undefined)).toBe(false)
+        })
     })
 
     it("counts only finished episodes as saved", () => {

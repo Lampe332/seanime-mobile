@@ -189,6 +189,7 @@ export const API_ENDPOINTS = {
     MOBILE_OFFLINE: {
         GetMobileOfflineSnapshot: route("MOBILE-OFFLINE-get-mobile-offline-snapshot", "mobile-offline/snapshot", "GET"),
         MobileOfflineBatch: route("MOBILE-OFFLINE-mobile-offline-batch", "mobile-offline/batch", "POST"),
+        MobileOfflinePreview: route("MOBILE-OFFLINE-mobile-offline-preview", "mobile-offline/preview", "POST"),
         MobileOfflineDownload: route("MOBILE-OFFLINE-mobile-offline-download", "mobile-offline/download", "POST"),
         MobileOfflineAction: route("MOBILE-OFFLINE-mobile-offline-action", "mobile-offline/action", "POST"),
         MobileOfflineNetwork: route("MOBILE-OFFLINE-mobile-offline-network", "mobile-offline/network", "POST"),

@@ -3,7 +3,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 import { describe, expect, it } from "vitest"
 import type { LoaderPart } from "../download/loader"
-import { HlsUnavailable, attributesOf, chooseAudio, chooseVariant, isMasterPlaylist, readMaster, readMedia, resolveAddress, sequenceIv, wantedHeight } from "./hls"
+import { HlsUnavailable, attributesOf, chooseAudio, chooseVariant, isMasterPlaylist, readMaster, readMedia, resolveAddress, sequenceIv, wantedHeight, secondsOf } from "./hls"
 
 const BASE = "https://cdn.example/show/ep1/master.m3u8"
 
@@ -78,6 +78,13 @@ describe("a master playlist", () => {
         expect(master.variants.map(variant => variant.height)).toEqual([360, 1080, 1080, 720, 2160])
         expect(master.variants[0]).toEqual({ url: "https://cdn.example/show/ep1/360/index.m3u8", height: 360, bandwidth: 800000, audio: "aud" })
         expect(master.audio.map(track => track.language)).toEqual(["ja", "de"])
+    })
+
+    it("keeps the average data rate, where it is named, and adds up the length of the segments", () => {
+        const { variants } = readMaster("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,AVERAGE-BANDWIDTH=3200000,RESOLUTION=1920x1080\na.m3u8", BASE)
+        expect(variants[0]).toMatchObject({ bandwidth: 5000000, average: 3200000 })
+        expect(secondsOf("#EXTM3U\n#EXTINF:6.5,\na.ts\n#EXTINF:4,Title\nb.ts\n#EXT-X-ENDLIST")).toBe(10.5)
+        expect(secondsOf("#EXTM3U")).toBe(0)
     })
 
     it("gives the best stream up to the wanted height, Auto is 1080", () => {

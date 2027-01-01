@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { RoundButton } from "@/components/shared/floating-head"
 import type { AnilistAnime, OnlineEpisode } from "@/api/types"
-import { useOfflineSnapshot, useOfflineBatch } from "@/api/hooks/mobile-offline.hooks"
+import { useOfflineBatch, useOfflinePreview, useOfflineSnapshot } from "@/api/hooks/mobile-offline.hooks"
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -9,13 +9,14 @@ import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { plural, useTr } from "@/lib/language/app-language"
+import { useDebounce } from "@/hooks/use-debounce"
+import { plural, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { successFeedback } from "@/lib/device/feedback"
 import { useRouter } from "@/lib/nav/navigation"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { askForDownloadNotices } from "@/features/android-downloads/logic/download-notifications"
-import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, pickerEpisodeTitle, sheetQuality, storedEpisodes, wishedHeight } from "@/features/android-downloads/logic/offline-library"
+import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, isHeightMissing, pickerEpisodeTitle, previewText, sheetQuality, storedEpisodes, wishedHeight } from "@/features/android-downloads/logic/offline-library"
 import { ShowAllEpisodes } from "@/features/entry/episode-list/episode-pages"
 import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { episodeWindow } from "@/features/onlinestream/logic/episode-window"
@@ -24,15 +25,19 @@ import { Image } from "expo-image"
 import { useAtom } from "jotai"
 import Download from "lucide-react-native/icons/download"
 import React from "react"
-import { Pressable, View } from "react-native"
+import { Pressable, useWindowDimensions, View } from "react-native"
 
 /*
  * "Download" on the online stream page (onlinestream-page.tsx): a button and a sheet
  * to save one episode, the season or the missing ones on the phone. Quick selections Season / From ep. N / This episode,
  * every episode as a check row, saved or queued ones are skipped (shown as "Saved"). Queued on the server
  * (POST /mobile-offline/batch), which resolves each source only once a slot is free and keeps running in the background.
+ * Before that the sheet asks the source what it has (POST /mobile-offline/preview): the real quality and about the size.
  * Mounted by the online stream screen with the provider, server, quality and audio it plays with.
  */
+
+/** The sentence under the qualities keeps the room of two lines, so nothing below it moves when the answer comes */
+const MUTED_LINE = 19
 
 export function EpisodeDownloadButton({ media, episodes, provider, providerName, server, quality, sureQuality, dubbed, progress, currentEpisode, compact }: {
     media: AnilistAnime
@@ -54,6 +59,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const colors = useThemeColors()
     const glass = useGlassParts()
     const t = useTr()
+    const language = useAppLanguage()
+    const { fontScale } = useWindowDimensions()
     const router = useRouter()
     const [open, setOpen] = React.useState(false)
     const [selected, setSelected] = React.useState<Set<number>>(new Set())
@@ -70,6 +77,13 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const listed = showAll ? all.slice(0, rows) : windowed
     const available = all.filter(episode => !existing.has(episode.number)).map(episode => episode.number)
     const presets = downloadPresets(available, currentEpisode)
+    // the first picked episode stands for all; asked once the taps on the list are over
+    const first = selected.size ? Math.min(...selected) : null
+    const settledFirst = useDebounce(first, 400)
+    const { data: preview, isPlaceholderData: otherQuality } = useOfflinePreview(open && provider && first !== null && first === settledFirst
+        ? { mediaId: media.id, provider, server: server ?? "", quality: wish || "Auto", dubbed, episodeNumber: first }
+        : null)
+    const known = preview && !otherQuality ? previewText(preview, wish, selected.size, t, language) : null
 
     const show = () => {
         // what is saved or queued when the sheet opens; the server deduplicates submissions anyway
@@ -143,13 +157,15 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
                     <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Quality", "Qualität")}>
                         {DOWNLOAD_HEIGHTS.map(height => {
                             const on = height === wishedHeight(wish)
-                            return <Pressable key={height} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: busy }} disabled={busy} onPress={() => setPicked(`${height}p`)}
-                                className={cn("min-h-12 justify-center rounded-full px-4", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+                            const missing = isHeightMissing(height, preview)
+                            return <Pressable key={height} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: busy }}
+                                accessibilityHint={missing ? t("Not available from this source", "Bei dieser Quelle nicht verfügbar") : undefined} disabled={busy} onPress={() => setPicked(`${height}p`)}
+                                className={cn("min-h-12 justify-center rounded-full px-4", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control", missing && "opacity-60")}>
                                 <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{`${height}p`}</Text>
                             </Pressable>
                         })}
                     </View>
-                    <Muted className="text-[13px]">{t("If the source doesn't have this quality, the nearest available one is loaded.", "Gibt es die Qualität bei der Quelle nicht, wird die nächstliegende verfügbare geladen.")}</Muted>
+                    <Muted accessibilityLiveRegion="polite" className="text-[13px]" style={{ minHeight: 2 * MUTED_LINE * fontScale }}>{known ?? t("If the source doesn't have this quality, the nearest available one is loaded.", "Gibt es die Qualität bei der Quelle nicht, wird die nächstliegende verfügbare geladen.")}</Muted>
                 </View>
                 <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Quick selection", "Schnellauswahl")}>
                     {chips.map(chip => {

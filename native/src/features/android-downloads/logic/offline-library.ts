@@ -1,5 +1,5 @@
 import type { OfflineBatchInput } from "@/api/types/variables"
-import type { AnilistAnime, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
+import type { AnilistAnime, OfflinePreview, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import type { Translate } from "@/lib/language/app-language"
 import { heightOf, qualityName } from "@/core/offline/quality"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
@@ -86,12 +86,28 @@ export function collapsedEpisodes(items: OfflineItem[], limit: number): OfflineI
 /** "Dub" or "Sub": both can be saved of the same episode */
 export const audioLabel = (item: OfflineItem, t: Translate) => item.dubbed ? t("Dub", "Dub") : t("Sub", "Sub")
 
+const KNOWN_QUALITY = /^\d{3,4}p$/
+
+/** Before this share the size of the whole episode would be a guess from a few segments */
+const TELLING_SHARE = 0.02
+
+/** "37 of 306 MB": loaded and about the whole episode, in the unit of the whole; "" until enough is loaded to tell */
+function loadedOfAll(item: OfflineItem, t: Translate, language: string): string {
+    if (item.bytes <= 0 || item.progress < TELLING_SHARE) return ""
+    const all = Math.max(item.bytes, item.bytes / Math.min(1, item.progress))
+    const loaded = numberRun(all >= 1024 ** 3 ? formatNumber(item.bytes / 1024 ** 3, language, 1) : formatNumber(item.bytes / 1024 ** 2, language), language)
+    return t(`${loaded} of ${formatSize(all, language)}`, `${loaded} von ${formatSize(all, language)}`)
+}
+
 /**
- * The line under a download that is not finished. A moving one says only how far it is: its bar and the heading above
- * already say "Downloading", and with the word the line broke into three on a phone.
+ * The line under a download that is not finished. A moving one says how far it is, in which quality it comes and how big
+ * it gets: its bar and the heading above already say "Downloading". There only a dub is named, for one line on a phone.
  */
-export function pendingMeta(item: OfflineItem, t: Translate): string {
+export function pendingMeta(item: OfflineItem, t: Translate, language: string): string {
     const moving = item.status === "downloading"
+    if (moving && KNOWN_QUALITY.test(item.quality)) {
+        return [t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`), item.quality, loadedOfAll(item, t, language), item.dubbed ? audioLabel(item, t) : ""].filter(Boolean).join(" · ")
+    }
     const percent = moving || showsProgress(item) ? t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`) : ""
     return [moving ? "" : stateLabel(item, t), percent, audioLabel(item, t)].filter(Boolean).join(" · ")
 }
@@ -218,7 +234,7 @@ export function batchRequest(media: AnilistAnime, episodes: OnlineEpisode[], pic
 
 /** The height a saved episode was loaded in ("1080p"); null when the core does not know it ("Auto") */
 export function savedQuality(item: OfflineItem): string | null {
-    return item.ready && /^\d{3,4}p$/.test(item.quality) ? item.quality : null
+    return item.ready && KNOWN_QUALITY.test(item.quality) ? item.quality : null
 }
 
 /**
@@ -243,6 +259,34 @@ export function downloadWish(picked: string | undefined, player: string | null):
 
 /** The height the sheet marks as chosen; a wish without one is loaded up to 1080p */
 export const wishedHeight = (wish: string | null): number => heightOf(wish ?? "") || DOWNLOAD_HEIGHTS[0]
+
+/** The same step of the ladder: many videos are some lines off (1072 for 1080) */
+const sameHeight = (one: number, other: number) => Math.abs(one - other) <= Math.max(one, other) * 0.05
+
+/** Whether the source surely lacks a height the sheet offers; without an answer none is called missing */
+export const isHeightMissing = (height: number, preview: OfflinePreview | undefined): boolean =>
+    !!preview?.heights.length && !preview.heights.some(other => sameHeight(other, height))
+
+/**
+ * What the sheet says about the picked quality once the source was asked: what is really loaded, about how big an
+ * episode is, and all of them together when several are picked. null: nothing is known, the general sentence stays.
+ */
+export function previewText(preview: OfflinePreview, wish: string | null, episodes: number, t: Translate, language: string): string | null {
+    const { quality, bytes } = preview
+    const size = bytes ? formatSize(bytes, language) : ""
+    const loaded = heightOf(quality)
+    const wanted = wishedHeight(wish)
+    const all = bytes && episodes > 1 ? formatSize(bytes * episodes, language) : ""
+    const sum = all ? ` ${t(`About ${all} in total.`, `Zusammen etwa ${all}.`)}` : ""
+    if (!loaded) return size ? t(`About ${size} per episode. The source doesn't name the quality.`, `Etwa ${size} pro Folge. Die Quelle nennt die Qualität nicht.`) + sum : null
+    if (sameHeight(loaded, wanted)) {
+        return size ? t(`${quality}, about ${size} per episode.`, `${quality}, etwa ${size} pro Folge.`) + sum
+            : t(`${quality} is loaded. The source doesn't say how big it is.`, `${quality} wird geladen. Die Quelle sagt nicht, wie groß es ist.`)
+    }
+    const missing = qualityName(wanted)
+    return size ? t(`${missing} isn't available here. ${quality} is loaded, about ${size} per episode.`, `${missing} gibt es hier nicht. Geladen wird ${quality}, etwa ${size} pro Folge.`) + sum
+        : t(`${missing} isn't available here. ${quality} is loaded.`, `${missing} gibt es hier nicht. Geladen wird ${quality}.`)
+}
 
 export type OfflineNotice =
     | { kind: "finished", item: OfflineItem }

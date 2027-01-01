@@ -90,6 +90,7 @@ import { patchAppSwitches, readAppSwitches } from "./settings/incognito"
 import { clearContinuityHistory, continuityHistory, continuityItem, historyMedia, offlineWatched, removeContinuityItem, updateContinuityItem } from "./playback/playback"
 import { allPlaylists, createPlaylist, deletePlaylist, playlistEpisodes, updatePlaylist } from "./playback/playlists"
 import { addAddon, readAddons, removeAddon, stremioProviders, updateAddon } from "./stremio/addons"
+import { offlinePreview } from "./offline/preview"
 import { type StreamEnvironment, deleteMapping, emptyCache, episodeList, episodeSource, getMapping, manualMapping, manualSearch } from "./streams/onlinestream"
 import type { OfflineDevice, OfflineEnvironment } from "./offline/types"
 import { offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot, setOfflineSettings } from "./offline/offline"
@@ -223,7 +224,7 @@ async function offline(environment: CoreEnvironment): Promise<OfflineEnvironment
         core: environment,
         device: await environment.offline(),
         // the extensions are opened when a download asks for its source, not before
-        sources: async ({ server, ...request }) => episodeSource(await streams(environment), { ...request, saves: true, prefer: { server } }),
+        sources: async ({ server, quality, ...request }) => episodeSource(await streams(environment), { ...request, saves: true, prefer: { server, quality } }),
         episodes: mediaId => animeWithEpisodes(environment, mediaId),
         watched: episode => offlineWatched(environment, episode),
     }
@@ -255,6 +256,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/settings", answer: async (request, environment) => setOfflineSettings(await offline(environment), request.body) },
     { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/position", answer: async (request, environment) => offlinePosition(await offline(environment), request.body) },
     { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/network", answer: async (request, environment) => offlineNetwork(await offline(environment), request.body) },
+    { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/preview", answer: async (request, environment) => offlinePreview(await offline(environment), request.body) },
     { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/prefetch", answer: async (request, environment) => offlinePrefetch(await offline(environment), request.body) },
     {
         area: "extensions",

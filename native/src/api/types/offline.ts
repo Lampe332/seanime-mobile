@@ -25,6 +25,9 @@ export type SavedMediaItem = SavedMediaDetails
         }
     }
 
+/** What a download would bring now: its quality ("Auto": not named), the heights to choose from (empty: not known), about how many bytes */
+export type OfflinePreview = { quality: string; heights: number[]; bytes: number | null }
+
 export type SavedMediaOverview = {
     items?: SavedMediaItem[]
     wifiOnly: boolean

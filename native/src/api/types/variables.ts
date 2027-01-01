@@ -138,6 +138,8 @@ export type OfflineBatchInput = SavedMedia & Texts<"provider" | "quality" | "ser
     dubbed: boolean
     episodes: ({ number: number } & Texts<"title" | "image" | "description">)[]
 }
+/** One episode as OfflineBatchInput would queue it */
+export type OfflinePreviewInput = OfMedia & Texts<"provider" | "quality" | "server"> & { dubbed: boolean; episodeNumber: number }
 export type OfflineDownloadInput = SavedMedia
     & Texts<"key" | "url" | "type" | "quality" | "episode" | "episodeTitle" | "episodeImageUrl" | "episodeDescription">
     & {

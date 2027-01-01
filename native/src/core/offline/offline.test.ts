@@ -179,7 +179,7 @@ describe("the form of the answers", () => {
     })
 
     it("are the interfaces of the area offline", () => {
-        for (const [method, endpoint] of [["GET", "snapshot"], ["POST", "batch"], ["POST", "download"], ["POST", "action"], ["POST", "settings"], ["POST", "position"], ["POST", "network"]]) {
+        for (const [method, endpoint] of [["GET", "snapshot"], ["POST", "batch"], ["POST", "download"], ["POST", "action"], ["POST", "settings"], ["POST", "position"], ["POST", "network"], ["POST", "preview"]]) {
             expect(matchCoreRoute(method!, `/api/v1/mobile-offline/${endpoint}`)?.route.area, endpoint).toBe("offline")
         }
     })

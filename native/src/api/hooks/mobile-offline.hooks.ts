@@ -3,12 +3,13 @@ import {
     OfflineActionInput,
     OfflineBatchInput,
     OfflineDownloadInput,
+    OfflinePreviewInput,
     MobileOfflineNetworkInput,
     SaveOfflinePositionInput,
     SaveOfflineSettingsInput,
 } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { SavedMediaItem, SavedMediaOverview } from "@/api/types"
+import { OfflinePreview, SavedMediaItem, SavedMediaOverview } from "@/api/types"
 import { MOBILE_OFFLINE_EVENT, networkReport } from "@/api/hooks/mobile-offline.helpers"
 import { serverAuthTokenAtom } from "@/state/server-status.atoms"
 import { useWebsocketMessageListener } from "@/state/handle-websockets"
@@ -44,6 +45,33 @@ export function useLiveOfflineSnapshot() {
 function useInvalidateSnapshot() {
     const queryClient = useQueryClient()
     return () => queryClient.invalidateQueries({ queryKey: snapshotKey })
+}
+
+const PREVIEW_KEPT_MS = 5 * 60_000
+
+/**
+ * What an episode would be saved as, before it is queued; null asks for nothing. A failure stays silent: the download
+ * works without it. While another quality of the same episode is looked up, the last answer stays as a placeholder.
+ */
+export function useOfflinePreview(input: OfflinePreviewInput | null) {
+    const { key, endpoint, methods } = API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePreview
+    return useServerQuery<OfflinePreview, OfflinePreviewInput>({
+        endpoint,
+        method: methods[0],
+        data: input ?? undefined,
+        queryKey: [key, input],
+        enabled: input !== null,
+        muteError: true,
+        staleTime: PREVIEW_KEPT_MS,
+        gcTime: PREVIEW_KEPT_MS,
+        // 504: the sources took too long, the core keeps them once they are there
+        retry: (count, error) => count < 2 && error.response?.status === 504,
+        retryDelay: 1500,
+        placeholderData: (last, query) => {
+            const before = query?.queryKey[1] as OfflinePreviewInput | null | undefined
+            return before && input && JSON.stringify({ ...before, quality: "" }) === JSON.stringify({ ...input, quality: "" }) ? last : undefined
+        },
+    })
 }
 
 /** Queues episodes (one, a season, the missing ones); returns how many were added. */

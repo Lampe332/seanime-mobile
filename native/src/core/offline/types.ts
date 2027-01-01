@@ -112,7 +112,7 @@ export type OfflineDevice = {
     freeBytes?: () => Promise<number | null>
 }
 
-type SourceRequest = { mediaId: number, provider: string, episodeNumber: number, dubbed: boolean, server: string, refresh: boolean }
+type SourceRequest = { mediaId: number, provider: string, episodeNumber: number, dubbed: boolean, server: string, quality: string, refresh: boolean }
 
 export type OfflineEnvironment = {
     core: Pick<CoreEnvironment, "fetch" | "now" | "pause" | "database" | "unasked">

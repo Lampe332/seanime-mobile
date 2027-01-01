@@ -3,9 +3,9 @@
 import { type LoaderPart, type LoaderRequest, retryAfterMs, worthAnotherTry } from "../download/loader"
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
-import { chooseAudio, chooseVariant, HlsUnavailable, isMasterPlaylist, readMaster, readMedia } from "./hls"
+import { chooseAudio, chooseVariant, type HlsMedia, HlsUnavailable, isMasterPlaylist, readMaster, readMedia } from "./hls"
 import { heightOf, isHls, isVideoFile, qualityName, sourcesInOrder } from "./quality"
-import { isRecord, text } from "../values"
+import { isRecord, type Json, text } from "../values"
 import type { Direct, OfflineFailure, OfflineItem, OfflineSubtitle, Row, Service, Subtitle } from "./types"
 
 /** A playlist that does not answer for this long counts as a broken connection */
@@ -41,7 +41,10 @@ class SourceRefused extends Error {
     }
 }
 
-async function playlistOf(core: Pick<CoreEnvironment, "fetch" | "now">, url: string, headers: Record<string, string>): Promise<string> {
+/** What finding an episode's stream needs of the core */
+export type StreamCore = Pick<CoreEnvironment, "fetch" | "now" | "pause">
+
+export async function playlistOf(core: Pick<CoreEnvironment, "fetch" | "now">, url: string, headers: Record<string, string>): Promise<string> {
     const patience = new AbortController()
     const timer = setTimeout(() => patience.abort(), PLAYLIST_PATIENCE_MS)
     try {
@@ -55,15 +58,15 @@ async function playlistOf(core: Pick<CoreEnvironment, "fetch" | "now">, url: str
 }
 
 /** What an address answers, without reading it; status 0: no answer */
-async function answerOf(core: Pick<CoreEnvironment, "fetch">, method: "GET" | "HEAD", url: string, headers: Record<string, string>): Promise<{ status: number, type: string }> {
+export async function answerOf(core: Pick<CoreEnvironment, "fetch">, method: "GET" | "HEAD", url: string, headers: Record<string, string>): Promise<{ status: number, type: string, length: number }> {
     const patience = new AbortController()
     const timer = setTimeout(() => patience.abort(), PLAYLIST_PATIENCE_MS)
     try {
         const answer = await core.fetch(url, { method, headers, signal: patience.signal })
-        return { status: answer.status, type: answer.headers.get("content-type") ?? "" }
+        return { status: answer.status, type: answer.headers.get("content-type") ?? "", length: Number(answer.headers.get("content-length")) || 0 }
     }
     catch {
-        return { status: 0, type: "" }
+        return { status: 0, type: "", length: 0 }
     }
     finally {
         clearTimeout(timer)
@@ -74,7 +77,7 @@ async function answerOf(core: Pick<CoreEnvironment, "fetch">, method: "GET" | "H
 const PIECE_BYTES = 4 * 1024 ** 2
 
 /** The size of a file whose source gives any piece of it (RFC 9110 §14.4); 0: it gives only the whole file */
-async function sizeInPieces(core: Pick<CoreEnvironment, "fetch">, url: string, headers: Record<string, string>): Promise<number> {
+export async function sizeInPieces(core: Pick<CoreEnvironment, "fetch">, url: string, headers: Record<string, string>): Promise<number> {
     const patience = new AbortController()
     const timer = setTimeout(() => patience.abort(), PLAYLIST_PATIENCE_MS)
     try {
@@ -116,8 +119,10 @@ export const hostOf = (url: string): string => /^https?:\/\/([^/?#]+)/i.exec(url
 /** The quality the user asked for; the item names the loaded one once its files were found */
 export const wantedQuality = (row: Row): string => row.source.wanted ?? row.item.quality
 
-/** The provider's source for the episode (quality.ts chooseSource) and the label of its quality */
-async function providerSource(s: Service, row: Row): Promise<Direct & { label: string, server: string, others: number }> {
+type Found = Direct & { label: string, server: string, others: number }
+
+/** The provider's source for the episode (quality.ts chooseSource), the label of its quality, and all sources of its server */
+export async function providerSource(s: Service, row: Row): Promise<Found & { ofServer: Json[] }> {
     const item = row.item
     const answer = await s.environment.sources({
         mediaId: item.mediaId,
@@ -125,6 +130,7 @@ async function providerSource(s: Service, row: Row): Promise<Direct & { label: s
         episodeNumber: Number(item.episode),
         dubbed: item.dubbed,
         server: item.server,
+        quality: wantedQuality(row),
         // after a failure the addresses the core kept may be the reason
         refresh: row.tries > 0,
     })
@@ -136,7 +142,57 @@ async function providerSource(s: Service, row: Row): Promise<Direct & { label: s
     const place = Math.min(row.source.spare ?? 0, usable.length - 1)
     const chosen = usable[place]
     if (!chosen) throw new CoreError(`${item.provider}: no video sources found for episode ${item.episode}`, 404)
-    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server), others: usable.length - 1 - place }
+    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server), others: usable.length - 1 - place,
+        ofServer: sources.filter(other => text(other.server) === text(chosen.server)) }
+}
+
+/** What a source's address holds: a playlist's parts of the picture and of its own sound, or a plain file (`picture` null) */
+export type Stream = {
+    height: number
+    bandwidth: number
+    /** The picture's playlist itself, "" for a file */
+    playlist: string
+    /** The average data rate the main playlist names, else 0 */
+    average: number
+    /** The heights of the main playlist's streams; null: the address is no main playlist */
+    heights: number[] | null
+    picture: HlsMedia | null
+    sound: { media: HlsMedia, language: string } | null
+    /** What a file's address says is its length; 0: nothing */
+    length: number
+}
+
+/** Finds the stream of a source for the wanted quality. The download and the preview of one (preview.ts) share it, so the preview names what is loaded. */
+export async function streamOf(core: StreamCore, source: Direct & { label: string }, quality: string, dubbed: boolean): Promise<Stream> {
+    const stream: Stream = { height: heightOf(source.label), bandwidth: 0, playlist: "", average: 0, heights: null, picture: null, sound: null, length: 0 }
+    const answer = isHls(source) ? null : await answerOf(core, "HEAD", source.url, source.headers)
+    // an error page that calls itself fine: kept, it would be a "ready" episode that no player opens
+    if (answer?.status === 200 && /text\/html/i.test(answer.type)) throw new SourceRefused(410, 0)
+    // an address that names no file may still be a playlist: what it answers tells
+    if (answer && (isVideoFile(source.url) || !/mpegurl/i.test(answer.type))) return { ...stream, length: answer.status === 200 ? answer.length : 0 }
+    await core.pause("offline: playlist")
+    let address = source.url
+    let playlist = await playlistOf(core, address, source.headers)
+    if (isMasterPlaylist(playlist)) {
+        const master = readMaster(playlist, address)
+        const variant = chooseVariant(master.variants, quality)
+        if (!variant) throw new HlsUnavailable("the playlist names no stream")
+        if (variant.height > 0) stream.height = variant.height
+        stream.bandwidth = variant.bandwidth
+        stream.average = variant.average ?? 0
+        stream.heights = master.variants.map(other => other.height).filter(height => height > 0)
+        const rendition = chooseAudio(master, variant, dubbed)
+        address = variant.url
+        playlist = await playlistOf(core, address, source.headers)
+        if (rendition) {
+            const list = await playlistOf(core, rendition.url, source.headers)
+            // reading a list of some hundred segments is a piece of its own (the first after the app's start took 14.7 ms with the picture's list and the request in one)
+            await core.pause("offline: sound parts")
+            stream.sound = { media: readMedia(list, rendition.url), language: rendition.language }
+        }
+    }
+    await core.pause("offline: parts")
+    return { ...stream, playlist, picture: readMedia(playlist, address) }
 }
 
 /**
@@ -144,7 +200,7 @@ async function providerSource(s: Service, row: Row): Promise<Direct & { label: s
  * or quality would end up in one file. The provider's addresses stay out of it: a new one with another token is the
  * same source. The player's own address never changes, its query aside.
  */
-function markOf(row: Row, source: Direct & { server: string, label: string }, height: number, bandwidth: number, parts: LoaderPart[], subtitles: OfflineSubtitle[]): string {
+function markOf(row: Row, source: Found, height: number, bandwidth: number, parts: LoaderPart[], subtitles: OfflineSubtitle[]): string {
     const from = row.source.direct ? row.source.direct.url.split(/[?#]/)[0]! : JSON.stringify([row.item.provider, source.server, source.label])
     const shape = [from, height, bandwidth, ...subtitles.map(subtitle => subtitle.language), ...parts.map(part => `${part.path!.slice(part.path!.lastIndexOf("/") + 1)} ${part.weight ?? ""} ${part.range?.length ?? ""}`)].join("\n")
     let hash = 0x811c9dc5
@@ -160,8 +216,6 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
     const { core, device } = s.environment
     const item = row.item
     const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0 } : await providerSource(s, row)
-    let height = heightOf(source.label)
-    let bandwidth = 0
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
@@ -175,41 +229,15 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
     if (subtitles.length > 0) files.subtitles = subtitles
 
     let audioLanguage = ""
-    const answer = isHls(source) ? null : await answerOf(core, "HEAD", source.url, source.headers)
-    // an error page that calls itself fine: kept, it would be a "ready" episode that no player opens
-    if (answer?.status === 200 && /text\/html/i.test(answer.type)) throw new SourceRefused(410, 0)
-    // an address that names no file may still be a playlist: what it answers tells
-    if (!answer || (!isVideoFile(source.url) && /mpegurl/i.test(answer.type))) {
-        await core.pause("offline: playlist")
-        let address = source.url
-        let playlist = await playlistOf(core, address, source.headers)
-        let sound: { parts: LoaderPart[], ending: string } | null = null
-        if (isMasterPlaylist(playlist)) {
-            const master = readMaster(playlist, address)
-            const variant = chooseVariant(master.variants, wantedQuality(row))
-            if (!variant) throw new HlsUnavailable("the playlist names no stream")
-            if (variant.height > 0) height = variant.height
-            bandwidth = variant.bandwidth
-            const rendition = chooseAudio(master, variant, item.dubbed)
-            address = variant.url
-            playlist = await playlistOf(core, address, source.headers)
-            if (rendition) {
-                const list = await playlistOf(core, rendition.url, source.headers)
-                // reading a list of some hundred segments is a piece of its own (the first after the app's start took 14.7 ms with the picture's list and the request in one)
-                await core.pause("offline: sound parts")
-                const media = readMedia(list, rendition.url)
-                sound = { parts: media.parts, ending: media.hasMap ? "m4a" : endingOf(media.parts[0]!.url, ["aac", "mp3"], "ts") }
-                audioLanguage = soundLanguage(rendition.language, item.dubbed)
-            }
-        }
-        await core.pause("offline: parts")
-        const media = readMedia(playlist, address)
+    const { height, bandwidth, picture, sound } = await streamOf(core, source, wantedQuality(row), item.dubbed)
+    if (picture) {
         await core.pause("offline: request")
-        files.video = `video.${media.hasMap ? "mp4" : "ts"}`
-        for (const part of media.parts) parts.push({ ...part, path: `${folder}/${files.video}` })
+        files.video = `video.${picture.hasMap ? "mp4" : "ts"}`
+        for (const part of picture.parts) parts.push({ ...part, path: `${folder}/${files.video}` })
         if (sound) {
-            files.audio = `audio.${sound.ending}`
-            for (const part of sound.parts) parts.push({ ...part, path: `${folder}/${files.audio}` })
+            audioLanguage = soundLanguage(sound.language, item.dubbed)
+            files.audio = `audio.${sound.media.hasMap ? "m4a" : endingOf(sound.media.parts[0]!.url, ["aac", "mp3"], "ts")}`
+            for (const part of sound.media.parts) parts.push({ ...part, path: `${folder}/${files.audio}` })
         }
     }
     else {

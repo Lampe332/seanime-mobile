@@ -1,5 +1,6 @@
 // geschrieben nach: Aufzeichnungen ONLINESTREAM.* vom 13.11.2026 (GetOnlineStreamEpisodeList, GetOnlineStreamEpisodeSource, GetOnlinestreamMapping, OnlinestreamManualSearch, OnlinestreamManualMapping, RemoveOnlinestreamMapping, OnlineStreamEmptyCache: Felder und Form), dem Vertrag onlinestream-provider.d.ts, den generierten Typen Onlinestream_* und docs/EIGENER-KERN.md §4m; kein Server-Quelltext
 
+import { heightOf } from "../offline/quality"
 import { hostOnlinestreamProviders } from "@/aniyomi"
 
 import { CoreError, errorText } from "../errors"
@@ -624,7 +625,7 @@ function preferredOf(value: unknown): Preferred {
 }
 
 /** `prefer` of an episode for findEpisodeServer: what the extension should look for first */
-type ExtensionWish = { server?: string, audio?: string[] }
+type ExtensionWish = { server?: string, audio?: string[], quality?: string }
 
 function extensionWish({ server, audio }: Preferred): ExtensionWish | undefined {
     // the first spelling may be the name of the language as the player shows it
@@ -658,6 +659,13 @@ function hasPreferred(sources: VideoSource[], { server, quality, audio }: Prefer
     return sources.some(source => (!server || source.server === server)
         && (!quality || qualityOf(source.quality) === qualityOf(quality) || source.quality.toLowerCase() === "auto")
         && (!audio.length || !named || isHeard(source, audio)))
+}
+
+/** The server has a source of the wanted height, or one that does not say how high it is */
+function hasHeight(sources: VideoSource[], { server, quality }: Preferred): boolean {
+    const wanted = heightOf(quality ?? "")
+    const heights = sources.filter(source => !server || source.server === server).map(source => heightOf(source.quality))
+    return heights.length > 0 && (wanted === 0 || heights.some(height => height === 0 || Math.abs(height - wanted) <= wanted * 0.05))
 }
 
 /** The language is there; the server decides where there is none to go by, as when the app picks the stream */
@@ -740,7 +748,7 @@ async function askServer(run: SourceRun, index: number, server: string, asked: P
  * The episode comes from the stored list when there is one, without waiting for the anime; if nothing plays with it, once
  * more from the provider's list of now.
  *
- * `saves`: for a download. The extension hears it with the wanted server (`prefer`), so that it need not look for anything
+ * `saves`: for a download. The extension hears it with the wanted server and quality (`prefer`), so that it need not look for anything
  * else; its answer may name several sources of that server, the later ones for when the first refuses.
  *
  * What the user does not wait for (`ahead`, the rest of a partial answer, the servers left once one has sources) is an
@@ -757,8 +765,13 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     const saves = request.saves === true
     const played = `${provider.id}|${mediaId}|${dub}|source|${number}`
     const there = kept.get(played)
-    // a download takes what the player has found; else it asks for its own server alone and leaves the player's work alone
-    const key = saves && !(request.refresh !== true && there?.settled && there.until > environment.core.now()) ? `${played}|saves|${text(recordOf(request.prefer).server)}` : played
+    const preferred = preferredOf(request.prefer)
+    // a download takes what the player has found, if the wanted height is there; else it asks for its own server alone and leaves the player's work alone
+    if (saves && request.refresh !== true && there?.settled && there.until > environment.core.now()) {
+        const found = await there.value as SourceAnswer
+        if (hasHeight(found.videoSources, preferred)) return found
+    }
+    const key = saves ? `${played}|saves|${preferred.server ?? ""}|${heightOf(preferred.quality ?? "")}` : played
     if (request.refresh === true) kept.delete(key)
     const ahead = request.ahead === true
     const before = kept.get(key)
@@ -771,8 +784,7 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
         before.ahead = false
         before.started = environment.core.now()
     }
-    const preferred = preferredOf(request.prefer)
-    const prefer = extensionWish(preferred)
+    const prefer = saves ? withoutUndefined({ server: preferred.server, quality: preferred.quality }) as ExtensionWish : extensionWish(preferred)
     if (request.acceptsPartial === true && prefer) {
         const other = runs.get(key) ?? shortened.get(key)?.run
         if (other && JSON.stringify(other.prefer) !== JSON.stringify(prefer)) {
