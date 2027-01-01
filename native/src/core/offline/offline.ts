@@ -116,7 +116,9 @@ async function enqueue(s: Service, wanted: NewEpisode, source: Source): Promise<
 
 /** GET /api/v1/mobile-offline/snapshot */
 export async function offlineSnapshot(environment: OfflineEnvironment): Promise<OfflineSnapshot> {
-    return snapshotOf(await serviceOf(environment))
+    const s = await serviceOf(environment)
+    await deleteLeftOver(s).catch((error: unknown) => s.environment.device.told?.(`watched download not deleted: ${errorText(error)}`))
+    return snapshotOf(s)
 }
 
 /** POST /api/v1/mobile-offline/batch: queues the picked episodes of an anime; returns how many were new */
@@ -281,6 +283,17 @@ async function deleteWatched(s: Service, row: Row): Promise<void> {
     }
 }
 
+/** The app ended while a watched episode still played: what its player's stop would have deleted goes with the next start */
+async function deleteLeftOver(s: Service): Promise<void> {
+    for (const row of [...s.rows.values()]) {
+        if (!row.source.watched || handedOn.has(row.item.id) || s.rows.get(row.item.id) !== row) continue
+        await deleteWatched(s, row)
+        if (s.rows.get(row.item.id) !== row) continue
+        row.source = { ...row.source, watched: undefined }
+        await store(s, row)
+    }
+}
+
 /** POST /api/v1/mobile-offline/settings */
 export async function setOfflineSettings(environment: OfflineEnvironment, body: unknown): Promise<true> {
     const wifiOnly = recordOf(body).wifiOnly === true
@@ -309,15 +322,16 @@ export async function offlinePosition(environment: OfflineEnvironment, body: unk
     const watched = request.watched === true
     const playing = request.playing === true
     const now = s.environment.core.now()
+    const known = handedOn.has(row.item.id) || row.source.watched === true
+    if (watched && playing) handedOn.add(row.item.id)
     row.item = { ...row.item, position, positionAt: now, ...(watched ? { watchedAt: now } : {}) }
+    if (watched) row.source = { ...row.source, watched: playing ? true : undefined }
     await store(s, row)
     // the app starts a saved episode from its snapshot: without this it knew the place of the last time only
     tell(s)
     if (watched) {
         const episodeNumber = Number(row.item.episode)
-        const known = handedOn.has(row.item.id)
-        if (playing) handedOn.add(row.item.id)
-        else handedOn.delete(row.item.id)
+        if (!playing) handedOn.delete(row.item.id)
         // only noted by a failure: the queue of the lists keeps what can't be sent now (changes.ts)
         const listed = !known && Number.isInteger(episodeNumber) && episodeNumber > 0
             ? environment.watched?.({ mediaId: row.item.mediaId, episodeNumber, totalEpisodes: Number(row.item.totalEpisodes) || 0 })

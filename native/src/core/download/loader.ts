@@ -35,8 +35,8 @@ export type LoaderPart = {
     key?: { url: string, iv: string }
     weight?: number
     /**
-     * A side file the download can do without (a picture of the anime): asked without the request's headers, and passed
-     * over when the source does not give it
+     * A side file the download can do without: passed over when the source does not give it. Without headers of its own
+     * (a picture of the anime) it is asked without any and only once, with them (a subtitle) it gets a few tries.
      */
     extra?: boolean
     /** Headers of this part instead of the request's (a manga page that needs other ones than the first page) */

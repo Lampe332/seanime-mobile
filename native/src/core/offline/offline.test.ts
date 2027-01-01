@@ -218,8 +218,8 @@ describe("the queue", () => {
             title: "Some anime · Episode 1",
             continueParts: true,
             parts: [
-                { url: "https://cdn.example/en.vtt", path: `${folder}/subtitle-0.vtt`, weight: 0 },
-                { url: "https://cdn.example/de.ass?x=1", path: `${folder}/subtitle-1.ass`, weight: 0 },
+                { url: "https://cdn.example/en.vtt", path: `${folder}/subtitle-0.vtt`, weight: 0, extra: true, headers: { Referer: "https://stream.example/" } },
+                { url: "https://cdn.example/de.ass?x=1", path: `${folder}/subtitle-1.ass`, weight: 0, extra: true, headers: { Referer: "https://stream.example/" } },
                 { url: "https://cdn.example/1.mp4", path: `${folder}/video.mp4` },
             ],
         })
@@ -437,32 +437,22 @@ describe("failures", () => {
         await reaches("7-9-sub", "ready")
     })
 
-    it("leave out a subtitle its source does not have, and only that one", async () => {
+    it("never come from a subtitle: each is asked with the source's headers, may be passed over, and only the ones that came are listed", async () => {
         const subtitle = (name: string) => ({ url: `https://cdn.example/${name}.vtt`, language: name, isDefault: false })
-        pages.set("https://cdn.example/good.vtt", "WEBVTT")
-        pages.set("https://cdn.example/busy.vtt", 503)
-        pages.set("https://cdn.example/dead.vtt", 404)
+        const folder = `${ROOT}/episodes/7-10-sub`
         pages.set("https://cdn.example/direct.mp4", "")
-        await offlineDownload(environment(), direct({ episode: "10", subtitles: [subtitle("dead"), subtitle("good"), subtitle("busy"), subtitle("gone-host")] }))
+        t.device.has = async address => address === `${folder}/subtitle-1.vtt`
+        await offlineDownload(environment(), direct({ episode: "10", subtitles: [subtitle("dead"), subtitle("good")] }))
         await reaches("7-10-sub", "downloading")
-        expect(t.requests[0]!.parts).toHaveLength(5)
-        t.send(failedEvent("7-10-sub", "SOURCE_REFUSED", 404))
-        await reaches("7-10-sub", "queued")
-        now += RETRY_PAUSES_MS[0]! + 1
-        await lookAgain()
-        await reaches("7-10-sub", "downloading")
-        const kept = ["good", "busy"]
-        expect((await itemOf("7-10-sub"))?.files.subtitles?.map(entry => entry.language)).toEqual(kept)
-        // a later try with a part of the picture on the device stays with that choice
-        t.send({ type: "progress", id: "7-10-sub", bytes: 9_000, total: null, fraction: 0.5 })
-        const removed = t.removed.length
-        t.send(failedEvent("7-10-sub", "CONNECTION"))
-        await reaches("7-10-sub", "queued")
-        now += RETRY_PAUSES_MS[1]! + 1
-        await lookAgain()
-        await reaches("7-10-sub", "downloading")
-        expect((await itemOf("7-10-sub"))?.files.subtitles?.map(entry => entry.language)).toEqual(kept)
-        expect(t.removed).toHaveLength(removed)
+        const headers = { Referer: "https://stream.example/" }
+        expect(t.requests[0]!.parts).toEqual([
+            { url: "https://cdn.example/dead.vtt", path: `${folder}/subtitle-0.vtt`, weight: 0, extra: true, headers },
+            { url: "https://cdn.example/good.vtt", path: `${folder}/subtitle-1.vtt`, weight: 0, extra: true, headers },
+            { url: "https://cdn.example/direct.mp4", path: `${folder}/video.mp4` },
+        ])
+        t.send({ type: "done", id: "7-10-sub", bytes: 5_000, resumedFrom: 0 })
+        await reaches("7-10-sub", "ready")
+        expect((await itemOf("7-10-sub"))?.files).toMatchObject({ video: "video.mp4", subtitles: [{ file: "subtitle-1.vtt", language: "good" }] })
     })
 
     it("of an address the provider gave get one new try with a freshly asked source", async () => {
@@ -788,6 +778,18 @@ describe("watched episodes (Delete watched episodes, incognito mode)", () => {
         await offlinePosition(withLists, { id: "105333-1-sub", positionMs: 0, watched: true })
         expect(handed).toHaveLength(1)
         expect(await itemOf("105333-1-sub")).toBeUndefined()
+    })
+
+    it("80 % while it plays, then the app ends before the player stops: the next start deletes it, without handing it on again", async () => {
+        await start({ deleteWatchedEpisodes: "watched" })
+        await settle([1])
+        const handed: unknown[] = []
+        const withLists = { ...environment(), watched: async (episode: unknown) => { handed.push(episode) } }
+        await offlinePosition(withLists, { id: "105333-1-sub", positionMs: 1_150_000, watched: true, playing: true })
+        await forgetOfflineService()
+        expect(await itemOf("105333-1-sub")).toBeUndefined()
+        expect(t.removed).toContain(`${ROOT}/episodes/105333-1-sub`)
+        expect(handed).toHaveLength(1)
     })
 
     it("\"keep-one\": the watched one stays, the watched ones before it go", async () => {

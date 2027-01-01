@@ -138,7 +138,8 @@ export type Direct = { url: string, type: string, headers: Record<string, string
  * `wanted`: the quality the user asked for, noted once the item names the one that is loaded.
  * `kept`: what the parts on disk belong to (`markOf`); missing before the first run.
  */
-export type Source = { direct?: Direct, old?: true, wanted?: string, kept?: string, without?: string[] }
+/** `watched`: seen to its 80 % while the player still ran; gone once the player stopped */
+export type Source = { direct?: Direct, old?: true, wanted?: string, kept?: string, watched?: true }
 
 /**
  * Not written down: `run` is where the loader's present run began (its first message), `handed` that the loader has the

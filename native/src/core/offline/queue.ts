@@ -156,8 +156,12 @@ export async function finish(s: Service, row: Row, bytes: number): Promise<void>
         const there = device.has ? await device.has(`${device.root}/artwork/${picture.name}`).catch(() => false) : false
         if (there) saved[picture.field] = picture.name
     }
+    // the same for the subtitles: one its source did not give was passed over, the player must not be offered it
+    const came = await Promise.all((row.item.files?.subtitles ?? []).map(async subtitle => !device.has || await device.has(`${device.root}/episodes/${row.item.id}/${subtitle.file}`).catch(() => false)))
+    const subtitles = row.item.files?.subtitles?.filter((_, index) => came[index])
+    const files = withoutUndefined({ ...row.item.files, subtitles: subtitles?.length ? subtitles : undefined })
     try {
-        await change(s, row, { status: "ready", progress: 1, bytes, failure: undefined, error: undefined, ...saved, metadataSaved: Object.keys(saved).length === pictures.length })
+        await change(s, row, { status: "ready", progress: 1, bytes, files, failure: undefined, error: undefined, ...saved, metadataSaved: Object.keys(saved).length === pictures.length })
     }
     catch (error) {
         // not written down: the loader's record stays, the next start of the app takes the episode from it

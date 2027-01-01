@@ -28,6 +28,12 @@ import javax.crypto.spec.SecretKeySpec
  */
 internal object LoaderParts {
     private const val TRIES = 3
+
+    /** The longest a subtitle's source is waited for before the episode goes on without it */
+    private const val SIDE_PAUSE_MS = 30_000L
+
+    /** How much of a run may be read only to be dropped, for sources that answer a byte range with the whole file */
+    private const val DISCARD_LIMIT = 64L * 1024L * 1024L
     private val OWN_HEADERS = setOf("range", "if-range", "accept-encoding")
 
     private class Refused(val status: Int, val retryAfter: String? = null) : RuntimeException("HTTP $status")
@@ -84,6 +90,9 @@ internal object LoaderParts {
             if (done < count) {
                 val current = target(parts, done)
                 if ((if (current.isFile) current.length() else 0L) < offset) keep = false
+                // only side files had their turn, so the run ended before the picture began, maybe for want of a
+                // connection: the ones that were passed over get another chance
+                if (done > 0 && offset == 0L && current.length() == 0L && (0 until done).all { parts.getJSONObject(it).optBoolean("extra") }) keep = false
             }
         }
         if (!keep) {
@@ -185,6 +194,9 @@ internal object LoaderParts {
         var restarts = 0
         // refusals of the moment in a row that brought no byte: each waits longer than the one before
         var refusals = 0
+        // one subtitle that did not come after several tries is enough: the others then get a single one
+        var sidePatience = true
+        var discarded = 0L
 
         while (done < count) {
             val before = halted()
@@ -195,9 +207,10 @@ internal object LoaderParts {
             val keyed = part.optJSONObject("key")
             val from = if (part.has("from")) part.optLong("from") else -1L
             val length = part.optLong("length")
-            // a side file the episode can do without (a picture): asked without the source's headers, never waited for,
-            // passed over when it does not come
+            // a side file the episode can do without, passed over when it does not come: a picture is asked without the
+            // source's headers and never waited for, a subtitle brings its headers and gets a few tries
             val extra = part.optBoolean("extra")
+            val waits = extra && sidePatience && part.has("headers")
             // a plain whole file goes on from its bytes on disk; a segment is small and starts again
             val resumable = keyed == null && from < 0L
             val onDisk = if (file.isFile) file.length() else 0L
@@ -217,7 +230,7 @@ internal object LoaderParts {
                     null
                 }
                 // a part may bring its own headers (the pages of a manga chapter); else the request's
-                val open = connectionTo(part.optString("url"), if (extra) null else (part.optJSONObject("headers") ?: headers), run)
+                val open = connectionTo(part.optString("url"), if (extra) part.optJSONObject("headers") else (part.optJSONObject("headers") ?: headers), run)
                 connection = open
                 if (extra) {
                     open.connectTimeout = 15_000
@@ -231,10 +244,14 @@ internal object LoaderParts {
                 }
                 val status = open.responseCode
                 // the bytes the body brings, below 1: the source did not say
-                val expected = open.contentLengthLong
+                var expected = open.contentLengthLong
                 var skip = false
+                // the source gave the whole file instead of the range: the part is cut out of it
+                var whole = false
                 if (from >= 0L) {
-                    if (status != 206) throw Refused(status, open.getHeaderField("Retry-After"))
+                    whole = status == 200 && discarded + from <= DISCARD_LIMIT
+                    if (status != 206 && !whole) throw Refused(status, open.getHeaderField("Retry-After"))
+                    if (whole) expected = length
                 } else {
                     val plan = answerPlan(have, status, open.getHeaderField("Content-Range"), expected)
                     if (plan is Plan.Refused) throw Refused(status, open.getHeaderField("Retry-After"))
@@ -273,10 +290,19 @@ internal object LoaderParts {
                     output.use { out ->
                         open.inputStream.use { input ->
                             val buffer = ByteArray(64 * 1024)
-                            while (true) {
+                            var ahead = if (whole) from else 0L
+                            while (ahead > 0L) {
                                 val stop = halted()
                                 if (stop != null) return Loader.halt(context, id, stop)
-                                val read = input.read(buffer)
+                                val read = input.read(buffer, 0, minOf(ahead, buffer.size.toLong()).toInt())
+                                if (read < 0) throw IOException("the source ended before the part")
+                                ahead -= read.toLong()
+                                discarded += read.toLong()
+                            }
+                            while (!whole || received < length) {
+                                val stop = halted()
+                                if (stop != null) return Loader.halt(context, id, stop)
+                                val read = if (whole) input.read(buffer, 0, minOf(length - received, buffer.size.toLong()).toInt()) else input.read(buffer)
                                 if (read < 0) break
                                 received += read.toLong()
                                 val plain = if (cipher != null) cipher.update(buffer, 0, read) else null
@@ -336,12 +362,12 @@ internal object LoaderParts {
                 val sum = finished
                 LoaderStore.change(context, id) { it.put("partsDone", next).put("offset", offset).put("finished", sum).put("validator", "") }
             } catch (refused: Refused) {
-                if (extra) {
+                val asked = retryAfterMs(refused.retryAfter, System.currentTimeMillis())
+                val pause = sourcePause(refused.status, asked, refusals)
+                if (extra && (!waits || pause !in 0L..SIDE_PAUSE_MS || refusals >= TRIES)) {
                     passOver = true
                 } else {
                     // wait as the source asks, longer each time in a row, then ask for the same part: nothing starts from the beginning
-                    val asked = retryAfterMs(refused.retryAfter, System.currentTimeMillis())
-                    val pause = sourcePause(refused.status, asked, refusals)
                     if (pause < 0L) return Loader.fail(context, id, "SOURCE_REFUSED", refused.status, "HTTP " + refused.status, asked)
                     refusals += 1
                     Log.i(Loader.TAG, "the source answered " + refused.status + " for part " + (done + 1) + " of " + count + ", asking again in " + pause + " ms")
@@ -361,7 +387,7 @@ internal object LoaderParts {
             } catch (error: IOException) {
                 val stop = halted()
                 if (stop != null) return Loader.halt(context, id, stop)
-                if (extra) {
+                if (extra && (!waits || tries >= TRIES)) {
                     passOver = true
                 } else {
                     // a try that brought bytes of a whole file does not count against the limit
@@ -388,6 +414,7 @@ internal object LoaderParts {
             if (passOver) {
                 // what came of the side file goes; the next part takes its turn
                 cut(file, base)
+                if (tries > 0 || refusals > 0) sidePatience = false
                 Log.i(Loader.TAG, "a side file did not come (part " + (done + 1) + " of " + count + "), the download goes on without it")
                 weightDone += weight
                 done += 1
@@ -395,6 +422,7 @@ internal object LoaderParts {
                 validator = ""
                 tries = 0
                 restarts = 0
+                refusals = 0
                 val next = done
                 val offset = base
                 LoaderStore.change(context, id) { it.put("partsDone", next).put("offset", offset).put("validator", "") }

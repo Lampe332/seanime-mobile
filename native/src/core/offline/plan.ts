@@ -70,30 +70,6 @@ async function answerOf(core: Pick<CoreEnvironment, "fetch">, method: "GET" | "H
     }
 }
 
-/** A subtitle of an episode across tries: its address changes with every new source */
-const subtitleName = (subtitle: Subtitle, index: number): string => `${index} ${subtitle.language}`
-
-/**
- * The subtitles to load. A dead one would end the whole run, they come first in it: after a failure before any of the
- * picture was there each is asked, and one that is gone stays out from then on.
- */
-async function livingSubtitles(s: Service, row: Row, source: Direct): Promise<Subtitle[]> {
-    const { core } = s.environment
-    const without = new Set(row.source.without ?? [])
-    const named = source.subtitles.map((subtitle, index) => ({ subtitle, name: subtitleName(subtitle, index) }))
-    const left = named.filter(entry => !without.has(entry.name))
-    if (row.tries === 0 || row.item.progress > 0 || left.length === 0) return left.map(entry => entry.subtitle)
-    const answers = await Promise.all(left.map(entry => answerOf(core, "GET", entry.subtitle.url, source.headers)))
-    // no answer at all may be the device's own connection: only with the episode's address answering it is the subtitle's
-    const online = answers.some(answer => answer.status === 0) && (await answerOf(core, "HEAD", source.url, source.headers)).status > 0
-    const living = left.filter((_, index) => {
-        const { status } = answers[index]!
-        return status === 0 ? !online : status < 400 || worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status })
-    })
-    if (living.length < left.length) row.source = { ...row.source, without: named.filter(entry => !living.includes(entry)).map(entry => entry.name) }
-    return living.map(entry => entry.subtitle)
-}
-
 const PICTURE_ENDINGS = ["jpg", "jpeg", "png", "webp", "avif", "gif"]
 
 export type Picture = { field: "coverAsset" | "bannerAsset" | "episodeImageAsset", url: string, name: string }
@@ -159,10 +135,11 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
-    const subtitles = (await livingSubtitles(s, row, source)).map((subtitle, index) => {
+    const subtitles = source.subtitles.map((subtitle, index) => {
         const ending = endingOf(subtitle.url, Object.keys(SUBTITLE_KINDS), "vtt")
         const file = `subtitle-${index}.${ending}`
-        parts.push({ url: subtitle.url, path: `${folder}/${file}`, weight: 0 })
+        // a dead one must not end the episode's download: the loader passes it over, queue.ts `finish` lists what came
+        parts.push({ url: subtitle.url, path: `${folder}/${file}`, weight: 0, extra: true, headers: source.headers })
         return { file, language: subtitle.language, label: subtitle.language, default: subtitle.isDefault, mime: SUBTITLE_KINDS[ending]! }
     })
     if (subtitles.length > 0) files.subtitles = subtitles
@@ -249,9 +226,8 @@ function finalAnswer(error: CoreError): boolean {
 
 /**
  * A refusal that describes the moment is tried again (loader.ts). Any other refusal of an address the provider gave
- * gets one new try with a freshly asked source: such addresses run out. The player's own address cannot be asked anew;
- * with subtitles it gets that try too, the refused address may have been one of theirs (livingSubtitles).
+ * gets one new try with a freshly asked source: such addresses run out. The player's own address cannot be asked anew.
  */
 export function refusedAgain(row: Row, status: number | null): boolean {
-    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (row.tries === 0 && (!row.source.direct || (row.item.progress === 0 && row.source.direct.subtitles.length > 0)))
+    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (row.tries === 0 && !row.source.direct)
 }
