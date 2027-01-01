@@ -150,6 +150,7 @@ import { TimeTextButton, TimeBar } from "./player-time-bar"
 import type { PlayerOffline } from "./logic/player-offline"
 import { usePlayerPlace, usePlaceMoves, useBoxInView } from "./logic/use-player-place"
 import { useOpenOptions } from "./logic/use-open-options"
+import { useStreamAddress } from "./logic/use-stream-address"
 import { useBarsTimer } from "./logic/use-bars-timer"
 import { useFlash } from "./logic/use-flash"
 import { usePlayerTracks } from "./logic/use-player-tracks"
@@ -371,7 +372,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])
     // every mode waits for the watch history (a saved episode too: its stream may have been left later) and for the open
     // options (preroll)
-    const source = info?.streamUrl && !waiting && mpvOptionsSet ? info.streamUrl : undefined
+    const { address, refuse } = useStreamAddress(info?.streamUrl, online?.headers, !!online, viewKey)
+    const source = address && !waiting && mpvOptionsSet ? address : undefined
 
     // ── Server channel (not for offline episodes) ──
     const commands = React.useRef<PlayerCommands>(null)
@@ -914,6 +916,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     events.seeked()
                 }}
                 onError={({ nativeEvent }) => {
+                    if (refuse(openedId.current === info?.id)) return
                     events.error(nativeEvent.error)
                     // an online stream first tries a fresh source, another server, then the next provider (cycler);
                     // the page shows its own error once nothing is left

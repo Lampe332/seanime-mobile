@@ -10,6 +10,7 @@ import { atom, useAtomValue } from "jotai"
 import React from "react"
 import type { OnlineEpisodeSource } from "@/api/types"
 import type { PreferredStream } from "@/api/types/variables"
+import { streamAddress } from "@/features/player/logic/player-stream-address"
 import { useResetFor } from "@/features/onlinestream/logic/use-online-source-choice"
 
 /** The pinned language of one episode at one provider (see `audioPin`) */
@@ -90,6 +91,10 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     [languages, playingOn, pin?.language, heldLanguage, videoSources, server, quality, pin?.source, wishes])
     const videoSource = React.useMemo(() => playingOn ?? heard?.source ?? (episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined),
         [playingOn, heard, episodeSource, videoSources, server, quality, picked])
+    // its playlist is read before the tap already, so the player opens it at once
+    React.useEffect(() => {
+        if (videoSource) void streamAddress(videoSource.url, videoSource.headers)
+    }, [videoSource])
     if (!active) {
         if (held) setHeld(null)
     }
