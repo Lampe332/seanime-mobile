@@ -54,7 +54,7 @@ import SkipForward from "lucide-react-native/icons/skip-forward"
 import X from "lucide-react-native/icons/x"
 import React from "react"
 import { barsTimeStore, createBarsStore, createPlayerTimeStore } from "./logic/player-time"
-import { StyleSheet, View } from "react-native"
+import { AppState, StyleSheet, View } from "react-native"
 import Animated, { FadeOut, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { MenuAnchor, PlayerMenuPage } from "./menu/menu-props"
@@ -336,6 +336,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const playedRef = React.useRef({ played: 0, previous: 0, seeking: false })
     const completedRef = React.useRef(false)
     const endedRef = React.useRef(false)
+    // the stream broke off and was told as an error: mpv reports that end a second time (it pauses on the last frame)
+    const brokeOffRef = React.useRef(false)
     // set the moment close() starts: mpv may still report the end (or a countdown tick lands) while it lets go of its
     // surface, and nothing may start after X
     const closingRef = React.useRef(false)
@@ -493,11 +495,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         askPlayOnLoad()
         playlist.playEpisode(which)
     }
-    useCountdown(countdown, setCountdown, () => {
+    const endCountdown = () => {
+        setCountdown(null)
         if (!closingRef.current) switchEpisode("next")
-    })
+    }
+    useCountdown(countdown, setCountdown, endCountdown)
 
-    const [sleepTimer, setSleepTimer] = useSleepTimer(() => {
+    const [sleepTimer, setSleepTimer, checkSleepTimer] = useSleepTimer(() => {
         mpv.current?.pause().catch(() => {})
         // nothing starts after it: neither the episode that still loads nor the next one
         playOnLoad.current = false
@@ -505,10 +509,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     })
 
     const handleEnded = () => {
-        if (endedRef.current) return
+        if (endedRef.current || brokeOffRef.current) return
         // a stream the demuxer gave up on: an error (the online stream tries the next server/provider), never the end of
         // the episode with auto next
         if (endedEarly(playedRef.current.played, timeRef.current.duration)) {
+            brokeOffRef.current = true
             const error = endedEarlyText(kind, t)
             events.error(error)
             if (onlineEvents?.current) onlineEvents.current.error(error)
@@ -518,7 +523,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         endedRef.current = true
         events.ended(autoNext)
         saveOffline(0, true, true)
-        switch (endAction(sleepTimer, autoNext, playlist.hasNextEpisode, closingRef.current)) {
+        switch (endAction(sleepTimer, autoNext, playlist.hasNextEpisode, closingRef.current, !pip && AppState.currentState === "active")) {
             case "stop-sleep":
                 setSleepTimer(null)
                 toast.info(t("Sleep timer: stopped after this episode", "Sleep-Timer: nach dieser Folge gestoppt"))
@@ -849,6 +854,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     pipRef.current = nativeEvent.isActive
                     setPip(nativeEvent.isActive)
                     setAppLockPictureInPicture(nativeEvent.isActive)
+                    // the countdown would stand still there
+                    if (nativeEvent.isActive && countdown !== null) endCountdown()
                     // back from picture in picture: the bars show where it stands now
                     if (!nativeEvent.isActive) setPosition(timeRef.current.currentTime)
                     events.pip(nativeEvent.isActive)
@@ -861,6 +868,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         playOnLoad: playOnLoad.current, startPaused: !!online?.startPaused, startPlaying: !!online?.startPlaying,
                     })
                     if (!start) return
+                    brokeOffRef.current = false
                     // until the first tick the time is the place the file opens at, else 0 could be saved over it
                     const opensAt = openedId.current === info?.id ? timeRef.current.currentTime : startPosition
                     openedId.current = info?.id
@@ -883,9 +891,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     const { state } = nativeEvent
                     applyPlaying(isPlayingState(state, nativeEvent.isPlaying), state === "ended")
                     endedRef.current = stillEnded(endedRef.current, state)
+                    brokeOffRef.current = stillEnded(brokeOffRef.current, state)
                     if (state === "ended" && ofOpenEpisode(openedId.current, info?.id)) handleEnded()
                 }}
                 onProgress={({ nativeEvent }) => {
+                    checkSleepTimer()
                     // a late one of the last file does not count
                     if (!ofOpenEpisode(openedId.current, info?.id)) return
                     const { position: p, duration: d, bufferedPosition } = nativeEvent

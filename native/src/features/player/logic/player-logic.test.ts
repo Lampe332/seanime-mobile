@@ -319,6 +319,12 @@ describe("auto next and sleep timer", () => {
         expect(endAction(null, true, false)).toBe("play-next")
         expect(endAction(Date.now() + 1000, false, true)).toBe("none")
     })
+    it("in picture in picture or behind another app the next episode starts at once: timers stand still there", () => {
+        expect(endAction(null, true, true, false, false)).toBe("play-next")
+        expect(endAction("episode", true, true, false, false)).toBe("stop-sleep")
+        expect(endAction(null, false, true, false, false)).toBe("none")
+        expect(endAction(null, true, true, true, false)).toBe("none")
+    })
     it("a closed player starts nothing: no countdown, no next episode", () => {
         expect(endAction(null, true, true, true)).toBe("none")
         expect(endAction(null, true, false, true)).toBe("none")

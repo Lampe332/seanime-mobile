@@ -20,15 +20,19 @@ export function useCountdown(countdown: number | null, setCountdown: (seconds: n
 
 }
 
-/** Pauses at the time the sleep timer was set to; one that ran out while no player was open is dropped */
+/**
+ * Pauses at the time the sleep timer was set to; one that ran out while no player was open is dropped. Timers stand
+ * still in picture in picture and behind another app, so the player also calls `checkSleepTimer` with its progress.
+ */
 export function useSleepTimer(onFired: () => void) {
     const t = useTr()
     const [sleepTimer, setSleepTimer] = useAtom(playerSleepTimerAtom)
-    const sleepTimerFired = React.useEffectEvent(() => {
+    const fire = () => {
         onFired()
         setSleepTimer(null)
         toast.info(t("Sleep timer: paused", "Sleep-Timer: pausiert"))
-    })
+    }
+    const sleepTimerFired = React.useEffectEvent(fire)
     const sleepTimerRead = React.useRef(false)
     React.useEffect(() => {
         const opened = !sleepTimerRead.current
@@ -42,5 +46,8 @@ export function useSleepTimer(onFired: () => void) {
         return () => clearTimeout(timer)
     }, [sleepTimer, setSleepTimer])
 
-    return [sleepTimer, setSleepTimer] as const
+    const checkSleepTimer = () => {
+        if (sleepTimerExpired(sleepTimer, Date.now())) fire()
+    }
+    return [sleepTimer, setSleepTimer, checkSleepTimer] as const
 }

@@ -258,6 +258,19 @@ describe("translationStep", () => {
         expect(translationStep(session({ enabled: false, subId: 2 }))).toEqual({ do: "keep" })
     })
 
+    it("the episode's own file that comes in later takes the place of the translation, running or shown", () => {
+        const only = session({ why: "auto", tracks: [sub(1, "en", "English")] })
+        const step = translationStep(only)
+        const running = step.do === "translate" ? step.key : ""
+        const later = { ...only, why: "files" as const, tracks: [sub(1, "en", "English"), sub(2, "de", "Deutsch")], running }
+        expect(translationStep({ ...later, memory: new TranslatedTracks() })).toEqual({ do: "show", id: 2 })
+        only.memory.remember(running, 5, 1)
+        // the viewer went back to the original by hand
+        expect(translationStep(later)).toEqual({ do: "keep" })
+        expect(translationStep({ ...later, subId: 5, why: "auto", tracks: [...later.tracks, sub(5, "de", "English (translated)")] })).toEqual({ do: "keep" })
+        expect(translationStep({ ...later, subId: 5, tracks: [...later.tracks, sub(5, "de", "English (translated)")] })).toEqual({ do: "show", id: 2 })
+    })
+
     it("translates a track once, and a failed one again only when asked", () => {
         const only = session({ tracks: [sub(1, "en", "English")] })
         const step = translationStep(only)

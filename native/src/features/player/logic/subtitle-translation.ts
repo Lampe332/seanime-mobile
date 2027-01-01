@@ -253,8 +253,8 @@ export class TranslatedTracks {
 
 export type TranslationState = {
     enabled: boolean
-    /** the viewer changed a translation setting, picked a track, or neither */
-    why: "auto" | "settings" | "pick"
+    /** the viewer changed a translation setting, picked a track, or neither; "files": a track in the target language came in */
+    why: "auto" | "settings" | "pick" | "files"
     provider: string
     target: string
     subId: number
@@ -280,33 +280,34 @@ export function translationStep({ enabled, why, provider, target, subId, tracks,
     if (!track) return { do: "keep" }
     const original = memory.originalOf(track.id)
     if (original !== undefined) {
-        // a translation is playing: only a new language (or provider) translates its original again
-        if (why !== "settings") return { do: "keep" }
+        // a translation is playing: only a new language (or provider) translates its original again, or the episode's own file takes its place
+        if (why !== "settings" && why !== "files") return { do: "keep" }
         track = byId(original)
         if (!track) return { do: "keep" }
     }
     if (isInLanguage(track, target)) return show(track.id)
     const source = translationSource(track, tracks, { ...sources, translatedIds: memory.ids() })
-    if (!source) return why === "auto" ? { do: "keep" } : { do: "unreadable" }
+    if (!source) return why === "auto" || why === "files" ? { do: "keep" } : { do: "unreadable" }
     const key = TranslatedTracks.key(source, provider, target)
     const shown = memory.shown(key)
+    const other = source.kind !== "url" ? undefined
+        : tracks.find(tr => tr.type === "sub" && tr.id !== track.id && !memory.isTranslation(tr.id) && isInLanguage(tr, target))
+    const showOther = ({ id }: PlayerTrack) => {
+        memory.remember(key, id)
+        memory.showInstead(id, track.id)
+        return show(id)
+    }
+    if (other && why === "files" && (shown === undefined || shown === subId)) return showOther(other)
     // switched on again (or a new language came back to one done before): show it; a track picked by hand stays
     if (shown !== undefined) {
         if (why !== "settings") return { do: "keep" }
         if (!memory.isTranslation(shown)) memory.showInstead(shown, track.id)
         return show(shown)
     }
-    if (running === key || (memory.failed(key) && why === "auto")) return { do: "keep" }
+    if (running === key || (memory.failed(key) && (why === "auto" || why === "files"))) return { do: "keep" }
 
     // another file already in the target language is shown instead of translating
-    if (source.kind === "url") {
-        const other = tracks.find(tr => tr.type === "sub" && tr.id !== track.id && !memory.isTranslation(tr.id) && isInLanguage(tr, target))
-        if (other) {
-            memory.remember(key, other.id)
-            memory.showInstead(other.id, track.id)
-            return show(other.id)
-        }
-    }
+    if (other) return showOther(other)
     return { do: "translate", key, track, source }
 }
 
@@ -315,9 +316,11 @@ export function translationFileName(content: string, provider: string, target: s
     return `${hashText(content)}-${hashText(`${provider}|${target}`)}`
 }
 
+export const TRANSLATED_MARK = " (translated)"
+
 /** The title of the translated mpv track (videocore: label + " (translated)") */
 export function translatedTrackTitle(track: Pick<PlayerTrack, "id" | "title" | "lang">) {
-    return `${track.title || track.lang.toUpperCase() || `Track ${track.id}`} (translated)`
+    return `${track.title || track.lang.toUpperCase() || `Track ${track.id}`}${TRANSLATED_MARK}`
 }
 
 /* ── Which track, which language ───────────────────────────────────────── */

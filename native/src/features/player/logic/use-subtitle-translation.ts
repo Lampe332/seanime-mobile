@@ -13,7 +13,9 @@ import React from "react"
 import type { PlayerTrack } from "./player-logic"
 import {
     applyTranslations,
+    isInLanguage,
     parseSubtitleFile,
+    TRANSLATED_MARK,
     translatedTrackTitle,
     TranslatedTracks,
     translationBatches,
@@ -144,10 +146,10 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
     }
 
     /** Puts the translated file into mpv in place of the previous one; keeps the selection where the viewer has it */
-    const swapTrack = async (path: string, previous: number | null, title: string, language: string, key: string, origin: number) => {
+    const swapTrack = async (path: string, previous: number | null, title: string, language: string, key: string, origin: number, before: number) => {
         const view = latest.current.mpv.current
         if (!view) throw new TranslationError("no-player")
-        const show = previous === null || latest.current.subId === previous
+        const show = latest.current.subId === (previous ?? before)
         await view.addSubtitle(path, show ? "select" : "auto", title, language)
         if (previous !== null) await view.removeSubtitle(previous).catch(() => {})
         const list = await latest.current.refreshTracks()
@@ -165,6 +167,8 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
         const title = translatedTrackTitle(track)
         const stopped = () => current.cancelled || job.current !== current
         const session = latest.current.sessionKey
+        // a track picked before the first translated lines are there stays
+        const before = latest.current.subId
         const removeAdded = async () => {
             // another episode came: this number is one of its own tracks now
             if (added === null || latest.current.sessionKey !== session) return
@@ -196,7 +200,7 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
 
             // translated before (this or an earlier playback): straight from the cache
             if (file.exists && complete.exists) {
-                added = await swapTrack(localPath(file.uri), null, title, language, current.key, track.id)
+                added = await swapTrack(localPath(file.uri), null, title, language, current.key, track.id, before)
                 toast.dismiss(TOAST_ID)
                 return
             }
@@ -213,7 +217,7 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
                 language = res.language || language
                 file.writeSync(applyTranslations(doc, translated))
                 const first = added === null
-                added = await swapTrack(localPath(file.uri), added, title, language, current.key, track.id)
+                added = await swapTrack(localPath(file.uri), added, title, language, current.key, track.id, before)
                 if (first) toast.success(t("Showing translated subtitles", "Übersetzte Untertitel werden angezeigt"), { id: TOAST_ID, duration: 3000 })
             }
             if (!complete.exists) complete.create()
@@ -236,14 +240,24 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
         }
     }
 
+    // The episode's own track in the target language: an online stream's may come in after the translation began.
+    // A translation just added is known by its title first, by its id afterwards
+    const offered = enabled && opts.tracksReady && opts.tracks.some(tr => tr.type === "sub" && !translatedIds.has(tr.id)
+        && !tr.title.endsWith(TRANSLATED_MARK) && isInLanguage(tr, target))
+    const wasOffered = React.useRef(false)
     const decide = React.useEffectEvent(() => {
         const { tracks, subId, tracksReady, sessionKey, sources } = latest.current
-        const why = reason.current
+        const why = reason.current === "auto" && offered && !wasOffered.current ? "files" : reason.current
+        wasOffered.current = offered
         reason.current = "auto"
         if (!sessionKey || !tracksReady) return
         if (!enabled) cancel()
         const step = translationStep({ enabled, why, provider, target, subId, tracks, sources, memory: memory.current, running: job.current?.key })
-        if (step.do === "show") select(step.id)
+        if (step.do === "show") {
+            // the episode's own file is there: nothing left to translate
+            if (!memory.current.isTranslation(step.id)) cancel()
+            select(step.id)
+        }
         else if (step.do === "unreadable") {
             toast.error(t("Subtitles could not be translated", "Untertitel konnten nicht übersetzt werden"),
                 { id: TOAST_ID, description: translationErrorText(null, t), duration: 6000 })
@@ -259,7 +273,7 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
     // translatedIds: turned off while a translation was just being added, it is only known as one afterwards
     React.useEffect(() => {
         decide()
-    }, [enabled, target, provider, translatedIds, opts.subId, opts.tracksReady, opts.sessionKey])
+    }, [enabled, target, provider, translatedIds, opts.subId, opts.tracksReady, opts.sessionKey, offered])
 
     return {
         translatedIds,

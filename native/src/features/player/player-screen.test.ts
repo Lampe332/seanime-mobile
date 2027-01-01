@@ -15,6 +15,23 @@ describe("player screen", () => {
         expect(source).toContain("const skipRowOn = started && countdown === null")
     })
 
+    it("keeps auto next and the sleep timer going where timers stand still (picture in picture, another app in front)", () => {
+        expect(source).toContain('endAction(sleepTimer, autoNext, playlist.hasNextEpisode, closingRef.current, !pip && AppState.currentState === "active")')
+        // a countdown that runs when the picture gets small ends there
+        expect(source).toMatch(/if \(nativeEvent\.isActive && countdown !== null\) endCountdown\(\)/)
+        // the sleep timer's end time is read with the player's own progress, before anything can return
+        expect(source).toMatch(/onProgress=\{\(\{ nativeEvent \}\) => \{\s+checkSleepTimer\(\)/)
+        expect(read("logic/use-player-countdowns.ts")).toContain("if (sleepTimerExpired(sleepTimer, Date.now())) fire()")
+    })
+
+    it("tells a stream that broke off once: mpv reports the same end twice, and the second one skipped a server", () => {
+        expect(source).toMatch(/if \(endedRef\.current \|\| brokeOffRef\.current\) return/)
+        expect(source).toMatch(/brokeOffRef\.current = true\s+const error = endedEarlyText/)
+        // playing again or a fresh source makes the next break count
+        expect(source).toContain("brokeOffRef.current = stillEnded(brokeOffRef.current, state)")
+        expect(source).toMatch(/if \(!start\) return\s+brokeOffRef\.current = false/)
+    })
+
     it("holds the extension host only while a stream of its sources plays, from one effect on a yes/no value; adds a source's audio files", () => {
         expect(source).toContain('import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"')
         expect(source).toContain("const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)")
