@@ -718,7 +718,7 @@ describe("a source's own mpv options and audio files", () => {
     })
 
     it("opens online streams without the start buffer and the second hls connection, every other file as before", () => {
-        expect(streamOpenOptions(true)).toEqual([["cache-pause-initial", "no"], ["demuxer-lavf-o", "http_multiple=0"]])
+        expect(streamOpenOptions(true)).toEqual([["cache-pause-initial", "no"], ["demuxer-lavf-o", `http_multiple=0,protocol_whitelist="file,http,https,httpproxy,tcp,tls,crypto,data"`]])
         expect(streamOpenOptions(false)).toEqual([["cache-pause-initial", "yes"], ["demuxer-lavf-o", ""]])
     })
 

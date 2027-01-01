@@ -382,6 +382,9 @@ export function translationSourceKey(source: TranslationSource) {
     return `content:${hashText(source.content)}`
 }
 
+/** A file's path as mpv takes it, from its address */
+export const localPath = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ""))
+
 /** FNV-1a, hex: file names for the cache, no crypto needed */
 export function hashText(text: string) {
     let hash = 0x811c9dc5

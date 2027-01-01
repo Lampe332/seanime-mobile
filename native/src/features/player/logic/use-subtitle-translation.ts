@@ -14,6 +14,7 @@ import type { PlayerTrack } from "./player-logic"
 import {
     applyTranslations,
     isInLanguage,
+    localPath,
     parseSubtitleFile,
     TRANSLATED_MARK,
     translatedTrackTitle,
@@ -84,9 +85,6 @@ async function translateLines(lines: string[]) {
     if (!res?.lines || res.lines.length !== lines.length) throw new TranslationError("translation-failed")
     return res
 }
-
-/** mpv takes a plain path */
-const localPath = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ""))
 
 type SubtitleTranslationOptions = {
     mpv: React.RefObject<ExpoMpvViewRef | null>

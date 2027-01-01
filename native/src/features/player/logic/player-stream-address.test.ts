@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { openAsWritten, playedPlaylist, playlistAddress, streamAddress } from "./player-stream-address"
+import { openAsWritten, playedPlaylist, streamAddress, wholePlaylist } from "./player-stream-address"
+
+const kept = vi.hoisted(() => new Map<string, string>())
+vi.mock("./player-stream-files", () => ({
+    keepPlaylist: (name: string, text: string) => {
+        kept.set(`/kept/${name}.m3u8`, text)
+        return `/kept/${name}.m3u8`
+    },
+}))
 
 const MASTER = [
     "#EXTM3U", "#EXT-X-VERSION:6",
@@ -19,8 +27,6 @@ const SHORT = [
 ].join("\n")
 const MEDIA = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n"
 
-const textOf = (address: string) => Buffer.from(/;base64,([^=]+=+)\.m3u8$/.exec(address)![1]!, "base64").toString("utf8").trimEnd()
-
 describe("playedPlaylist", () => {
     it("keeps the stream mpv plays with its tracks, every address whole", () => {
         expect(playedPlaylist(MASTER, "https://cdn.example/a/master.m3u8")).toBe(SHORT)
@@ -35,31 +41,53 @@ describe("playedPlaylist", () => {
     })
 })
 
-describe("playlistAddress", () => {
-    it("always has the = ffmpeg stops at, before the ending mpv looks for", () => {
-        for (const text of ["#EXTM3U", "#EXTM3U\n", "#EXTM3U\né"]) expect(textOf(playlistAddress(text))).toBe(text.trimEnd())
+describe("wholePlaylist", () => {
+    it("names every segment, key and start section by its whole address", () => {
+        const text = `#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXT-X-KEY:METHOD=AES-128,URI="/key"\n#EXTINF:4,\na.ts?t=1\n#EXTINF:4,\nhttps://b.example/b.ts\n#EXT-X-ENDLIST\n`
+        expect(wholePlaylist(text, "https://cdn.example/v/i.m3u8")).toBe(`#EXTM3U\n#EXT-X-MAP:URI="https://cdn.example/v/init.mp4"\n#EXT-X-KEY:METHOD=AES-128,URI="https://cdn.example/key"\n#EXTINF:4,\nhttps://cdn.example/v/a.ts?t=1\n#EXTINF:4,\nhttps://b.example/b.ts\n#EXT-X-ENDLIST\n`)
+    })
+    it("takes no file of the device from a playlist", () => {
+        expect(() => wholePlaylist(MEDIA.replace("a.ts", "file:///data/a.ts"), "https://cdn.example/i.m3u8")).toThrow()
+    })
+    it("is not for a live one, which has to be read again", () => {
+        expect(wholePlaylist(MEDIA.replace("#EXT-X-ENDLIST\n", ""), "https://cdn.example/i.m3u8")).toBeNull()
     })
 })
 
 describe("streamAddress", () => {
-    afterEach(() => vi.unstubAllGlobals())
-    const answering = (answer: () => Response) => {
-        const fetch = vi.fn(async (_url: string, _init?: RequestInit) => answer())
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        kept.clear()
+    })
+    const answering = (answer: (url: string) => Response) => {
+        const fetch = vi.fn(async (url: string, _init?: RequestInit) => answer(url))
         vi.stubGlobal("fetch", fetch)
         return fetch
     }
 
-    it("asks once, with the source's headers, and gives the shortened playlist", async () => {
-        const fetch = answering(() => new Response(MASTER))
+    it("reads the playlists once, with the source's headers, and keeps them as files", async () => {
+        const fetch = answering(url => new Response(url.endsWith("master.m3u8") ? MASTER : MEDIA))
         const url = "https://cdn.example/a/master.m3u8"
         const headers = { Referer: "https://site.example/" }
         const [first, second] = await Promise.all([streamAddress(url, headers, 0), streamAddress(url, headers, 1000)])
-        expect(textOf(first)).toBe(SHORT.trimEnd())
         expect(second).toBe(first)
-        expect(fetch).toHaveBeenCalledTimes(1)
-        expect(fetch.mock.calls[0]![1]).toMatchObject({ headers, credentials: "omit" })
+        const master = kept.get(first)!
+        const files = [...master.matchAll(/\/kept\/[^"\s]+/g)].map(([path]) => path)
+        expect(files).toHaveLength(3)
+        expect(master).not.toContain("https://")
+        expect(kept.get(files[2]!)).toContain("\nhttps://cdn.example/v/a.ts\n")
+        expect(fetch.mock.calls.map(([address]) => address)).toEqual([url, "https://cdn.example/a/audio/high.m3u8", "https://subs.example/de.m3u8", "https://cdn.example/v/1080.m3u8?t=1"])
+        for (const [, init] of fetch.mock.calls) expect(init).toMatchObject({ headers, credentials: "omit" })
         await streamAddress(url, headers, 6 * 60_000)
-        expect(fetch).toHaveBeenCalledTimes(2)
+        expect(fetch).toHaveBeenCalledTimes(8)
+    })
+    it("leaves a playlist that can't be read at its address", async () => {
+        answering(url => url.endsWith("master.m3u8") ? new Response(MASTER) : new Response("", { status: 403 }))
+        expect(kept.get(await streamAddress("https://cdn.example/b/master.m3u8", {}))).toBe(SHORT.replaceAll("/a/", "/b/"))
+    })
+    it("keeps a plain playlist too", async () => {
+        answering(() => new Response(MEDIA))
+        expect(kept.get(await streamAddress("https://plain.example/1.m3u8", {}))).toContain("https://plain.example/a.ts")
     })
     it("asks nobody for a file or a playlist that stands in the address", async () => {
         const fetch = answering(() => new Response(MASTER))
@@ -73,10 +101,10 @@ describe("streamAddress", () => {
             expect(await streamAddress(`https://no.example/${at}.m3u8`, {})).toBe(`https://no.example/${at}.m3u8`)
         }
     })
-    it("asks a host no more once it gave a plain playlist or a shortened one did not play", async () => {
-        const fetch = answering(() => new Response(MEDIA))
-        await streamAddress("https://plain.example/1.m3u8", {})
-        await streamAddress("https://plain.example/2.m3u8", {})
+    it("asks a host no more once it gave a live playlist or a kept one did not play", async () => {
+        const fetch = answering(() => new Response("#EXTM3U\n#EXTINF:4,\na.ts\n"))
+        await streamAddress("https://live.example/1.m3u8", {})
+        await streamAddress("https://live.example/2.m3u8", {})
         openAsWritten("https://refused.example/1.m3u8")
         expect(await streamAddress("https://refused.example/2.m3u8", {})).toBe("https://refused.example/2.m3u8")
         expect(fetch).toHaveBeenCalledTimes(1)

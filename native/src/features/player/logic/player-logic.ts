@@ -477,6 +477,8 @@ export const MPV_OPEN_OPTIONS: [string, string][] = [
     ["demuxer-mkv-subtitle-preroll-secs-index", "90"],
     // the volume boost of the player settings goes up to 300 % (media-core-volume-boost VOLUME_BOOST_MAX)
     ["volume-max", "300"],
+    // mpv's own texts on the picture are not used: without this it reads all fonts of the device before the first file
+    ["osd-font-provider", "none"],
 ]
 
 /**
@@ -485,11 +487,12 @@ export const MPV_OPEN_OPTIONS: [string, string][] = [
  *   after a jump. "no" is mpv's own default; cache-pause still stops a stream that runs dry
  * - http_multiple (ffmpeg's hls demuxer): by default it opens the second segment of every playlist before it hands out
  *   the first one. Off, the segments follow each other over the connection that is kept open. mp4 does not know it
+ * - protocol_whitelist: a playlist kept as a file (player-stream-address.ts) may name segments on the web only so
  */
 export function streamOpenOptions(online: boolean): [string, string][] {
     return [
         ["cache-pause-initial", online ? "no" : "yes"],
-        ["demuxer-lavf-o", online ? "http_multiple=0" : ""],
+        ["demuxer-lavf-o", online ? `http_multiple=0,protocol_whitelist="file,http,https,httpproxy,tcp,tls,crypto,data"` : ""],
     ]
 }
 

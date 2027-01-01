@@ -482,7 +482,7 @@ index c69d5fc..ddd14b5 100644
          player.setSubtitleTrack(trackId)
      }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
-index fdc5613..4c16e65 100644
+index fdc5613..d124b50 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
 @@ -22,8 +22,13 @@ internal class MpvPlayer(
@@ -586,7 +586,18 @@ index fdc5613..4c16e65 100644
          MPVLib.nativeObserveProperty(ptr, "sid", MPVLib.FORMAT_INT64)
      }
  
-@@ -730,6 +765,7 @@ internal class MpvPlayer(
+@@ -655,7 +690,9 @@ internal class MpvPlayer(
+ 
+         pendingSource = null
+         setPropertyStringLocked("force-rgba-osd-rendering", "no")
+-        commandLocked("loadfile", source.url, "replace", "-1", "start=${source.startPosition}")
++        // "start=0" is a jump to 0 for mpv: a network stream throws away what it opened with and loads it once more
++        val start = if (source.startPosition > 0.0) source.startPosition.toString() else "none"
++        commandLocked("loadfile", source.url, "replace", "-1", "start=$start")
+     }
+ 
+     private fun isPlayerReadyLocked(): Boolean {
+@@ -730,6 +767,7 @@ internal class MpvPlayer(
          lastProgressEmitPosition = Double.NaN
          lastProgressEmitDuration = Double.NaN
          lastProgressEmitBufferedDuration = Double.NaN
@@ -594,7 +605,7 @@ index fdc5613..4c16e65 100644
      }
  
      private fun emitProgressEvent(force: Boolean = false) {
-@@ -755,16 +791,45 @@ internal class MpvPlayer(
+@@ -755,16 +793,45 @@ internal class MpvPlayer(
          lastProgressEmitDuration = duration
          lastProgressEmitBufferedDuration = bufferedDuration
  
