@@ -143,9 +143,9 @@ const aheadLine = createAheadLine()
 export function useFetchStreamSourceAhead() {
     const { seaFetch } = useSeaQuery()
 
-    return useCallback((id: Id, provider: string, episodeNumber: number, dubbed: boolean, prefer?: PreferredStream) => {
+    return useCallback((id: Id, provider: string, episodeNumber: number, dubbed: boolean, prefer: PreferredStream | undefined, onAnswer: (source: OnlineEpisodeSource | undefined) => void) => {
         const { endpoint, methods } = ONLINESTREAM.GetOnlineStreamEpisodeSource
-        return aheadLine(() => seaFetch(endpoint, methods[0], { mediaId: Number(id), episodeNumber, dubbed, provider, ahead: true, prefer }))
+        return aheadLine(() => seaFetch<OnlineEpisodeSource>(endpoint, methods[0], { mediaId: Number(id), episodeNumber, dubbed, provider, ahead: true, prefer }).then(onAnswer))
     }, [seaFetch])
 }
 

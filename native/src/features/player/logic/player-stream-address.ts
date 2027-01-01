@@ -72,7 +72,8 @@ async function withPlaylistsKept(master: string, keep: (address: string, index: 
     }).join("\n")
 }
 
-const KEPT_MS = 5 * 60_000
+/** As long as the core keeps a source (SOURCES_KEEP_MS): the next episode's is read up to nine minutes before its start */
+const KEPT_MS = 10 * 60_000
 const GIVE_UP_MS = 8000
 
 /** The address of each stream asked for lately; signed ones run out, so none is kept for long */
@@ -87,13 +88,15 @@ export const openAsWritten = (url: string) => void asWritten.add(hostOf(url))
 
 /**
  * What mpv opens for a stream: its playlists, read ahead and kept as files, the master shortened to what plays
- * (playedPlaylist). So mpv's first request is the first segment; else the stream's own address. Never fails
+ * (playedPlaylist). So mpv's first request is the first segment; else the stream's own address. Never fails.
+ * `type`: what the source says it is, for an address that does not show it; the player asks for it after the page did
  */
-export function streamAddress(url: string, headers: Record<string, string> | undefined, now = Date.now()): Promise<string> {
-    if (!/^https?:.*\.m3u8/i.test(url) || asWritten.has(hostOf(url))) return Promise.resolve(url)
+export function streamAddress(url: string, headers: Record<string, string> | undefined, type?: string, now = Date.now()): Promise<string> {
+    if (!/^https?:/i.test(url) || asWritten.has(hostOf(url))) return Promise.resolve(url)
     for (const [key, { at }] of openings) if (now - at > KEPT_MS) openings.delete(key)
     const known = openings.get(url)
     if (known) return known.address
+    if (type !== "m3u8" && !/\.m3u8/i.test(url)) return Promise.resolve(url)
     const address = keptAsFiles(url, headers).catch(() => url)
     openings.set(url, { at: now, address })
     return address

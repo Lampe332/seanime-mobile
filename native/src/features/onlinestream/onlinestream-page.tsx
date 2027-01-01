@@ -363,7 +363,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         if (!provider || nextNumber === null || !isOnline || stremio || cycler.isTrying) return
         const key = `${mediaId}/${provider}/${sourceDubbed}/${nextNumber}`
         const { watch, due } = watchAhead(aheadRef.current, { key, seconds, minutes: media.duration })
-        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed, { ...prefer, server: source.nextServer }) ? { ...watch, asked: true } : watch
+        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed, { ...prefer, server: source.nextServer }, source.readAhead) ? { ...watch, asked: true } : watch
     }
     const eventsRef = React.useRef<OnlinePlayerEvents | null>(null)
     React.useLayoutEffect(() => {

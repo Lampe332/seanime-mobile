@@ -94,7 +94,7 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
         [playingOn, heard, episodeSource, videoSources, server, quality, picked])
     // its playlist is read before the tap already, so the player opens it at once
     React.useEffect(() => {
-        if (videoSource) void streamAddress(videoSource.url, videoSource.headers)
+        if (videoSource) void streamAddress(videoSource.url, videoSource.headers, videoSource.type)
     }, [videoSource])
     if (!active) {
         if (held) setHeld(null)
@@ -113,9 +113,16 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     if (now.standIn !== standIn) setStandIn(now.standIn)
     if (now.server !== server) setServer(now.server)
     const nextServer = serverFor(standIn, { request: "", preferred, server, servers: [] }).server
+    /** The next episode's answer came while this one plays: the playlist of what it will start with is read now too */
+    const readAhead = (answer: OnlineEpisodeSource | undefined) => {
+        if (stremio) return
+        const next = audioSource(episodeServers(answer).flatMap(name => playableVideoSources(answer, name)),
+            { server: nextServer, quality, wishes: heard?.language ? [heard.language] : wishes })
+        if (next) void streamAddress(next.source.url, next.source.headers, next.source.type)
+    }
 
     return { serverStatuses, selectedServerStatus, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest,
         languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, downloadQuality,
         /** what the next episode is asked for with */
-        nextServer }
+        nextServer, readAhead }
 }

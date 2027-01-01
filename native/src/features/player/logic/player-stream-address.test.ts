@@ -69,7 +69,7 @@ describe("streamAddress", () => {
         const fetch = answering(url => new Response(url.endsWith("master.m3u8") ? MASTER : MEDIA))
         const url = "https://cdn.example/a/master.m3u8"
         const headers = { Referer: "https://site.example/" }
-        const [first, second] = await Promise.all([streamAddress(url, headers, 0), streamAddress(url, headers, 1000)])
+        const [first, second] = await Promise.all([streamAddress(url, headers, undefined, 0), streamAddress(url, headers, undefined, 1000)])
         expect(second).toBe(first)
         const master = kept.get(first)!
         const files = [...master.matchAll(/\/kept\/[^"\s]+/g)].map(([path]) => path)
@@ -78,12 +78,21 @@ describe("streamAddress", () => {
         expect(kept.get(files[2]!)).toContain("\nhttps://cdn.example/v/a.ts\n")
         expect(fetch.mock.calls.map(([address]) => address)).toEqual([url, "https://cdn.example/a/audio/high.m3u8", "https://subs.example/de.m3u8", "https://cdn.example/v/1080.m3u8?t=1"])
         for (const [, init] of fetch.mock.calls) expect(init).toMatchObject({ headers, credentials: "omit" })
-        await streamAddress(url, headers, 6 * 60_000)
+        await streamAddress(url, headers, undefined, 11 * 60_000)
         expect(fetch).toHaveBeenCalledTimes(8)
     })
     it("leaves a playlist that can't be read at its address", async () => {
         answering(url => url.endsWith("master.m3u8") ? new Response(MASTER) : new Response("", { status: 403 }))
         expect(kept.get(await streamAddress("https://cdn.example/b/master.m3u8", {}))).toBe(SHORT.replaceAll("/a/", "/b/"))
+    })
+    it("takes a playlist by the source's word when its address does not show it, also for the player that only knows the address", async () => {
+        const fetch = answering(() => new Response(MEDIA))
+        const url = "https://hidden.example/m3u8/AccUU6"
+        expect(await streamAddress(url, {})).toBe(url)
+        const address = await streamAddress(url, {}, "m3u8")
+        expect(kept.get(address)).toContain("https://hidden.example/m3u8/a.ts")
+        expect(await streamAddress(url, {})).toBe(address)
+        expect(fetch).toHaveBeenCalledTimes(1)
     })
     it("keeps a plain playlist too", async () => {
         answering(() => new Response(MEDIA))
