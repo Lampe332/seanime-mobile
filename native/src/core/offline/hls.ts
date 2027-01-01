@@ -164,17 +164,30 @@ export function chooseVariant(variants: HlsVariant[], quality: string): HlsVaria
     return known.sort((a, b) => a.height - b.height || b.bandwidth - a.bandwidth)[0] ?? null
 }
 
+/** The three-letter codes (ISO 639-2) whose first two letters are not the two-letter one */
+const SHORT_CODES: Record<string, string> = { ger: "de", deu: "de", jpn: "ja", spa: "es", chi: "zh", zho: "zh", por: "pt", pol: "pl", ind: "id", tur: "tr", swe: "sv", cze: "cs", ces: "cs", gre: "el", ell: "el", dut: "nl", nld: "nl", per: "fa", fas: "fa", may: "ms", msa: "ms", fil: "tl" }
+
+/** "deu", "ger" and "de-DE" are one language */
+export function isSameLanguage(one: string, other: string): boolean {
+    const short = (code: string) => {
+        const base = code.toLowerCase().split(/[-_]/)[0]!
+        return SHORT_CODES[base] ?? (base.length === 3 ? base.slice(0, 2) : base)
+    }
+    return one !== "" && short(one) === short(other)
+}
+
 /**
  * The stream's own audio playlist, when its sound is not inside its segments: of the stream's audio group the track in
- * the wanted language, for a dub else one that is not Japanese, else the default one, else the first. null: the sound is in the stream itself.
+ * the language the provider names for this source (`spoken`), else the wanted one, for a dub else one that is not Japanese, else the default one, else the first. null: the sound is in the stream itself.
  */
-export function chooseAudio(master: HlsMaster, variant: HlsVariant, dubbed: boolean): HlsRendition | null {
+export function chooseAudio(master: HlsMaster, variant: HlsVariant, dubbed: boolean, spoken: string[] = []): HlsRendition | null {
     if (variant.audio === "") return null
     const group = master.audio.filter(rendition => rendition.group === variant.audio)
     const languages = dubbed ? ["de", "ger", "deu"] : ["ja", "jp"]
     // a dub is any language but Japanese; a track that does not name its language counts only when it is the default one
     const foreign = group.filter(rendition => !/^(ja|jp)/.test(rendition.language) && (rendition.language !== "" || rendition.isDefault))
-    const chosen = group.find(rendition => languages.some(language => rendition.language.startsWith(language)))
+    const chosen = group.find(rendition => spoken.some(language => isSameLanguage(rendition.language, language)))
+        ?? group.find(rendition => languages.some(language => rendition.language.startsWith(language)))
         ?? (dubbed ? foreign.find(rendition => rendition.isDefault) ?? foreign.find(rendition => rendition.language.startsWith("en")) ?? foreign[0] : undefined)
         ?? group.find(rendition => rendition.isDefault)
         ?? group[0]

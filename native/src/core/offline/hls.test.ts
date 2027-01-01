@@ -147,6 +147,10 @@ describe("a master playlist", () => {
         expect(chooseAudio({ ...master, audio: [track("jpn", true), track("fr")] }, variant, true)?.language).toBe("fr")
         expect(chooseAudio({ ...master, audio: [track("ja"), track("en"), track("fr", true)] }, variant, true)?.language).toBe("fr")
         // sound inside the stream's segments: no file of its own
+        // the provider names the language of its source: that one, however the playlist writes it
+        const many = { ...master, audio: [track("ger", true), track("eng"), track("es-419"), track("hin")] }
+        expect(["en", "es", "hi", "de-DE"].map(code => chooseAudio(many, variant, true, [code])?.language)).toEqual(["eng", "es-419", "hin", "ger"])
+        expect(chooseAudio(many, variant, true, ["ko"])?.language).toBe("ger")
         expect(chooseAudio(master, { ...variant, audio: "" }, false)).toBeNull()
         expect(chooseAudio({ ...master, audio: [{ group: "aud", url: "", name: "x", language: "ja", isDefault: true }] }, variant, false)).toBeNull()
     })

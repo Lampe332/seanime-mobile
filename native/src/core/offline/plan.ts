@@ -3,7 +3,7 @@
 import { type LoaderPart, type LoaderRequest, retryAfterMs, worthAnotherTry } from "../download/loader"
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
-import { chooseAudio, chooseVariant, type HlsMedia, HlsUnavailable, isMasterPlaylist, readMaster, readMedia } from "./hls"
+import { chooseAudio, chooseVariant, type HlsMedia, HlsUnavailable, isMasterPlaylist, isSameLanguage, readMaster, readMedia } from "./hls"
 import { heightOf, isHls, isVideoFile, qualityName, sourcesInOrder } from "./quality"
 import { isRecord, type Json, text } from "../values"
 import type { Direct, OfflineFailure, OfflineItem, OfflineSubtitle, Row, Service, Subtitle } from "./types"
@@ -108,7 +108,9 @@ export function picturesOf(item: OfflineItem): Picture[] {
 }
 
 /** The language of a stream's own sound as the screens name it, when it is the one that was asked for; else "" */
-function soundLanguage(language: string, dubbed: boolean): string {
+function soundLanguage(language: string, dubbed: boolean, spoken: string[]): string {
+    const named = spoken.find(code => isSameLanguage(code, language))
+    if (named) return named
     const wanted = dubbed ? ["de", "ger", "deu"] : ["ja", "jp"]
     return wanted.some(start => language.toLowerCase().startsWith(start)) ? wanted[0]! : ""
 }
@@ -119,7 +121,8 @@ export const hostOf = (url: string): string => /^https?:\/\/([^/?#]+)/i.exec(url
 /** The quality the user asked for; the item names the loaded one once its files were found */
 export const wantedQuality = (row: Row): string => row.source.wanted ?? row.item.quality
 
-type Found = Direct & { label: string, server: string, others: number }
+/** spoken: the languages the provider names for the source; several only where it does not say which one is meant */
+type Found = Direct & { label: string, server: string, others: number, spoken: string[] }
 
 /** The provider's source for the episode (quality.ts chooseSource), the label of its quality, and all sources of its server */
 export async function providerSource(s: Service, row: Row): Promise<Found & { ofServer: Json[] }> {
@@ -143,6 +146,7 @@ export async function providerSource(s: Service, row: Row): Promise<Found & { of
     const chosen = usable[place]
     if (!chosen) throw new CoreError(`${item.provider}: no video sources found for episode ${item.episode}`, 404)
     return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server), others: usable.length - 1 - place,
+        spoken: Array.isArray(chosen.audioLanguages) ? chosen.audioLanguages.map(text) : [],
         ofServer: sources.filter(other => text(other.server) === text(chosen.server)) }
 }
 
@@ -163,7 +167,7 @@ export type Stream = {
 }
 
 /** Finds the stream of a source for the wanted quality. The download and the preview of one (preview.ts) share it, so the preview names what is loaded. */
-export async function streamOf(core: StreamCore, source: Direct & { label: string }, quality: string, dubbed: boolean): Promise<Stream> {
+export async function streamOf(core: StreamCore, source: Direct & { label: string, spoken: string[] }, quality: string, dubbed: boolean): Promise<Stream> {
     const stream: Stream = { height: heightOf(source.label), bandwidth: 0, playlist: "", average: 0, heights: null, picture: null, sound: null, length: 0 }
     const answer = isHls(source) ? null : await answerOf(core, "HEAD", source.url, source.headers)
     // an error page that calls itself fine: kept, it would be a "ready" episode that no player opens
@@ -181,7 +185,7 @@ export async function streamOf(core: StreamCore, source: Direct & { label: strin
         stream.bandwidth = variant.bandwidth
         stream.average = variant.average ?? 0
         stream.heights = master.variants.map(other => other.height).filter(height => height > 0)
-        const rendition = chooseAudio(master, variant, dubbed)
+        const rendition = chooseAudio(master, variant, dubbed, source.spoken)
         address = variant.url
         playlist = await playlistOf(core, address, source.headers)
         if (rendition) {
@@ -215,7 +219,7 @@ function markOf(row: Row, source: Found, height: number, bandwidth: number, part
 export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number, host: string }> {
     const { core, device } = s.environment
     const item = row.item
-    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0 } : await providerSource(s, row)
+    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0, spoken: [] } : await providerSource(s, row)
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
@@ -235,7 +239,7 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
         files.video = `video.${picture.hasMap ? "mp4" : "ts"}`
         for (const part of picture.parts) parts.push({ ...part, path: `${folder}/${files.video}` })
         if (sound) {
-            audioLanguage = soundLanguage(sound.language, item.dubbed)
+            audioLanguage = soundLanguage(sound.language, item.dubbed, source.spoken)
             files.audio = `audio.${sound.media.hasMap ? "m4a" : endingOf(sound.media.parts[0]!.url, ["aac", "mp3"], "ts")}`
             for (const part of sound.media.parts) parts.push({ ...part, path: `${folder}/${files.audio}` })
         }
