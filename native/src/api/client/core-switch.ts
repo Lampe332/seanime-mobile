@@ -8,6 +8,7 @@ import { forgetPasswordForOtherHost } from "@/core/nakama/guest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { NEEDS_THE_SERVER } from "@/lib/server/without-server"
 import { openOldData, secretStore } from "@/api/client/core-move"
+import { createStartOrder } from "@/api/client/start-order"
 import {
     ANILIST_URL,
     anilistSyncState,
@@ -188,6 +189,9 @@ export function connectAppFront(inFront: () => boolean) {
     appInFront = inFront
 }
 
+/** Home's library before what no first screen shows (start-order.ts) */
+const startOrder = createStartOrder(() => appInFront())
+
 const watch = createBlockingWatch({
     now: () => performance.now(),
     onPiece: (milliseconds, what, where) => {
@@ -359,6 +363,8 @@ export function coreRequestFor<T>(
     return async (data, params) => {
         const started = Date.now()
         const what = `${method} ${endpoint.split("?")[0]}`
+        const turn = startOrder.turnOf(what)
+        if (turn) await turn
         try {
             await watch.afterCallersTurn()
             watch.enter(what)
@@ -383,6 +389,7 @@ export function coreRequestFor<T>(
         finally {
             // the core's last piece ends here; what follows is the hook's own work
             watch.leave()
+            startOrder.ended(what)
         }
     }
 }
