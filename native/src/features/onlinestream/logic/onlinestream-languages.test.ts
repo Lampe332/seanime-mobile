@@ -3,7 +3,7 @@ import { playerDefaults, playerSettingsAtom } from "@/features/player/logic/vide
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import { splitByHeight } from "./onlinestream-source"
-import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"
+import { audioSource, downloadLanguages, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"
 
 const source = (quality: string, audioLanguages?: string[], server = "One") =>
     ({ server, quality, url: `https://x.example/${quality}.m3u8`, type: "m3u8", audioLanguages }) as unknown as Parameters<typeof sourceLanguages>[0][number]
@@ -86,5 +86,14 @@ describe("the languages of an episode's sources", () => {
         const own = store.get(ownAudioLanguagesAtom).split(",")
         expect(pick(ownAudioWishes(undefined, own.join(","), true))![1]).toBe(own[0])
         expect(sameLanguage(own[0]!, "ja")).toBe(true)
+    })
+})
+
+describe("the languages of a download", () => {
+    it("are those with a server of their own, each once in the provider's order", () => {
+        const named = (server: string, ...audioLanguages: string[]) => ({ server, url: `https://cdn.example/${server}`, type: "m3u8" as const, quality: "1080p", audioLanguages })
+        expect(downloadLanguages([named("Several", "ja", "en"), named("German", "de"), named("English", "en", "eng"), named("German 2", "ger")]))
+            .toEqual([{ language: "de", server: "German" }, { language: "en", server: "English" }])
+        expect(downloadLanguages([{ server: "One", url: "https://cdn.example/a", type: "mp4", quality: "720p" }])).toEqual([])
     })
 })

@@ -1,3 +1,5 @@
+import { trackLanguageName } from "@/features/player/logic/track-names"
+import { inAudio } from "./offline-playback"
 import type { OfflineBatchInput } from "@/api/types/variables"
 import type { AnilistAnime, OfflinePreview, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import type { Translate } from "@/lib/language/app-language"
@@ -83,8 +85,8 @@ export function collapsedEpisodes(items: OfflineItem[], limit: number): OfflineI
     return items.slice(start, start + limit)
 }
 
-/** "Dub" or "Sub": both can be saved of the same episode */
-export const audioLabel = (item: OfflineItem, t: Translate) => item.dubbed ? t("Dub", "Dub") : t("Sub", "Sub")
+/** "Dub" or "Sub": both can be saved of the same episode. A dub whose language is known says that instead */
+export const audioLabel = (item: OfflineItem, t: Translate) => item.dubbed ? (item.audioLanguage !== "ja" && trackLanguageName(item.audioLanguage, t)) || t("Dub", "Dub") : t("Sub", "Sub")
 
 const KNOWN_QUALITY = /^\d{3,4}p$/
 
@@ -180,10 +182,9 @@ export function filterGroups(groups: OfflineGroup[], filter: DownloadFilter): Of
  * way, failed ones may be queued again. Old rows without an audio language compare by the dub flag.
  */
 export function storedEpisodes(items: OfflineItem[] | undefined, mediaId: number, dubbed: boolean): Set<number> {
-    const language = dubbed ? "de" : "ja"
     return new Set((items ?? [])
         .filter(item => item.mediaId === mediaId && item.status !== "failed"
-            && (item.audioLanguage ? item.audioLanguage === language : item.dubbed === dubbed))
+            && inAudio(item, dubbed))
         .map(episodeNumber))
 }
 

@@ -35,7 +35,7 @@ export function offlineStartSeconds(item: OfflineItem): number {
 }
 
 /** Sub or Dub as the stream's switch means it: Japanese is Sub, German is Dub, any other language goes by the download's flag */
-const inAudio = (item: OfflineItem, dubbed: boolean) =>
+export const inAudio = (item: OfflineItem, dubbed: boolean) =>
     (item.audioLanguage === "ja" ? false : item.audioLanguage === "de" ? true : item.dubbed) === dubbed
 
 /**

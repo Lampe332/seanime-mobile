@@ -232,7 +232,8 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
     })
     if (subtitles.length > 0) files.subtitles = subtitles
 
-    let audioLanguage = ""
+    // a source in one language says which one, also where its sound is inside the picture
+    let audioLanguage = source.spoken.length === 1 ? source.spoken[0]! : ""
     const { height, bandwidth, picture, sound } = await streamOf(core, source, wantedQuality(row), item.dubbed)
     if (picture) {
         await core.pause("offline: request")

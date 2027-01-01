@@ -45,6 +45,20 @@ export function sourceLanguages(sources: Source[]): string[] {
     return codes.filter((code, index) => codes.findIndex(other => sameLanguage(other, code)) === index)
 }
 
+/** A language an episode can be saved in, and the server to ask for it */
+export type DownloadLanguage = { language: string, server: string }
+
+/** The languages a download can ask for: it names a server, so only those with a server of their own (a source in one language) */
+export function downloadLanguages(sources: Source[]): DownloadLanguage[] {
+    const found: DownloadLanguage[] = []
+    for (const source of sources) {
+        const [language, ...others] = source.audioLanguages ?? []
+        if (!language || others.some(code => !sameLanguage(code, language)) || found.some(other => sameLanguage(other.language, language))) continue
+        found.push({ language, server: source.server })
+    }
+    return found
+}
+
 /**
  * The provider's words on each language's source (`label`: "AniWorld · 1080p"), by the codes of sourceLanguages: of the
  * running source where it has the language, else of the one a tap on it would play.

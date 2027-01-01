@@ -35,7 +35,7 @@ import { sourceAudio } from "@/features/onlinestream/logic/onlinestream-audio-sw
 import { toast } from "@/components/ui/toast/toast-store"
 import { detachedOnline, type OnlinePlayerEvents, playerOnlineAtom } from "@/features/onlinestream/logic/onlinestream-player.atoms"
 import { onlineSourceFailure } from "@/features/onlinestream/logic/onlinestream-source"
-import { audioSource, pickedLanguage, pickedQuality, rememberAudioLanguageAtom } from "@/features/onlinestream/logic/onlinestream-languages"
+import { audioSource, downloadLanguages, pickedLanguage, pickedQuality, rememberAudioLanguageAtom } from "@/features/onlinestream/logic/onlinestream-languages"
 import { trackLanguageName } from "@/features/player/logic/track-names"
 import { OnlinestreamStreamPicker } from "@/features/onlinestream/onlinestream-stream-picker"
 import { onlinestreamSubtitlePreferenceByMediaAtom } from "@/features/onlinestream/logic/onlinestream.atoms"
@@ -168,6 +168,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     const { serverStatuses, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest, languageSources, languages, pin, setAudioPin,
         isFreshDub, setFreshDub, heard, videoSource } = source
     const [picker, setPicker] = React.useState<"box" | "full" | null>(null)
+    const saveLanguages = React.useMemo(() => downloadLanguages(languageSources), [languageSources])
     const stream = useOnlineStream({ active, provider, server, sourceDubbed, episodeNumber: currentEpisodeNumber, sourceRequest, videoSource, height: source.height,
         serverStatus: source.selectedServerStatus })
     const { url, clearStream, setStreamReload, setRetrying, playbackError, setPlaybackError, clearError } = stream
@@ -597,6 +598,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
             && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
         buttons={<>
             {!noEpisodes && <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} providerName={extension?.name || provider} server={server} quality={quality} sureQuality={source.downloadQuality} dubbed={sourceDubbed} progress={progress}
+                languages={saveLanguages} heardLanguage={heard?.language} canSwitchAudio={canSwitchAudio}
                 currentEpisode={currentEpisodeNumber} />}
             <RoundButton size={48} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
                 <SlidersHorizontal size={19} color={colors.smText} />
