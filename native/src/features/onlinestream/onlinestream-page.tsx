@@ -333,6 +333,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         setSelectedEpisodeNumber(target)
         // the page's arrows only turn the page until something plays: its card has the play button
         if (!stepPlays(fromPage, active)) return setSteppedTo(target)
+        // the player's own buttons ask for it themselves
+        if (fromPage) askPlayOnLoad(playEpisodeKey(mediaId, target))
         start(undefined, fromPage ? "box" : "keep")
     })
 
