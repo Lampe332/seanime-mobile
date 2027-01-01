@@ -74,6 +74,11 @@ describe("previous / next chapter", () => {
         expect(getAdjacentChapter("next", at("en-fan-1", "1"), [], mixed, 7)?.chapterId).toBe("en-fan-2")
         expect(getAdjacentChapter("previous", at("fr-2", "2"), [], mixed, 7)?.chapterId).toBe("fr-1")
         expect(getAdjacentChapter("previous", at("fr-1", "1"), [], mixed, 7)).toBeUndefined()
+        // a downloaded chapter of another translation does not take the place of the open one's next chapter
+        const french = { provider: "mf", chapterId: "fr-2", chapterNumber: "2" }
+        const english = { provider: "mf", chapterId: "en-fan-2", chapterNumber: "2" }
+        expect(getAdjacentChapter("next", at("en-fan-1", "1"), [french], mixed, 7)?.chapterId).toBe("en-fan-2")
+        expect(getAdjacentChapter("next", at("en-fan-1", "1"), [french, english], mixed, 7)?.chapterId).toBe("en-fan-2")
     })
 })
 

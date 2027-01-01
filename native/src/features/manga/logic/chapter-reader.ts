@@ -23,7 +23,8 @@ type ChapterContainer = { mediaId: number, chapters?: ContainerChapter[] | null 
  * The previous or next chapter (useHandleChapterPagination): a downloaded one first, then the neighbour in the source's
  * list and the closest number in the source; of these the closest to the current chapter wins, a downloaded one on a tie.
  * The source's chapters are those of the open chapter's strand (same language and scanlator), so the reader does not
- * jump into another translation; a provider with one strand is not changed by this.
+ * jump into another translation; a provider with one strand is not changed by this. A downloaded chapter the list names
+ * in another strand is left out too.
  */
 export function getAdjacentChapter(
     dir: "previous" | "next",
@@ -39,14 +40,15 @@ export function getAdjacentChapter(
         : getDecimalFromChapter(b.chapterNumber) - getDecimalFromChapter(a.chapterNumber))
     const beyond = (number: string) => next ? isChapterAfter(number, current.chapterNumber) : isChapterBefore(number, current.chapterNumber)
 
-    const first = sorted(downloaded.filter(ch => ch.downloaded !== false && ch.chapterId !== current.chapterId)).find(ch => beyond(ch.chapterNumber))
+    const open = container?.chapters?.find(chapter => chapter.id === current.chapterId)
+    const ofStrand = (chapter: ContainerChapter) => !open || ((chapter.language ?? "") === (open.language ?? "") && (chapter.scanlator ?? "") === (open.scanlator ?? ""))
+    const foreign = new Set((container?.chapters ?? []).filter(chapter => !ofStrand(chapter)).map(chapter => `${chapter.provider} ${chapter.id}`))
+
+    const first = sorted(downloaded.filter(ch => ch.downloaded !== false && ch.chapterId !== current.chapterId && !foreign.has(`${ch.provider} ${ch.chapterId}`))).find(ch => beyond(ch.chapterNumber))
     const downloadedCh = first ? { chapterId: first.chapterId, chapterNumber: first.chapterNumber, provider: first.provider, mediaId: Number(mediaId) } : undefined
     if (!container?.chapters) return downloadedCh
 
-    const open = container.chapters.find(chapter => chapter.id === current.chapterId)
-    const chapters = open
-        ? container.chapters.filter(chapter => (chapter.language ?? "") === (open.language ?? "") && (chapter.scanlator ?? "") === (open.scanlator ?? ""))
-        : container.chapters
+    const chapters = container.chapters.filter(ofStrand)
     const idx = chapters.findIndex(chapter => chapter.id === current.chapterId)
     const neighbour = idx !== -1 ? chapters[next ? idx + 1 : idx - 1] : undefined
     const neighbourCh = neighbour ? { chapterId: neighbour.id, chapterNumber: neighbour.chapter, provider: neighbour.provider, mediaId: container.mediaId } : undefined
