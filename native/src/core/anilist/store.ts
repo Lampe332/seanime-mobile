@@ -1,7 +1,7 @@
 // geschrieben nach: Plan „Eigener Kern" Stufe 2 (eigener Speicher statt AniList als einzige Grundlage), der Drizzle-Doku (Einfügen mit onConflictDoUpdate, Verbund-Abfragen, sql-Vorlagen) und der SQLite-Doku (json_each, json_extract, Upsert nach SELECT braucht WHERE); kein Server-Quelltext
 
-import { and, asc, eq, sql } from "drizzle-orm"
-import { type CoreDatabase, inOrder } from "../database/database"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { type CoreDatabase, inOrder, listWriteCount } from "../database/database"
 import { anilistAnswers, anilistListEntries, anilistMedia } from "../database/schema"
 import type { Json } from "../values"
 
@@ -26,9 +26,12 @@ export type ListCollection = { MediaListCollection: { lists: (ListHead & { entri
  */
 const CHUNK = 40
 
-function chunks<T>(items: T[]): T[][] {
+/** Entries per statement when a list collection is read: their JSON is taken apart on the calling thread, which is let go in between */
+const READ_CHUNK = 100
+
+function chunks<T>(items: T[], size = CHUNK): T[][] {
     const result: T[][] = []
-    for (let start = 0; start < items.length; start += CHUNK) result.push(items.slice(start, start + CHUNK))
+    for (let start = 0; start < items.length; start += size) result.push(items.slice(start, start + size))
     return result
 }
 
@@ -113,34 +116,39 @@ export async function keepStudios(database: CoreDatabase, studios: Map<number, u
     }))
 }
 
-/** The collections as last put together, with SQLite's count of all rows written until then */
+/** The collections as last put together, with the count of writes to titles and entries until then (database.ts) */
 const readCollections = new WeakMap<CoreDatabase, Map<ListKind, { written: number, collection: ListCollection }>>()
 
 /**
  * The list collection as it was last kept, or null when it was never read. Callers share it and must not change it: it
- * is put together again only after something was written to the database, by whomever (total_changes counts every row
- * the connection inserts, updates or deletes, so no place that writes titles or entries has to say so).
+ * is put together again only after a title or an entry was written, by whomever. Other writes (a position while an
+ * episode plays, a kept answer) leave it: with 2000 entries putting it together means reading 5 MB of JSON.
  */
 export async function storedCollection(database: CoreDatabase, kind: ListKind): Promise<ListCollection | null> {
     return inOrder(database, async () => {
-        const [kept] = await database.select({ heads: anilistAnswers.answer, written: sql<number>`total_changes()` })
+        const written = listWriteCount(database)
+        const [kept] = await database.select({ heads: anilistAnswers.answer })
             .from(anilistAnswers).where(eq(anilistAnswers.question, collectionQuestion(kind)))
         if (!Array.isArray(kept?.heads)) return null
         const read = readCollections.get(database) ?? new Map<ListKind, { written: number, collection: ListCollection }>()
         readCollections.set(database, read)
         const before = read.get(kind)
-        if (before && before.written === kept.written) return before.collection
-        const rows = await database
-            .select({ list: anilistListEntries.list, content: anilistListEntries.content, media: anilistMedia.content })
-            .from(anilistListEntries)
-            .innerJoin(anilistMedia, eq(anilistListEntries.media, anilistMedia.id))
-            .where(eq(anilistListEntries.kind, kind))
-            .orderBy(asc(anilistListEntries.list), asc(anilistListEntries.position))
+        if (before && before.written === written) return before.collection
+        const order = [asc(anilistListEntries.list), asc(anilistListEntries.position)]
+        const ids = await database.select({ id: anilistListEntries.id }).from(anilistListEntries).where(eq(anilistListEntries.kind, kind)).orderBy(...order)
         const lists = (kept.heads as ListHead[]).map(head => ({ ...head, entries: [] as Json[] }))
-        for (const row of rows) lists[row.list]?.entries.push({ ...row.content, media: row.media ?? {} })
+        for (const part of chunks(ids, READ_CHUNK)) {
+            const rows = await database
+                .select({ list: anilistListEntries.list, content: anilistListEntries.content, media: anilistMedia.content })
+                .from(anilistListEntries)
+                .innerJoin(anilistMedia, eq(anilistListEntries.media, anilistMedia.id))
+                .where(inArray(anilistListEntries.id, part.map(row => row.id)))
+                .orderBy(...order)
+            for (const row of rows) lists[row.list]?.entries.push({ ...row.content, media: row.media ?? {} })
+        }
         // AniList sends no list without entries; one emptied by a change of the core (putEntry, removeEntry) is none either
         const collection: ListCollection = { MediaListCollection: { lists: lists.filter(list => list.entries.length > 0) } }
-        read.set(kind, { written: kept.written, collection })
+        read.set(kind, { written, collection })
         return collection
     })
 }

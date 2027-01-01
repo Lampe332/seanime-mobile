@@ -21,10 +21,30 @@ export type LineWait = <T>(pending: Promise<T>) => Promise<T>
  */
 export async function openCoreDatabase(driver: SqlDriver, now: () => number, waitInLine?: LineWait): Promise<CoreDatabase> {
     await bringUpToDate(driver, now())
-    const database = drizzle(driver, { schema })
+    const writes = { lists: 0 }
+    const database = drizzle(countingWrites(driver, writes), { schema })
+    listWrites.set(database, writes)
     if (waitInLine) lineWaits.set(database, waitInLine)
     return database
 }
+
+const listWrites = new WeakMap<CoreDatabase, { lists: number }>()
+const WRITES_LISTS = /^(?!\s*select\b).*\banilist_(media|list_entries)\b/is
+
+/** Counts the statements that write titles or list entries, whoever runs them; one that failed counts too */
+function countingWrites(driver: SqlDriver, writes: { lists: number }): SqlDriver {
+    return async (statement, params, method) => {
+        try {
+            return await driver(statement, params, method)
+        }
+        finally {
+            if (WRITES_LISTS.test(statement)) writes.lists++
+        }
+    }
+}
+
+/** How often titles or list entries were written since the database was opened: what was read from them before is old */
+export const listWriteCount = (database: CoreDatabase): number => listWrites.get(database)?.lists ?? 0
 
 /** The last work in a database's line, and whether it is done */
 type Line = { last: Promise<unknown>, done: boolean }
