@@ -24,15 +24,19 @@ const HOME: Record<string, (data: never) => Shown> = {
     [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key]: (data: UpcomingEpisodes) => (data.episodes ?? []).map(episode => episode.baseAnime),
 }
 
-const titleOf = (media: AnilistAnime) => JSON.stringify([media.title?.userPreferred, media.title?.romaji, media.title?.english, media.title?.native].map(title => title || null))
+const TITLES = ["userPreferred", "romaji", "english", "native"] as const
+const sameTitles = (a: AnilistAnime, b: AnilistAnime) => TITLES.every(name => (a.title?.[name] || null) === (b.title?.[name] || null))
 
 /** Whether a title shown has another name in the lists; one the lists do not hold says nothing */
 export function titlesDiffer(lists: AnilistAnimeLists, shown: Shown): boolean {
-    const names = new Map<number, string>()
+    const held = new Map<number, AnilistAnime>()
     for (const list of lists.MediaListCollection?.lists ?? []) {
-        for (const { media } of list?.entries ?? []) if (media && !names.has(media.id)) names.set(media.id, titleOf(media))
+        for (const { media } of list?.entries ?? []) if (media && !held.has(media.id)) held.set(media.id, media)
     }
-    return shown.some(media => !!media && names.has(media.id) && names.get(media.id) !== titleOf(media))
+    return shown.some(media => {
+        const inLists = media && held.get(media.id)
+        return !!inLists && !sameTitles(media, inLists)
+    })
 }
 
 /** Reads Home again when lists come in with other titles; returns the end of it */
