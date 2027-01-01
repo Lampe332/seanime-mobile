@@ -16,6 +16,7 @@ import {
     shouldAutoSaveProgress,
     showsStripEnd,
     stripFitsScreen,
+    stripScrolled,
     stripPageTops,
     stripScrollPage,
     shouldUpdateMangaProgress,
@@ -236,6 +237,13 @@ describe("long strip", () => {
         // from the reader's first drag on it follows the list's layout
         expect(stripScrollPage({ restoring: false, tops, offset, line: 120 })).toBe(9)
         expect(stripScrollPage({ restoring: false, tops, offset: layoutTop(11) - 121, line: 120 })).toBe(10)
+    })
+    it("counts only the reader's own way, not the list moving along with a page that grew above", () => {
+        const before = { offset: 5000, page: 5, top: 4900 }
+        expect(stripScrolled(before, 4970, [0, 980, 1960, 2940, 3920, 4900])).toBe(-30)
+        // the page above loads 300dp taller: the list moves the offset along
+        expect(stripScrolled(before, 5270, [0, 980, 1960, 2940, 4220, 5200])).toBe(-30)
+        expect(stripScrolled(before, 5060, [])).toBe(60)
     })
     it("fills in page tops the list has no layout for", () => {
         expect(stripPageTops([100, 200, 300], 10, index => index === 1 ? 500 : undefined)).toEqual([0, 500, 710])

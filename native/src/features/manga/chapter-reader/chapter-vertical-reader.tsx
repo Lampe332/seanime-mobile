@@ -1,5 +1,5 @@
 import type { MangaPages } from "@/api/types"
-import { DEFAULT_PAGE_RATIO, isNearStripEnd, stripFitsScreen, stripPageSize, stripPageTops, stripScrollPage } from "@/features/manga/logic/chapter-reader"
+import { DEFAULT_PAGE_RATIO, isNearStripEnd, stripFitsScreen, stripPageSize, stripPageTops, stripScrolled, stripScrollPage } from "@/features/manga/logic/chapter-reader"
 import { useHandleChapterPageStatus, useHydrateMangaPaginationMap } from "@/features/manga/logic/use-chapter-reader"
 import {
     mangaAutoHideControlsAtom,
@@ -57,8 +57,9 @@ const StripCell = React.memo(function StripCell({ index, url, headers, width, he
  * 1500dp from the end (only then the progress may be saved). A tap shows or hides the controls; with "Hide controls while
  * scrolling down" they slide away reading down and come back scrolling up. Opening restores the saved page: the strip jumps
  * there again as the pages above it load, until the reader touches it; only then the page index follows the scroll (the
- * jump lands on guessed page heights, and a wrong index would be saved). The page under the line comes from the list's
- * own layout, the one the scroll offset belongs to.
+ * jump lands on guessed page heights, and a wrong index would be saved). The page slider goes to its page the same way.
+ * From the first touch on the list keeps the page on the screen in place when one above it loads at another height. The
+ * page under the line comes from the list's own layout, the one the scroll offset belongs to.
  */
 export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRetry, initialPageIndex, width, height }: {
     pageContainer: MangaPages | undefined
@@ -84,7 +85,8 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
     const scrollSignal = useAtomValue(mangaScrollSignalAtom)
     const [sizes, setSizes] = React.useState<Record<number, { width: number, height: number }>>({})
     const pending = React.useRef<number | null>(initialPageIndex)
-    const lastOffset = React.useRef(0)
+    const [dragged, setDragged] = React.useState(false)
+    const lastScroll = React.useRef({ offset: 0, page: 0, top: 0 })
     const contentHeight = React.useRef(0)
 
     useHydrateMangaPaginationMap(pageContainer)
@@ -133,7 +135,8 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
     }, [currentPageIndex])
     React.useEffect(() => {
         if (scrollSignal === firstSignal.current) return
-        pending.current = null
+        // and again as the pages above it load
+        pending.current = pageIndex.current
         void list.current?.scrollToIndex({ index: pageIndex.current, animated: false })
     }, [scrollSignal])
 
@@ -192,13 +195,10 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
         if (page === null) return
         setCurrentPageIndex(page)
         // hide the controls while reading down, bring them back scrolling up
-        const delta = offset - lastOffset.current
-        if (autoHideControls && Math.abs(delta) > 24) {
-            setHideBar(delta > 0 && offset > 200)
-            lastOffset.current = offset
-        } else if (!autoHideControls) {
-            lastOffset.current = offset
-        }
+        const delta = stripScrolled(lastScroll.current, offset, tops)
+        if (autoHideControls && Math.abs(delta) <= 24) return
+        if (autoHideControls) setHideBar(delta > 0 && offset > 200)
+        lastScroll.current = { offset, page, top: tops[page] ?? 0 }
     }
 
     const strip = <FlashList
@@ -211,7 +211,10 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
             width={(pageSizes[index] ?? sizeOf(index)).width} height={(pageSizes[index] ?? sizeOf(index)).height} gapAfter={index < count - 1 ? gap : 0} onPress={onPress} onSize={onSize} onLoaded={onLoaded} onRetry={onRetry} />}
         // a long chapter loads the next pages before they reach the screen (after the opening, see `drawStep`)
         drawDistance={height * DRAW_STEPS[drawStep]}
-        onScrollBeginDrag={() => { pending.current = null }}
+        onScrollBeginDrag={() => {
+            pending.current = null
+            setDragged(true)
+        }}
         onScroll={event => onScroll(event.nativeEvent.contentOffset.y)}
         // the throttle drops the last scroll event of a fling: where it came to rest decides the page
         onScrollEndDrag={event => onScroll(event.nativeEvent.contentOffset.y)}
@@ -223,7 +226,7 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRet
         }}
         scrollEventThrottle={32}
         showsVerticalScrollIndicator={false}
-        maintainVisibleContentPosition={{ disabled: true }}
+        maintainVisibleContentPosition={{ disabled: !dragged }}
     />
 
     // The Zoom setting makes pages wider than the reader: the strip scrolls sideways too

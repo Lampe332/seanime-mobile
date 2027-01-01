@@ -270,6 +270,14 @@ export function stripScrollPage({ restoring, tops, offset, line }: { restoring: 
     return page
 }
 
+/**
+ * Long strip: how far the reader scrolled since `last` (offset, the page under the line and where it started). A page
+ * above that loads at its real height moves the list's offset along; that part is not the reader's.
+ */
+export function stripScrolled(last: { offset: number, page: number, top: number }, offset: number, tops: number[]) {
+    return offset - last.offset - ((tops[last.page] ?? last.top) - last.top)
+}
+
 export function clampMangaPageZoom(value: number) {
     if (!Number.isFinite(value)) return MANGA_PAGE_ZOOM_DEFAULT
     return Math.min(MANGA_PAGE_ZOOM_MAX, Math.max(MANGA_PAGE_ZOOM_MIN, Number(value.toFixed(2))))
