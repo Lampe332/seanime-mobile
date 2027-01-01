@@ -99,9 +99,9 @@ class CastController {
         }
         // the searching event is sent by discover() itself, once for both
         if (event.state === "searching") return
+        // a DLNA session only reports while Google Cast is not in use: its late stop must not end the other TV's session
+        if (this.google || this.connecting?.google) return
         if (event.state === "error") return this.fail(event.code, event.positionMs)
-        // a DLNA session only reports while Google Cast is not in use
-        if (this.google && event.state !== "stopped") return
         this.emit(event as CastEvent)
     }
 
@@ -237,11 +237,13 @@ class CastController {
         await this.stopNow()
         this.goOn(mine)
         if (known.kind !== "googlecast") {
-            await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStart, { deviceId: id, url, title, positionMs, artworkUrl }).catch(() => {
-                this.goOn(mine)
-                this.fail("rejected")
-            })
+            await this.dlnaPlays(mine, API_ENDPOINTS.DLNA_CAST.DlnaCastStart, { deviceId: id, url, title, positionMs, artworkUrl })
             return
+        }
+        if (this.dlnaActive) {
+            this.dlnaActive = null
+            await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStop, { resume: false }).catch(() => undefined)
+            this.goOn(mine)
         }
         this.emit({ state: "connecting", device: known.name, kind: "googlecast" })
         // the route as it is now; selecting a vanished one does nothing
@@ -276,6 +278,21 @@ class CastController {
             await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastForwardClose).catch(() => undefined)
             this.goOn(mine)
             this.fail(error instanceof TimeoutError ? "no-answer" : "rejected")
+        }
+    }
+
+    /** Hands a video to a DLNA TV; one it did not take leaves no session (the core tells its own refusal as an event) */
+    private async dlnaPlays(mine: Connecting, endpoint: { endpoint: string, methods: readonly string[] }, data: unknown) {
+        try {
+            if (await dlna<boolean>(endpoint, data) !== false) return
+            this.goOn(mine)
+            this.dlnaActive = null
+        }
+        catch (error) {
+            if (error instanceof Cancelled) throw error
+            this.goOn(mine)
+            this.dlnaActive = null
+            this.fail("rejected")
         }
     }
 
@@ -319,7 +336,10 @@ class CastController {
                 subs.forEach(sub => sub.remove())
                 run()
             }
-            const timer = setTimeout(() => done(() => reject(new TimeoutError())), CONNECT_TIMEOUT_MS)
+            const timer = setTimeout(() => done(() => {
+                this.endLateSession()
+                reject(new TimeoutError())
+            }), CONNECT_TIMEOUT_MS)
             subs.push(sessions.onSessionStarted(session => done(() => resolve(session))))
             subs.push(sessions.onSessionStartFailed((_session, error) => done(() => reject(new Error(error ?? "cast session failed")))))
             mine.aborted.catch(error => done(() => {
@@ -403,12 +423,7 @@ class CastController {
         const current = this.google
         if (!current) {
             if (!this.dlnaActive) return this.fail("not-connected")
-            await this.connect(false, async mine => {
-                await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastLoad, { url, title, positionMs, artworkUrl }).catch(() => {
-                    this.goOn(mine)
-                    this.fail("rejected")
-                })
-            })
+            await this.connect(false, mine => this.dlnaPlays(mine, API_ENDPOINTS.DLNA_CAST.DlnaCastLoad, { url, title, positionMs, artworkUrl }))
             return
         }
         await this.connect(true, mine => this.loadOn(mine, current, url, title, positionMs, artworkUrl))

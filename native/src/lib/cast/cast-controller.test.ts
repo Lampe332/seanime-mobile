@@ -13,13 +13,16 @@ const google = vi.hoisted(() => ({
     // a load the TV has not answered yet
     loading: null as null | Promise<void>,
 }))
-const server = vi.hoisted(() => ({ calls: [] as string[], start: Promise.resolve() as Promise<void> }))
+const server = vi.hoisted(() => ({ calls: [] as string[], start: Promise.resolve() as Promise<void>, taken: true }))
 
 vi.mock("react-native", () => ({ Platform: { OS: "android" } }))
 vi.mock("@/api/client/requests", () => ({
     buildSeaQuery: async ({ endpoint }: { endpoint: string }) => {
         server.calls.push(endpoint)
-        if (endpoint.endsWith("/dlna-cast/start")) await server.start
+        if (endpoint.endsWith("/dlna-cast/start")) {
+            await server.start
+            return server.taken
+        }
         return endpoint.endsWith("/forward") ? "http://192.168.1.5:40000/abc" : true
     },
 }))
@@ -180,5 +183,63 @@ describe("giving up while connecting", () => {
         expect(events.at(-1)).toEqual({ state: "idle" })
         expect(events.some(event => event.state === "error")).toBe(false)
         expect(castController.casting).toBe(false)
+    })
+})
+
+describe("from a DLNA TV to a Google Cast TV", () => {
+    beforeEach(() => {
+        server.calls = []
+        server.start = Promise.resolve()
+        server.taken = true
+        google.slow = false
+        google.ended = 0
+        castController.onDlnaEvent({ state: "devices", devices: [{ id: "uuid:tv-1", name: "Test TV", kind: "dlna" }] } as never)
+    })
+
+    it("stops the DLNA TV first, and its late stop does not end the new session", async () => {
+        const events: CastEvent[] = []
+        castController.subscribe(event => events.push(event))
+        await castController.start("uuid:tv-1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
+        castController.onDlnaEvent({ state: "started", device: "Test TV", kind: "dlna" } as never)
+        google.slow = true
+        const starting = castController.start("cast:tv1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
+        for (let i = 0; i < 100 && !google.sessionStarted; i++) await new Promise(resolve => setTimeout(resolve, 5))
+        expect(server.calls).toEqual(["/api/v1/dlna-cast/start", "/api/v1/dlna-cast/stop", "/api/v1/dlna-cast/forward"])
+        castController.onDlnaEvent({ state: "stopped", positionMs: 5000, resume: false } as never)
+        expect(events.at(-1)).toMatchObject({ state: "connecting", kind: "googlecast" })
+        google.sessionStarted?.(google.session)
+        await starting
+        castController.onDlnaEvent({ state: "stopped", positionMs: 5000, resume: false } as never)
+        expect(events.at(-1)).toMatchObject({ state: "started", kind: "googlecast" })
+        await castController.stop(false)
+        expect(castController.casting).toBe(false)
+    })
+
+    it("a DLNA start the TV refused leaves nothing casting", async () => {
+        server.taken = false
+        const starting = castController.start("uuid:tv-1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
+        castController.onDlnaEvent({ state: "connecting", device: "Test TV", kind: "dlna" } as never)
+        castController.onDlnaEvent({ state: "error", code: "rejected" } as never)
+        await starting
+        expect(castController.casting).toBe(false)
+    })
+
+    it("ends a Google Cast session that starts only after the time was up", async () => {
+        const events: CastEvent[] = []
+        castController.subscribe(event => events.push(event))
+        google.slow = true
+        vi.useFakeTimers()
+        try {
+            const starting = castController.start("cast:tv1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
+            await vi.advanceTimersByTimeAsync(50_000)
+            await starting
+            expect(events.at(-1)).toEqual({ state: "error", code: "no-answer" })
+            const ended = google.ended
+            google.sessionStarted?.({})
+            expect(google.ended).toBe(ended + 1)
+        }
+        finally {
+            vi.useRealTimers()
+        }
     })
 })
