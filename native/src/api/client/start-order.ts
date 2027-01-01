@@ -13,7 +13,6 @@ const TITLE_PAGE = /^\S+ \/api\/v1\/(library\/anime-entry|manga\/entry|onlinestr
 const LATER = new Set([
     "anilist/collection",
     "anilist/collection/raw",
-    "aniyomi/state",
     "extensions/list",
     "extensions/list/manga-provider",
     "extensions/list/onlinestream-provider",
