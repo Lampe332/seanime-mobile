@@ -20,7 +20,6 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/device/use-tablet-ui"
 import { AnilistMediaEntrySheet } from "@/features/media/anilist-media-entry-sheet"
 import { useServerStatus } from "@/state/use-server-status"
-import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { isMediaServerEntry } from "@/features/entry/logic/media-server-play"
 import { isTvmazeId } from "@/core/tvmaze/tvmaze"
 import { AnimeEntryPhoneMenu } from "@/features/entry/entry-actions/anime-entry-phone-menu"
@@ -56,6 +55,7 @@ import { usePagePreview } from "@/lib/nav/page-preview"
 import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { usePageTrail } from "@/lib/nav/use-page-trail"
 import { useAfterPageEnter } from "@/components/shared/cover-flight"
+import { NearRows } from "@/components/shared/near-rows"
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
 import { playRequestAtom, playRequestStep } from "@/features/entry/logic/play-request"
@@ -109,10 +109,8 @@ const TURN_SETTLE_MS = [80, 550]
 /** After a turn the page has settled: the box is no longer brought into view */
 const TURN_END_MS = 1500
 
-/** Frames after the page came in (or the tab switched) until the characters, and until the relations follow */
-const CHARACTERS_STAGE = 4
-
-const MORE_STAGES = 6
+/** About the height of the characters or the relations, until they are built */
+const MORE_ROW_HEIGHT = 320
 
 export function AnimeEntryPage() {
     const colors = useThemeColors()
@@ -332,11 +330,8 @@ export function AnimeEntryPage() {
         if (!mediaId || (!isLoading && !entry && !isError)) router.push("/")
     }, [entry, isLoading, isError, mediaId, router])
 
-    // characters and relations (below the screen) come once the page has come in
+    // characters and relations (below the screen) wait until the page has come in
     const moreReady = useAfterPageEnter(mediaId)
-    // ...and a few frames after the episode rows (staged-count.ts), characters first, relations then, each in a frame of
-    // their own. They sit under the views, not in them: a tab switch does not build them again.
-    const moreStage = useStagedCount(MORE_STAGES, { first: 0, step: 1, active: moreReady, key: mediaId })
     // the views shown once stay built and hidden, a tab switch only shows them again (anime-entry-view.ts)
     const [storedBuilt, setBuilt] = React.useState<BuiltAnimeEntryViews>({ mediaId, views: [] })
     const built = builtAnimeEntryViews(storedBuilt, mediaId, view)
@@ -357,9 +352,13 @@ export function AnimeEntryPage() {
     const pinnedRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)}
         items={getAnimeEntryTabs(t, entry, serverStatus, hidden, headerNew)} fit={headerNew} />
     // gap-6 as on the manga page, so "Relations" does not sit right under the last character
-    const moreSection = foreign || !moreReady || moreStage < CHARACTERS_STAGE ? null : <View className="gap-6">
-        <MediaEntryCharactersSection details={details} loading={detailsLoading} />
-        {moreStage >= MORE_STAGES && <RelationsRecommendationsSection entry={entry} details={details} loading={detailsLoading} />}
+    // characters and relations are built once the page scrolls near them (near-rows.tsx). They sit under the views, not in
+    // them: a tab switch does not build them again.
+    const moreSection = foreign ? null : <View className="gap-6">
+        <NearRows key={mediaId} active={moreReady} rowHeight={MORE_ROW_HEIGHT}>
+            <MediaEntryCharactersSection details={details} loading={detailsLoading} />
+            <RelationsRecommendationsSection entry={entry} details={details} loading={detailsLoading} />
+        </NearRows>
     </View>
     // The tablet edition shows characters and relations across the whole page, under the anime and its episodes
     const bottomSection = rail ? undefined : moreSection
@@ -379,7 +378,7 @@ export function AnimeEntryPage() {
         {built.views.includes("onlinestream") && <React.Activity mode={pageView === "onlinestream" ? "visible" : "hidden"}>
             <OnlinestreamPage entry={entry} />
         </React.Activity>}
-        {!!bottomSection && <View style={{ marginTop: VIEW_BOTTOM_GAP[pageView] }}>{bottomSection}</View>}
+        {!!bottomSection && <View onLayout={scrollSignal.moved} style={{ marginTop: VIEW_BOTTOM_GAP[pageView] }}>{bottomSection}</View>}
         <PluginWebviewSlot slot="after-anime-entry-episode-list" />
     </View>
 
@@ -468,7 +467,7 @@ export function AnimeEntryPage() {
                         {wide && <NextAiringEpisode entry={entry} glass={fresh} />}
                         {episodes}
                     </View>
-                    {(wide || rail) && <View className="gap-6 pt-6">{moreSection}</View>}
+                    {(wide || rail) && <View onLayout={scrollSignal.moved} className="gap-6 pt-6">{moreSection}</View>}
                     <View className={wide || rail ? "" : "px-4"}><PluginWebviewSlot slot="anime-screen-bottom" /></View>
                 </View>
             </Animated.ScrollView>

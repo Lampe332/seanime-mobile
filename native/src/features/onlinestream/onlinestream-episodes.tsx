@@ -47,7 +47,7 @@ export function OnlinestreamEpisodes({ viewMode, episodes, listed, onShowAll, me
     </View>
     return <View className="mt-4">
         {/* only the rows near the screen are drawn: long series have 1000 and more */}
-        <WindowedRows items={listed} keyOf={onlineEpisodeKey} estimate={ONLINE_ROW_ESTIMATE} renderItem={renderRow} />
+        <WindowedRows key={media.id} items={listed} keyOf={onlineEpisodeKey} estimate={ONLINE_ROW_ESTIMATE} renderItem={renderRow} />
         {listed.length < episodes.length
             ? <Pressable accessibilityRole="button" onPress={onShowAll}
                 className="mt-2 min-h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-raised">

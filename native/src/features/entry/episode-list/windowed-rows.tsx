@@ -8,35 +8,39 @@ import { useWindowDimensions, View } from "react-native"
  * when it scrolls (EntryScrollProvider); without a page around it every row is drawn, as before.
  */
 
-type ScrollSignal = { subscribe: (listener: () => void) => () => void }
+/** `scrolled` false: the page did not scroll, something above moved what is below */
+type ScrollListener = (scrolled: boolean) => void
+type ScrollSignal = { subscribe: (listener: ScrollListener) => () => void }
 
 const EntryScrollContext = React.createContext<ScrollSignal | null>(null)
 
 export const EntryScrollProvider = EntryScrollContext.Provider
+export const useEntryScroll = () => React.useContext(EntryScrollContext)
 
-/** The page's side: `emit` goes to the ScrollView's onScroll, the signal into EntryScrollProvider */
+/** The page's side: `emit` goes to the ScrollView's onScroll, the signal into EntryScrollProvider; `moved` when content above changed its height */
 export function useEntryScrollSignal() {
     return React.useMemo(() => {
-        const listeners = new Set<() => void>()
+        const listeners = new Set<ScrollListener>()
         return {
-            subscribe(listener: () => void) {
+            subscribe(listener: ScrollListener) {
                 listeners.add(listener)
                 return () => {
                     listeners.delete(listener)
                 }
             },
-            emit() {
-                for (const listener of listeners) listener()
-            },
+            emit: () => listeners.forEach(listener => listener(true)),
+            moved: () => listeners.forEach(listener => listener(false)),
         }
     }, [])
 }
 
 /** Rows per chunk: small enough that drawing one more while scrolling stays within a frame or two */
-const CHUNK = 12
+const CHUNK = 6
 /** Screens above/below the visible part whose chunks get drawn */
 const DRAW_ABOVE = 2
 const DRAW_BELOW = 3
+/** ...below until the page is scrolled for the first time: the open builds little more than what it shows */
+const DRAW_BELOW_STILL = 0.25
 /** Drawn chunks stay until they are this many screens away, so scrolling back does not build them again */
 const KEEP = 6
 
@@ -74,8 +78,8 @@ export function WindowedRows<T>({ items, keyOf, renderItem, estimate }: {
         return out
     }, [items, keyOf])
     const [measured, setMeasured] = React.useState<Record<string, ChunkSize>>({})
-    // before the first measurement: the first chunk, more than a screen of rows (three chunks made the tab switch's
-    // frame long); the window then fills a chunk per frame (growRange)
+    // before the first measurement: the first chunk (three chunks made the tab switch's frame long); the window then fills
+    // a chunk per frame (growRange)
     const [range, setRange] = React.useState<[number, number]>([0, 0])
     const average = rowEstimate(Object.values(measured), estimate)
     const heights = chunks.map(chunk => measured[chunk.key]?.height ?? chunk.rows.length * average)
@@ -84,6 +88,7 @@ export function WindowedRows<T>({ items, keyOf, renderItem, estimate }: {
     React.useEffect(() => {
         latest.current = { heights, screen, range }
     })
+    const scrolled = React.useRef(false)
     const frame = React.useRef<number | null>(null)
     React.useEffect(() => () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current)
@@ -94,7 +99,7 @@ export function WindowedRows<T>({ items, keyOf, renderItem, estimate }: {
             // a hidden page (another tab in front) measures 0: keep what is drawn
             if (!height) return
             const { heights: now, screen: tall, range: drawn } = latest.current
-            const want = chunkRange(now, -y - DRAW_ABOVE * tall, -y + (1 + DRAW_BELOW) * tall)
+            const want = chunkRange(now, -y - DRAW_ABOVE * tall, -y + (1 + (scrolled.current ? DRAW_BELOW : DRAW_BELOW_STILL)) * tall)
             const keep = chunkRange(now, -y - KEEP * tall, -y + (1 + KEEP) * tall)
             const held = holdRange(drawn, want, keep)
             const next = growRange(drawn, held, chunkRange(now, -y, -y + tall))
@@ -113,7 +118,10 @@ export function WindowedRows<T>({ items, keyOf, renderItem, estimate }: {
         setMeasured(prev => prev[key]?.height === height ? prev : { ...prev, [key]: { height, rows } })
     }, [])
 
-    React.useEffect(() => signal?.subscribe(update), [signal, update])
+    React.useEffect(() => signal?.subscribe(byScroll => {
+        if (byScroll) scrolled.current = true
+        update()
+    }), [signal, update])
     // other rows (provider, sort, dub) or new heights: the window again
     React.useEffect(() => update(), [chunks, measured, update])
 

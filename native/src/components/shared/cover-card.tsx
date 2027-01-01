@@ -163,7 +163,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 <View className="flex-row items-center">
                     {metaIcon}
                     {typeof line.meta === "string"
-                        ? <YearEndText text={line.meta} className={cn("text-xs", metaColor)} style={TABULAR} />
+                        ? <YearEndText text={line.meta} fits={!line.score && lineRoom > line.meta.length * 9 * fontScale} className={cn("text-xs", metaColor)} style={TABULAR} />
                         : <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink text-xs", metaColor)}
                             style={TABULAR}>{line.meta}</Text>}
                     {!!line.score && <View className="ml-auto flex-row items-center gap-0.5 pl-1">

@@ -37,6 +37,9 @@ export function Spotlight({ items, type, loading, stale }: { items: Media[], typ
     const tablet = useIsTabletScreen()
     // the card in view: only it and the next ask ani.zip for their Fanart (heroFanartIds)
     const [visible, setVisible] = React.useState(0)
+    // the cards past the edge are built with the first swipe, their room is there before
+    const [swiped, setSwiped] = React.useState(false)
+    const swipe = () => setSwiped(true)
     if (loading) return <FeatureBones label={t("Loading the spotlight", "„Im Fokus“ wird geladen")} />
     if (!items.length) return null
     const gutter = 16
@@ -45,12 +48,13 @@ export function Spotlight({ items, type, loading, stale }: { items: Media[], typ
     const compact = !tablet && items.length > 1
     const { width: cardWidth, snapInterval } = snapRow(items.length === 1 ? Math.min(width - gutter * 2, 1152) : featureCardWidth(width, tablet), PixelRatio.get(), featureGap(tablet))
     const asking = type === "anime" ? heroFanartIds(items.map(media => media.id), visible) : []
+    const shown = swiped ? items : items.slice(0, Math.ceil(width / snapInterval))
     const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => setVisible(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, snapInterval)))
     return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Spotlight", "Im Fokus")} accessibilityState={{ busy: stale }}
-            snapToInterval={snapInterval} snapToAlignment="start" decelerationRate="fast" onMomentumScrollEnd={settle} onScrollEndDrag={settle}
-            style={{ marginHorizontal: -gutter, opacity: stale ? 0.5 : 1 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: featureGap(tablet) }}>
-            {items.map(media => <FeatureCard key={media.id} media={media} type={type} width={cardWidth} compact={compact}
+            snapToInterval={snapInterval} snapToAlignment="start" decelerationRate="fast" onMomentumScrollEnd={settle} onScrollEndDrag={settle} onScrollBeginDrag={swipe} onScroll={swipe} scrollEventThrottle={64}
+            style={{ marginHorizontal: -gutter, opacity: stale ? 0.5 : 1 }} contentContainerStyle={{ paddingLeft: gutter, paddingRight: gutter + (items.length - shown.length) * snapInterval, gap: featureGap(tablet) }}>
+            {shown.map(media => <FeatureCard key={media.id} media={media} type={type} width={cardWidth} compact={compact}
                 fanartMode={type !== "anime" ? "skip" : asking.includes(media.id) ? "ask" : "hold"} />)}
         </ScrollView>
     )

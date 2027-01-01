@@ -19,6 +19,7 @@ import { useAtom } from "jotai"
 import React from "react"
 import { View } from "react-native"
 import { discoverLook } from "@/features/discover/logic/discover-look"
+import { EntryScrollProvider, useEntryScrollSignal } from "@/features/entry/episode-list/windowed-rows"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { type RowRefreshes, RowRefreshContext } from "@/features/discover/discover-row-data"
 import { seasonTitle, AnimeTab } from "@/features/discover/discover-anime-tab"
@@ -79,7 +80,11 @@ export function DiscoverPhone() {
     // the tab the screen opens on comes with the screen, without a fade of its own over the whole new tree (S22: 27 %)
     const [firstTab] = React.useState(tab)
     const offset = React.useRef(0)
-    const onOffset = React.useCallback((y: number) => { offset.current = y }, [])
+    const scrollSignal = useEntryScrollSignal()
+    const onOffset = React.useCallback((y: number) => {
+        offset.current = y
+        scrollSignal.emit()
+    }, [scrollSignal])
     const part = usePart("discover")
     const look = React.useMemo(() => discoverLook(part), [part])
     const now = useClock()
@@ -120,15 +125,15 @@ export function DiscoverPhone() {
             {/* A new tab rises in instead of swapping in one frame (useSwap); a visited tab stays built, only hidden. One
                 wrapper without padding: the hidden panes (absolute, left/right 0) get the visible one's width */}
             <PageParts offset={offset}><View>
-                {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} instant={firstTab === "anime"} isTablet={isTablet}><RowRefreshContext value={rows.anime}><AnimeTab /></RowRefreshContext></DiscoverTabPane>}
-                {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} instant={firstTab === "manga"} isTablet={isTablet}><RowRefreshContext value={rows.manga}><MangaTab /></RowRefreshContext></DiscoverTabPane>}
+                {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} scroll={scrollSignal} instant={firstTab === "anime"} isTablet={isTablet}><RowRefreshContext value={rows.anime}><AnimeTab /></RowRefreshContext></DiscoverTabPane>}
+                {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} scroll={scrollSignal} instant={firstTab === "manga"} isTablet={isTablet}><RowRefreshContext value={rows.manga}><MangaTab /></RowRefreshContext></DiscoverTabPane>}
             </View></PageParts>
             </DiscoverLookContext.Provider>
         </PhoneScreen>
     )
 }
 
-function DiscoverTabPane({ active, instant = false, isTablet, children }: { active: boolean, instant?: boolean, isTablet: boolean, children: React.ReactNode }) {
+function DiscoverTabPane({ active, scroll, instant = false, isTablet, children }: { active: boolean, scroll: ReturnType<typeof useEntryScrollSignal>, instant?: boolean, isTablet: boolean, children: React.ReactNode }) {
     const reduceMotion = useReducedMotion()
     const still = reduceMotion || (instant && active)
     const opacity = useSharedValue(still ? 1 : 0)
@@ -171,7 +176,10 @@ function DiscoverTabPane({ active, instant = false, isTablet, children }: { acti
     const { style: paneStyle, ...paneProps } = { style: undefined, ...tabPaneProps(active) }
     return <Animated.View renderToHardwareTextureAndroid={layered} {...paneProps} style={[paneStyle, style]}>
         <PartsBaseContext.Provider value={active ? 0 : HIDDEN_TAB_PART}>
-            <PagePart order={0} shown={active}><View className="gap-6"><PaneContent active={active}>{children}</PaneContent></View></PagePart>
+            <PagePart order={0} shown={active}><View className="gap-6">
+                {/* the page's scrolling is the shown tab's: a hidden one builds no rows from it (near-rows.tsx) */}
+                <EntryScrollProvider value={active ? scroll : null}><PaneContent active={active}>{children}</PaneContent></EntryScrollProvider>
+            </View></PagePart>
         </PartsBaseContext.Provider>
     </Animated.View>
 }

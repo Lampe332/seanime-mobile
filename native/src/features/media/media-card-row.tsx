@@ -14,6 +14,9 @@ import { type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEve
  */
 export const CARD_GAP = ROW_GAP
 
+/** FlashList's own default (dp) */
+const DRAW_DISTANCE = 250
+
 export function useCardWidth() {
     const { width } = useWindowDimensions()
     const minShown = useTabletLayout().isTablet ? 0 : PHONE_ROW_MIN_SHOWN
@@ -66,8 +69,13 @@ export function MediaCardRow<T>({ data, keyOf, renderCard, inset = ROW_GUTTER, d
         offset.current = x
         if (pending.current !== null && Math.abs(x - pending.current) < 1) pending.current = null
     }, [])
+    // a row at rest builds one card past its edge, once swiped FlashList's usual room
+    const [touched, setTouched] = React.useState(false)
     // a finger on the row wins over a place still waiting
-    const onScrollBeginDrag = React.useCallback(() => { pending.current = null }, [])
+    const onScrollBeginDrag = React.useCallback(() => {
+        pending.current = null
+        setTouched(true)
+    }, [])
     const count = data.length
     React.useEffect(() => {
         const from = lastStep.current
@@ -102,6 +110,8 @@ export function MediaCardRow<T>({ data, keyOf, renderCard, inset = ROW_GUTTER, d
                 onScroll={onScroll}
                 scrollEventThrottle={16}
                 onScrollBeginDrag={onScrollBeginDrag}
+                // it fills twice this much past the edge at the start of a row
+                drawDistance={touched ? DRAW_DISTANCE : Math.ceil(step / 2)}
                 onContentSizeChange={applyPending}
                 // the row keeps its own place (snapped, see above), not an anchored card's old pixel offset
                 maintainVisibleContentPosition={{ disabled: true }}

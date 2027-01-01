@@ -16,6 +16,7 @@ import { MediaCardRow } from "@/features/media/media-card-row"
 import type { RowItems } from "@/features/discover/discover-row-data"
 import { useDiscoverLook } from "@/features/discover/discover-look-context"
 import React from "react"
+import { View } from "react-native"
 import Animated from "react-native-reanimated"
 
 
@@ -73,6 +74,19 @@ export function DiscoverRow<T>({ part, title, qualifier, note, seeAll, row, empt
         </PhoneSection>
     )
     return part === undefined ? section : <PagePart order={part}>{section}</PagePart>
+}
+
+/** A row's head (title 36, gap 12) and the lines under its covers with the gap to the next row (dp) */
+const ROW_HEAD = 48
+const ROW_FOOT = 78
+
+/** What the rows under the first screen stand in with until they are built (near-rows.tsx) */
+export function useDiscoverNearRows() {
+    const t = useTr()
+    return {
+        rowHeight: Math.round(ROW_HEAD + useRowCoverWidth() * 1.5 + ROW_FOOT),
+        bones: <View style={{ paddingTop: ROW_HEAD }}><CoverRowBones label={t("loading", "wird geladen")} /></View>,
+    }
 }
 
 /** A genre hides every title of a row: say so and offer all genres again, right where the user looks. */

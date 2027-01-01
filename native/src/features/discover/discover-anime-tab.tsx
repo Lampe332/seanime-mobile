@@ -2,12 +2,12 @@ import type { AnimeSearchInput } from "@/api/types/variables"
 import type { AnilistAnime, AnimeSearchPage, AiringPage } from "@/api/types"
 import { useAfterPageEnter } from "@/components/shared/cover-flight"
 import { CoverRowBones } from "@/components/shared/cover-bones"
+import { NearRows } from "@/components/shared/near-rows"
 import { useRowCoverWidth } from "@/components/shared/cover-sizes"
 import { PagePart } from "@/components/ui/core/page-parts"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/language/app-language"
 import { useClock } from "@/lib/helpers/use-clock"
-import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { useServerStatus } from "@/state/use-server-status"
 import {
     airedAgoLabel, type Airing, byMeanScore, discoverSeasons, episodeTag, genreLabel, latestAiredPerShow, pickSpotlight, recentWindow, type SeasonYear,
@@ -19,7 +19,7 @@ import { DiscoverTodayLine } from "@/features/discover/discover-phone-today"
 import { MediaCardRow } from "@/features/media/media-card-row"
 import { useDiscoverLook } from "@/features/discover/discover-look-context"
 import { useRowItems, mediaOf, unavailable, spotlightLoading, type Media, type RowItems } from "@/features/discover/discover-row-data"
-import { GenreChips, TabNotice, ALL, DiscoverRow } from "@/features/discover/discover-rows"
+import { GenreChips, TabNotice, ALL, DiscoverRow, useDiscoverNearRows } from "@/features/discover/discover-rows"
 import { Spotlight, DiscoverCover } from "@/features/discover/discover-cards"
 import { atom, useAtom } from "jotai"
 import React from "react"
@@ -74,10 +74,10 @@ export const AnimeTab = React.memo(function AnimeTab() {
     const rest = React.useMemo(() => withoutFeatured(trending.items, spotlight), [trending.items, spotlight])
     const qualifier = genre ? genreLabel(t, genre) : undefined
     const clearGenre = () => setGenre(null)
-    // the first screen (chips, spotlight, trending) comes with the page; the rows under it one per frame once the page has
-    // risen in (S22: the first open built 543–715 views in the frame of the tap, 26–31 % janky); built once, the tab stays
+    // the first screen (chips, spotlight, trending) comes with the page; the rows under it once the page has risen in and
+    // they are near the screen (S22: the first open built 543–715 views in the frame of the tap, 26–31 % janky)
     const entered = useAfterPageEnter()
-    const below = useStagedCount(BELOW_ROWS, { first: 0, step: 1, active: entered })
+    const nearRows = useDiscoverNearRows()
 
     // AniList, the server or the connection is down when both rows of the first screen fail: one notice, not a wall of them.
     // With a genre chosen the chips stay, so "All" (often still cached) is one tap away.
@@ -96,22 +96,22 @@ export const AnimeTab = React.memo(function AnimeTab() {
         <DiscoverRow title={t("Trending now", "Gerade angesagt")} qualifier={qualifier} seeAll={seeAllLinks.trending(genre)} row={{ ...trending, items: rest }}
             genre={genre} onClearGenre={clearGenre} empty={t("Nothing is trending right now.", "Gerade ist nichts angesagt.")}
             renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} />} />
-        {below > 0 && <BecauseYouWatchedBlocks />}
-        {below > 1 && <SeasonBlock part={3} season={seasons.current} genre={genre} onClearGenre={clearGenre}
-            title={seasonTitle(t, "top", seasons.current)} />}
-        {below > 2 && <SeasonBlock part={4} season={seasons.previous} genre={genre} onClearGenre={clearGenre}
-            title={seasonTitle(t, "best", seasons.previous)} />}
-        {below > 3 && <RecentBlock row={recent} />}
-        {below > 4 && <MissedBlock />}
-        {below > 5 && <AnimeBlock part={7} title={t("Coming soon", "Demnächst")} seeAll={seeAllLinks.upcoming()} variables={UPCOMING} releaseMark={false}
-            empty={t("No announced anime right now.", "Gerade sind keine Anime angekündigt.")} />}
-        {below > 6 && <AnimeBlock part={8} title={t("Trending movies", "Angesagte Filme")} seeAll={seeAllLinks.movies()} variables={MOVIES}
-            empty={t("No movies are trending right now.", "Gerade sind keine Filme angesagt.")} />}
+        {/* their `part` is their order from the top (page-parts.tsx) */}
+        <NearRows active={entered} {...nearRows}>
+            <BecauseYouWatchedBlocks />
+            <SeasonBlock part={3} season={seasons.current} genre={genre} onClearGenre={clearGenre}
+                title={seasonTitle(t, "top", seasons.current)} />
+            <SeasonBlock part={4} season={seasons.previous} genre={genre} onClearGenre={clearGenre}
+                title={seasonTitle(t, "best", seasons.previous)} />
+            <RecentBlock row={recent} />
+            <MissedBlock />
+            <AnimeBlock part={7} title={t("Coming soon", "Demnächst")} seeAll={seeAllLinks.upcoming()} variables={UPCOMING} releaseMark={false}
+                empty={t("No announced anime right now.", "Gerade sind keine Anime angekündigt.")} />
+            <AnimeBlock part={8} title={t("Trending movies", "Angesagte Filme")} seeAll={seeAllLinks.movies()} variables={MOVIES}
+                empty={t("No movies are trending right now.", "Gerade sind keine Filme angesagt.")} />
+        </NearRows>
     </>
 })
-
-/** The anime rows under the first screen, staged in AnimeTab; their `part` is their order from the top (page-parts.tsx) */
-const BELOW_ROWS = 7
 
 const UPCOMING: AnimeSearchInput = { page: 1, perPage: 20, sort: ["TRENDING_DESC"], status: ["NOT_YET_RELEASED"] }
 const MOVIES: AnimeSearchInput = { page: 1, perPage: 20, format: "MOVIE", sort: ["TRENDING_DESC"], status: ["RELEASING", "FINISHED"] }

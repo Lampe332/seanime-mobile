@@ -1,9 +1,11 @@
+import { useAfterPageEnter } from "@/components/shared/cover-flight"
+import { NearRows } from "@/components/shared/near-rows"
 import { useTr } from "@/lib/language/app-language"
 import { useServerStatus } from "@/state/use-server-status"
 import { genreLabel, pickSpotlight, seeAllLinks, withoutFeatured } from "@/features/discover/logic/discover-phone"
 import { usePhoneListManga } from "@/features/discover/logic/discover-phone-hooks"
 import { unavailable, spotlightLoading, useRowItems, mediaOf, type RowItems } from "@/features/discover/discover-row-data"
-import { GenreChips, TabNotice, ALL, DiscoverRow } from "@/features/discover/discover-rows"
+import { GenreChips, TabNotice, ALL, DiscoverRow, useDiscoverNearRows } from "@/features/discover/discover-rows"
 import { Spotlight, DiscoverCover } from "@/features/discover/discover-cards"
 import { atom, useAtom } from "jotai"
 import React from "react"
@@ -20,6 +22,8 @@ export const MangaTab = React.memo(function MangaTab() {
     const spotlight = React.useMemo(() => pickSpotlight(jp.items, { hideAdult: blurAdult }), [jp.items, blurAdult])
     const rest = React.useMemo(() => withoutFeatured(jp.items, spotlight), [jp.items, spotlight])
     const clearGenre = () => setGenre(null)
+    const entered = useAfterPageEnter()
+    const nearRows = useDiscoverNearRows()
     // nothing loads at all: one notice for the tab, as on Anime
     if (unavailable(jp) && unavailable(kr) && unavailable(cn)) return <>
         {!!genre && <GenreChips genre={genre} onChange={setGenre} />}
@@ -33,8 +37,10 @@ export const MangaTab = React.memo(function MangaTab() {
         <GenreChips genre={genre} onChange={setGenre} />
         <Spotlight key={genre ?? ALL} items={spotlight} type="manga" loading={spotlightLoading(jp, spotlight)} stale={jp.stale} />
         <MangaRow country="JP" genre={genre} row={{ ...jp, items: rest }} onClearGenre={clearGenre} />
-        <MangaRow part={1} country="KR" genre={genre} row={kr} onClearGenre={clearGenre} />
-        <MangaRow part={2} country="CN" genre={genre} row={cn} onClearGenre={clearGenre} />
+        <NearRows active={entered} {...nearRows}>
+            <MangaRow part={1} country="KR" genre={genre} row={kr} onClearGenre={clearGenre} />
+            <MangaRow part={2} country="CN" genre={genre} row={cn} onClearGenre={clearGenre} />
+        </NearRows>
     </>
 })
 
