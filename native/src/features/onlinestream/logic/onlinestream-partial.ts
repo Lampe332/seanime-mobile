@@ -1,5 +1,6 @@
 import type { OnlineEpisode, OnlineEpisodeList, OnlineEpisodeSource } from "@/api/types"
-import { type LanguagePin, sameLanguage, type Source } from "@/features/onlinestream/logic/onlinestream-languages"
+import { isNamed, type LanguagePin, sameLanguage, type Source } from "@/features/onlinestream/logic/onlinestream-languages"
+import { ofWantedHeight } from "@/features/onlinestream/logic/onlinestream-source"
 
 /*
  * A source may answer in two steps: first what there is to play (`partial`), then all of its servers and languages. What
@@ -70,14 +71,18 @@ export function sourcePlayingOn(held: HeldSource | null, { request, server, qual
     answer: OnlineEpisodeSource | undefined
 }): Source | null {
     if (!held || held.request !== request) return null
-    const { source } = held
+    let { source } = held
     if (server !== held.server && server !== source.server) return null
-    if (pin?.source ? pin.source.server !== source.server || pin.source.quality !== source.quality : quality !== held.quality) return null
+    if (pin?.source ? !isNamed(source, pin.source) : quality !== held.quality) return null
     const language = pin?.language
     if (language && !source.audioLanguages?.some(code => sameLanguage(code, language))) return null
     // asked for anew it has another address
-    const now = answer?.videoSources?.find(other => other.url === source.url)
-    if (!now) return null
+    const entries: Source[] = answer?.videoSources ?? []
+    const first = entries.find(other => other.url === held.source.url)
+    if (!first) return null
+    // the heights of its stream may have become known since: only its name changes, for the player's list
+    const now = ofWantedHeight(first, entries, quality)
+    if (now.listed !== undefined && now.quality !== source.quality) source = { ...source, quality: now.quality, label: now.label, listed: now.listed }
     // only its subtitles grow, in the order of the whole answer
     const had = source.subtitles ?? []
     const all = now.subtitles ?? []

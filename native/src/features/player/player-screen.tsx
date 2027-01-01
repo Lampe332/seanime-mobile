@@ -374,7 +374,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])
     // every mode waits for the watch history (a saved episode too: its stream may have been left later) and for the open
     // options (preroll)
-    const { address, refuse } = useStreamAddress(info?.streamUrl, online?.headers, !!online, viewKey)
+    const { address, refuse } = useStreamAddress({ mpv, url: info?.streamUrl, headers: online?.headers, online: !!online, height: online?.height ?? 0, viewKey })
     const source = address && !waiting && mpvOptionsSet ? address : undefined
 
     // ── Server channel (not for offline episodes) ──

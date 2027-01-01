@@ -168,7 +168,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     const { serverStatuses, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest, languageSources, languages, pin, setAudioPin,
         isFreshDub, setFreshDub, heard, videoSource } = source
     const [picker, setPicker] = React.useState<"box" | "full" | null>(null)
-    const stream = useOnlineStream({ active, provider, server, sourceDubbed, episodeNumber: currentEpisodeNumber, sourceRequest, videoSource,
+    const stream = useOnlineStream({ active, provider, server, sourceDubbed, episodeNumber: currentEpisodeNumber, sourceRequest, videoSource, height: source.height,
         serverStatus: source.selectedServerStatus })
     const { url, clearStream, setStreamReload, setRetrying, playbackError, setPlaybackError, clearError } = stream
 
@@ -395,6 +395,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
                 place.startWhereItIs(active)
                 if (stremio) rememberPick(value)
                 else setQuality(value)
+                // another height of the same address: nothing else tells the player to load it
+                if (value !== videoSource?.quality && videoSources.some(other => other.quality === value && other.url === videoSource?.url)) setStreamReload(n => n + 1)
                 if (heard) setAudioPin({ request: sourceRequest, ...pickedQuality({ ofServer: videoSources, heard, server, quality: value }) })
             },
             audio: (language, inStream) => {

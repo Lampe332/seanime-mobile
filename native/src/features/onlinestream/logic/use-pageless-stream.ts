@@ -1,12 +1,14 @@
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/language/app-language"
+import { streamHeights, watchStreamHeights } from "@/features/player/logic/player-stream-address"
 import { trackLanguageName } from "@/features/player/logic/track-names"
 import { useSetAtom } from "jotai"
 import React from "react"
 import { rememberAudioLanguageAtom } from "./onlinestream-languages"
-import { pagelessFailed, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, streamPlace } from "./onlinestream-pageless"
+import { pagelessFailed, pagelessHeights, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, streamPlace } from "./onlinestream-pageless"
 import { type OnlinePlayback, type OnlinePlayerEvents, playerOnlineAtom } from "./onlinestream-player.atoms"
 import { PLAYBACK_TIMEOUT_MS } from "./onlinestream-provider-trial"
+import { heightsText } from "./use-online-video-source"
 import { onlinestreamQualityAtom, onlinestreamSubtitlePreferenceByMediaAtom } from "./onlinestream.atoms"
 
 /**
@@ -66,6 +68,13 @@ export function usePlayedStream(online: OnlinePlayback | null): OnlinePlayback |
             closed: () => {},
         }
     })
+
+    // the player read the playlist of a source picked without the page
+    const list = isPageless ? online?.sources?.list : undefined
+    const heights = React.useSyncExternalStore(watchStreamHeights, () => list ? heightsText(list) : "")
+    React.useEffect(() => {
+        if (heights) setOnline(current => current?.pageGone ? pagelessHeights(current, streamHeights) : current)
+    }, [heights, setOnline])
 
     // a source that never answers counts as failed, as with the page
     const waitsFor = isPageless && online?.sources?.pin.back ? online.info.id : null

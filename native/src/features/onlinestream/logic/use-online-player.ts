@@ -1,7 +1,7 @@
 import type { AnimeEntry, PlaybackInfo } from "@/api/types"
 import { type Translate } from "@/lib/language/app-language"
 import { detachedOnline, type OnlinePlayerEvents, playerOnlineAtom } from "@/features/onlinestream/logic/onlinestream-player.atoms"
-import { onlineDownloadRequest } from "@/features/onlinestream/logic/onlinestream-source"
+import { onlineDownloadRequest, qualityNames } from "@/features/onlinestream/logic/onlinestream-source"
 import { streamLanguages } from "@/features/onlinestream/logic/onlinestream-languages"
 import { streamInfo } from "@/features/onlinestream/logic/onlinestream-pageless"
 import { onlinestreamSubtitlePreferenceByMediaAtom } from "@/features/onlinestream/logic/onlinestream.atoms"
@@ -33,7 +33,7 @@ export function useOnlinePlayer({ entry, active, events, episodes, choice, sourc
     const { currentEpisodeNumber, currentEpisode } = episodes
     const { provider, server, quality } = choice
     const { videoSources, languageSources, choices, pin, heard, videoSource } = source
-    const { url, subtitleTracks, streamHeaders, audioTracks, mpvOptions, streamReload } = stream
+    const { url, subtitleTracks, streamHeaders, streamHeight, audioTracks, mpvOptions, streamReload } = stream
     const { startSeconds, startPaused, startPlaying } = place
     const subtitlePreferences = useAtomValue(onlinestreamSubtitlePreferenceByMediaAtom)
 
@@ -53,7 +53,7 @@ export function useOnlinePlayer({ entry, active, events, episodes, choice, sourc
             isNakamaWatchParty: false,
         }
     }, [url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, entry.listData, currentEpisode?.metadata, media])
-    const qualities = React.useMemo(() => [...new Set(videoSources.map(source => source.quality))], [videoSources])
+    const qualities = React.useMemo(() => qualityNames(videoSources), [videoSources])
     const audio = React.useMemo(() => heard
         ? streamLanguages({ sources: languageSources, ofServer: videoSources, heard, server, quality, switching: !!pin?.switching && !failure })
         : undefined, [heard, pin?.switching, failure, languageSources, videoSources, server, quality])
@@ -78,6 +78,7 @@ export function useOnlinePlayer({ entry, active, events, episodes, choice, sourc
             params: { mediaId, episodeNumber: currentEpisodeNumber, provider: provider ?? "", server: server ?? "", quality: quality ?? "", dubbed: sourceDubbed },
             reload: streamReload,
             headers: streamHeaders,
+            height: streamHeight,
             startSeconds,
             startPaused,
             startPlaying,
@@ -93,7 +94,7 @@ export function useOnlinePlayer({ entry, active, events, episodes, choice, sourc
             download,
             events,
         })
-    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, startSeconds, startPaused, startPlaying, loadingState, failure, hasNext,
+    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, streamHeight, startSeconds, startPaused, startPlaying, loadingState, failure, hasNext,
         hasPrevious, qualities, videoSource?.quality, choices, audio, sources, subtitlePreferences, download, events, setOnline])
 
     // Another anime opened on this page: the stream of the one before keeps playing, without this page's controls

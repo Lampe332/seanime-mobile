@@ -1,6 +1,8 @@
 import type { TorrentResult , AnilistAnime, OnlineEpisodeSource, OnlineEpisode, StreamVideo } from "@/api/types"
 import type { StremioTorrent } from "@/api/hooks/stremio.hooks"
 import type { OfflineDownloadInput } from "@/api/types/variables"
+import { chooseVariant } from "@/core/offline/hls"
+import { chooseSource, heightOf, qualityName } from "@/core/offline/quality"
 import type { Translate } from "@/lib/language/app-language"
 import { noConnectionText } from "@/features/player/logic/player-connection"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
@@ -43,11 +45,71 @@ export function episodeServers(source: OnlineEpisodeSource | undefined) {
     return [...new Set(names)]
 }
 
+/** What a source's label says of its height, also that it says nothing ("Auto") */
+const HEIGHT_TEXT = /\d{3,4}\s?x\s?\d{3,4}|\d{3,4}p(?![a-z])|^\s*\d{3,4}\s*$|auto|default/i
+
+function labelOfHeight(label: string, height: number): string {
+    if (HEIGHT_TEXT.test(label)) return label.replace(HEIGHT_TEXT, qualityName(height))
+    return label.trim() ? `${label} - ${qualityName(height)}` : qualityName(height)
+}
+
+/**
+ * The sources with one entry for each height their streams really have (`heightsOf`, by address), the highest first. An
+ * address whose heights are not known stays as the provider lists it, and so does one that has just the height it names.
+ * A provider may list several heights of one address itself: they become the same entries. Nothing to change: `sources`.
+ */
+export function splitByHeight<T extends StreamVideo & VideoSourceExtras>(sources: T[], heightsOf: (url: string) => number[] | undefined): T[] {
+    const keyOf = (source: T) => JSON.stringify([source.server, source.url, labelOfHeight(source.quality, 0), source.audioLanguages])
+    const done = new Set<string>()
+    let changed = false
+    const split = sources.flatMap(source => {
+        const heights = heightsOf(source.url)
+        if (!heights?.length || source.listed !== undefined) return [source]
+        const key = keyOf(source)
+        if (done.has(key)) return []
+        done.add(key)
+        const group = sources.filter(other => keyOf(other) === key)
+        if (group.length === 1 && heights.length === 1 && heightOf(source.quality) === heights[0]) return group
+        changed = true
+        return heights.map(height => {
+            const own = group.find(other => heightOf(other.quality) === height) ?? source
+            const { label } = own as { label?: unknown }
+            return {
+                ...own, listed: own.quality, quality: labelOfHeight(own.quality, height),
+                ...(typeof label === "string" && HEIGHT_TEXT.test(label) ? { label: labelOfHeight(label, height) } : {}),
+            }
+        })
+    })
+    return changed ? split : sources
+}
+
+/** The entry of the same address (splitByHeight) that plays for the stored quality, else for the height the provider named, else the highest */
+export function ofWantedHeight<T extends StreamVideo & VideoSourceExtras>(source: T, sources: T[], quality: string | undefined): T {
+    if (source.listed === undefined) return source
+    const same = sources.filter(other => other.listed !== undefined && other.url === source.url && other.server === source.server
+        && String(other.audioLanguages) === String(source.audioLanguages))
+    const wanted = heightOf(quality ?? "") || heightOf(source.listed) || 9999
+    const height = chooseVariant(same.map(other => ({ url: other.url, height: heightOf(other.quality), bandwidth: 0, audio: "" })), `${wanted}p`)?.height
+    return heightOf(source.quality) === height ? source : same.find(other => heightOf(other.quality) === height) ?? source
+}
+
+/** The height to play of a source: its own where its stream's heights are known, else the stored quality's, else the one its label names; 0: none */
+export function wantedHeightOf(source: StreamVideo & VideoSourceExtras, quality: string | undefined): number {
+    return (source.listed === undefined && heightOf(quality ?? "")) || heightOf(source.quality)
+}
+
+/** The entries of "Quality": each name once, from the highest to the lowest where all of them name a height */
+export function qualityNames(sources: StreamVideo[]): string[] {
+    const names = [...new Set(sources.map(source => source.quality))]
+    return names.every(name => heightOf(name) > 0) ? names.sort((a, b) => heightOf(b) - heightOf(a)) : names
+}
+
 /**
  * The source to play for the stored quality: the exact label, else the same resolution, else "auto"/"default", else the
- * best of 1080p/720p/480p/360p (preferring "default" among them).
+ * nearest height (the next lower one first); without a stored height the best of 1080p/720p/480p/360p (preferring
+ * "default" among them).
  */
-export function chooseVideoSource(sources: StreamVideo[], server: string | undefined, quality: string | undefined) {
+export function chooseVideoSource<T extends StreamVideo & VideoSourceExtras>(sources: T[], server: string | undefined, quality: string | undefined): T | undefined {
     let filtered = [...sources]
     if (server && filtered.some(n => n.server === server)) filtered = filtered.filter(n => n.server === server)
     const normalizedQuality = normalizeLabel(quality)
@@ -62,6 +124,8 @@ export function chooseVideoSource(sources: StreamVideo[], server: string | undef
         filtered = filtered.filter(n => qualityResolution(n.quality) === preferredResolution)
     } else if (hasAuto) {
         filtered = filtered.filter(n => n.quality.toLowerCase() === "auto" || n.quality.toLowerCase().includes("default"))
+    } else if (heightOf(quality ?? "") > 0) {
+        filtered = [chooseSource(filtered, "", quality!)].filter(source => source !== undefined)
     } else {
         for (const resolution of ["1080p", "720p", "480p", "360p"]) {
             if (filtered.some(n => n.quality.includes(resolution))) {
@@ -71,7 +135,7 @@ export function chooseVideoSource(sources: StreamVideo[], server: string | undef
         }
         if (filtered.some(n => n.quality.includes("default"))) filtered = filtered.filter(n => n.quality.includes("default"))
     }
-    return filtered[0]
+    return filtered[0] && ofWantedHeight(filtered[0], sources, quality)
 }
 
 /** A stream of an addon as the page and the player list it: its key (`quality`) and the addon's full texts */
@@ -125,7 +189,13 @@ export type OnlineStream = {
 }
 
 /** Beyond the contract (core/streams/onlinestream.ts sourcesOf): what a source of the extension host may bring */
-export type VideoSourceExtras = { audioTracks?: { url: string; language: string }[]; mpvOptions?: [string, string][]; audioLanguages?: string[] }
+export type VideoSourceExtras = {
+    audioTracks?: { url: string; language: string }[]
+    mpvOptions?: [string, string][]
+    audioLanguages?: string[]
+    /** the provider's own `quality`, of an entry made for one height of the stream (splitByHeight) */
+    listed?: string
+}
 
 /**
  * The URL the player gets, with its subtitle files: a source with headers goes through the server's proxy (which sends
@@ -254,7 +324,7 @@ export function onlineSourceKey(s: { provider: string | null, server: string | u
 export function onlineStreamKey(s: { wanted: boolean, held: boolean, provider: string | null, dubbed: boolean, attempt: number,
     source: { server?: string, quality?: string, url?: string } | null | undefined }): string | null {
     if (!s.wanted || s.held || !s.source?.url) return null
-    return `${s.provider}|${s.dubbed}|${s.source.server}|${s.source.quality}|${s.source.url}|${s.attempt}`
+    return `${s.provider}|${s.dubbed}|${s.source.server}|${s.source.url}|${s.attempt}`
 }
 
 /** The error of this source, null when the error belongs to another one (an earlier source or attempt). */

@@ -6,7 +6,7 @@ import { trackLanguageName } from "@/features/player/logic/track-names"
 import { playerDefaults, playerSettingsAtom } from "@/features/player/logic/video-core.atoms"
 import { atom } from "jotai"
 import type { StreamLanguages } from "./onlinestream-player.atoms"
-import { chooseVideoSource, type VideoSourceExtras } from "./onlinestream-source"
+import { chooseVideoSource, ofWantedHeight, type VideoSourceExtras } from "./onlinestream-source"
 
 /*
  * The languages of an episode's sources (`audioLanguages`): a provider may give every language as a stream of its own. The
@@ -35,6 +35,9 @@ const keyOf = (code: string) => (trackLanguageName(code, en => en) || code.trim(
 /** "de", "ger" and "de-DE" are one language */
 export const sameLanguage = (a: string, b: string) => keyOf(a) === keyOf(b)
 const speaks = (source: Source, language: string) => !!source.audioLanguages?.some(code => sameLanguage(code, language))
+
+/** Whether a source is the named one; its name may be from before the heights of its stream were known (splitByHeight) */
+export const isNamed = (source: Source, { server, quality }: SourceName) => source.server === server && (source.quality === quality || source.listed === quality)
 
 /** Every language of these sources once, in the provider's order */
 export function sourceLanguages(sources: Source[]): string[] {
@@ -68,9 +71,9 @@ export function audioSource(sources: Source[], { server, quality, pinned, wishes
     pinned?: SourceName
     wishes: string[]
 }): HeardSource | null {
-    const named = pinned ? sources.filter(source => source.server === pinned.server && source.quality === pinned.quality) : []
+    const named = pinned ? sources.filter(source => isNamed(source, pinned)).sort((a, b) => Number(b.quality === pinned.quality) - Number(a.quality === pinned.quality)) : []
     if (named.length) {
-        const source = named.find(entry => wishes[0] && speaks(entry, wishes[0])) ?? named[0]!
+        const source = ofWantedHeight(named.find(entry => wishes[0] && speaks(entry, wishes[0])) ?? named[0]!, sources, quality)
         return { source, language: wishes[0] && speaks(source, wishes[0]) ? wishes[0] : source.audioLanguages?.[0] ?? null }
     }
     for (const language of wishes) {

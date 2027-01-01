@@ -20,8 +20,61 @@ import {
     onlineSourceKey,
     onlineStreamKey,
     carriedStreamPick,
+    ofWantedHeight,
+    qualityNames,
+    splitByHeight,
+    wantedHeightOf,
 } from "./onlinestream-source"
 import { streamInfo } from "./onlinestream-pageless"
+
+describe("the real heights of a stream", () => {
+    const source = (quality: string, url = "https://x.example/a.m3u8", more: object = {}) => ({ url, quality, server: "One", type: "m3u8", headers: {}, ...more }) as unknown as StreamVideo
+    const heights = (url: string) => url.endsWith("a.m3u8") ? [1080, 720, 480] : undefined
+    const names = (sources: StreamVideo[]) => splitByHeight(sources, heights).map(entry => entry.quality)
+
+    it("become one entry each, also where the provider lists them itself or names none", () => {
+        expect(names([source("1080p")])).toEqual(["1080p", "720p", "480p"])
+        expect(names([source("480p"), source("1080p"), source("720p")])).toEqual(["1080p", "720p", "480p"])
+        expect(names([source("Auto")])).toEqual(["1080p", "720p", "480p"])
+        expect(names([source("Auto", "https://x.example/b.m3u8")])).toEqual(["Auto"])
+        expect(names([source("1080p - Sub", undefined, { server: "Two" }), source("1080p")])).toEqual(["1080p - Sub", "720p - Sub", "480p - Sub", "1080p", "720p", "480p"])
+    })
+    it("leave unchanged sources the very same and are added only once", () => {
+        const plain = [source("1080p", "https://x.example/b.m3u8")]
+        expect(splitByHeight(plain, heights)).toBe(plain)
+        const single = [source("720p")]
+        expect(splitByHeight(single, () => [720])).toBe(single)
+        const split = splitByHeight([source("Auto")], heights)
+        expect(splitByHeight(split, heights)).toBe(split)
+    })
+    it("play for the stored quality, which has the last word over the provider's name", () => {
+        const split = splitByHeight([source("1080p")], heights)
+        const played = (quality?: string) => chooseVideoSource(split, "One", quality)?.quality
+        expect([played("480p"), played("720p"), played("1080p"), played()]).toEqual(["480p", "720p", "1080p", "1080p"])
+        expect([played("576p"), played("360p"), played("2160p")]).toEqual(["480p", "480p", "1080p"])
+        expect(ofWantedHeight(split[0]!, split, "480p")).toBe(split[2])
+        expect(ofWantedHeight(split[1]!, split, undefined)).toBe(split[0])
+    })
+    it("give the height to play, before they are known the stored quality's", () => {
+        expect(wantedHeightOf(source("1080p"), "480p")).toBe(480)
+        expect(wantedHeightOf(source("1080p"), undefined)).toBe(1080)
+        expect(wantedHeightOf(source("Auto"), undefined)).toBe(0)
+        expect(wantedHeightOf(splitByHeight([source("1080p")], heights)[1]!, "360p")).toBe(720)
+    })
+    it("list from the highest to the lowest, each once", () => {
+        expect(qualityNames([source("480p"), source("1080p"), source("480p")])).toEqual(["1080p", "480p"])
+        expect(qualityNames([source("480p"), source("Auto"), source("1080p")])).toEqual(["480p", "Auto", "1080p"])
+    })
+    it("do not load the running stream again when they become known", () => {
+        const key = (played: StreamVideo) => onlineStreamKey({ wanted: true, held: false, provider: "p", dubbed: false, source: played, attempt: 0 })
+        expect(key(splitByHeight([source("1080p")], heights)[2]!)).toBe(key(source("1080p")))
+    })
+    it("without the stored height the next lower one plays, else the next higher one", () => {
+        const two = [source("1080p", "1"), source("480p", "2")]
+        expect(chooseVideoSource(two, "One", "720p")?.quality).toBe("480p")
+        expect(chooseVideoSource(two, "One", "360p")?.quality).toBe("480p")
+    })
+})
 
 describe("why the chosen episode does not play", () => {
     const en = (english: string) => english

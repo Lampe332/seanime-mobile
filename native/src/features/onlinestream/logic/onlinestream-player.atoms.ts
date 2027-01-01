@@ -63,6 +63,8 @@ export type OnlinePlayback = {
     reload: number
     /** Set when the stream plays without the server's proxy: the headers mpv has to send itself (player-logic mpvHeaderOptions). */
     headers?: Record<string, string>
+    /** The height to play of a stream that has several (player-stream-address.ts); stays as long as the stream is not loaded again */
+    height?: number
     startSeconds?: number
     /** the stream was switched while paused: the new one loads paused at startSeconds (player-chrome loadStart) */
     startPaused?: boolean

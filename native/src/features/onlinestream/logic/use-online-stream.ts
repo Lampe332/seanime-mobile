@@ -5,7 +5,7 @@ import { buildOnlineStream, errorOfSource, onlineSourceKey, onlineStreamKey, reb
 import React from "react"
 
 /** The stream built from the chosen source while the page plays, and the playback error of that source */
-export function useOnlineStream({ active, provider, server, sourceDubbed, episodeNumber, sourceRequest, videoSource, serverStatus }: {
+export function useOnlineStream({ active, provider, server, sourceDubbed, episodeNumber, sourceRequest, videoSource, height, serverStatus }: {
     active: boolean
     provider: string | null
     server: string | undefined
@@ -13,6 +13,8 @@ export function useOnlineStream({ active, provider, server, sourceDubbed, episod
     episodeNumber: number | null
     sourceRequest: string
     videoSource: StreamVideo | undefined
+    /** the one to play of the source's stream */
+    height: number
     serverStatus: NonNullable<OnlineEpisodeSource["servers"]>[number] | undefined
 }) {
     const t = useTr()
@@ -24,11 +26,12 @@ export function useOnlineStream({ active, provider, server, sourceDubbed, episod
     // "Retry source" holds the stream back until the source has answered again, else the old address starts first
     const [retrying, setRetrying] = React.useState<string | null>(null)
     const streamKey = onlineStreamKey({ wanted: active && !unavailable, held: retrying === sourceRequest, provider, dubbed: sourceDubbed, source: videoSource, attempt: streamReload })
-    const [built, setBuilt] = React.useState<{ key: string, stream: OnlineStream } | null>(null)
+    const [built, setBuilt] = React.useState<{ key: string, stream: OnlineStream, height: number } | null>(null)
     const stream = built && built.key === streamKey ? built.stream : null
     const url = stream?.url ?? null
     const subtitleTracks = stream?.subtitles
     const streamHeaders = stream?.headers
+    const streamHeight = stream ? built?.height : undefined
     const audioTracks = stream?.audioTracks
     const mpvOptions = stream?.mpvOptions
     // the cycler clears the URL to show "Loading stream" until the next candidate is built
@@ -59,14 +62,15 @@ export function useOnlineStream({ active, provider, server, sourceDubbed, episod
             logger("Onlinestream").info(`playing directly, no proxy: ${source.type ?? "-"}, header fields ${Object.keys(source.headers ?? {}).join("/") || "none"}, subtitles ${source.subtitles?.length ?? 0}`)
             if (!cancelled) {
                 const next = buildOnlineStream(source, "", "", true)
-                setBuilt(last => ({ key: streamKey, stream: rebuiltStream(last?.key === streamKey ? last.stream : null, next) }))
+                // the running stream keeps its height when the list of its real ones comes later
+                setBuilt(last => last?.key === streamKey ? { ...last, stream: rebuiltStream(last.stream, next) } : { key: streamKey, stream: rebuiltStream(null, next), height })
             }
         })()
         return () => {
             cancelled = true
         }
-    }, [streamKey, videoSource])
+    }, [streamKey, videoSource, height])
 
-    return { url, subtitleTracks, streamHeaders, audioTracks, mpvOptions, clearStream, streamReload, setStreamReload, setRetrying,
+    return { url, subtitleTracks, streamHeaders, streamHeight, audioTracks, mpvOptions, clearStream, streamReload, setStreamReload, setRetrying,
         sourceKey, playbackError, setPlaybackError, clearError }
 }

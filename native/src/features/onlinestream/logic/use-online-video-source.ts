@@ -1,7 +1,7 @@
 import { playerTrackMemoryAtom } from "@/features/player/logic/player.atoms"
 import { sureQuality } from "@/core/offline/quality"
 import { isStremioProvider, type StremioTorrent } from "@/api/hooks/stremio.hooks"
-import { episodeServers, pickedVideoSource, carriedStreamPick, type StreamPick, playableVideoSources, streamChoices } from "@/features/onlinestream/logic/onlinestream-source"
+import { episodeServers, pickedVideoSource, splitByHeight, wantedHeightOf, carriedStreamPick, type StreamPick, playableVideoSources, streamChoices } from "@/features/onlinestream/logic/onlinestream-source"
 import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, sourceLanguages } from "@/features/onlinestream/logic/onlinestream-languages"
 import { type HeldSource, serverFor, sourcePlayingOn, type StandIn } from "@/features/onlinestream/logic/onlinestream-partial"
 import { onlinestreamSelectedServerAtom } from "@/features/onlinestream/logic/onlinestream.atoms"
@@ -9,13 +9,18 @@ import { rememberedCodes } from "@/features/player/logic/player-menu-logic"
 import { languageList } from "@/features/player/logic/player-logic"
 import { atom, useAtomValue } from "jotai"
 import React from "react"
-import type { OnlineEpisodeSource } from "@/api/types"
+import type { OnlineEpisodeSource, StreamVideo } from "@/api/types"
 import type { PreferredStream } from "@/api/types/variables"
-import { streamAddress } from "@/features/player/logic/player-stream-address"
+import { streamAddress, streamHeights, watchStreamHeights } from "@/features/player/logic/player-stream-address"
 import { useResetFor } from "@/features/onlinestream/logic/use-online-source-choice"
 
 /** The pinned language of one episode at one provider (see `audioPin`) */
 type AudioPin = LanguagePin & { request: string }
+
+/** The known heights of these streams as one text: the page draws again only when it changes */
+export const heightsText = (sources: StreamVideo[] | null | undefined) => (sources ?? []).map(source => streamHeights(source.url)?.join() ?? "").join("|").replace(/^\|+$/, "")
+
+const withHeights = (answer: OnlineEpisodeSource | undefined) => answer?.videoSources ? { ...answer, videoSources: splitByHeight(answer.videoSources, streamHeights) } : answer
 
 /** The language last heard in this anime, and the ones chosen for all */
 function useKeptAudio(mediaId: number) {
@@ -33,7 +38,7 @@ export function usePreferredStream(mediaId: number, server: string | undefined, 
 }
 
 /** What the source answered for the chosen episode: its servers, streams and languages, and the one of them to play */
-export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSource, provider, server, setServer, quality, dubbed, sourceDubbed }: {
+export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSource: answered, provider, server, setServer, quality, dubbed, sourceDubbed }: {
     mediaId: number
     /** the page's stream plays or is wanted */
     active: boolean
@@ -56,15 +61,19 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     const { ownLanguages, animeLanguage } = useKeptAudio(mediaId)
     useResetFor(mediaId, () => setAudioPin(null))
 
+    // A stream addon lists its streams (full texts) and plays the one picked, never just the first; the next episode keeps
+    // the stream of the same name (carriedStreamPick)
+    const stremio = isStremioProvider(provider)
+    // the heights become known when a playlist is read (streamAddress below)
+    const heights = React.useSyncExternalStore(watchStreamHeights, () => stremio ? "" : heightsText(answered?.videoSources))
+    const episodeSource = React.useMemo(() => heights ? withHeights(answered) : answered, [heights, answered])
+
     const serverStatuses = React.useMemo(() => episodeSource?.servers ?? [], [episodeSource?.servers])
     const selectedServerStatus = serverStatuses.find(status => status.server === server)
     const videoSources = React.useMemo(() => playableVideoSources(episodeSource, server), [episodeSource, server])
     // an addon's answer also carries the torrents it found (core/stremio/provider.ts)
     const torrents = React.useMemo(() => (episodeSource as { torrents?: StremioTorrent[] } | undefined)?.torrents ?? [], [episodeSource])
     const servers = React.useMemo(() => episodeServers(episodeSource), [episodeSource])
-    // A stream addon lists its streams (full texts) and plays the one picked, never just the first; the next episode keeps
-    // the stream of the same name (carriedStreamPick)
-    const stremio = isStremioProvider(provider)
     const pickKey = `${provider}|${sourceDubbed}`
     const [streamPick, setStreamPick] = React.useState<{ key: string } & StreamPick | null>(null)
     const choices = React.useMemo(() => stremio ? streamChoices(videoSources) : [], [stremio, videoSources])
@@ -93,9 +102,10 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     const videoSource = React.useMemo(() => playingOn ?? heard?.source ?? (episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined),
         [playingOn, heard, episodeSource, videoSources, server, quality, picked])
     // its playlist is read before the tap already, so the player opens it at once
+    const height = videoSource && !stremio ? wantedHeightOf(videoSource, quality) : 0
     React.useEffect(() => {
-        if (videoSource) void streamAddress(videoSource.url, videoSource.headers, videoSource.type)
-    }, [videoSource])
+        if (videoSource) void streamAddress(videoSource.url, videoSource.headers, videoSource.type, height)
+    }, [videoSource, height])
     if (!active) {
         if (held) setHeld(null)
     }
@@ -114,15 +124,16 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     if (now.server !== server) setServer(now.server)
     const nextServer = serverFor(standIn, { request: "", preferred, server, servers: [] }).server
     /** The next episode's answer came while this one plays: the playlist of what it will start with is read now too */
-    const readAhead = (answer: OnlineEpisodeSource | undefined) => {
+    const readAhead = (next: OnlineEpisodeSource | undefined) => {
         if (stremio) return
-        const next = audioSource(episodeServers(answer).flatMap(name => playableVideoSources(answer, name)),
+        const answer = withHeights(next)
+        const first = audioSource(episodeServers(answer).flatMap(name => playableVideoSources(answer, name)),
             { server: nextServer, quality, wishes: heard?.language ? [heard.language] : wishes })
-        if (next) void streamAddress(next.source.url, next.source.headers, next.source.type)
+        if (first) void streamAddress(first.source.url, first.source.headers, first.source.type, wantedHeightOf(first.source, quality))
     }
 
     return { serverStatuses, selectedServerStatus, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest,
-        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, downloadQuality,
+        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, height, downloadQuality,
         /** what the next episode is asked for with */
         nextServer, readAhead }
 }

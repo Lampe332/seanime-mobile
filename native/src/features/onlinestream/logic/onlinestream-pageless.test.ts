@@ -1,7 +1,7 @@
 import type { PlaybackInfo } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import type { LanguagePin, Source } from "./onlinestream-languages"
-import { keepStreamPlace, loadPinned, pagelessFailed, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, type StreamPlace, streamPlace } from "./onlinestream-pageless"
+import { keepStreamPlace, loadPinned, pagelessFailed, pagelessHeights, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, type StreamPlace, streamPlace } from "./onlinestream-pageless"
 import { detachedOnline, type OnlinePlayback, type OnlinePlayerEvents } from "./onlinestream-player.atoms"
 
 const source = (server: string, quality: string, audioLanguages: string[], more: Partial<Source> = {}) => ({
@@ -46,6 +46,20 @@ describe("detachedOnline with the episode's sources", () => {
 
     it("without sources: no qualities, as for every provider that names no languages", () => {
         expect(pageless({ sources: undefined, audio: undefined }).qualities).toEqual([])
+    })
+})
+
+describe("heights that become known without the page", () => {
+    const heightsOf = (url: string) => url === german.url ? [1080, 480] : undefined
+
+    it("are listed while the stream plays on, and a picked one loads the same address at the same place", () => {
+        const left = pageless()
+        const known = pagelessHeights(left, heightsOf)
+        expect(known).toMatchObject({ reload: 0, qualities: ["1080p", "720p", "480p"], quality: "1080p", audio: { language: "de" } })
+        expect(known.info).toBe(left.info)
+        expect(pagelessHeights(known, heightsOf)).toBe(known)
+        const small = pickPagelessQuality(known, "480p", at(known, 700))
+        expect(small).toMatchObject({ reload: 1, height: 480, quality: "480p", startSeconds: 700, audio: { language: "de" }, info: { streamUrl: german.url } })
     })
 })
 

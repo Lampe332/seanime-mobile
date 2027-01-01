@@ -2,6 +2,7 @@ import { playerTrackMemoryAtom } from "@/features/player/logic/player.atoms"
 import { playerDefaults, playerSettingsAtom } from "@/features/player/logic/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
+import { splitByHeight } from "./onlinestream-source"
 import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"
 
 const source = (quality: string, audioLanguages?: string[], server = "One") =>
@@ -14,6 +15,15 @@ const pick = (wishes: string[], more: { quality?: string, pinned?: { server: str
 const factory = playerDefaults.preferredAudioLanguage
 
 describe("the languages of an episode's sources", () => {
+    it("keeps the pinned source and plays the stored height of it once its real ones are known", () => {
+        const split = splitByHeight([source("1080p", ["de"]), source("Several", ["ja", "en"])], url => url.includes("1080p") ? [1080, 720, 480] : undefined)
+        const pinned = { server: "One", quality: "1080p" }
+        expect(pick(["de"], { pinned, quality: "480p" }, split)).toEqual(["480p", "de"])
+        expect(pick(["de"], { pinned }, split)).toEqual(["1080p", "de"])
+        expect(pick(["de"], { pinned: { server: "One", quality: "720p" }, quality: "720p" }, split)).toEqual(["720p", "de"])
+        expect(pick(["de"], { quality: "480p" }, split)).toEqual(["480p", "de"])
+    })
+
     it("lists each language once, whatever code names it", () => {
         expect(sourceLanguages(dub)).toEqual(["de", "ja", "en", "ko", "es"])
         expect(sourceLanguages([source("a", ["ger"]), source("b", ["de-DE"]), source("c")])).toEqual(["ger"])

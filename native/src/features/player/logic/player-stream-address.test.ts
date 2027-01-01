@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { openAsWritten, playedPlaylist, streamAddress, wholePlaylist } from "./player-stream-address"
+import { hlsBitrate, openAsWritten, playedPlaylist, streamAddress, streamHeights, watchStreamHeights, wholePlaylist } from "./player-stream-address"
 
 const kept = vi.hoisted(() => new Map<string, string>())
 vi.mock("./player-stream-files", () => ({
@@ -35,6 +35,14 @@ describe("playedPlaylist", () => {
         const dub = MASTER.replace(`GROUP-ID="low",LANGUAGE="ja",NAME="Japanese"`, `GROUP-ID="low",LANGUAGE="de",NAME="German"`)
         expect(playedPlaylist(dub, "https://cdn.example/a/master.m3u8")).toBeNull()
     })
+    it("keeps the stream of the wanted height, else the next lower one, else the lowest", () => {
+        const address = (height: number) => playedPlaylist(MASTER, "https://cdn.example/a/master.m3u8", height)?.trim().split("\n").at(-1)
+        expect(address(360)).toBe("https://cdn.example/a/360/index.m3u8")
+        expect(address(720)).toBe("https://cdn.example/a/360/index.m3u8")
+        expect(address(240)).toBe("https://cdn.example/a/360/index.m3u8")
+        expect(address(1080)).toBe("https://cdn.example/v/1080.m3u8?t=1")
+        expect(playedPlaylist(MASTER, "https://cdn.example/a/master.m3u8", 360)).toContain("audio/low.m3u8")
+    })
     it("is only for master playlists", () => {
         expect(playedPlaylist(MEDIA, "https://cdn.example/a.m3u8")).toBeNull()
         expect(playedPlaylist("<html>", "https://cdn.example/a.m3u8")).toBeNull()
@@ -69,7 +77,7 @@ describe("streamAddress", () => {
         const fetch = answering(url => new Response(url.endsWith("master.m3u8") ? MASTER : MEDIA))
         const url = "https://cdn.example/a/master.m3u8"
         const headers = { Referer: "https://site.example/" }
-        const [first, second] = await Promise.all([streamAddress(url, headers, undefined, 0), streamAddress(url, headers, undefined, 1000)])
+        const [first, second] = await Promise.all([streamAddress(url, headers, undefined, 0, 0), streamAddress(url, headers, undefined, 0, 1000)])
         expect(second).toBe(first)
         const master = kept.get(first)!
         const files = [...master.matchAll(/\/kept\/[^"\s]+/g)].map(([path]) => path)
@@ -78,7 +86,7 @@ describe("streamAddress", () => {
         expect(kept.get(files[2]!)).toContain("\nhttps://cdn.example/v/a.ts\n")
         expect(fetch.mock.calls.map(([address]) => address)).toEqual([url, "https://cdn.example/a/audio/high.m3u8", "https://subs.example/de.m3u8", "https://cdn.example/v/1080.m3u8?t=1"])
         for (const [, init] of fetch.mock.calls) expect(init).toMatchObject({ headers, credentials: "omit" })
-        await streamAddress(url, headers, undefined, 11 * 60_000)
+        await streamAddress(url, headers, undefined, 0, 11 * 60_000)
         expect(fetch).toHaveBeenCalledTimes(8)
     })
     it("leaves a playlist that can't be read at its address", async () => {
@@ -117,5 +125,39 @@ describe("streamAddress", () => {
         openAsWritten("https://refused.example/1.m3u8")
         expect(await streamAddress("https://refused.example/2.m3u8", {})).toBe("https://refused.example/2.m3u8")
         expect(fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it("opens each height on its own, reads the master once and tells its heights", async () => {
+        const fetch = answering(url => new Response(url.endsWith("master.m3u8") ? MASTER : MEDIA))
+        const url = "https://heights.example/a/master.m3u8"
+        const told = vi.fn(() => streamHeights(url))
+        const stop = watchStreamHeights(told)
+        expect(streamHeights(url)).toBeUndefined()
+        const small = await streamAddress(url, {}, undefined, 480, 0)
+        expect(told).toHaveReturnedWith([1080, 360])
+        expect(fetch.mock.calls.map(([address]) => address)).toEqual([url, "https://heights.example/a/audio/low.m3u8", "https://subs.example/de.m3u8", "https://heights.example/a/360/index.m3u8"])
+        // the height it turned out to have is the same opening
+        expect(await streamAddress(url, {}, undefined, 360, 1000)).toBe(small)
+        expect(fetch).toHaveBeenCalledTimes(4)
+        const large = await streamAddress(url, {}, undefined, 1080, 2000)
+        expect(large).not.toBe(small)
+        expect(fetch.mock.calls.filter(([address]) => address === url)).toHaveLength(1)
+        expect(told).toHaveBeenCalledTimes(1)
+        stop()
+    })
+    it("hands mpv the data rate of the wanted height where the stream opens at its own address", async () => {
+        const dub = MASTER.replace(`GROUP-ID="low",LANGUAGE="ja",NAME="Japanese"`, `GROUP-ID="low",LANGUAGE="de",NAME="German"`)
+        answering(() => new Response(dub))
+        const url = "https://tracks.example/master.m3u8"
+        expect(hlsBitrate(url, 360)).toBe("max")
+        expect(await streamAddress(url, {}, undefined, 360)).toBe(url)
+        expect([hlsBitrate(url, 360), hlsBitrate(url, 1080), hlsBitrate(url, 0)]).toEqual(["800000", "5000000", "max"])
+    })
+    it("still learns the heights from a host whose kept playlists do not play", async () => {
+        answering(url => new Response(url.endsWith("master.m3u8") ? MASTER : MEDIA))
+        openAsWritten("https://picky.example/1.m3u8")
+        expect(await streamAddress("https://picky.example/master.m3u8", {}, undefined, 360)).toBe("https://picky.example/master.m3u8")
+        expect(hlsBitrate("https://picky.example/master.m3u8", 360)).toBe("800000")
+        expect(await streamAddress("https://picky.example/2.m3u8", {}, undefined, 360)).toBe("https://picky.example/2.m3u8")
     })
 })

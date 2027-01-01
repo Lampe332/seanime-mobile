@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { OnlineEpisode, OnlineEpisodeSource } from "@/api/types"
 import type { Source } from "./onlinestream-languages"
+import { splitByHeight } from "./onlinestream-source"
 import { completedSource, type HeldSource, lacksWanted, refreshedList, sameEpisodeProps, serverFor, sourcePlayingOn, type StandIn } from "./onlinestream-partial"
 import { cyclerStep, firstRun, nextCandidateOf } from "./use-onlinestream-auto-provider-cycler"
 
@@ -8,6 +9,17 @@ const video = (server: string, more: Partial<Source> = {}) => ({ url: `https://c
 const answer = (sources: Source[], partial?: true) => ({
     number: 1, videoSources: sources, servers: sources.map(({ server }) => ({ server, status: "available" })), ...(partial && { partial }),
 }) as OnlineEpisodeSource
+
+describe("a held source whose heights become known", () => {
+    it("plays on under the name of the height that plays", () => {
+        const source = video("One", { quality: "1080p" })
+        const held: HeldSource = { request: "r", server: "One", quality: "480p", source, language: null }
+        const split = splitByHeight([source], () => [1080, 480])
+        const now = sourcePlayingOn(held, { request: "r", server: "One", quality: "480p", pin: null, answer: answer(split) })
+        expect(now).toMatchObject({ url: source.url, quality: "480p" })
+        expect(sourcePlayingOn({ ...held, source: now! }, { request: "r", server: "One", quality: "480p", pin: null, answer: answer(split) })).toBe(now)
+    })
+})
 
 describe("the list of an earlier visit", () => {
     const stale = { stale: true, episodes: [{ number: 1 }] }

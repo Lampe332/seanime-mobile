@@ -2,7 +2,7 @@ import type { PlaybackInfo, OnlineEpisode } from "@/api/types"
 import type React from "react"
 import { audioSource, type LanguagePin, pickedLanguage, pickedQuality, type Source, streamLanguages } from "./onlinestream-languages"
 import type { OnlinePlayback } from "./onlinestream-player.atoms"
-import { buildOnlineStream, onlineDownloadRequest, type OnlineStream } from "./onlinestream-source"
+import { buildOnlineStream, onlineDownloadRequest, type OnlineStream, qualityNames, splitByHeight, wantedHeightOf } from "./onlinestream-source"
 
 /*
  * The stream of an anime page that is gone (mini player on another page): the player keeps the episode's sources and
@@ -69,6 +69,26 @@ function withPin(online: OnlinePlayback, sources: StreamSources, pin: LanguagePi
     return { ...online, sources: next, audio: streamLanguages({ sources: sources.list, ofServer, heard, server, quality, switching: !!pin.switching }) }
 }
 
+/** What the player shows of the source that plays */
+function shownSource(online: OnlinePlayback, { list, episode }: StreamSources, source: Source): Pick<OnlinePlayback, "qualities" | "quality" | "download"> {
+    const { media } = online.info
+    return {
+        qualities: qualityNames(list.filter(entry => entry.server === source.server)),
+        quality: source.quality,
+        download: episode && media ? onlineDownloadRequest({ media, episode, source, dubbed: online.params.dubbed }) : null,
+    }
+}
+
+/** The heights of the episode's streams became known: "Quality" lists them, the running stream stays as it is */
+export function pagelessHeights(online: OnlinePlayback, heightsOf: (url: string) => number[] | undefined): OnlinePlayback {
+    const { sources } = online
+    const list = sources && splitByHeight(sources.list, heightsOf)
+    if (!list || list === sources.list) return online
+    const next = { ...sources, list }
+    const heard = heardIn(next, named(online.params.server), named(online.params.quality))
+    return heard ? withPin({ ...online, ...shownSource(online, next, heard.source) }, next, sources.pin) : online
+}
+
 /** Opens the pinned source; `reload` gives it a player of its own, with its headers before it opens */
 export function loadPinned(online: OnlinePlayback, pin: LanguagePin): OnlinePlayback {
     const { sources } = online
@@ -84,12 +104,10 @@ export function loadPinned(online: OnlinePlayback, pin: LanguagePin): OnlinePlay
         params: { ...online.params, server: source.server },
         reload,
         headers: stream.headers,
+        height: wantedHeightOf(source, named(online.params.quality)),
         loadingState: null,
         playbackError: null,
-        qualities: [...new Set(sources.list.filter(entry => entry.server === source.server).map(entry => entry.quality))],
-        quality: source.quality,
-        download: sources.episode && info.media
-            ? onlineDownloadRequest({ media: info.media, episode: sources.episode, source, dubbed: online.params.dubbed }) : null,
+        ...shownSource(online, sources, source),
     }, sources, pin)
 }
 
