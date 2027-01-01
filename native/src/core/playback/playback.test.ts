@@ -184,6 +184,33 @@ describe("the player's videocore messages", () => {
         expect(await rows()).toEqual([expect.objectContaining({ episodeNumber: 3, positionSeconds: 700 })])
     })
 
+    it("a paused player writes its place once, not with every status; pause and close keep the last place", async () => {
+        await hearPlayer(loaded("p"), environment)
+        await hearPlayer(at("p", "video-status", 10), environment)
+        await hearPlayer(at("p", "video-paused", 12), environment)
+        const paused = clock
+        for (let i = 0; i < 3; i++) {
+            clock += SAVE_EVERY_MS
+            await hearPlayer(at("p", "video-status", 12), environment)
+        }
+        expect((await rows())[0]).toMatchObject({ positionSeconds: 12, changedAt: paused })
+        // plays on: saved again at once
+        await hearPlayer(at("p", "video-status", 13), environment)
+        expect((await rows())[0]).toMatchObject({ positionSeconds: 13, changedAt: clock })
+        await hearPlayer(at("p", "video-status", 14), environment)
+        await hearPlayer({ clientId: "c", type: "video-terminated", payload: { id: "p" } }, environment)
+        expect((await rows())[0].positionSeconds).toBe(14)
+    })
+
+    it("a special (number 0) watched to its end puts no anime on the lists", async () => {
+        anilistDown = true
+        await signIn()
+        await hearPlayer({ clientId: "c", type: "video-loaded", payload: { state: { clientId: "c", playerType: "native", playbackInfo: {
+            id: "s", playbackType: "localfile", media: { id: MEDIA, episodes: 12 }, episode: { type: "special", episodeNumber: 1, progressNumber: 0 }, localFile: { path: "/s1.mkv" } } } } }, environment)
+        await hearPlayer(at("s", "video-completed", 1160), environment)
+        expect(await (await environment.database()).select().from(anilistChanges)).toEqual([])
+    })
+
     it("send no progress before 80 %", async () => {
         anilistDown = true
         await hearPlayer(loaded("p"), environment)

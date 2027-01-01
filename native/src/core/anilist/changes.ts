@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"
-import { anilistAnswers } from "../database/schema"
+import { anilistAnswers, watchPositions } from "../database/schema"
 import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment, CoreRequest } from "../registry"
@@ -119,6 +119,8 @@ async function changeLocally(environment: CoreEnvironment, kind: ListKind, media
     await forTitle(database, kind, mediaId, async () => {
         if (action === "delete") return removeEntry(database, kind, mediaId)
         const current = await storedEntry(database, kind, mediaId)
+        // the rewatch is through: AniList counts it itself, the local account here
+        if (statusByProgress && current?.status === "REPEATING" && fields.status === "COMPLETED") fields = { ...fields, repeat: (Number(current.repeat) || 0) + 1 }
         // an import brings only the file's dates: hundreds of titles "completed today" would be wrong
         const dated = imported ? better(fields, current ? stateOf(current) : null) : localEntryDates(current, fields, now)
         if (current && Object.keys(dated).length === 0) return
@@ -209,8 +211,13 @@ export async function deleteListEntry(request: CoreRequest, environment: CoreEnv
     const body = record(request.body)
     if (!wholeNumber(body.mediaId) || body.mediaId <= 0 || typeof body.type !== "string" || !body.type) throw new CoreError(MISSING_PARAMETERS, 500)
     const kind = kindOf(body.type)
-    if (!(await storedEntry(await environment.database(), kind, body.mediaId))) throw new CoreError(ENTRY_NOT_FOUND, 500)
-    return change(environment, kind, body.mediaId, "delete", {}, false)
+    const database = await environment.database()
+    const mediaId = body.mediaId
+    if (!(await storedEntry(database, kind, mediaId))) throw new CoreError(ENTRY_NOT_FOUND, 500)
+    await change(environment, kind, mediaId, "delete", {}, false)
+    // its place would bring it back into Continue watching as an anime watched outside the lists (library/home.ts)
+    if (kind === "ANIME") await inOrder(database, () => database.delete(watchPositions).where(eq(watchPositions.mediaId, mediaId)))
+    return true
 }
 
 /**

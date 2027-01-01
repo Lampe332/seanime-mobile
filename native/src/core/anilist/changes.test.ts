@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { account, anilistChanges, anilistMedia } from "../database/schema"
+import { account, anilistChanges, anilistMedia, watchPositions } from "../database/schema"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { CHANGES_LOCKED, anilistSyncState, CHANGES_UNCHECKED, forgetChanges, sendWaitingChanges } from "./send-changes"
@@ -794,6 +794,33 @@ describe("the app without AniList", () => {
         expect(await rows()).toHaveLength(0)
         expect(asked.filter(item => item.operation !== "MediaStudios")).toEqual([])
         expect(await anilistSyncState(environment)).toMatchObject({ waiting: 0, localAccount: true })
+    })
+
+    it("forgets the place of an anime taken off the lists, so it does not come back in Continue watching; a place outside the lists stays", async () => {
+        await lists()
+        const opened = await environment.database()
+        const place = { kind: "onlinestream" as const, episodeNumber: 2, positionSeconds: 300, durationSeconds: 1400, filepath: "", addedAt: clock, changedAt: clock, expiresAt: null }
+        await opened.insert(watchPositions).values([{ ...place, mediaId: ANIME }, { ...place, mediaId: 21 }])
+        await keepAnswer(opened, `library-media:${ANIME}`, titleOf(ANIME), clock)
+        // AniList away: the removal waits, the place goes now all the same
+        reach = "down"
+        await edit({ mediaId: ANIME, status: "CURRENT", score: 0, progress: 2, type: "anime" })
+        await remove({ mediaId: ANIME, type: "anime" })
+        expect((await opened.select().from(watchPositions)).map(row => row.mediaId)).toEqual([21])
+    })
+
+    it("counts a finished rewatch for the local account, as AniList does for its own", async () => {
+        token = null
+        await (await environment.database()).delete(account)
+        await keepAnswer(await environment.database(), `library-media:${ANIME}`, titleOf(ANIME), clock)
+        await edit({ mediaId: ANIME, status: "REPEATING", score: 80, progress: 22, type: "anime" })
+        await watched(ANIME, 23)
+        expect((await entryInLists(ANIME))?.entry).toMatchObject({ status: "REPEATING", progress: 23, repeat: 0 })
+        await watched(ANIME, 24)
+        expect((await entryInLists(ANIME))?.entry).toMatchObject({ status: "COMPLETED", progress: 24, repeat: 1 })
+        // the last one marked again is no rewatch
+        await watched(ANIME, 24)
+        expect((await entryInLists(ANIME))?.entry).toMatchObject({ status: "COMPLETED", repeat: 1 })
     })
 
     it("puts a manga the device does not know on the local account's list, its title asked of AniList without an account", async () => {

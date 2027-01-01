@@ -50,6 +50,8 @@ type Playing = {
     currentTime: number
     duration: number
     savedAt: number
+    /** the time last written: a paused player says the same one every second and writes nothing */
+    savedTime: number | null
     keepHistory: boolean
     /** the player said 80 % (video-completed): the progress is due */
     completed: boolean
@@ -258,6 +260,7 @@ async function announced(environment: Environment, payload: Json, clientId: stri
         currentTime: 0,
         duration: 0,
         savedAt: 0,
+        savedTime: null,
         keepHistory: library.enableWatchContinuity === true,
         completed: false,
         progressSent: false,
@@ -271,7 +274,9 @@ async function announced(environment: Environment, payload: Json, clientId: stri
 async function save(environment: Environment, now: Playing): Promise<void> {
     if (!now.keepHistory || now.duration <= 0) return
     now.savedAt = environment.now()
+    const time = now.currentTime
     await keep(environment, now)
+    now.savedTime = time
 }
 
 /** "Update progress automatically", read fresh from the settings (default on) */
@@ -307,6 +312,8 @@ async function watched(environment: Environment, now: Playing): Promise<string> 
  * counts" (playlists.ts).
  */
 export async function progressTo(environment: Environment, body: { mediaId: number, episodeNumber: number, totalEpisodes: number }): Promise<string> {
+    // a special: it says nothing about the main episodes, and an anime not on the lists would be put there with 0
+    if (body.episodeNumber <= 0) return "special: no progress"
     if (await incognitoOn(environment)) return "incognito: progress not sent"
     const entry = await storedEntry(await environment.database(), "ANIME", body.mediaId)
     if (entry && finite(entry.progress) && entry.progress >= body.episodeNumber) return `progress already ${entry.progress}`
@@ -321,7 +328,7 @@ type Episode = { mediaId: number, episodeNumber: number, totalEpisodes: number }
 
 /** With "update progress automatically" off and an account connected: tells that this episode's progress went nowhere (progress-question.ts) */
 async function tellIfUnsaved(environment: Environment, { mediaId, episodeNumber, totalEpisodes }: Episode): Promise<void> {
-    if (isTvmazeId(mediaId) || await autoProgressOn(environment) || await incognitoOn(environment)) return
+    if (episodeNumber <= 0 || isTvmazeId(mediaId) || await autoProgressOn(environment) || await incognitoOn(environment)) return
     const service = await listAccountService(environment)
     if (!service) return
     const entry = await storedEntry(await environment.database(), "ANIME", mediaId)
@@ -363,7 +370,7 @@ export async function hearPlayer(message: PlayerMessage, environment: Environmen
     switch (message.type) {
         case "video-status":
             tellTrackers("status", id, environment)
-            if (environment.now() - now.savedAt >= SAVE_EVERY_MS) await save(environment, now)
+            if (now.currentTime !== now.savedTime && environment.now() - now.savedAt >= SAVE_EVERY_MS) await save(environment, now)
             // a progress that failed is tried again every SAVE_EVERY_MS, not with every status
             if (environment.now() - now.progressTriedAt >= SAVE_EVERY_MS) return watched(environment, now)
             return ""
