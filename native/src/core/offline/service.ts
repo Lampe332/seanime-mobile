@@ -1,5 +1,6 @@
 // geschrieben nach: docs/NATIVE-UMBAU.md (Ablage je Folge, Fortsetzen) und docs/EIGENER-KERN.md §4o (alte Downloads des Servers, Phase 4c); kein Server-Quelltext
 
+import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"
 import { offlineItems, offlineMoves, offlineSettings } from "../database/schema"
 import { oldEpisodes } from "./legacy"
@@ -118,7 +119,7 @@ export function rememberOld(s: Service): void {
  */
 async function takeOldEpisodes(s: Service, again: boolean): Promise<{ taken: number, left: number } | null> {
     const database = await s.environment.core.database()
-    if (!again && (await inOrder(database, () => database.select().from(offlineMoves))).length > 0) return null
+    if (!again && (await inOrder(database, () => database.select().from(offlineMoves).where(eq(offlineMoves.part, "episodes")))).length > 0) return null
     const text = await s.environment.device.oldQueue?.() ?? null
     const found = text === null ? { items: [], left: 0 } : oldEpisodes(text)
     const known = found.items.filter(item => !s.rows.has(item.id) && ![...s.rows.values()].some(row => sameEpisode(row.item, item)))

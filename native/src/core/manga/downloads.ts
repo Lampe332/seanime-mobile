@@ -1,6 +1,6 @@
 // geschrieben nach: Befund der Manga-Download-Schnittstellen der App (Form der Antworten: native/src/api/types MangaDownloadStatus, DownloadedManga, QueuedChapter, ChapterDownloadId; Felder der Anfragen: endpoint.types.ts; Aufrufer: api/hooks/manga-download.hooks.ts, features/manga/logic/manga-downloads.ts, android-downloads/_screens/manga-downloads.tsx), Vertrag manga-provider.d.ts (findChapterPages), docs/EIGENER-KERN.md §4n (Bereich manga) und §4o (Lader, Sammel-Auftrag, Hintergrund-Kette über done); kein Server-Quelltext
 
-import { asc, gt, inArray } from "drizzle-orm"
+import { asc, eq, gt, inArray } from "drizzle-orm"
 import { inOrder } from "../database/database"
 import { anilistMedia, mangaDownloads, offlineMoves } from "../database/schema"
 import type { LoaderEvent, LoaderPart, LoaderRequest } from "../download/loader"
@@ -267,6 +267,26 @@ async function stopped(s: Service, row: Row): Promise<void> {
     tellQueue()
 }
 
+/** The row that says the queue was started and not stopped; it stands beside the notes of the take-overs */
+const QUEUE_RUNS = "manga-queue"
+
+/**
+ * Starts or stops the queue, also for the next start of the app: chapters that wait then go on by themselves, a queue
+ * the user stopped does not. Not written down (a full storage), it only holds until the app ends.
+ */
+async function setRunning(s: Service, running: boolean): Promise<void> {
+    s.running = running
+    const { core } = s.environment.manga
+    try {
+        const database = await core.database()
+        const note = { count: running ? 1 : 0, movedAt: core.now() }
+        await inOrder(database, () => database.insert(offlineMoves).values({ part: QUEUE_RUNS, ...note }).onConflictDoUpdate({ target: offlineMoves.part, set: note }))
+    }
+    catch {
+        // the queue itself does not depend on the note
+    }
+}
+
 /** Starts the next chapter when the queue runs and none loads */
 async function pump(s: Service): Promise<void> {
     if (s.pumping) return
@@ -354,6 +374,11 @@ function serviceOf(environment: MangaDownloadEnvironment): Promise<Service> {
             else if (status?.state !== "running" && status?.state !== "queued") await keep(s, change(s, row, { status: "not_started" }))
             s.running = true
         }
+        // the app ended while the queue waited (for a network, between two chapters): it goes on; with nothing left the run is over
+        const [note] = await inOrder(database, () => database.select().from(offlineMoves).where(eq(offlineMoves.part, QUEUE_RUNS)))
+        const waits = [...rows.values()].some(row => row.status === "not_started" || row.status === "downloading")
+        if (note?.count === 1 && waits) s.running = true
+        else if (s.running !== (note?.count === 1)) await setRunning(s, s.running)
         void pump(s)
         return s
     })().catch(error => {
@@ -496,7 +521,7 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
     if (missing.length > 0 && missing.length === wanted.length) throw new CoreError(`chapter not found: ${missing[0]}`, 404)
     if (added > 0) tellQueue()
     if (request.startNow === true) {
-        s.running = true
+        await setRunning(s, true)
         endPause(s)
     }
     await pump(s)
@@ -541,7 +566,7 @@ export async function mangaDownloadsList(environment: MangaDownloadEnvironment):
 /** POST /api/v1/manga/download-queue/start */
 export async function startMangaDownloadQueue(environment: MangaDownloadEnvironment): Promise<true> {
     const s = await serviceOf(environment)
-    s.running = true
+    await setRunning(s, true)
     endPause(s)
     await pump(s)
     return true
@@ -550,7 +575,7 @@ export async function startMangaDownloadQueue(environment: MangaDownloadEnvironm
 /** POST /api/v1/manga/download-queue/stop: the chapter on its way goes back to waiting, what it had is dropped */
 export async function stopMangaDownloadQueue(environment: MangaDownloadEnvironment): Promise<true> {
     const s = await serviceOf(environment)
-    s.running = false
+    const noted = setRunning(s, false)
     endPause(s)
     for (const row of [...s.rows.values()].filter(row => row.status === "downloading")) {
         const waiting = change(s, row, { status: "not_started" })
@@ -558,6 +583,7 @@ export async function stopMangaDownloadQueue(environment: MangaDownloadEnvironme
         // deleted or started again meanwhile
         if (s.rows.get(row.id) === waiting) await keep(s, waiting)
     }
+    await noted
     tellQueue()
     return true
 }

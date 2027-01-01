@@ -360,6 +360,35 @@ describe("manga downloads in the core", () => {
         expect(parts.filter(part => part === "manga downloads: rows").length).toBeGreaterThanOrEqual(2)
     })
 
+    it("a queue that waited for the network goes on after a restart, one the user stopped does not", async () => {
+        const waitForNetwork = async () => {
+            network = AWAY
+            networkListeners.forEach(listener => listener(AWAY))
+            await settle()
+            loaderSays({ type: "failed", id: requests.at(-1)!.id, kind: "CONNECTION", httpStatus: null, message: "no route" })
+            await settle()
+            expect((await queue()).map(item => item.status)).toEqual(["not_started", "not_started"])
+            await forgetMangaDownloads()
+            network = ONLINE
+            await data()
+            await settle()
+        }
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0", "c-2"], startNow: true })
+        const before = requests.length
+        await waitForNetwork()
+        expect(requests.length).toBe(before + 1)
+        expect((await queue())[0]?.status).toBe("downloading")
+
+        await call("POST", "/api/v1/manga/download-queue/stop")
+        await settle()
+        const stopped = requests.length
+        await forgetMangaDownloads()
+        await data()
+        await settle()
+        expect(requests.length).toBe(stopped)
+        expect((await queue()).map(item => item.status)).toEqual(["not_started", "not_started"])
+    })
+
     it("after a restart takes what the loader finished and starts again what it lost", async () => {
         await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0"], startNow: true })
         statuses.set(requests[0].id, { id: requests[0].id, state: "done", bytes: 30, total: null, validator: null, failure: null })
