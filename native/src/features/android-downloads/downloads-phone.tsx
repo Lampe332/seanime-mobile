@@ -8,7 +8,6 @@ import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-section"
 import { cardSizeFactor } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/theme/card-size-setting"
 import { Notice, RowGroup } from "@/components/shared/phone-kit"
-import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { cn } from "@/components/ui/core/styling"
@@ -16,7 +15,7 @@ import { Dialog } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { appLanguageAtom, plural, useAppLanguage, useTr } from "@/lib/language/app-language"
+import { appLanguageAtom, plural, type Translate, useAppLanguage, useTr } from "@/lib/language/app-language"
 import { genreLabel } from "@/features/discover/logic/discover-phone"
 import { formatAverageScore } from "@/lib/helpers/score"
 import { useRouter } from "@/lib/nav/navigation"
@@ -37,10 +36,11 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import {
-    animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, isStarted, nextEpisode, offlineColumns, pendingMeta,
+    animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, inRows, isActive, isStarted, nextEpisode, offlineColumns, pendingMeta,
     type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, savedSummary, downloadPercent, showsProgress, startedItems, totalBytes, watchedShare,
 } from "./logic/offline-library"
 import { usePlayOffline } from "./logic/use-offline"
+import { DownloadsList, type PageRow } from "./downloads-list"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
 import { downloadsGrid, type DownloadsLook, downloadsLook } from "@/features/android-downloads/logic/downloads-look"
 import { newCoverRadius } from "@/components/shared/card-look"
@@ -59,6 +59,7 @@ import { TorrentDownloads } from "./torrent-downloads"
  *   delete several), the "Wi-Fi only" switch and the storage.
  *   Anime (?anime=media-1): cover, facts, the next episode to play, the saved episodes (one column on phones, a grid
  *   from 600dp like OfflineActivity).
+ *   All of it is one list that draws only the rows near the screen (downloads-list.tsx).
  *   Torrents (?kind=torrents): the app's torrent client (torrent-downloads.tsx).
  *   Manga (?kind=manga&manga=ID): chapters downloaded by the server (manga-downloads.tsx, 2.8).
  */
@@ -66,6 +67,12 @@ import { TorrentDownloads } from "./torrent-downloads"
 const PATH = "/android-downloads"
 // below this the storage line warns (the Go server's minFree, manager.go); a download that fills the storage fails and waits for "Retry"
 const MIN_FREE = 256 * 1024 ** 2
+
+// PhoneScreen's gap between blocks and PhoneSection's under its title, here as room above the list's rows
+const SECTION_GAP = 24
+const TITLE_GAP = 12
+
+type Act = (item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => void
 
 export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     kind: "anime" | "torrents" | "manga",
@@ -116,11 +123,14 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     useCloseOnBack(focused && kind === "manga" && mangaId > 0, () => router.replace(`${PATH}?kind=manga`))
 
     const { mutate: runAction } = useOfflineAction()
-    const act = React.useCallback((item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => runAction({ id: item.id, action }), [runAction])
+    const act = React.useCallback<Act>((item, action) => runAction({ id: item.id, action }), [runAction])
+    const open = React.useCallback((key: string) => router.push(`${PATH}?anime=${encodeURIComponent(key)}`), [router])
     const playOffline = usePlayOffline()
 
     const deleteAnime = (keys: string[]) => {
-        groups.filter(group => keys.includes(group.key)).forEach(group => group.items.forEach(item => act(item, "remove")))
+        const gone = new Set(keys)
+        const ids = groups.filter(group => gone.has(group.key)).flatMap(group => group.items.map(item => item.id))
+        if (ids.length) runAction({ ids, action: "remove" })
         setDeletingAnime([])
         endSelection()
         if (selectedKey && keys.includes(selectedKey)) router.replace(PATH)
@@ -139,7 +149,16 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
             : `${t(`${saved.anime} anime`, `${saved.anime} Anime`)} · ${plural(t, saved.episodes, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(saved.bytes)}`
         : kind === "torrents" ? t("Saved to your library folder", "In deinem Bibliotheksordner gespeichert") : t("Saved on this device", "Auf diesem Gerät gespeichert")
 
+    const overviewRows = useOverviewRows({
+        look, items, groups, waiting: snapshot?.waiting ?? "", selecting, picked, setPicked,
+        onSelect: () => selecting ? endSelection() : setSelecting(true), onDeletePicked: setDeletingAnime, onOpen: open, onAction: act,
+        onRetryAll: ids => runAction({ ids, action: "retry" }), onPlay: playOffline, onRemove: setDeleting, onSearch: () => router.push("/search"),
+    })
+
+    // the saved anime are rows of the page's list; everything else stands above them
     let body: React.ReactNode
+    let rows: (width: number) => PageRow[] = () => []
+    let footer: React.ReactNode
     if (kind === "torrents") body = <TorrentDownloads active={focused} look={look} />
     else if (kind === "manga") body = <MangaDownloads selectedId={mangaId} look={look} />
     else if (isError && !snapshot) body = <Notice text={t("Downloads could not be loaded.", "Downloads konnten nicht geladen werden.")}>
@@ -148,35 +167,40 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     else if (isLoading || !snapshot) body = <View className="items-center py-12">
         <ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your downloads…", "Deine Downloads werden geladen …")} />
     </View>
-    else if (selectedKey) body = selected
-        ? <AnimeDetail group={selected} size={size} onBack={() => router.replace(PATH)} onAction={act} onPlay={playOffline}
-            onDelete={setDeleting} onDeleteAll={() => setDeletingAnime([selected.key])} />
-        : <View className="gap-4">
-            <BackRow label={t("Back to anime overview", "Zur Anime-Übersicht")} onPress={() => router.replace(PATH)} />
-            <PhoneEmpty title={t("No downloads are stored for this anime anymore.", "Für diesen Anime sind keine Downloads mehr gespeichert.")}>
-                <Button intent="secondary" onPress={() => router.replace(PATH)}>{t("Back to anime overview", "Zur Anime-Übersicht")}</Button>
-            </PhoneEmpty>
+    else if (selected) {
+        body = <AnimeAbout group={selected} size={size} onBack={() => router.replace(PATH)} onPlay={playOffline} />
+        rows = width => episodeRows(width, selected, t, { size, onAction: act, onPlay: playOffline, onDelete: setDeleting, onDeleteAll: () => setDeletingAnime([selected.key]) })
+    }
+    else if (selectedKey) body = <View className="gap-4">
+        <BackRow label={t("Back to anime overview", "Zur Anime-Übersicht")} onPress={() => router.replace(PATH)} />
+        <PhoneEmpty title={t("No downloads are stored for this anime anymore.", "Für diesen Anime sind keine Downloads mehr gespeichert.")}>
+            <Button intent="secondary" onPress={() => router.replace(PATH)}>{t("Back to anime overview", "Zur Anime-Übersicht")}</Button>
+        </PhoneEmpty>
+    </View>
+    else {
+        rows = overviewRows
+        if (!selecting) footer = <View style={readingColumn(rail)}>
+            <DownloadSettings wifiOnly={snapshot.wifiOnly} episodeBytes={totalBytes(items)} size={size} titleClass={look.titleClass} />
         </View>
-    else body = <Overview look={look} items={items} groups={groups} waiting={snapshot.waiting} wifiOnly={snapshot.wifiOnly} size={size}
-        selecting={selecting} picked={picked} setPicked={setPicked}
-        onSelect={() => selecting ? endSelection() : setSelecting(true)} onDeletePicked={keys => setDeletingAnime(keys)}
-        onOpen={key => router.push(`${PATH}?anime=${encodeURIComponent(key)}`)} onAction={act} onPlay={playOffline} onRemove={setDeleting}
-        onSearch={() => router.push("/search")} />
+    }
 
-    const deletingGroups = groups.filter(group => deletingAnime.includes(group.key))
+    const deletingKeys = new Set(deletingAnime)
+    const deletingGroups = groups.filter(group => deletingKeys.has(group.key))
 
-    return <PhoneScreen title={overview ? t("Downloads", "Downloads") : undefined} subtitle={overview ? facts : undefined}>
-        {/* on the tablet the tabs keep 26rem instead of the full width */}
-        {/* the same 24dp under the facts line as every tab */}
-        {overview && <Tabs className={cn(rail && "w-full max-w-[416px]")} value={kind} onValueChange={value => router.replace(value === "anime" ? PATH : `${PATH}?kind=${value}`)}
-            items={[
-                { value: "anime", label: t("Anime", "Anime") },
-                ...(showManga ? [{ value: "manga", label: t("Manga", "Manga") }] : []),
-                ...(showTorrents ? [{ value: "torrents", label: t("Torrents", "Torrents") }] : []),
-            ]} />}
-        {/* The lists use the tablet's whole width; only the settings rows and the empty note keep the reading width, so a switch stays near its label */}
-        {body}
-
+    return <DownloadsList view={kind === "anime" && selectedKey ? selectedKey : "overview"} rows={rows} footer={footer}
+        title={overview ? t("Downloads", "Downloads") : undefined} subtitle={overview ? facts : undefined}
+        top={<>
+            {/* on the tablet the tabs keep 26rem instead of the full width */}
+            {/* the same 24dp under the facts line as every tab */}
+            {overview && <Tabs className={cn(rail && "w-full max-w-[416px]")} value={kind} onValueChange={value => router.replace(value === "anime" ? PATH : `${PATH}?kind=${value}`)}
+                items={[
+                    { value: "anime", label: t("Anime", "Anime") },
+                    ...(showManga ? [{ value: "manga", label: t("Manga", "Manga") }] : []),
+                    ...(showTorrents ? [{ value: "torrents", label: t("Torrents", "Torrents") }] : []),
+                ]} />}
+            {/* The lists use the tablet's whole width; only the settings rows and the empty note keep the reading width, so a switch stays near its label */}
+            {body}
+        </>}>
         <Dialog title={t("Delete anime from device?", "Anime vom Gerät löschen?")} open={deletingAnime.length > 0} onOpenChange={open => { if (!open) setDeletingAnime([]) }}
             description={t("All saved episodes and pending downloads of the selected anime will be removed.", "Alle gespeicherten Folgen und ausstehenden Downloads der gewählten Anime werden entfernt.")}
             footer={<>
@@ -197,7 +221,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
                 <Button intent="secondary" wrapperClassName="flex-1" onPress={() => setDeleting(null)}>{t("Cancel", "Abbrechen")}</Button>
                 <Button intent="danger" wrapperClassName="flex-1" onPress={() => { if (deleting) act(deleting, "remove"); setDeleting(null) }}>{t("Delete", "Löschen")}</Button>
             </>} />
-    </PhoneScreen>
+    </DownloadsList>
 }
 
 function BackRow({ label, onPress }: { label: string, onPress: () => void }) {
@@ -208,7 +232,7 @@ function BackRow({ label, onPress }: { label: string, onPress: () => void }) {
 }
 
 /** Pause, resume or retry of a download on its way. */
-function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: OfflineItem, action: "pause" | "resume" | "retry") => void }) {
+function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: Act }) {
     const colors = useThemeColors()
     const t = useTr()
     const resume = canResume(item)
@@ -220,45 +244,39 @@ function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: 
     </Button>
 }
 
-function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onPlay, onRemove, onSearch }: {
+/** The anime overview as rows of the page's list: what loads, what failed, "Continue offline", the anime as cover cards. */
+function useOverviewRows({ look, items, groups, waiting, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onRetryAll, onPlay, onRemove, onSearch }: {
     items: OfflineItem[]
     groups: OfflineGroup[]
     waiting: string
-    wifiOnly: boolean
-    size: (bytes: number) => string
     selecting: boolean
     picked: Set<string>
     setPicked: React.Dispatch<React.SetStateAction<Set<string>>>
     onSelect: () => void
     onDeletePicked: (keys: string[]) => void
     onOpen: (key: string) => void
-    onAction: (item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => void
+    onAction: Act
+    onRetryAll: (ids: string[]) => void
     onPlay: (item: OfflineItem) => void
     onRemove: (item: OfflineItem) => void
     onSearch: () => void
     look: DownloadsLook
-}) {
-    const colors = useThemeColors()
+}): (width: number) => PageRow[] {
     const t = useTr()
-    const language = useAppLanguage()
     const zoom = useTextZoom()
-    const glass = useGlassParts()
     const { rail } = useTabletLayout()
     const cardSize = cardSizeFactor(useAtomValue(cardSizeAtom))
-    const [width, setWidth] = React.useState(0)
     const [filter, setFilter] = React.useState<DownloadFilter>("all")
     const active = items.filter(isActive)
+    const failedItems = active.filter(item => item.status === "failed")
     // once nothing is pending the chips disappear; the filter does not jump back to "Active" when the next one starts
     const view: DownloadFilter = active.length ? filter : "all"
     const filtered = filterGroups(groups, view)
     const started = startedItems(items)
     // anime deleted elsewhere drop out of the selection
-    const chosen = [...picked].filter(key => groups.some(group => group.key === key))
+    const chosen = groups.filter(group => picked.has(group.key)).map(group => group.key)
     const counts = { all: groups.length, ready: filterGroups(groups, "ready").length, active: filterGroups(groups, "active").length }
     const waitingText = offlineWaitingText(waiting, t)
-    // Covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %);
-    // the tablet's are My lists'
-    const { gap, rowGap, width: cardWidth } = downloadsGrid(width, rail, zoom, cardSize)
     const toggle = (key: string) => setPicked(previous => {
         const next = new Set(previous)
         if (next.has(key)) next.delete(key)
@@ -266,120 +284,171 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
         return next
     })
 
-    return <>
-        {[
-            { title: t("Downloading", "Wird heruntergeladen"), rows: active.filter(item => item.status !== "failed"), failed: false },
-            { title: t("Failed", "Fehlgeschlagen"), rows: active.filter(item => item.status === "failed"), failed: true },
-        ].map(({ title, rows, failed }) => rows.length > 0 && <PhoneSection key={title} title={title} count={rows.length} titleClassName={look.titleClass}
-            note={failed ? undefined : waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined}>
-            <RowGroup>
-                {rows.map(item => <View key={item.id} className="bg-sm-surface-raised"><View className="flex-row items-center pr-1">
-                    <Pressable accessibilityRole="button" onPress={() => onOpen(animeKey(item))}
-                        className="min-h-[72px] min-w-0 flex-1 flex-row items-center gap-3.5 px-3 py-2.5 active:bg-sm-surface-control">
-                        <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl}
-                            className="aspect-video w-24 rounded-lg" iconSize={20} />
-                        <View className="min-w-0 flex-1 gap-0.5">
-                            <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{item.title}</Text>
-                            <Text className="text-[15px] font-semibold">{t("Episode", "Folge")} {item.episode}</Text>
-                            {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
-                            {item.status === "failed" && <Text className="text-[13px] text-sm-danger" style={{ fontVariant: ["tabular-nums"] }}>
-                                {pendingMeta(item, t, language)}
-                            </Text>}
-                        </View>
-                    </Pressable>
-                    <ToggleButton item={item} onAction={onAction} />
-                    <Button intent="icon" onPress={() => onRemove(item)} accessibilityLabel={t(`Remove episode ${item.episode}`, `Folge ${item.episode} entfernen`)}>
-                        <X size={20} color={colors.smTextMuted} />
-                    </Button>
+    const queueRows = (name: string, list: OfflineItem[], heading: React.ReactNode): PageRow[] => list.length === 0 ? [] : [
+        { key: `section:${name}`, type: "section", space: SECTION_GAP, view: () => heading },
+        ...list.map((item, index): PageRow => ({
+            key: `item:${item.id}`, type: name, space: index ? 2 : TITLE_GAP,
+            view: () => <QueueRow item={item} first={index === 0} last={index === list.length - 1} onOpen={onOpen} onAction={onAction} onRemove={onRemove} />,
+        })),
+    ]
+    const loading = active.filter(item => item.status !== "failed")
+
+    return width => {
+        // Covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %);
+        // the tablet's are My lists'
+        const { columns, gap, rowGap, width: cardWidth } = downloadsGrid(width, rail, zoom, cardSize)
+        return [
+            ...queueRows("loading", loading, <PhoneSection title={t("Downloading", "Wird heruntergeladen")} count={loading.length} titleClassName={look.titleClass}
+                note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined} />),
+            ...queueRows("failed", failedItems, <PhoneSection title={t("Failed", "Fehlgeschlagen")} count={failedItems.length} titleClassName={look.titleClass}
+                // a single one has its own retry button in the row
+                action={failedItems.length > 1 ? <Button intent="text" onPress={() => onRetryAll(failedItems.map(item => item.id))}>{t("Try all again", "Alle erneut versuchen")}</Button> : undefined} />),
+            ...(started.length > 0 && !selecting ? [{
+                key: "started", type: "started", space: SECTION_GAP, view: () => <StartedStrip started={started} look={look} onPlay={onPlay} />,
+            }] : []),
+            {
+                key: "anime", type: "anime", space: SECTION_GAP, view: () => <PhoneSection title={selecting ? t(`${chosen.length} anime selected`, `${chosen.length} Anime ausgewählt`) : t("Your anime", "Deine Anime")} titleClassName={look.titleClass}
+                    action={groups.length > 0 ? <Button intent="text" onPress={onSelect}>{selecting ? t("Cancel", "Abbrechen") : t("Select", "Auswählen")}</Button> : undefined}>
+                    {selecting && <View className="flex-row flex-wrap gap-2">
+                        <Button intent="secondary" wrapperClassName="min-w-36 flex-1" onPress={() => setPicked(new Set(filtered.map(group => group.key)))}>{t("Select all", "Alle auswählen")}</Button>
+                        <Button intent="secondary" wrapperClassName="min-w-36 flex-1" labelClassName="text-sm-danger" disabled={!chosen.length} onPress={() => onDeletePicked(chosen)}>
+                            {`${t("Delete selected", "Ausgewählte löschen")} (${chosen.length})`}
+                        </Button>
+                    </View>}
+                    {active.length > 0 && !selecting && <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Filter downloads", "Downloads filtern")}>
+                        {([["all", t("All", "Alle")], ["ready", t("Ready", "Bereit")], ["active", t("Active", "Aktiv")]] as const).map(([name, label]) => {
+                            const on = view === name
+                            return <Pressable key={name} accessibilityRole="togglebutton" accessibilityState={{ checked: on }} onPress={() => setFilter(name)}
+                                className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+                                <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{label}</Text>
+                                <Text className={cn("text-sm", on ? "text-sm-accent" : "text-sm-text-subtle")} style={{ fontVariant: ["tabular-nums"] }}>{counts[name]}</Text>
+                            </Pressable>
+                        })}
+                    </View>}
+                </PhoneSection>,
+            },
+            ...inRows(filtered, columns).map((row, index): PageRow => ({
+                key: `covers:${row[0].key}`, type: "covers", space: index ? rowGap : TITLE_GAP,
+                view: () => <View className="flex-row" style={{ columnGap: gap }}>
+                    {row.map(group => <AnimeCover key={group.key} group={group} width={cardWidth} look={look} selecting={selecting} isPicked={picked.has(group.key)} onToggle={toggle} onOpen={onOpen} />)}
+                </View>,
+            })),
+            ...(filtered.length === 0 ? [{ key: "empty", type: "empty", space: TITLE_GAP, view: () => <OverviewEmpty look={look} filtered={items.length > 0} onSearch={onSearch} /> }] : []),
+        ]
+    }
+}
+
+/** An episode on its way or failed: a tap opens its anime. The rows of one section look like one RowGroup. */
+const QueueRow = React.memo(function QueueRow({ item, first, last, onOpen, onAction, onRemove }: {
+    item: OfflineItem
+    first: boolean
+    last: boolean
+    onOpen: (key: string) => void
+    onAction: Act
+    onRemove: (item: OfflineItem) => void
+}) {
+    const colors = useThemeColors()
+    const t = useTr()
+    const language = useAppLanguage()
+    return <View className={cn("overflow-hidden bg-sm-surface-raised", first && "rounded-t-surface", last && "rounded-b-surface")}>
+        <View className="flex-row items-center pr-1">
+            <Pressable accessibilityRole="button" onPress={() => onOpen(animeKey(item))}
+                className="min-h-[72px] min-w-0 flex-1 flex-row items-center gap-3.5 px-3 py-2.5 active:bg-sm-surface-control">
+                <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl}
+                    className="aspect-video w-24 rounded-lg" iconSize={20} />
+                <View className="min-w-0 flex-1 gap-0.5">
+                    <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{item.title}</Text>
+                    <Text className="text-[15px] font-semibold">{t("Episode", "Folge")} {item.episode}</Text>
+                    {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
+                    {item.status === "failed" && <Text className="text-[13px] text-sm-danger" style={{ fontVariant: ["tabular-nums"] }}>
+                        {pendingMeta(item, t, language)}
+                    </Text>}
                 </View>
-                {item.status !== "failed" && <LoadingLine className="pl-[122px]">{pendingMeta(item, t, language)}</LoadingLine>}
-                {/* under the row: between the picture and the two buttons it broke into seven lines */}
-                {item.status === "failed" && <Muted className="px-3 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
-                </View>)}
-            </RowGroup>
-        </PhoneSection>)}
+            </Pressable>
+            <ToggleButton item={item} onAction={onAction} />
+            <Button intent="icon" onPress={() => onRemove(item)} accessibilityLabel={t(`Remove episode ${item.episode}`, `Folge ${item.episode} entfernen`)}>
+                <X size={20} color={colors.smTextMuted} />
+            </Button>
+        </View>
+        {item.status !== "failed" && <LoadingLine className="pl-[122px]">{pendingMeta(item, t, language)}</LoadingLine>}
+        {/* under the row: between the picture and the two buttons it broke into seven lines */}
+        {item.status === "failed" && <Muted className="px-3 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
+    </View>
+})
 
-        {started.length > 0 && !selecting && <PhoneSection title={t("Continue offline", "Offline weiterschauen")} titleClassName={look.titleClass}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 grow-0" contentContainerClassName="gap-3 px-4">
-                {started.map(item => {
-                    const share = watchedShare(item)
-                    // no tile, the picture is the card, rounded like the posters, its title 12dp below
-                    const card = <Pressable key={item.id} accessibilityRole="button" onPress={() => onPlay(item)}
-                        className="w-64 gap-1 active:opacity-85"
-                        accessibilityLabel={t(`${item.title}: resume episode ${item.episode} at ${clock(item.position)}`, `${item.title}: Folge ${item.episode} bei ${clock(item.position)} fortsetzen`)}>
-                        <View className={cn("aspect-video overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm")} style={look.fresh ? { borderRadius: newCoverRadius(256), marginBottom: 8 } : undefined}>
-                            <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl} className="absolute inset-0" />
-                            <PlayMark size={44} />
-                            {share !== undefined && <ProgressLine overlay value={share * 100} label={t("Watched", "Gesehen")} />}
-                        </View>
-                        <Text numberOfLines={1} className="text-[15px] font-semibold">{item.title}</Text>
-                        <Muted className="text-[13px]">{t("Episode", "Folge")} {item.episode} · {t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`)}</Muted>
-                    </Pressable>
-                    return card
-                })}
-            </ScrollView>
-        </PhoneSection>}
+/** "Continue offline": the started episodes side by side. */
+function StartedStrip({ started, look, onPlay }: { started: OfflineItem[], look: DownloadsLook, onPlay: (item: OfflineItem) => void }) {
+    const t = useTr()
+    return <PhoneSection title={t("Continue offline", "Offline weiterschauen")} titleClassName={look.titleClass}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 grow-0" contentContainerClassName="gap-3 px-4">
+            {started.map(item => {
+                const share = watchedShare(item)
+                // no tile, the picture is the card, rounded like the posters, its title 12dp below
+                const card = <Pressable key={item.id} accessibilityRole="button" onPress={() => onPlay(item)}
+                    className="w-64 gap-1 active:opacity-85"
+                    accessibilityLabel={t(`${item.title}: resume episode ${item.episode} at ${clock(item.position)}`, `${item.title}: Folge ${item.episode} bei ${clock(item.position)} fortsetzen`)}>
+                    <View className={cn("aspect-video overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm")} style={look.fresh ? { borderRadius: newCoverRadius(256), marginBottom: 8 } : undefined}>
+                        <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl} className="absolute inset-0" />
+                        <PlayMark size={44} />
+                        {share !== undefined && <ProgressLine overlay value={share * 100} label={t("Watched", "Gesehen")} />}
+                    </View>
+                    <Text numberOfLines={1} className="text-[15px] font-semibold">{item.title}</Text>
+                    <Muted className="text-[13px]">{t("Episode", "Folge")} {item.episode} · {t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`)}</Muted>
+                </Pressable>
+                return card
+            })}
+        </ScrollView>
+    </PhoneSection>
+}
 
-        <PhoneSection title={selecting ? t(`${chosen.length} anime selected`, `${chosen.length} Anime ausgewählt`) : t("Your anime", "Deine Anime")} titleClassName={look.titleClass}
-            action={groups.length > 0 ? <Button intent="text" onPress={onSelect}>{selecting ? t("Cancel", "Abbrechen") : t("Select", "Auswählen")}</Button> : undefined}>
-            {selecting && <View className="flex-row flex-wrap gap-2">
-                <Button intent="secondary" wrapperClassName="min-w-36 flex-1" onPress={() => setPicked(new Set(filtered.map(group => group.key)))}>{t("Select all", "Alle auswählen")}</Button>
-                <Button intent="secondary" wrapperClassName="min-w-36 flex-1" labelClassName="text-sm-danger" disabled={!chosen.length} onPress={() => onDeletePicked(chosen)}>
-                    {`${t("Delete selected", "Ausgewählte löschen")} (${chosen.length})`}
-                </Button>
+/** An anime as cover card: open its episodes, or pick it while selecting. */
+function AnimeCover({ group, width, look, selecting, isPicked, onToggle, onOpen }: {
+    group: OfflineGroup
+    width: number
+    look: DownloadsLook
+    selecting: boolean
+    isPicked: boolean
+    onToggle: (key: string) => void
+    onOpen: (key: string) => void
+}) {
+    const t = useTr()
+    const language = useAppLanguage()
+    const item = group.items.find(entry => entry.coverAsset) ?? group.items[0]
+    const ready = group.items.filter(entry => entry.ready).length
+    const failed = group.items.filter(entry => entry.status === "failed").length
+    const pending = group.items.length - ready - failed
+    return <Pressable style={{ width }} className="gap-1 active:opacity-85"
+        accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
+        accessibilityLabel={t(`${item.title}: open downloaded episodes`, `${item.title}: heruntergeladene Folgen öffnen`)}
+        onPress={() => selecting ? onToggle(group.key) : onOpen(group.key)}>
+        <View className={cn("aspect-[2/3] overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm", isPicked && "border-2 border-sm-accent")}
+            style={look.fresh ? { borderRadius: newCoverRadius(width), marginBottom: 8 } : undefined}>
+            <Artwork asset={item.coverAsset} url={item.coverUrl} className="absolute inset-0" iconSize={28} />
+            {selecting && <View className={cn("absolute right-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-full",
+                isPicked ? "bg-sm-accent-strong" : "border-2 border-white/70 bg-[rgba(12,12,14,0.78)]")}>
+                {isPicked && <Check size={16} color="#ffffff" strokeWidth={3} />}
             </View>}
-            {active.length > 0 && !selecting && <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Filter downloads", "Downloads filtern")}>
-                {([["all", t("All", "Alle")], ["ready", t("Ready", "Bereit")], ["active", t("Active", "Aktiv")]] as const).map(([name, label]) => {
-                    const on = view === name
-                    return <Pressable key={name} accessibilityRole="togglebutton" accessibilityState={{ checked: on }} onPress={() => setFilter(name)}
-                        className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
-                        <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{label}</Text>
-                        <Text className={cn("text-sm", on ? "text-sm-accent" : "text-sm-text-subtle")} style={{ fontVariant: ["tabular-nums"] }}>{counts[name]}</Text>
-                    </Pressable>
-                })}
-            </View>}
-            {filtered.length > 0
-                ? <View onLayout={event => setWidth(event.nativeEvent.layout.width)} className="flex-row flex-wrap" style={{ columnGap: gap, rowGap }}>
-                    {!!cardWidth && filtered.map(group => {
-                        const item = group.items.find(entry => entry.coverAsset) ?? group.items[0]
-                        const ready = group.items.filter(entry => entry.ready).length
-                        const failed = group.items.filter(entry => entry.status === "failed").length
-                        const pending = group.items.length - ready - failed
-                        const isPicked = picked.has(group.key)
-                        const cover = <Pressable key={group.key} style={{ width: cardWidth }} className="gap-1 active:opacity-85"
-                            accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
-                            accessibilityLabel={t(`${item.title}: open downloaded episodes`, `${item.title}: heruntergeladene Folgen öffnen`)}
-                            onPress={() => selecting ? toggle(group.key) : onOpen(group.key)}>
-                            <View className={cn("aspect-[2/3] overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm", isPicked && "border-2 border-sm-accent")}
-                                style={look.fresh ? { borderRadius: newCoverRadius(cardWidth), marginBottom: 8 } : undefined}>
-                                <Artwork asset={item.coverAsset} url={item.coverUrl} className="absolute inset-0" iconSize={28} />
-                                {selecting && <View className={cn("absolute right-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-full",
-                                    isPicked ? "bg-sm-accent-strong" : "border-2 border-white/70 bg-[rgba(12,12,14,0.78)]")}>
-                                    {isPicked && <Check size={16} color="#ffffff" strokeWidth={3} />}
-                                </View>}
-                            </View>
-                            <Text numberOfLines={2} className="text-[13px] font-medium leading-[18px]">{item.title}</Text>
-                            {ready > 0 && <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
-                                {`${plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(savedSummary(group.items).bytes)}`}
-                            </Text>}
-                            {pending > 0 && <Text className="text-xs text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
-                            {failed > 0 && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="text-xs text-sm-danger">{t("Failed", "Fehlgeschlagen")}</Text>}
-                        </Pressable>
-                        return cover
-                    })}
-                </View>
-                : <View style={readingColumn(rail)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade nichts") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
-                    text={items.length ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
-                        : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen erscheinen dann hier.")}>
-                    {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
-                    {!items.length && <Button intent="secondary" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
-                </DownloadsEmpty></View>}
-        </PhoneSection>
+        </View>
+        <Text numberOfLines={2} className="text-[13px] font-medium leading-[18px]">{item.title}</Text>
+        {ready > 0 && <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
+            {`${plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${formatSize(savedSummary(group.items).bytes, language)}`}
+        </Text>}
+        {pending > 0 && <Text className="text-xs text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
+        {failed > 0 && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="text-xs text-sm-danger">{t("Failed", "Fehlgeschlagen")}</Text>}
+    </Pressable>
+}
 
-        {!selecting && <View style={readingColumn(rail)}>
-            <DownloadSettings wifiOnly={wifiOnly} episodeBytes={totalBytes(items)} size={size} titleClass={look.titleClass} />
-        </View>}
-    </>
+/** No anime to show: nothing saved yet, or none behind the chosen filter. */
+function OverviewEmpty({ look, filtered, onSearch }: { look: DownloadsLook, filtered: boolean, onSearch: () => void }) {
+    const t = useTr()
+    const glass = useGlassParts()
+    const { rail } = useTabletLayout()
+    return <View style={readingColumn(rail)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={filtered ? t("Nothing here right now", "Hier ist gerade nichts") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
+        text={filtered ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
+            : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen erscheinen dann hier.")}>
+        {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
+        {!filtered && <Button intent="secondary" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
+    </DownloadsEmpty></View>
 }
 
 function readFreeSpace(): number | null {
@@ -453,18 +522,10 @@ function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOn
     </PhoneSection>
 }
 
-function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDeleteAll }: {
-    group: OfflineGroup
-    size: (bytes: number) => string
-    onBack: () => void
-    onAction: (item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => void
-    onPlay: (item: OfflineItem) => void
-    onDelete: (item: OfflineItem) => void
-    onDeleteAll: () => void
-}) {
+/** What stands above an anime's episodes: back, cover and facts, the next episode to play, what it is about. */
+function AnimeAbout({ group, size, onBack, onPlay }: { group: OfflineGroup, size: (bytes: number) => string, onBack: () => void, onPlay: (item: OfflineItem) => void }) {
     const colors = useThemeColors()
     const t = useTr()
-    const [width, setWidth] = React.useState(0)
     const [about, setAbout] = React.useState(false)
     const items = group.items
     const media = items.find(item => item.coverAsset) ?? items[0]
@@ -472,10 +533,6 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
     const saved = savedSummary(items)
     const description = plainText(media.description)
     const facts = [media.year, media.format, media.duration ? t(`${media.duration} min`, `${media.duration} Min.`) : null, media.score ? `★ ${formatAverageScore(media.score, t("en", "de") === "de")}` : null].filter(Boolean).join(" · ")
-    // one column on phones, a grid from 600dp (tablets, landscape foldables)
-    const columns = offlineColumns(width)
-    const gap = 12
-    const cellWidth = width ? (width - gap * (columns - 1)) / columns : 0
 
     return <>
         <BackRow label={t("Back to anime overview", "Zur Anime-Übersicht")} onPress={onBack} />
@@ -504,16 +561,38 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
                 <Muted numberOfLines={about ? undefined : 3} className="leading-[21px]">{description}</Muted>
             </Pressable>}
         </View>
-
-        <PhoneSection title={t("Saved episodes", "Gespeicherte Folgen")} count={items.length}>
-            <View onLayout={event => setWidth(event.nativeEvent.layout.width)} className="flex-row flex-wrap" style={{ columnGap: gap }}>
-                {!!cellWidth && items.map(item => <EpisodeRow key={item.id} item={item} width={cellWidth} size={size} onAction={onAction} onPlay={onPlay} onDelete={onDelete} />)}
-            </View>
-            <Button intent="text" className="self-start" labelClassName="text-sm-danger" leftIcon={<Trash2 size={18} color={colors.smDanger} />} onPress={onDeleteAll}>
-                {t("Delete anime", "Anime löschen")}
-            </Button>
-        </PhoneSection>
     </>
+}
+
+/** An anime's saved episodes as rows of the page's list: one column on phones, a grid from 600dp (tablets, landscape foldables). */
+function episodeRows(width: number, group: OfflineGroup, t: Translate, { size, onAction, onPlay, onDelete, onDeleteAll }: {
+    size: (bytes: number) => string
+    onAction: Act
+    onPlay: (item: OfflineItem) => void
+    onDelete: (item: OfflineItem) => void
+    onDeleteAll: () => void
+}): PageRow[] {
+    const columns = offlineColumns(width)
+    const gap = 12
+    const cellWidth = (width - gap * (columns - 1)) / columns
+    return [
+        { key: "section", type: "section", space: SECTION_GAP, view: () => <PhoneSection title={t("Saved episodes", "Gespeicherte Folgen")} count={group.items.length} /> },
+        ...inRows(group.items, columns).map((row, index): PageRow => ({
+            key: `item:${row[0].id}`, type: row.every(item => item.ready) ? "saved" : "pending", space: index ? 0 : TITLE_GAP,
+            view: () => <View className="flex-row" style={{ columnGap: gap }}>
+                {row.map(item => <EpisodeRow key={item.id} item={item} width={cellWidth} size={size} onAction={onAction} onPlay={onPlay} onDelete={onDelete} />)}
+            </View>,
+        })),
+        { key: "delete", type: "delete", space: TITLE_GAP, view: () => <DeleteAnimeButton onPress={onDeleteAll} /> },
+    ]
+}
+
+function DeleteAnimeButton({ onPress }: { onPress: () => void }) {
+    const colors = useThemeColors()
+    const t = useTr()
+    return <Button intent="text" className="self-start" labelClassName="text-sm-danger" leftIcon={<Trash2 size={18} color={colors.smDanger} />} onPress={onPress}>
+        {t("Delete anime", "Anime löschen")}
+    </Button>
 }
 
 /** How a download goes, under its row and in line with its text: beside the two buttons there is no room for it in one line */
@@ -526,7 +605,7 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
     item: OfflineItem
     width: number
     size: (bytes: number) => string
-    onAction: (item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => void
+    onAction: Act
     onPlay: (item: OfflineItem) => void
     onDelete: (item: OfflineItem) => void
 }) {

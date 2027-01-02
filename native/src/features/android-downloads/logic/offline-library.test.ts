@@ -1,6 +1,6 @@
 import type { AnilistAnime, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
-import { audioLabel, batchRequest, canResume, choiceNote, clock, collapsedEpisodes, downloadLabel, downloadPercent, downloadPresets, downloadStart, episodeRange, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, markedChoice, nextEpisode, noticeName, offlineColumns, type OfflineItem, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, qualityChoices, resumeAction, savedQuality, savedSummary, savedText, selectionName, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, typicalEpisode, watchedShare } from "./offline-library"
+import { audioLabel, batchRequest, canResume, choiceNote, clock, collapsedEpisodes, downloadLabel, downloadPercent, downloadPresets, downloadStart, episodeRange, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, inRows, isStarted, loadableEpisodes, markedChoice, nextEpisode, noticeName, offlineColumns, type OfflineItem, offlineNotices, pendingMeta, pickedBeside, pickerEpisodeTitle, plainText, qualityChoices, resumeAction, savedQuality, savedSummary, savedText, selectionName, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, typicalEpisode, watchedShare } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -238,8 +238,57 @@ describe("episode picker", () => {
         expect(episodeRange(available, "650", "653")).toEqual([650, 652, 653])
         expect(episodeRange(available, "653", "650")).toEqual([650, 652, 653])
         expect(episodeRange(available, "652", "")).toEqual([652])
-        expect(episodeRange(available, "", "653")).toEqual([])
         expect(episodeRange(available, "9999", "")).toEqual([])
+        expect(episodeRange(available, "", "")).toEqual([])
+    })
+
+    it("starts an empty From at the episode its field shows", () => {
+        const available = [650, 651, 652, 653, 654]
+        expect(episodeRange(available, "", "653", 651)).toEqual([651, 652, 653])
+        expect(episodeRange(available, "", "651", 651)).toEqual([651])
+        // nobody asked for the way back: "10" is still being typed, or From is missing
+        expect(episodeRange([...Array(700).keys()], "", "10", 651)).toEqual([])
+        expect(episodeRange(available, "", "", 651)).toEqual([])
+    })
+
+    it("says how an episode on its way stands, not that it is saved", () => {
+        const text = (values: Partial<OfflineItem>, dubbed = false) => savedText([item("7", { ready: false, dubbed, ...values })], 1, 7, dubbed, de)
+        expect([text({ status: "queued" }), text({ status: "downloading" }), text({ status: "paused" }), text({ status: "ready", ready: true })])
+            .toEqual(["In der Warteschlange", "Wird heruntergeladen", "Pausiert", "Gespeichert"])
+        expect(text({ status: "paused", audioLanguage: "en" }, true)).toBe("Pausiert · Englisch")
+        // a failed try beside the one that loads does not speak for it
+        expect(savedText([item("7", { status: "failed", ready: false }), item("7", { status: "queued", ready: false })], 1, 7, false, en)).toBe("Queued")
+    })
+
+    it("keeps what was picked over a change of language", () => {
+        const wanted = new Set([4, 5, 6])
+        expect([...pickedBeside(wanted, new Set([4, 5]), 7)]).toEqual([6])
+        // all of them are saved in that language: the next one to load, and the picked ones again on the way back
+        expect([...pickedBeside(wanted, new Set([4, 5, 6]), 7)]).toEqual([7])
+        expect([...pickedBeside(wanted, new Set(), 4)]).toEqual([4, 5, 6])
+        expect([...pickedBeside(wanted, new Set([4, 5, 6]), null)]).toEqual([])
+        // nothing picked stays nothing
+        expect([...pickedBeside(new Set(), new Set(), 1)]).toEqual([])
+    })
+
+    it("offers only the episodes the queue takes", () => {
+        const episodes = [0, 1, 12, 12.5, 13, -1, Number.NaN].map(number => ({ number }))
+        expect(loadableEpisodes(episodes).map(episode => episode.number)).toEqual([0, 1, 12, 13])
+    })
+
+    it("groups a very long list in one pass", () => {
+        const many = Array.from({ length: 60000 }, (_, index) => item(String(60000 - index)))
+        const before = performance.now()
+        const [group] = groupItems(many)
+        expect(performance.now() - before).toBeLessThan(1000)
+        expect([group.items.length, group.items[0].episode, group.items[59999].episode]).toEqual([60000, "1", "60000"])
+    })
+
+    it("cuts a list into the rows of a grid", () => {
+        expect(inRows([1, 2, 3, 4, 5], 3)).toEqual([[1, 2, 3], [4, 5]])
+        expect(inRows([1, 2], 1)).toEqual([[1], [2]])
+        expect(inRows([], 3)).toEqual([])
+        expect(inRows([1, 2], 0)).toEqual([[1], [2]])
     })
 
     it("names what is picked, and lets the middle one stand for all", () => {

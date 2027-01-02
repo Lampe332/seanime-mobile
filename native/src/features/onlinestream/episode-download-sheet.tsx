@@ -17,7 +17,7 @@ import { useRouter } from "@/lib/nav/navigation"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { askForDownloadNotices } from "@/features/android-downloads/logic/download-notifications"
-import { batchRequest, choiceNote, downloadLabel, downloadPresets, downloadStart, episodeRange, formatSize, markedChoice, pickerEpisodeTitle, qualityChoices, savedText, selectionName, storedEpisodes, typicalEpisode } from "@/features/android-downloads/logic/offline-library"
+import { batchRequest, choiceNote, downloadLabel, downloadPresets, downloadStart, episodeRange, formatSize, loadableEpisodes, markedChoice, pickedBeside, pickerEpisodeTitle, qualityChoices, savedText, selectionName, storedEpisodes, typicalEpisode } from "@/features/android-downloads/logic/offline-library"
 import { ShowAllEpisodes } from "@/features/entry/episode-list/episode-pages"
 import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { EPISODE_WINDOW, episodeWindow } from "@/features/onlinestream/logic/episode-window"
@@ -71,7 +71,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const language = useAppLanguage()
     const router = useRouter()
     const [open, setOpen] = React.useState(false)
-    const [selected, setSelected] = React.useState<Set<number>>(new Set())
+    // what was picked, in whichever language; `selected` is what of it is still to load in the chosen one
+    const [wanted, setWanted] = React.useState<Set<number>>(new Set())
     const [picked, setPicked] = useAtom(onlinestreamDownloadQualityAtom)
     // "Choose" is open: the list and the two fields
     const [choosing, setChoosing] = React.useState(false)
@@ -90,7 +91,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const [existing, setExisting] = React.useState<Set<number>>(new Set())
     const { data: snapshot } = useOfflineSnapshot()
     const { mutate: queue, isPending: busy } = useOfflineBatch()
-    const all = React.useMemo(() => [...(episodes ?? [])].sort((a, b) => a.number - b.number), [episodes])
+    const all = React.useMemo(() => loadableEpisodes(episodes ?? []).sort((a, b) => a.number - b.number), [episodes])
     const [showAll, setShowAll] = React.useState(false)
     const long = all.length > EPISODE_WINDOW + 2
     // from the typed episode on, else from the next one to watch
@@ -103,6 +104,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const available = availableBeside(existing)
     const start = downloadStart(available, currentEpisode, progress)
     const presets = downloadPresets(available, start)
+    // in the list an episode that is there already just shows so; the chips always hold at least one
+    const selected = pickedBeside(wanted, existing, choosing ? null : start)
     // one of the picked episodes stands for all; asked once the taps on the list are over
     const typical = typicalEpisode(selected)
     const settled = useDebounce(typical, 400)
@@ -122,7 +125,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
         setExisting(stored)
         // one tap must not queue a whole season; "All" is one tap away
         const first = downloadStart(availableBeside(stored), currentEpisode, progress)
-        setSelected(new Set(first === null ? [] : [first]))
+        setWanted(new Set(first === null ? [] : [first]))
         setShowAll(false)
         setChoosing(false)
         setFrom("")
@@ -133,9 +136,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const speak = (option: DownloadLanguage) => {
         setPickedLanguage(option.language)
         // the same episode may be saved as Sub and still be wanted as Dub
-        const stored = storedEpisodes(snapshot?.items, media.id, dubbedIn(option))
-        setExisting(stored)
-        setSelected(previous => new Set([...previous].filter(number => !stored.has(number))))
+        setExisting(storedEpisodes(snapshot?.items, media.id, dubbedIn(option)))
     }
 
     const submit = () => {
@@ -154,7 +155,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
         })
     }
 
-    const toggle = (number: number) => setSelected(previous => {
+    const toggle = (number: number) => setWanted(previous => {
         const next = new Set(previous)
         if (next.has(number)) next.delete(number)
         else next.add(number)
@@ -162,9 +163,11 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     })
     const take = (numbers: number[]) => {
         setChoosing(false)
-        setSelected(new Set(numbers))
+        setWanted(new Set(numbers))
     }
     const choose = () => {
+        // the one chosen in place of episodes that are there already is a choice of its own from here on
+        if (!pickedBeside(wanted, existing, null).size) setWanted(selected)
         setListing(!long)
         setFrom("")
         setTo("")
@@ -174,7 +177,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
         setFrom(first)
         setTo(last)
         setShowAll(false)
-        setSelected(new Set(episodeRange(available, first, last)))
+        // the whole range: what is there already in this language may be missing in the next
+        setWanted(new Set(episodeRange(all.map(episode => episode.number), first, last, start ?? 1)))
     }
     const isOn = (numbers: number[]) => !choosing && numbers.length === selected.size && numbers.every(number => selected.has(number))
     const cover = media.coverImage?.large || media.coverImage?.medium
@@ -209,7 +213,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
                     <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Episodes", "Folgen")}>
                         {start !== null && <ChoiceChip wide label={t(`Episode ${start}`, `Folge ${start}`)} checked={isOn(presets.one)} disabled={busy} onPress={() => take(presets.one)} />}
                         {presets.next.length > 0 && <ChoiceChip wide label={t(`Next ${presets.next.length}`, `Nächste ${presets.next.length}`)} checked={isOn(presets.next)} disabled={busy} onPress={() => take(presets.next)} />}
-                        {presets.all.length > 0 && <ChoiceChip wide label={t(`All ${presets.all.length}`, `Alle ${presets.all.length}`)} checked={isOn(presets.all)} disabled={busy} onPress={() => take(presets.all)} />}
+                        {presets.all.length > 0 && <ChoiceChip wide label={t(`All ${presets.all.length}`, `Alle ${presets.all.length}`)} checked={isOn(presets.all)} disabled={busy} onPress={() => take(all.map(episode => episode.number))} />}
                         {all.length > 1 && <ChoiceChip wide label={t("Choose", "Selbst wählen")} checked={choosing} disabled={busy} onPress={choose} />}
                     </View>
                     {choosing && <>
@@ -281,7 +285,7 @@ function EpisodePickRow({ mediaId, episode, progress, saved, checked, onPress }:
     mediaId: number
     episode: OnlineEpisode
     progress: number
-    /** "Saved" and the like; "": it is not */
+    /** "Saved", or how its download stands; "": it is to pick */
     saved: string
     checked: boolean
     onPress: () => void
@@ -293,6 +297,6 @@ function EpisodePickRow({ mediaId, episode, progress, saved, checked, onPress }:
     return <View className="min-h-[52px] flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 opacity-70">
         <Text className="w-[22px] text-center text-sm text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{episode.number}</Text>
         <Text numberOfLines={1} className="min-w-0 flex-1 text-[15px] text-sm-text-muted">{title}</Text>
-        <Text className="text-[13px] text-sm-accent">{saved}</Text>
+        <Text className="max-w-[55%] text-right text-[13px] text-sm-accent">{saved}</Text>
     </View>
 }

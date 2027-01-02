@@ -31,7 +31,9 @@ export function groupItems(items: OfflineItem[]): OfflineGroup[] {
     const groups = new Map<string, OfflineItem[]>()
     for (const item of items) {
         const key = animeKey(item)
-        groups.set(key, [...(groups.get(key) ?? []), item])
+        const group = groups.get(key)
+        if (group) group.push(item)
+        else groups.set(key, [item])
     }
     return [...groups.entries()]
         .sort((a, b) => (a[1][0].title ?? "").localeCompare(b[1][0].title ?? ""))
@@ -173,6 +175,12 @@ export function offlineColumns(widthDp: number): number {
     return Math.min(4, Math.max(2, Math.floor(widthDp / 320)))
 }
 
+/** A list cut into the rows of a grid; the page's list draws a row at a time */
+export function inRows<T>(items: T[], columns: number): T[][] {
+    const wide = Math.max(1, columns)
+    return Array.from({ length: Math.ceil(items.length / wide) }, (_, row) => items.slice(row * wide, (row + 1) * wide))
+}
+
 export type DownloadFilter = "all" | "ready" | "active"
 
 export function filterGroups(groups: OfflineGroup[], filter: DownloadFilter): OfflineGroup[] {
@@ -191,11 +199,23 @@ export function storedEpisodes(items: OfflineItem[] | undefined, mediaId: number
         .map(episodeNumber))
 }
 
-/** What the picker says of a saved episode: one dub of it can be saved, so in which language that is */
+/** What the picker says of an episode it does not offer: saved, or how its download stands. One dub of it can be there, so in which language that is */
 export function savedText(items: OfflineItem[] | undefined, mediaId: number, number: number, dubbed: boolean, t: Translate): string {
-    const item = dubbed ? items?.find(other => other.mediaId === mediaId && episodeNumber(other) === number && inAudio(other, true)) : undefined
-    const label = item ? audioLabel(item, t) : ""
-    return [t("Saved", "Gespeichert"), item?.audioLanguage ? label : ""].filter(Boolean).join(" · ")
+    const entries = (items ?? []).filter(other => other.mediaId === mediaId && episodeNumber(other) === number && inAudio(other, dubbed))
+    const item = entries.find(other => other.status !== "failed") ?? entries[0]
+    return [!item || item.ready ? t("Saved", "Gespeichert") : stateLabel(item, t), dubbed && item?.audioLanguage ? audioLabel(item, t) : ""].filter(Boolean).join(" · ")
+}
+
+/** The episodes the queue takes (core/offline/offline.ts): a 12.5 is skipped there, so it is neither offered nor counted */
+export const loadableEpisodes = <T extends { number: number }>(episodes: T[]): T[] => episodes.filter(episode => Number.isInteger(episode.number) && episode.number >= 0)
+
+/**
+ * What of the picked episodes is still to load in this language. `wanted` itself stays as it was picked, so it is back
+ * with the language it was picked in. When all of them are there already, `fallback` is chosen in their place.
+ */
+export function pickedBeside(wanted: Set<number>, stored: Set<number>, fallback: number | null): Set<number> {
+    const free = [...wanted].filter(number => !stored.has(number))
+    return new Set(free.length || !wanted.size || fallback === null ? free : [fallback])
 }
 
 /** How many episodes "Next 5" takes */
@@ -215,12 +235,17 @@ export function downloadPresets(available: number[], start: number | null) {
     }
 }
 
-/** The available episodes between two numbers, in whichever order they were typed; without the second only the first */
-export function episodeRange(available: number[], from: string, to: string): number[] {
-    const first = Number.parseInt(from, 10)
-    if (!Number.isFinite(first)) return []
-    const typed = Number.parseInt(to, 10)
-    const last = Number.isFinite(typed) ? typed : first
+/**
+ * The available episodes between two numbers, in whichever order they were typed; without the second only the first.
+ * Without the first it is `start`, the one its empty field shows; only forward from there, or the "6" of a "653" would
+ * pick hundreds.
+ */
+export function episodeRange(available: number[], from: string, to: string, start = 1): number[] {
+    const typedFrom = Number.parseInt(from, 10)
+    const typedTo = Number.parseInt(to, 10)
+    if (!Number.isFinite(typedFrom) && !(typedTo >= start)) return []
+    const first = Number.isFinite(typedFrom) ? typedFrom : start
+    const last = Number.isFinite(typedTo) ? typedTo : first
     return available.filter(number => number >= Math.min(first, last) && number <= Math.max(first, last))
 }
 
