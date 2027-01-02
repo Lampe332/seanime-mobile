@@ -14,7 +14,7 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useAtomValue } from "jotai"
 import { LIQUID_LABEL, liquidActiveLabel } from "@/lib/theme/glass-rules"
 import React from "react"
-import { type LayoutChangeEvent, Pressable, View } from "react-native"
+import { type LayoutChangeEvent, Pressable, useWindowDimensions, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated"
 import { NAV_PILL_CAPSULE, NAV_RAIL_LABEL_MIN_SCALE, navRailItemWidth, navRailLabelRoom } from "@/lib/nav/nav-pill"
 import { useNavItems } from "@/components/navigation/use-nav-items"
@@ -54,6 +54,7 @@ export function NavEntry({ item, active, dense, rail, railHeight, onPress, onPre
     labelSize?: number
 }) {
     const colors = useThemeColors()
+    const { width: windowWidth } = useWindowDimensions()
     const iconShift = useAnimatedStyle(() => ({ transform: [{ translateY: showLabel ? (shrink?.value ?? 0) * PILL_ICON_SHIFT : 0 }] }))
     // shrinking, the label leaves at once; growing back the width comes first and the label only from 60 %
     // of the way (shrink 0.4 → 0), so no faint label stands beside the narrow pill
@@ -125,6 +126,8 @@ export function NavEntry({ item, active, dense, rail, railHeight, onPress, onPre
                 label that just fit there ("Meine Listen") shrinks by up to 12 % instead of ending in "Meine Lis…" */}
             {/* the wrapper only on the pill: around the bar's label it changed adjustsFontSizeToFit's room (Classic unchanged) */}
             {showLabel && wrapPill(pill, labelFade, <Text
+                // Android keeps the size a label shrank to in a narrow window (picture in picture, landscape): a new width measures anew
+                key={windowWidth}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 // the pill's label keeps NAV_PILL_CAPSULE.labelInset off the capsule's round corners, so it may shrink a little more
