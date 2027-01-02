@@ -482,10 +482,18 @@ index c69d5fc..ddd14b5 100644
          player.setSubtitleTrack(trackId)
      }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
-index fdc5613..d124b50 100644
+index fdc5613..fd3dae2 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
-@@ -22,8 +22,13 @@ internal class MpvPlayer(
+@@ -4,6 +4,7 @@ import android.content.Context
+ import android.os.Handler
+ import android.os.HandlerThread
+ import android.os.Looper
++import android.system.Os
+ import android.util.Log
+ import android.view.Surface
+ import java.util.concurrent.CountDownLatch
+@@ -22,8 +23,14 @@ internal class MpvPlayer(
          fun onBuffer(isBuffering: Boolean)
          fun onSeek()
          fun onVolumeChange(volume: Double, muted: Boolean)
@@ -496,10 +504,11 @@ index fdc5613..d124b50 100644
 +    /** Next/previous from the media session; the host decides what they mean. Called on the main thread. */
 +    internal fun remoteCommand(command: String) = listener.onRemoteCommand(command)
 +
++    private val cacheFolder = context.cacheDir.absolutePath
      private val mainHandler = Handler(Looper.getMainLooper())
      private val playerThread = HandlerThread("ExpoMpvPlayer").apply { start() }
      private val playerHandler = Handler(playerThread.looper)
-@@ -35,7 +40,8 @@ internal class MpvPlayer(
+@@ -35,7 +42,8 @@ internal class MpvPlayer(
      private var attachedSurface: Surface? = null
      private var videoVisible = true
      private var videoOutputSuspended = false
@@ -509,7 +518,7 @@ index fdc5613..d124b50 100644
      private data class PendingSource(val url: String, val startPosition: Double)
      private var pendingSource: PendingSource? = null
      private val androidDevice = AndroidDeviceEnvironment.current()
-@@ -56,6 +62,7 @@ internal class MpvPlayer(
+@@ -56,6 +64,7 @@ internal class MpvPlayer(
      @Volatile private var cachedSpeed: Double = 1.0
      @Volatile private var cachedVideoW: Long = 0
      @Volatile private var cachedVideoH: Long = 0
@@ -517,7 +526,7 @@ index fdc5613..d124b50 100644
      @Volatile private var hasSource = false
      @Volatile private var cachedEnded = false
  
-@@ -239,6 +246,28 @@ internal class MpvPlayer(
+@@ -239,6 +248,28 @@ internal class MpvPlayer(
          }
      }
  
@@ -546,7 +555,7 @@ index fdc5613..d124b50 100644
      fun setSubtitleTrack(trackId: Int) {
          runOnPlayerThread {
              setPropertyLongLocked("sid", trackId.toLong())
-@@ -499,6 +528,7 @@ internal class MpvPlayer(
+@@ -499,6 +530,7 @@ internal class MpvPlayer(
              "speed" -> cachedSpeed = (value as? Double) ?: 1.0
              "video-params/w" -> cachedVideoW = (value as? Long) ?: 0
              "video-params/h" -> cachedVideoH = (value as? Long) ?: 0
@@ -554,7 +563,7 @@ index fdc5613..d124b50 100644
          }
      }
  
-@@ -516,10 +546,12 @@ internal class MpvPlayer(
+@@ -516,10 +548,12 @@ internal class MpvPlayer(
  
      fun onLogMessage(prefix: String, level: String, text: String) {
          Log.d("ExpoMpv", "[$prefix] [$level] $text")
@@ -569,7 +578,30 @@ index fdc5613..d124b50 100644
                      setPropertyStringLocked("force-rgba-osd-rendering", "yes")
                  }
              }
-@@ -620,6 +652,7 @@ internal class MpvPlayer(
+@@ -529,6 +563,8 @@ internal class MpvPlayer(
+     private fun createMpvLocked() {
+         if (isDestroyed) return
+ 
++        // fontconfig keeps its list of the device's fonts there; without it every start reads all of them again
++        runCatching { Os.setenv("XDG_CACHE_HOME", cacheFolder, true) }
+         nativePtr = MPVLib.nativeCreate()
+         if (nativePtr == 0L) {
+             emitError("Failed to create mpv instance")
+@@ -574,6 +610,13 @@ internal class MpvPlayer(
+         MPVLib.nativeSetOptionString(nativePtr, "input-default-bindings", "no")
+         MPVLib.nativeSetOptionString(nativePtr, "input-vo-keyboard", "no")
+ 
++        // mpv's own text and the scripts that write it are not used. Their first text reads every font of the
++        // device (1 to 2 s on a phone), and the first file waits for that, so this is set before they start.
++        MPVLib.nativeSetOptionString(nativePtr, "osd-font-provider", "none")
++        for (script in listOf("osc", "ytdl", "load-stats-overlay", "load-console", "load-select", "load-commands", "load-positioning", "load-auto-profiles", "load-context-menu")) {
++            MPVLib.nativeSetOptionString(nativePtr, script, "no")
++        }
++
+         updateSurfaceLocked()
+     }
+ 
+@@ -620,6 +663,7 @@ internal class MpvPlayer(
          if (nativePtr == 0L || isDestroyed) return false
          if (isInitialized) return true
  
@@ -577,7 +609,7 @@ index fdc5613..d124b50 100644
          val ret = MPVLib.nativeInitialize(nativePtr)
          if (ret < 0) {
              emitError("mpv_initialize failed: $ret")
-@@ -646,6 +679,8 @@ internal class MpvPlayer(
+@@ -646,6 +690,8 @@ internal class MpvPlayer(
          MPVLib.nativeObserveProperty(ptr, "demuxer-cache-duration", MPVLib.FORMAT_DOUBLE)
          MPVLib.nativeObserveProperty(ptr, "video-params/w", MPVLib.FORMAT_INT64)
          MPVLib.nativeObserveProperty(ptr, "video-params/h", MPVLib.FORMAT_INT64)
@@ -586,7 +618,7 @@ index fdc5613..d124b50 100644
          MPVLib.nativeObserveProperty(ptr, "sid", MPVLib.FORMAT_INT64)
      }
  
-@@ -655,7 +690,9 @@ internal class MpvPlayer(
+@@ -655,7 +701,9 @@ internal class MpvPlayer(
  
          pendingSource = null
          setPropertyStringLocked("force-rgba-osd-rendering", "no")
@@ -597,7 +629,7 @@ index fdc5613..d124b50 100644
      }
  
      private fun isPlayerReadyLocked(): Boolean {
-@@ -730,6 +767,7 @@ internal class MpvPlayer(
+@@ -730,6 +778,7 @@ internal class MpvPlayer(
          lastProgressEmitPosition = Double.NaN
          lastProgressEmitDuration = Double.NaN
          lastProgressEmitBufferedDuration = Double.NaN
@@ -605,7 +637,7 @@ index fdc5613..d124b50 100644
      }
  
      private fun emitProgressEvent(force: Boolean = false) {
-@@ -755,16 +793,45 @@ internal class MpvPlayer(
+@@ -755,16 +804,45 @@ internal class MpvPlayer(
          lastProgressEmitDuration = duration
          lastProgressEmitBufferedDuration = bufferedDuration
  

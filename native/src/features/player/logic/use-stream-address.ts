@@ -1,9 +1,11 @@
 import React from "react"
-import { hlsBitrate, openAsWritten, streamAddress, streamHeights } from "./player-stream-address"
+import { hlsBitrate, hurryStream, openAsWritten, streamAddress, streamHeights } from "./player-stream-address"
 import type { MpvRef } from "./player-refs"
 
 /** mpv needs the same request itself, so waiting longer than this gains nothing */
 const PATIENCE_MS = 1500
+/** So long it waits for the files a stream starts with; mpv needs at least this to get them one after the other */
+const START_FILES_MS = 500
 /** For a small picture it waits longer: before the master playlist is read nobody knows which of its streams that is */
 const SMALL_PATIENCE_MS = 4000
 const FULL_HEIGHT = 1080
@@ -30,6 +32,7 @@ export function useStreamAddress({ mpv, url, headers, online, height, viewKey }:
             if (!alive || done) return
             done = true
             clearTimeout(timer)
+            clearTimeout(rush)
             // set for every stream: the view may have played one of another height before
             await mpv.current?.setPropertyString("hls-bitrate", address === url ? hlsBitrate(url, height) : "max").catch(() => {})
             if (alive) setTaken(last => last?.key === key ? last : { key, address })
@@ -38,10 +41,12 @@ export function useStreamAddress({ mpv, url, headers, online, height, viewKey }:
             if (!height || height >= FULL_HEIGHT || streamHeights(url)) void take(url)
             else timer = setTimeout(() => void take(url), SMALL_PATIENCE_MS - PATIENCE_MS)
         }, PATIENCE_MS)
+        const rush = setTimeout(() => hurryStream(url, height), START_FILES_MS)
         void streamAddress(url, headers, undefined, height).then(take)
         return () => {
             alive = false
             clearTimeout(timer)
+            clearTimeout(rush)
         }
     }, [mpv, key, url, headers, online, height])
     const address = !online ? url : taken?.key === key ? taken.address : undefined

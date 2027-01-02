@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { hlsBitrate, openAsWritten, playedPlaylist, streamAddress, streamHeights, watchStreamHeights, wholePlaylist } from "./player-stream-address"
+import { hlsBitrate, hurryStream, openAsWritten, playedPlaylist, startFiles, streamAddress, streamHeights, watchStreamHeights, wholePlaylist, withStartFiles } from "./player-stream-address"
 
 const kept = vi.hoisted(() => new Map<string, string>())
+/** What keepStart loads; a stream's own test says what the web answers */
+const loadStart = vi.hoisted(() => vi.fn(async (_address: string, _signal: AbortSignal): Promise<void> => {}))
 vi.mock("./player-stream-files", () => ({
     keepPlaylist: (name: string, text: string) => {
         kept.set(`/kept/${name}.m3u8`, text)
         return `/kept/${name}.m3u8`
+    },
+    keepStart: async (stream: string, name: string, address: string, _headers: unknown, signal: AbortSignal) => {
+        await loadStart(address, signal)
+        return `/kept/start/${name}`
     },
 }))
 
@@ -159,5 +165,52 @@ describe("streamAddress", () => {
         expect(await streamAddress("https://picky.example/master.m3u8", {}, undefined, 360)).toBe("https://picky.example/master.m3u8")
         expect(hlsBitrate("https://picky.example/master.m3u8", 360)).toBe("800000")
         expect(await streamAddress("https://picky.example/2.m3u8", {}, undefined, 360)).toBe("https://picky.example/2.m3u8")
+    })
+})
+
+describe("what a stream starts with", () => {
+    const FMP4 = ["#EXTM3U", `#EXT-X-MAP:URI="https://cdn.example/init.mp4"`, "#EXTINF:4,", "https://cdn.example/1.m4s", "#EXTINF:4,", "https://cdn.example/2.m4s", "#EXT-X-ENDLIST", ""].join("\n")
+
+    it("is the start section and the first segment", () => {
+        expect(startFiles(FMP4, true)).toEqual([{ address: "https://cdn.example/init.mp4", file: "start.mp4" }, { address: "https://cdn.example/1.m4s", file: "first.m4s" }])
+        expect(startFiles(FMP4, false)).toEqual([{ address: "https://cdn.example/init.mp4", file: "start.mp4" }])
+        expect(startFiles("#EXTM3U\n#EXTINF:4,\nhttps://a.example/1.aac?t=1\n#EXTINF:4,\nhttps://a.example/2.aac\n", true)).toEqual([{ address: "https://a.example/1.aac?t=1", file: "first.aac" }])
+    })
+
+    it("is left alone where it is encrypted, a piece of one file or the whole track", () => {
+        expect(startFiles(FMP4.replace("#EXTINF", `#EXT-X-KEY:METHOD=AES-128,URI="https://cdn.example/key"\n#EXTINF`), true)).toEqual([])
+        expect(startFiles(FMP4.replace("#EXTINF", "#EXT-X-BYTERANGE:100@0\n#EXTINF"), true)).toEqual([])
+        expect(startFiles("#EXTM3U\n#EXTINF:1400,\nhttps://a.example/de.vtt\n#EXT-X-ENDLIST\n", true)).toEqual([])
+        expect(startFiles(FMP4.replace("#EXTINF", "#EXT-X-KEY:METHOD=NONE\n#EXTINF"), true)).toHaveLength(2)
+    })
+
+    it("is read from the device, everything after it from the web", () => {
+        const text = withStartFiles(FMP4, new Map([["https://cdn.example/init.mp4", "/k/start.mp4"], ["https://cdn.example/1.m4s", "/k/first.m4s"]]))
+        expect(text).toBe(FMP4.replace("https://cdn.example/init.mp4", "/k/start.mp4").replace("https://cdn.example/1.m4s", "/k/first.m4s"))
+    })
+
+    const TWO = "#EXTM3U\n#EXTINF:4,\na.ts\n#EXTINF:4,\nb.ts\n#EXT-X-ENDLIST\n"
+    const answers = () => vi.stubGlobal("fetch", vi.fn(async (address: string) => ({ ok: true, url: address, headers: new Headers(), text: async () => address.includes("master") ? MASTER : TWO })))
+    const textsOf = (master: string) => [...kept.get(master)!.matchAll(/\/kept\/[^"\s]+\.m3u8/g)].map(([path]) => kept.get(path)!)
+
+    it("is loaded for every sound track, for the picture only when the stream is sure to play", async () => {
+        answers()
+        const [sound, , picture] = textsOf(await streamAddress("https://start.example/master.m3u8", {}))
+        expect(sound).toContain("/kept/start/")
+        expect(picture).not.toContain("/kept/start/")
+        const next = textsOf(await streamAddress("https://start.example/2/master.m3u8", {}, undefined, 0, Date.now(), true))
+        expect(next[2]).toContain("/kept/start/")
+        expect(next[2]).toContain("b.ts")
+    })
+
+    it("stays on the web when it can't be loaded or the player waits for it", async () => {
+        answers()
+        loadStart.mockRejectedValue(new Error("404"))
+        expect(textsOf(await streamAddress("https://start.example/3/master.m3u8", {})).join()).not.toContain("/kept/start/")
+        loadStart.mockImplementation(() => new Promise(() => {}))
+        const waiting = streamAddress("https://start.example/4/master.m3u8", {})
+        setTimeout(() => hurryStream("https://start.example/4/master.m3u8"), 20)
+        expect(textsOf(await waiting).join()).not.toContain("/kept/start/")
+        loadStart.mockReset()
     })
 })
