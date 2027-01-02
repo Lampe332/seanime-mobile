@@ -135,10 +135,13 @@ internal object LoaderParts {
     }
 
     /** The 16 bytes of an AES-128 key, fetched once per address and run: the parts that load side by side wait for it */
-    private fun keyOf(address: String, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray>): ByteArray {
+    private fun keyOf(address: String, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray?>, ahead: Boolean): ByteArray {
         synchronized(known) {
             val have = known[address]
             if (have != null) return have
+            // one failed try is enough beside the run: each of the others would wait as long again
+            if (ahead && address in known) throw IOException("the key did not come")
+            known[address] = null
             val connection = connectionTo(address, headers, hold)
             try {
                 val status = connection.responseCode
@@ -159,10 +162,10 @@ internal object LoaderParts {
     }
 
     /** What undoes a part's AES-128; null: the part is not encrypted */
-    private fun cipherOf(part: JSONObject, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray>): Cipher? {
+    private fun cipherOf(part: JSONObject, headers: JSONObject?, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray?>, ahead: Boolean = false): Cipher? {
         val keyed = part.optJSONObject("key") ?: return null
         val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-        val key = keyOf(keyed.optString("url"), headers, hold, known)
+        val key = keyOf(keyed.optString("url"), headers, hold, known, ahead)
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(bytesOf(keyed.optString("iv"))))
         return cipher
     }
@@ -171,8 +174,8 @@ internal object LoaderParts {
     private fun headersOf(part: JSONObject, headers: JSONObject?): JSONObject? = part.optJSONObject("headers") ?: if (part.optBoolean("extra")) null else headers
 
     /** One part, whole and decrypted, in a file of its own (LoaderAhead.kt). Anything unusual is an error: the run then loads the part itself. */
-    private fun loadAhead(part: JSONObject, headers: JSONObject?, into: File, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray>) {
-        val cipher = cipherOf(part, headers, hold, known)
+    private fun loadAhead(part: JSONObject, headers: JSONObject?, into: File, hold: (HttpURLConnection?) -> Unit, known: HashMap<String, ByteArray?>) {
+        val cipher = cipherOf(part, headers, hold, known, true)
         val from = if (part.has("from")) part.optLong("from") else -1L
         val length = part.optLong("length")
         val open = connectionTo(part.optString("url"), headersOf(part, headers), hold)
@@ -181,6 +184,7 @@ internal object LoaderParts {
             if (from >= 0L) open.setRequestProperty("Range", "bytes=" + from + "-" + (from + length - 1L))
             val status = open.responseCode
             if (status != (if (from >= 0L) 206 else 200)) throw Refused(status)
+            if (from >= 0L && isOtherRange(from, open.getHeaderField("Content-Range"))) throw IOException("the source sent other bytes")
             val expected = if (from >= 0L) length else open.contentLengthLong
             var received = 0L
             FileOutputStream(into).use { out ->
@@ -189,6 +193,7 @@ internal object LoaderParts {
                     while (true) {
                         val read = input.read(buffer)
                         if (read < 0) break
+                        if (received == 0L && isWebPage(buffer, read)) throw IOException("the source sent a web page")
                         received += read.toLong()
                         if (cipher == null) out.write(buffer, 0, read) else cipher.update(buffer, 0, read)?.let { out.write(it) }
                     }
@@ -234,7 +239,7 @@ internal object LoaderParts {
         var validator = record.optString("validator")
         var weightDone = 0.0
         for (index in 0 until done) weightDone += parts.getJSONObject(index).optDouble("weight", 1.0)
-        val keys = HashMap<String, ByteArray>()
+        val keys = HashMap<String, ByteArray?>()
         var told = 0L
         var shown = 0L
         var tries = 0
@@ -244,7 +249,11 @@ internal object LoaderParts {
         // one subtitle that did not come after several tries is enough: the others then get a single one
         var sidePatience = true
         var discarded = 0L
-        val hold: (HttpURLConnection?) -> Unit = { run.connection = it }
+        val hold: (HttpURLConnection?) -> Unit = {
+            run.connection = it
+            // the stop found no connection to end yet
+            if (it != null && run.stop != null) throw IOException("the run was stopped")
+        }
 
         fun tell(bytes: Long, fraction: Double) {
             val now = SystemClock.elapsedRealtime()
@@ -328,6 +337,7 @@ internal object LoaderParts {
                 tell(finished, if (weightAll > 0.0) (weightDone / weightAll).coerceIn(0.0, 1.0) else 0.0)
                 continue
             }
+            if (halted() != null) continue
             var have = 0L
             if (resumable) have = onDisk - base else if (onDisk > base) cut(file, base)
             var connection: HttpURLConnection? = null
@@ -358,7 +368,9 @@ internal object LoaderParts {
                 if (from >= 0L) {
                     whole = status == 200 && discarded + from <= DISCARD_LIMIT
                     if (status != 206 && !whole) throw Refused(status, open.getHeaderField("Retry-After"))
-                    if (whole) expected = length
+                    if (!whole && isOtherRange(from, open.getHeaderField("Content-Range"))) throw IOException("the source sent other bytes")
+                    // a source may send less than it was asked for
+                    expected = length
                 } else {
                     val plan = answerPlan(have, status, open.getHeaderField("Content-Range"), expected)
                     if (plan is Plan.Refused) throw Refused(status, open.getHeaderField("Retry-After"))
@@ -370,6 +382,8 @@ internal object LoaderParts {
                         continue
                     }
                     if (plan is Plan.Complete) skip = true
+                    // the rest may come in several answers
+                    if (plan is Plan.Append && plan.total > 0L) expected = plan.total - have
                     if (plan is Plan.Fresh && have > 0L) {
                         cut(file, base)
                         have = 0L
@@ -411,6 +425,7 @@ internal object LoaderParts {
                                 if (stop != null) return Loader.halt(context, id, stop)
                                 val read = if (whole) input.read(buffer, 0, minOf(length - received, buffer.size.toLong()).toInt()) else input.read(buffer)
                                 if (read < 0) break
+                                if (received == 0L && isWebPage(buffer, read)) throw IOException("the source sent a web page")
                                 received += read.toLong()
                                 val plain = if (cipher != null) cipher.update(buffer, 0, read) else null
                                 try {

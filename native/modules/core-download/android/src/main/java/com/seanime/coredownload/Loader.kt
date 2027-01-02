@@ -39,10 +39,11 @@ internal class Run {
     /** Also frees a read that waits for the source; from any thread */
     fun halt(reason: Stop) {
         if (stop == null) stop = reason
-        val open = connection ?: return
         Thread {
+            // the run may wait for a key that loads beside it
+            ahead?.close()
             try {
-                open.disconnect()
+                connection?.disconnect()
             } catch (ignored: Exception) {
             }
         }.start()
@@ -185,6 +186,7 @@ internal object Loader {
                             if (stop != null) return halt(context, id, stop)
                             val count = input.read(buffer)
                             if (count < 0) break
+                            if (bytes == 0L && isWebPage(buffer, count)) throw IOException("the source sent a web page")
                             try {
                                 out.write(buffer, 0, count)
                             } catch (error: IOException) {

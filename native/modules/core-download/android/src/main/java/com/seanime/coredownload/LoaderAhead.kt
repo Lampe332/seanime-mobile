@@ -2,6 +2,7 @@
 package com.seanime.coredownload
 
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -39,7 +40,9 @@ internal class LoaderAhead(
 
     /** The file of the part the run stands at, as soon as it is there; null: the run loads it itself. The file is the run's to delete. */
     fun take(index: Int, halted: () -> Boolean): File? {
-        synchronized(lock) {
+        var aloneSince = 0L
+        var had = 0L
+        val stuck = synchronized(lock) {
             at = index
             states.keys.removeAll { it < index }
             while (true) {
@@ -50,9 +53,25 @@ internal class LoaderAhead(
                     states[index] = State.MISSED
                     return null
                 }
+                // everything else waits for this one part: when its connection hardly moves, a new one may
+                val now = System.nanoTime()
+                val over = loading == 1 && aloneSince != 0L && now - aloneSince > ALONE_MS * 1_000_000L
+                if (over && place(index).length() - had < CRAWL_BYTES) {
+                    states[index] = State.MISSED
+                    break
+                }
+                if (loading > 1) {
+                    aloneSince = 0L
+                } else if (over || aloneSince == 0L) {
+                    aloneSince = now
+                    had = place(index).length()
+                }
                 lock.wait(200L)
             }
+            open[index]
         }
+        if (stuck != null) end(stuck)
+        return null
     }
 
     /** Ends what still loads and removes what nobody took */
@@ -60,7 +79,10 @@ internal class LoaderAhead(
         val left = synchronized(lock) {
             if (!closed) runs.decrementAndGet()
             closed = true
-            states.filterValues { it == State.READY }.keys.filter { it > at }.forEach { place(it).delete() }
+            states.filterValues { it == State.READY }.keys.filter { it > at }.forEach {
+                place(it).delete()
+                states[it] = State.MISSED
+            }
             open.values.toList()
         }
         for (connection in left) end(connection)
@@ -95,7 +117,7 @@ internal class LoaderAhead(
             if (connection == null) open.remove(index) else open[index] = connection
             closed
         }
-        if (late && connection != null) end(connection)
+        if (late && connection != null) throw IOException("the run has ended")
     }
 
     private fun work(index: Int) {
@@ -139,5 +161,9 @@ internal class LoaderAhead(
         private val runs = AtomicInteger()
         private const val MORE_AFTER = 20
         private const val QUIET_MS = 5_000L
+
+        /** A part that is the only one still loading and brings less than this in that time is asked for anew by the run */
+        private const val ALONE_MS = 30_000L
+        private const val CRAWL_BYTES = 128L * 1024L
     }
 }

@@ -43,6 +43,18 @@ internal fun answerPlan(offset: Long, status: Int, contentRange: String?, length
     return Plan.Refused
 }
 
+/** Whether the answer to a request for the bytes from `from` on names another place of the file */
+internal fun isOtherRange(from: Long, contentRange: String?): Boolean {
+    val first = PART.find(contentRange?.trim().orEmpty())?.groupValues?.get(1)?.toLongOrNull()
+    return first != null && first != from
+}
+
+/** Whether a body begins like a web page: some sources send their error page or a human check with status 200 */
+internal fun isWebPage(bytes: ByteArray, count: Int): Boolean {
+    val start = String(bytes, 0, minOf(count, 64), Charsets.ISO_8859_1).trimStart()
+    return start.startsWith("<!doctype html", true) || start.startsWith("<html", true)
+}
+
 /*
  * The brake for a source that limits requests (429) or is busy for the moment (408, 425, 5xx): the same two rules as
  * retryAfterMs and sourcePause in src/core/download/loader.ts, where the tests are (RFC 9110 §10.2.3, Retry-After).
