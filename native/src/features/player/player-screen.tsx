@@ -515,6 +515,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (endedEarly(playedRef.current.played, timeRef.current.duration)) {
             brokeOffRef.current = true
             const error = endedEarlyText(kind, t)
+            // mpv's time can stand at the end now: kept, the episode would count as watched and go on from there
+            const at = playedRef.current.played || startPosition
+            timeRef.current = { ...timeRef.current, currentTime: at }
+            saveOffline(at, false)
             events.error(error)
             if (onlineEvents?.current) onlineEvents.current.error(error)
             else setVideoError(error)
@@ -870,7 +874,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     if (!start) return
                     brokeOffRef.current = false
                     // until the first tick the time is the place the file opens at, else 0 could be saved over it
-                    const opensAt = openedId.current === info?.id ? timeRef.current.currentTime : startPosition
+                    // a seek from before the file was open did not reach mpv
+                    const early = openedId.current === info?.id ? null : pendingSeek.current
+                    const opensAt = openedId.current === info?.id ? timeRef.current.currentTime : early?.time ?? startPosition
+                    if (early) mpv.current?.seekTo(early.time).catch(() => {})
                     openedId.current = info?.id
                     setLoaded(true)
                     if (nativeEvent.width > 0 && nativeEvent.height > 0) setAspect(nativeEvent.width / nativeEvent.height)

@@ -32,6 +32,15 @@ describe("player screen", () => {
         expect(source).toMatch(/if \(!start\) return\s+brokeOffRef\.current = false/)
     })
 
+    it("keeps the place a broken stream really got to, not the end mpv then stands at", () => {
+        expect(source).toMatch(/const at = playedRef\.current\.played \|\| startPosition\s+timeRef\.current = \{ \.\.\.timeRef\.current, currentTime: at \}\s+saveOffline\(at, false\)/)
+    })
+
+    it("does a seek made before the file was open once it is", () => {
+        expect(source).toContain("const early = openedId.current === info?.id ? null : pendingSeek.current")
+        expect(source).toContain("if (early) mpv.current?.seekTo(early.time)")
+    })
+
     it("holds the extension host only while a stream of its sources plays, from one effect on a yes/no value; adds a source's audio files", () => {
         expect(source).toContain('import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"')
         expect(source).toContain("const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)")
