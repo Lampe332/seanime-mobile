@@ -49,7 +49,13 @@ export const resumeAction = (item: OfflineItem) => item.status === "failed" ? "r
 export const showsProgress = (item: OfflineItem) => !item.ready && item.progress > 0
 
 /** The core counts a download from 0 to 1 (core/offline/offline.ts), the screens show percent */
-export const downloadPercent = (item: Pick<OfflineItem, "progress">) => Math.round(item.progress * 100)
+export function downloadPercent(item: Pick<OfflineItem, "progress" | "bytes" | "size">) {
+    // the loader's share counts the playing time; beside "262 of 652 MB" the bar says the same as the text
+    return Math.round((item.size && item.bytes > 0 && !(item.progress >= 1) ? item.bytes / wholeBytes(item, item.size) : item.progress) * 100)
+}
+
+/** What came, and what the source says of the part that is still to come */
+const wholeBytes = (item: Pick<OfflineItem, "progress" | "bytes">, size: number) => item.bytes + size * (1 - Math.min(1, item.progress))
 
 export function stateLabel(item: OfflineItem, t: Translate, now = Date.now()): string {
     switch (item.status) {
@@ -100,7 +106,7 @@ const KNOWN_QUALITY = /^\d{3,4}p$/
 function loadedOfAll(item: OfflineItem, t: Translate, language: string): string {
     if (item.bytes <= 0) return ""
     if (!item.size) return formatSize(item.bytes, language)
-    const all = item.bytes + item.size * (1 - Math.min(1, item.progress))
+    const all = wholeBytes(item, item.size)
     const loaded = numberRun(all >= 1024 ** 3 ? formatNumber(item.bytes / 1024 ** 3, language, 1) : formatNumber(item.bytes / 1024 ** 2, language), language)
     return t(`${loaded} of ${formatSize(all, language)}`, `${loaded} von ${formatSize(all, language)}`)
 }

@@ -350,6 +350,9 @@ describe("download notices", () => {
 
 describe("downloadPercent", () => {
     it("shows the core's 0 to 1 as percent", () => {
-        expect([0, 0.004, 0.3, 0.996, 1].map(progress => downloadPercent({ progress }))).toEqual([0, 0, 30, 100, 100])
+        expect([0, 0.004, 0.3, 0.996, 1].map(progress => downloadPercent({ progress, bytes: 0 }))).toEqual([0, 0, 30, 100, 100])
+        // "262 of 652 MB": the share of the bytes, as the text beside it
+        expect(downloadPercent({ progress: 0.27, bytes: 262, size: 534 })).toBe(40)
+        expect(downloadPercent({ progress: 1, bytes: 262, size: 534 })).toBe(100)
     })
 })

@@ -141,6 +141,19 @@ describe("the preview of a playlist", () => {
         expect(await choices()).toEqual([{ height: 720, bytes: null, subtitled: false }])
     })
 
+    it("adds a separate sound the average leaves out, and not one it has in it", async () => {
+        offers(source("auto", "main.m3u8"))
+        const withAverage = (average: number) => master(`#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="Japanese",LANGUAGE="ja",DEFAULT=YES,URI="sound.m3u8"`,
+            `#EXT-X-STREAM-INF:BANDWIDTH=5000000,AVERAGE-BANDWIDTH=${average},RESOLUTION=1280x720,AUDIO="a"`, "a.m3u8")
+        // 400 s: 110 MB of picture by the samples, 40 MB of sound
+        playlist("a", 100, 1_100_000)
+        playlist("sound", 50, 800_000)
+        withAverage(2_000_000)
+        expect((await choices())[0]!.bytes).toBe(140_000_000)
+        withAverage(2_900_000)
+        expect((await choices())[0]!.bytes).toBe(145_000_000)
+    })
+
     it("names the heights behind an unnamed main playlist beside the named ones, and passes over one that stays silent", async () => {
         offers(source("1080p", "1080.mp4"), source("auto", "main.m3u8"))
         pages.set(`${CDN}1080.mp4`, { length: 1000 })

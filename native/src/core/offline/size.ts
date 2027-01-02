@@ -42,6 +42,10 @@ export async function sizeOfStream(core: StreamCore, source: Direct, stream: Str
         stream.sound ? bytesOf(core, stream.sound.media, source.headers, SOUND_SAMPLES) : 0,
     ])
     const measured = picture > 0 ? picture + sound : 0
+    if (byRate === 0 || stream.picture.parts.every(part => part.range)) return measured
+    if (measured === 0) return byRate
+    // some playlists leave a separate sound out of the average: the closer of the two it is
+    const silent = sound > 0 && Math.abs(byRate - picture) < Math.abs(byRate - measured)
     // a true average is exact, but some playlists name one that is far too low: only the segments tell
-    return byRate > 0 && (measured === 0 || Math.abs(byRate - measured) < 0.35 * measured) && !stream.picture.parts.every(part => part.range) ? byRate : measured
+    return Math.abs(byRate - (silent ? picture : measured)) < 0.35 * (silent ? picture : measured) ? byRate + (silent ? sound : 0) : measured
 }
