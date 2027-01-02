@@ -231,6 +231,16 @@ function tagRegion(lang: string, language: Language, t: Translate) {
     return ""
 }
 
+const INVISIBLE = /[\u200b-\u200f\u2060-\u2064\ufeff]/g
+
+/**
+ * The track as the menu reads it. A source may write an invisible character into "English" so that no player starts with
+ * it by itself; the menu then listed it as an unknown language and English as missing. The start keeps to the source's own text.
+ */
+export function readableTrack<T extends Pick<PlayerTrack, "lang" | "title">>(track: T): T {
+    return { ...track, lang: track.lang.replace(INVISIBLE, ""), title: track.title.replace(INVISIBLE, "") }
+}
+
 /** The name in the player menu: "Chinese (China)", "English · Signs & Songs", "Japanese", "Track 3". */
 export function trackDisplayName(track: Pick<PlayerTrack, "id" | "lang" | "title">, t: Translate) {
     const language = trackLanguage(track)

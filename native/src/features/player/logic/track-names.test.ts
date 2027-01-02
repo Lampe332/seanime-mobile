@@ -1,6 +1,9 @@
 import type { Translate } from "@/lib/language/app-language"
 import { describe, expect, it } from "vitest"
-import { trackChoices, trackDisplayName, trackLanguageName } from "./track-names"
+import { languageList, pickTrack } from "./player-logic"
+import { rememberedCodes } from "./player-menu-logic"
+import { languageRows } from "./player-window-layout"
+import { readableTrack, trackChoices, trackDisplayName, trackLanguageName } from "./track-names"
 
 const en: Translate = english => english
 const de: Translate = (_, german) => german
@@ -119,5 +122,20 @@ describe("track choices", () => {
         const tracks = [track("eng", "", 1), track("ger", "", 2)]
         expect(trackChoices(tracks, de)[0]?.track).toBe(tracks[1])
         expect(tracks.map(t => t.id)).toEqual([1, 2])
+    })
+})
+
+describe("a name with an invisible character in it", () => {
+    const hidden = { id: 3, type: "sub", lang: "E\u2060nglish", title: "E\u2060nglish (auto-generated)" }
+    const german = { id: 4, type: "sub", lang: "German", title: "German", isDefault: true }
+
+    it("reads as its language in the menu", () => {
+        expect(trackDisplayName(readableTrack(hidden), en)).toBe("English · auto-generated")
+        expect(languageRows([hidden, german].map(readableTrack), "sub", "en,eng,english").wishes[0]?.track?.id).toBe(3)
+    })
+
+    it("does not start by itself, only once it was picked", () => {
+        expect(pickTrack([hidden, german], "sub", null, ["en", "eng", "english"])).toBe(4)
+        expect(pickTrack([hidden, german], "sub", null, ["en", "eng", "english", ...languageList(rememberedCodes(hidden))])).toBe(3)
     })
 })

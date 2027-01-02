@@ -26,7 +26,7 @@ import {
     fromOtherSource,
     withStreamLanguages,
 } from "../logic/player-window-layout"
-import { trackChoices } from "../logic/track-names"
+import { readableTrack, trackChoices } from "../logic/track-names"
 import type { PlayerMenuProps } from "./menu-props"
 import { MenuRoom, ColumnTitle, CloseButton, CARD, MenuScrollArea, CardTitle } from "./menu-rows"
 import { LookRows } from "./subtitle-look"
@@ -58,7 +58,7 @@ export function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyle
         const field = type === "sub" ? "preferredSubtitleLanguage" : "preferredAudioLanguage"
         const save = (codes: string) => setSettings({ ...settings, [field]: codes, ...(type === "audio" ? { preferredAudioChosen: true } : {}) })
         const online = type === "audio" ? streamLanguages : undefined
-        const listed = withStreamLanguages(tracks, online)
+        const listed = withStreamLanguages(tracks.map(readableTrack), online)
         const own = listed.filter(track => track.type === type)
         // while a source loads its language is the running one, afterwards the track that plays
         const playing = tracks.filter(track => track.type === type)
@@ -78,11 +78,13 @@ export function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyle
             onPress: () => {
                 // the page keeps the language once its source plays
                 if (fromOtherSource(track) && onStreamLanguage) return onStreamLanguage(track.lang)
-                const codes = rememberedCodes(track)
-                if (codes) save(codes)
+                // as the source writes it too: only so the next episodes find it by themselves
+                const own = tracks.find(other => other.type === track.type && other.id === track.id) ?? track
+                const codes = [track, own].flatMap(each => languageList(rememberedCodes(each)))
+                if (codes.length) save([...new Set(codes)].join(","))
                 if (fromOtherSource(track)) onWishLanguage?.(type, track.lang)
-                else if (type === "sub") onSubtitle(track)
-                else onAudio(track)
+                else if (type === "sub") onSubtitle(own)
+                else onAudio(own)
             },
         })
         const wishRow = ({ codes, en, de, next }: WishLanguage): TrackRow => ({
