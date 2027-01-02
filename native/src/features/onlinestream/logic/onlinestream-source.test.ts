@@ -121,6 +121,11 @@ describe("Retry source", () => {
         expect(onlineStreamKey({ ...stream, wanted: false })).toBeNull()
         expect(onlineStreamKey({ ...stream, source: undefined })).toBeNull()
     })
+    it("plays an episode tapped in the list, also with \"Play as soon as it opens\" off", () => {
+        const page = readFileSync(join(__dirname, "../onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
+        expect(page).toMatch(/const selectEpisode = [\s\S]{0,160}if \(playSavedOffline\(number\)\) return\n\s+askPlayOnLoad\(playEpisodeKey\(mediaId, number\)\)/)
+    })
+
     it("the page counts the new attempt only after the refetch", () => {
         const page = readFileSync(join(__dirname, "../onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
         const retry = page.slice(page.indexOf("const retrySource = "), page.indexOf("// ── Starting playback"))

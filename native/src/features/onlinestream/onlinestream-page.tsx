@@ -293,9 +293,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
     // set while a playlist's next episode waits for the player to close (below the player's events)
     const [startWhenClosed, setStartWhenClosed] = React.useState(false)
 
+    // a tap on an episode is no mere opening: it plays, whatever "Play as soon as it opens" says
     const selectEpisode = (number: number) => {
         setMissing(null)
         if (playSavedOffline(number)) return
+        askPlayOnLoad(playEpisodeKey(mediaId, number))
         if (number === currentEpisodeNumber) {
             play()
             return
@@ -309,11 +311,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         play()
     }
 
-    // the play button on the card is no mere opening: it plays, whatever "Play as soon as it opens" says
     const playCurrent = () => {
-        if (currentEpisodeNumber === null) return
-        askPlayOnLoad(playEpisodeKey(mediaId, currentEpisodeNumber))
-        selectEpisode(currentEpisodeNumber)
+        if (currentEpisodeNumber !== null) selectEpisode(currentEpisodeNumber)
     }
 
     // the episode the arrows turned to while nothing played: its card stays a card while the source loads
