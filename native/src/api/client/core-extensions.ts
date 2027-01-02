@@ -3,6 +3,7 @@ import { openOldData } from "@/api/client/core-move"
 import { extensionTools } from "@/api/client/core-sandbox"
 import { type ExtensionPlace, type createBlockingWatch, openExtensionSandboxes, placeWithWaits } from "@/core"
 import { logger } from "@/lib/helpers/debug"
+import { getAppLanguage } from "@/lib/language/app-language"
 import { documentDirectory, getInfoAsync, makeDirectoryAsync, readAsStringAsync, readDirectoryAsync, deleteAsync, moveAsync, writeAsStringAsync } from "expo-file-system/legacy"
 
 /*
@@ -93,6 +94,7 @@ export function extensionPlaceFor(watch: Watch): ExtensionPlace {
             remove: name => deleteAsync(under(EXTENSIONS, name), { idempotent: true }),
             stamp: name => stampOf(under(EXTENSIONS, name)),
         },
+        language: getAppLanguage,
         serverCache: bucket => textOf(under("cache", `${bucket}.cache`)),
         serverCacheStamp: bucket => stampOf(under("cache", `${bucket}.cache`)),
         writeServerCache: async (bucket, text) => {

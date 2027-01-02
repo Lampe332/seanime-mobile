@@ -34,7 +34,7 @@ async function providerOf(environment: StreamEnvironment, id: string): Promise<P
     const manifest = extensions.find(extension => extension.id === id && extension.type === "anime-torrent-provider")
     if (!manifest) throw new CoreError(`torrent provider not found: ${id}`, 404)
     const settings = (await torrentProviders(environment.manage)).find(item => item.id === id)?.settings
-    const preferences = preferencesOf(manifest, await savedUserConfig(environment.manage, id))
+    const preferences = preferencesOf(manifest, await savedUserConfig(environment.manage, id), environment.manage.place)
     return {
         id,
         smart: isRecord(settings) && settings.canSmartSearch === true,

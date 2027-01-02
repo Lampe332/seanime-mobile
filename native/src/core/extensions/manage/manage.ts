@@ -111,10 +111,20 @@ export async function savedUserConfig(environment: ManageEnvironment, id: string
     return saved
 }
 
+/**
+ * The extension's fields, its subtitle language starting with the app's own where the extension offers that one: its
+ * default is its author's language, and who never opens its settings got subtitles in that
+ */
+export function userConfigIn(language: string | undefined, config: ExtensionManifest["userConfig"]): ExtensionManifest["userConfig"] {
+    const own = language?.split("-")[0]
+    if (!own || !config?.fields) return config
+    return { ...config, fields: config.fields.map(field => /^subtitle language$/i.test(field.label) && field.options?.some(({ value }) => value === own) ? { ...field, default: own } : field) }
+}
+
 /** The values a sandbox gets: each field's default, replaced by what the user saved */
-export function preferencesOf(manifest: ExtensionManifest, saved: SavedUserConfig | null): Record<string, string> {
+export function preferencesOf(manifest: ExtensionManifest, saved: SavedUserConfig | null, place: Pick<ExtensionPlace, "language">): Record<string, string> {
     const preferences: Record<string, string> = {}
-    for (const field of manifest.userConfig?.fields ?? []) preferences[field.name] = field.default ?? ""
+    for (const field of userConfigIn(place.language?.(), manifest.userConfig)?.fields ?? []) preferences[field.name] = field.default ?? ""
     return { ...preferences, ...saved?.values }
 }
 
@@ -173,7 +183,7 @@ async function settingsOf(environment: ManageEnvironment, manifest: ExtensionMan
     const stamps = await stampsOf(environment, manifest.id, file)
     const known = state.settings.get(manifest.id)
     if (known && known.stamps === stamps) return known.settings
-    const preferences = preferencesOf(manifest, await savedUserConfig(environment, manifest.id))
+    const preferences = preferencesOf(manifest, await savedUserConfig(environment, manifest.id), environment.place)
     const codeKey = `${stamps}.${fingerprint(JSON.stringify(preferences))}`
     const row = (await (await environment.database()).select().from(extensionSettings).where(eq(extensionSettings.id, manifest.id)))[0]
     if (row && row.codeKey === codeKey) {
@@ -312,7 +322,7 @@ export async function extensionUserConfig(environment: ManageEnvironment, reques
     const installed = await installedOf(environment)
     const manifest = find(installed.extensions, id) ?? find(installed.disabled, id)
     if (!manifest) throw new CoreError("extension not found")
-    return { userConfig: manifest.userConfig ?? null, savedUserConfig: await savedUserConfig(environment, id) }
+    return { userConfig: userConfigIn(environment.place.language?.(), manifest.userConfig) ?? null, savedUserConfig: await savedUserConfig(environment, id) }
 }
 
 export async function saveExtensionUserConfig(environment: ManageEnvironment, body: unknown): Promise<true> {

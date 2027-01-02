@@ -164,7 +164,7 @@ async function check(environment: ManageEnvironment, request: CheckBody, limits:
     const id = `${manifest.id}#check`
     const sandboxed = { ...manifest, id }
     let timer: ReturnType<typeof setTimeout> | undefined
-    const work = loader.use(sandboxed, preferencesOf(manifest, saved), sandbox => {
+    const work = loader.use(sandboxed, preferencesOf(manifest, saved, environment.place), sandbox => {
         return searchProbe(<T>(method: string, ...args: unknown[]) => sandbox.call<T>(`${PROVIDER}.${method}`, ...args), kind, request.media)
     }, { timeMs: limits.sandboxMs }).catch((error): Omit<CheckAnswer, "ms"> => failedAs(manifest.id, error))
     const timeout = new Promise<Omit<CheckAnswer, "ms">>(resolve => {

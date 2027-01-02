@@ -122,7 +122,7 @@ async function providerOf(environment: MangaEnvironment, id: string): Promise<Pr
     const { extensions } = await readInstalled(environment.manage.place)
     const manifest = extensions.find(extension => extension.id === id && extension.type === "manga-provider")
     if (!manifest) throw new CoreError(`manga provider not found: ${id}`, 404)
-    const preferences = preferencesOf(manifest, await savedUserConfig(environment.manage, id))
+    const preferences = preferencesOf(manifest, await savedUserConfig(environment.manage, id), environment.manage.place)
     return {
         id,
         call: async <T>(method: string, ...args: unknown[]) => {

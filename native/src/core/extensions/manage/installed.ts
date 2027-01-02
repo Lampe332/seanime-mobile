@@ -28,6 +28,8 @@ export type ExtensionFolder = {
 /** What the extensions' part of the core needs from the app */
 export type ExtensionPlace = {
     folder: ExtensionFolder
+    /** The app's language ("en", "pt-BR"); left out: the extensions' own defaults stay */
+    language?: () => string
     /** A file of the server's file cache (`files/cache/<bucket>.cache`); null when there is none */
     serverCache: (bucket: string) => Promise<string | null>
     /** Size and time of the last change of a file of the server's file cache, as `ExtensionFolder.stamp`; null when there is none */

@@ -29,7 +29,7 @@ async function tryLoad(environment: ManageEnvironment, manifest: ExtensionManife
     if (manifest.type === "plugin") throw new CoreError("plugins do not run in this app")
     const loader = loaderOf(environment)
     const trial = { ...manifest, id: `${manifest.id}#trial` }
-    const preferences = preferencesOf(manifest, await savedUserConfig(environment, manifest.id))
+    const preferences = preferencesOf(manifest, await savedUserConfig(environment, manifest.id), environment.place)
     try {
         return await loader.use(trial, preferences, async sandbox => {
             // settings that cannot be asked do not stop the install; the lists ask again

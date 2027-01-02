@@ -18,7 +18,7 @@ import { installExtension, uninstallExtension, updateExtension } from "./install
 import { placeWithWaits, readInstalled } from "./installed"
 import type { ExtensionPlace } from "./installed"
 import { ExtensionLoader, loadScriptOf } from "./loader"
-import { DEFAULT_MARKETPLACE_URL, type ManageEnvironment, closeExtensionSandboxes, marketplaceExtensions, marketplaceMarkedBroken, openExtensionSandboxes, setSandboxSettings } from "./manage"
+import { DEFAULT_MARKETPLACE_URL, type ManageEnvironment, closeExtensionSandboxes, marketplaceExtensions, marketplaceMarkedBroken, openExtensionSandboxes, preferencesOf, setSandboxSettings } from "./manage"
 import recorded from "./manage.recorded.json"
 
 // ---- small extensions of each kind, written after the contract files ----
@@ -796,5 +796,26 @@ describe("the marketplace's broken mark", () => {
         const answered = await marketplaceExtensions(environment, { marketplace: "https://example.org/list.json" })
         expect(answered.map(entry => [entry.id, entry.markedBroken])).toEqual([["a", true], ["b", undefined], ["c", undefined], ["d", undefined], ["e", true]])
         expect(answered.map(entry => "markedBroken" in entry)).toEqual([true, false, false, false, true])
+    })
+})
+
+describe("the subtitle language of an extension nobody has set up", () => {
+    const options = ["de", "en", "pt"].map(value => ({ value, label: value }))
+    const manifest = { userConfig: { version: 1, requiresConfig: false, fields: [
+        { type: "select", name: "subs", label: "Subtitle language", default: "de", options },
+        { type: "select", name: "audio", label: "Language, 1st choice", default: "de", options },
+    ] } } as unknown as Parameters<typeof preferencesOf>[0]
+    const inApp = (language?: string, values?: Record<string, string>) =>
+        preferencesOf(manifest, values ? { version: 1, values } : null, { language: language ? () => language : undefined })
+
+    it("is the app's, where the extension offers it", () => {
+        expect(inApp("en")).toEqual({ subs: "en", audio: "de" })
+        expect(inApp("pt-BR").subs).toBe("pt")
+        expect(inApp("ko").subs).toBe("de")
+        expect(inApp().subs).toBe("de")
+    })
+
+    it("stays what the user saved", () => {
+        expect(inApp("en", { subs: "de" }).subs).toBe("de")
     })
 })

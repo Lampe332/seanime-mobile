@@ -221,7 +221,7 @@ async function providerOf(environment: StreamEnvironment, id: string): Promise<P
     const saved = await savedUserConfig(environment.manage, id)
     // measuring point (3g): the time from the database's answer until here is the way back through the query builder
     environment.core.mark?.("provider config")
-    const preferences = preferencesOf(manifest, saved)
+    const preferences = preferencesOf(manifest, saved, environment.manage.place)
     return {
         id,
         stamp: textHash(JSON.stringify([manifest.version, manifest.payload.length, preferences])),
