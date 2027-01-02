@@ -63,14 +63,21 @@ describe("offline library", () => {
     })
 
     it("says in which quality a moving download comes and how big it gets", () => {
-        const loading = item("1", { status: "downloading", ready: false, progress: 0.12, bytes: 36.7 * 1024 ** 2 })
+        const loading = item("1", { status: "downloading", ready: false, progress: 0.12, bytes: 36.7 * 1024 ** 2, size: 306 * 1024 ** 2 })
         expect(pendingMeta(loading, en, "en")).toBe("12% · 1080p · 37 of 306\u00A0MB")
         expect(pendingMeta({ ...loading, dubbed: true }, de, "de")).toBe("12\u00A0% · 1080p · 37 von 306\u00A0MB · Dub")
         // both numbers in the unit of the whole
-        expect(pendingMeta({ ...loading, progress: 0.25, bytes: 0.5 * 1024 ** 3 }, de, "de")).toBe("25\u00A0% · 1080p · 0,5 von 2\u00A0GB")
-        // too little to tell the whole from
-        expect(pendingMeta({ ...loading, progress: 0.01, bytes: 2 * 1024 ** 2 }, en, "en")).toBe("1% · 1080p")
+        expect(pendingMeta({ ...loading, progress: 0.25, bytes: 0.5 * 1024 ** 3, size: 2 * 1024 ** 3 }, de, "de")).toBe("25\u00A0% · 1080p · 0,5 von 2\u00A0GB")
+        // the source did not say how big it is: no guess
+        expect(pendingMeta({ ...loading, progress: 0.01, bytes: 2 * 1024 ** 2, size: undefined }, en, "en")).toBe("1% · 1080p · 2\u00A0MB")
         expect(pendingMeta({ ...loading, progress: 0.5, bytes: 0 }, en, "en")).toBe("50% · 1080p")
+    })
+
+    it("does not promise three times the size while the large picture of an episode loads before its small sound", () => {
+        // One Piece 651 in 480p on 2 January 2027: 124 MB in all, 21 MB of them at 5 %; it said 424 MB
+        const loading = item("1", { status: "downloading", ready: false, quality: "480p", size: 150 * 1024 ** 2 })
+        expect(pendingMeta({ ...loading, progress: 0.05, bytes: 21 * 1024 ** 2 }, en, "en")).toBe("5% · 480p · 21 of 164\u00A0MB")
+        expect(pendingMeta({ ...loading, progress: 0.8, bytes: 110 * 1024 ** 2 }, en, "en")).toBe("80% · 480p · 110 of 140\u00A0MB")
     })
 
     describe("the picked quality before the download", () => {

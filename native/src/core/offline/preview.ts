@@ -1,54 +1,19 @@
 // geschrieben nach: dem Vertrag der Vorschau (Auftrag „Qualität ehrlich zeigen“), plan.ts und hls.ts, RFC 9110 §8.6 (Content-Length) und §14.4 (Content-Range); kein Server-Quelltext
 
-import type { LoaderPart } from "../download/loader"
 import { CoreError } from "../errors"
 import { recordOf, text } from "../values"
-import { type HlsMedia, isMasterPlaylist, readMaster, secondsOf } from "./hls"
-import { answerOf, headersOf, playlistOf, providerSource, sizeInPieces, type Stream, type StreamCore, streamOf } from "./plan"
+import { isMasterPlaylist, readMaster, secondsOf } from "./hls"
+import { headersOf, playlistOf, providerSource, type StreamCore, streamOf } from "./plan"
 import { heightOf, isHls, qualityName } from "./quality"
 import { serviceOf } from "./service"
-import type { Direct, OfflineEnvironment, Row } from "./types"
+import { sizeOfStream } from "./size"
+import type { OfflineEnvironment, Row } from "./types"
 
 /** heights: what the episode can be had in from the server, the highest first; empty: not known for sure. bytes: about, null: not known */
 export type OfflinePreview = { quality: string, heights: number[], bytes: number | null }
 
 /** The whole preview ends after this long: with what is known by then, or as a failure */
 export const PREVIEW_PATIENCE_MS = 6_000
-
-/** So many segments stand for the picture, and for the sound, whose data rate hardly changes */
-const PICTURE_SAMPLES = 10
-const SOUND_SAMPLES = 2
-
-/** The length of an address in bytes without loading it; 0: it does not say */
-async function lengthOf(core: StreamCore, url: string, headers: Record<string, string>): Promise<number> {
-    const answer = await answerOf(core, "HEAD", url, headers)
-    return answer.status === 200 && answer.length > 0 && !/text\/html/i.test(answer.type) ? answer.length : sizeInPieces(core, url, headers)
-}
-
-/** `count` of the parts, spread evenly and none at the very ends: the last segment is often a short one */
-export function samplesOf<T>(parts: T[], count: number): T[] {
-    if (parts.length <= count) return parts
-    return Array.from({ length: count }, (_, index) => parts[Math.floor((index + 0.5) * parts.length / count)]!)
-}
-
-/** About how many bytes the parts of a playlist have; 0: none of the samples said its length */
-async function bytesOf(core: StreamCore, media: HlsMedia, headers: Record<string, string>, samples: number): Promise<number> {
-    if (media.parts.every(part => part.range)) return media.parts.reduce((sum, part) => sum + part.range!.length, 0)
-    // the initialization section is small and not like the others
-    const segments = media.hasMap ? media.parts.slice(1) : media.parts
-    const sizeOf = async (part: LoaderPart) => part.range?.length ?? lengthOf(core, part.url, headers)
-    const sizes = (await Promise.all(samplesOf(segments, samples).map(sizeOf))).filter(size => size > 0)
-    return sizes.length > 0 ? sizes.reduce((sum, size) => sum + size, 0) / sizes.length * segments.length : 0
-}
-
-async function measured(core: StreamCore, source: Direct, stream: Stream): Promise<number> {
-    if (!stream.picture) return stream.length || sizeInPieces(core, source.url, source.headers)
-    const [picture, sound] = await Promise.all([
-        bytesOf(core, stream.picture, source.headers, PICTURE_SAMPLES),
-        stream.sound ? bytesOf(core, stream.sound.media, source.headers, SOUND_SAMPLES) : 0,
-    ])
-    return picture > 0 ? picture + sound : 0
-}
 
 /** The heights of the main playlist behind a source that names none itself: another wish would take it */
 async function heightsBehind(core: StreamCore, source: Record<string, unknown>): Promise<number[]> {
@@ -111,7 +76,7 @@ export async function offlinePreview(environment: OfflineEnvironment, body: unkn
         const { source, stream } = found
         const unread = source.ofServer.find(other => text(other.url) !== source.url && isHls(other) && heightOf(text(other.quality)) === 0)
         const [size, behind] = await Promise.all([
-            Promise.race([measured(core, source, stream), late]),
+            Promise.race([sizeOfStream(core, source, stream), late]),
             unread ? Promise.race([heightsBehind(core, unread).catch(() => null), late]) : [],
         ])
         const labelled = source.ofServer.filter(other => text(other.url) !== source.url).map(other => heightOf(text(other.quality)))

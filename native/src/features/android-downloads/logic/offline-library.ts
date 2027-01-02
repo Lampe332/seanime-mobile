@@ -90,13 +90,15 @@ export const audioLabel = (item: OfflineItem, t: Translate) => item.dubbed ? (it
 
 const KNOWN_QUALITY = /^\d{3,4}p$/
 
-/** Before this share the size of the whole episode would be a guess from a few segments */
-const TELLING_SHARE = 0.02
-
-/** "37 of 306 MB": loaded and about the whole episode, in the unit of the whole; "" until enough is loaded to tell */
+/**
+ * "37 of 306 MB": loaded and about the whole episode, in the unit of the whole. The whole is what the source says, and
+ * what came counts as it is. Never the bytes over the share: the parts of a stream are not alike, the picture comes
+ * before its small sound and an opening is large, so the first percents promised three times the real size.
+ */
 function loadedOfAll(item: OfflineItem, t: Translate, language: string): string {
-    if (item.bytes <= 0 || item.progress < TELLING_SHARE) return ""
-    const all = Math.max(item.bytes, item.bytes / Math.min(1, item.progress))
+    if (item.bytes <= 0) return ""
+    if (!item.size) return formatSize(item.bytes, language)
+    const all = item.bytes + item.size * (1 - Math.min(1, item.progress))
     const loaded = numberRun(all >= 1024 ** 3 ? formatNumber(item.bytes / 1024 ** 3, language, 1) : formatNumber(item.bytes / 1024 ** 2, language), language)
     return t(`${loaded} of ${formatSize(all, language)}`, `${loaded} von ${formatSize(all, language)}`)
 }

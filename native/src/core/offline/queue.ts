@@ -8,6 +8,7 @@ import { emitCoreEvent } from "../events"
 import { type Json, withoutUndefined } from "../values"
 import { OFFLINE_EVENT, type OfflineFailure, type OfflineItem, type OfflineNetwork, type OfflineSnapshot, type Row, type Service, type Source } from "./types"
 import { type Picture, picturesOf, planFailure, planOf, refusedAgain, wantedQuality, wordsOf } from "./plan"
+import { sizeOfStream } from "./size"
 
 /** How many episodes load at the same time; the others wait in their order */
 export const AT_ONCE = 2
@@ -222,7 +223,7 @@ async function begin(s: Service, row: Row): Promise<void> {
             }
             // noted before the loader has the request: ended in between, the next start finds nothing to keep
             row.source = { ...row.source, kept: plan.mark }
-            await change(s, row, { progress: 0, bytes: 0 })
+            await change(s, row, { progress: 0, bytes: 0, size: undefined })
             if (!mine()) return
         }
         row.handed = true
@@ -235,6 +236,12 @@ async function begin(s: Service, row: Row): Promise<void> {
         row.source = { ...row.source, wanted: wantedQuality(row) }
         await change(s, row, { status: "downloading", quality: plan.quality, files: plan.files, ...(plan.audioLanguage ? { audioLanguage: plan.audioLanguage } : {}) })
         if (row.early && latest()) await onLoaderEvent(s, row.early)
+        // beside the download, which does not wait for it
+        void sizeOfStream(s.environment.core, plan.direct, plan.stream).then(size => {
+            if (size <= 0 || !latest() || s.rows.get(id) !== row || row.item.status !== "downloading") return
+            row.item = { ...row.item, size: Math.round(size) }
+            tellSoon(s)
+        }).catch(() => undefined)
     }
     catch (error) {
         if (!mine()) return

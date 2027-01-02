@@ -147,7 +147,7 @@ afterEach(async () => {
 /** Every field of the app's type; true: the app's type demands it */
 const ITEM_FORM = {
     id: true, key: true, status: true, ready: true, mediaId: true, provider: true, episode: true, dubbed: true, quality: true, server: true, audioLanguage: true,
-    progress: true, bytes: true, position: true, failure: false, error: false, files: true, order: true, title: false, description: false, genres: false, year: false,
+    progress: true, bytes: true, size: false, position: true, failure: false, error: false, files: true, order: true, title: false, description: false, genres: false, year: false,
     format: false, totalEpisodes: false, duration: false, score: false, coverUrl: false, bannerUrl: false, episodeTitle: false, episodeImageUrl: false,
     episodeDescription: false, airDate: false, coverAsset: false, bannerAsset: false, episodeImageAsset: false, metadataSaved: true,
 } satisfies Record<keyof SavedMediaItem, boolean>
@@ -266,6 +266,20 @@ describe("the queue", () => {
             { url: "https://cdn.example/ep/audio/a1.aac", path: `${folder}/audio.aac` },
         ])
         expect((await itemOf("7-3-sub"))?.files).toEqual({ video: "video.ts", audio: "audio.aac" })
+    })
+
+    it("tells how big the whole episode gets, its own sound included, beside the download", async () => {
+        const master = "https://cdn.example/ep/master.m3u8"
+        pages.set(master, ["#EXTM3U", `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="English",LANGUAGE="en",DEFAULT=YES,URI="audio.m3u8"`,
+            `#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=854x480,AUDIO="a"`, "480.m3u8"].join("\n"))
+        pages.set("https://cdn.example/ep/480.m3u8", ["#EXTM3U", "#EXTINF:4,", "#EXT-X-BYTERANGE:2000@0", "v.ts", "#EXTINF:4,", "#EXT-X-BYTERANGE:1000@2000", "v.ts", "#EXT-X-ENDLIST"].join("\n"))
+        pages.set("https://cdn.example/ep/audio.m3u8", ["#EXTM3U", "#EXTINF:8,", "#EXT-X-BYTERANGE:500@0", "a.aac", "#EXT-X-ENDLIST"].join("\n"))
+        await offlineDownload(environment(), direct({ url: master, type: "m3u8", quality: "480p" }))
+        await reaches("7-3-sub", "downloading")
+        await vi.waitFor(async () => expect((await itemOf("7-3-sub"))?.size).toBe(3500))
+        // it stays while the download moves on
+        t.send({ type: "progress", id: "7-3-sub", bytes: 2000, total: null, fraction: 0.33 })
+        expect(await itemOf("7-3-sub")).toMatchObject({ progress: 0.33, bytes: 2000, size: 3500 })
     })
 
     it("loads the small stream for 480p when the playlist names no heights, and an address without an ending by what it answers", async () => {

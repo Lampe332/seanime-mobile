@@ -32,6 +32,8 @@ export type OfflineItem = {
     /** 0 to 1 */
     progress: number
     bytes: number
+    /** About how many bytes the whole episode has, measured when its download starts; missing when its source does not say */
+    size?: number
     /** Where the user stopped watching, in milliseconds */
     position: number
     failure?: OfflineFailure

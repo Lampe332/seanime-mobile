@@ -16,6 +16,8 @@ export type SavedMediaItem = SavedMediaDetails
     & Numbers<"mediaId" | "order" | "progress" | "bytes" | "position">
     & Flags<"ready" | "dubbed">
     & {
+        /** About how many bytes the whole episode has; missing when its source does not say */
+        size?: number
         failure?: SavedMediaFailure
         error?: string
         files: {

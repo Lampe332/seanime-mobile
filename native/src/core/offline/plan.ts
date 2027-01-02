@@ -216,7 +216,7 @@ function markOf(row: Row, source: Found, height: number, bandwidth: number, part
  * The loader's request for an episode, the names its files will have and the quality they have. The subtitles come first: they are small, and
  * the bar then runs with the picture's parts to its end.
  */
-export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number, host: string }> {
+export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number, host: string, direct: Direct, stream: Stream }> {
     const { core, device } = s.environment
     const item = row.item
     const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0, spoken: [] } : await providerSource(s, row)
@@ -234,7 +234,8 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
 
     // a source in one language says which one, also where its sound is inside the picture
     let audioLanguage = source.spoken.length === 1 ? source.spoken[0]! : ""
-    const { height, bandwidth, picture, sound } = await streamOf(core, source, wantedQuality(row), item.dubbed)
+    const stream = await streamOf(core, source, wantedQuality(row), item.dubbed)
+    const { height, bandwidth, picture, sound } = stream
     if (picture) {
         await core.pause("offline: request")
         files.video = `video.${picture.hasMap ? "mp4" : "ts"}`
@@ -263,6 +264,8 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
         mark,
         others: source.others,
         host: hostOf(source.url),
+        direct: source,
+        stream,
         request: { id: item.id, url: parts[0]!.url, headers: source.headers, path: `${folder}/${files.video}`, title, parts, continueParts: true },
     }
 }
