@@ -180,6 +180,8 @@ const PICTURE_OUT = FadeOut.duration(180).easing(BAR_EASE)
 
 // The offline position is stored this often while playing, and on pause, close and end
 const OFFLINE_SAVE_EVERY_S = 15
+/** A connection that is back needs a moment until addresses resolve */
+const BACK_ONLINE_MS = 1500
 
 export function PlayerScreen({ info, loadingState, playbackError, onClose, offline, online, startingMediaId, failedStart, onRestart, onClearError }: {
     info: PlaybackInfo | null
@@ -519,6 +521,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             const at = playedRef.current.played || startPosition
             timeRef.current = { ...timeRef.current, currentTime: at }
             saveOffline(at, false)
+            setPosition(at)
             events.error(error)
             if (onlineEvents?.current) onlineEvents.current.error(error)
             else setVideoError(error)
@@ -724,6 +727,22 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         onClearError?.()
         setRetry(previous => ({ count: previous.count + 1, at }))
     }
+    // what broke off without a connection goes on by itself once it is back: one try, then the buttons stay
+    const lostRef = React.useRef(false)
+    const goOnline = React.useEffectEvent(() => {
+        if (online && retryBy !== null && retryBy !== "reopen" && !closingRef.current && AppState.currentState === "active") tryAgain()
+    })
+    React.useEffect(() => {
+        if (!errorText) lostRef.current = false
+        else if (!isOnline) lostRef.current = true
+        else if (lostRef.current) {
+            const timer = setTimeout(() => {
+                lostRef.current = false
+                goOnline()
+            }, BACK_ONLINE_MS)
+            return () => clearTimeout(timer)
+        }
+    }, [errorText, isOnline])
 
     // Showing and hiding the bars is only their opacity, on the UI thread (no scale, no layout)
     // The faded bars draw from a hardware layer (renderToHardwareTextureAndroid), so a fade frame only blends it; without

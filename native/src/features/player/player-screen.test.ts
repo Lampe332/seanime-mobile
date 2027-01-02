@@ -36,6 +36,11 @@ describe("player screen", () => {
         expect(source).toMatch(/const at = playedRef\.current\.played \|\| startPosition\s+timeRef\.current = \{ \.\.\.timeRef\.current, currentTime: at \}\s+saveOffline\(at, false\)/)
     })
 
+    it("goes on by itself once when the connection is back, only for what broke off without one", () => {
+        expect(source).toMatch(/else if \(!isOnline\) lostRef\.current = true\s+else if \(lostRef\.current\) \{/)
+        expect(source).toMatch(/lostRef\.current = false\s+goOnline\(\)\s+\}, BACK_ONLINE_MS\)/)
+    })
+
     it("does a seek made before the file was open once it is", () => {
         expect(source).toContain("const early = openedId.current === info?.id ? null : pendingSeek.current")
         expect(source).toContain("if (early) mpv.current?.seekTo(early.time)")
