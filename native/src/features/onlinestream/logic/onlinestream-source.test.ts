@@ -126,6 +126,12 @@ describe("Retry source", () => {
         expect(page).toMatch(/const selectEpisode = [\s\S]{0,160}if \(playSavedOffline\(number\)\) return\n\s+askPlayOnLoad\(playEpisodeKey\(mediaId, number\)\)/)
     })
 
+    it("plays on with what it finds first: not held to the source of before, and never paused", () => {
+        const page = readFileSync(join(__dirname, "../onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
+        expect(page).toMatch(/setAudioPin\(current => current && \{ \.\.\.current, source: undefined \}\)\n\s+setRetrying\(sourceRequest\)/)
+        expect(readFileSync(join(__dirname, "use-stream-place.ts"), "utf8")).toMatch(/startAgain = [\s\S]{0,420}setStartPlaying\(true\)/)
+    })
+
     it("the page counts the new attempt only after the refetch", () => {
         const page = readFileSync(join(__dirname, "../onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
         const retry = page.slice(page.indexOf("const retrySource = "), page.indexOf("// ── Starting playback"))

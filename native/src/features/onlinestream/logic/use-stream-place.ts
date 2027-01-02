@@ -34,6 +34,8 @@ export function useStreamPlace() {
     const startAgain = (seconds?: number) => {
         if (seconds !== undefined) setStartSeconds(seconds)
         setStartPaused(false)
+        // asked for by a tap, or by itself where it played: it plays, also when its source is settled only on a second load
+        setStartPlaying(true)
     }
     /** The player closed */
     const closed = () => {

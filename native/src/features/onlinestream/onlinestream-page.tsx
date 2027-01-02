@@ -230,6 +230,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         clearError()
         cycler.clearFailure()
         clearStream()
+        // the first part of the new answer may lack the source held so far: what plays instead stays when that one comes
+        setAudioPin(current => current && { ...current, source: undefined })
         setRetrying(sourceRequest)
         // a source that is there gave a dead stream: the core would hand out the same kept address again
         const answer: Promise<unknown> = episodeSource && !episodeSourceError && provider && currentEpisodeNumber !== null

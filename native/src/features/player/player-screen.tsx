@@ -931,7 +931,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     if (seekOver(pendingSeek.current, p)) pendingSeek.current = null
                     const target = pendingSeek.current?.time ?? null
                     // not a place anybody watched: saved, the episode counted as watched and started at its end
-                    if ((target !== null || !track.seeking) && strayedToEnd(p, d, track.previous, target)) return
+                    if (brokeOffRef.current || ((target !== null || !track.seeking) && strayedToEnd(p, d, track.previous, target))) return
                     timeRef.current = { ...timeRef.current, currentTime: p, duration: d }
                     // in picture in picture too: no bars are mounted there to redraw, but skipping by itself reads this time
                     timeStore.set(seekSettling(pendingSeek.current, p) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
