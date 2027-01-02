@@ -146,11 +146,11 @@ export function chosenOf(s: Service, row: Row, sources: Json[]): Found & { ofSer
     const named = sourcesInOrder(sources, item.server, wantedQuality(row))
     const awake = named.filter(source => (s.resting.get(hostOf(text(source.url))) ?? 0) <= s.environment.core.now())
     const usable = awake.length > 0 ? awake : named
-    // those before it refused; the last one is asked again when none is left
+    // those before it refused; while all rest there is no other one to go to; the last one is asked again when none is left
     const place = Math.min(row.source.spare ?? 0, usable.length - 1)
     const chosen = usable[place]
     if (!chosen) throw new CoreError(`${item.provider}: no video sources found for episode ${item.episode}`, 404)
-    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server), others: usable.length - 1 - place,
+    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server), others: awake.length > 0 ? usable.length - 1 - place : 0,
         spoken: Array.isArray(chosen.audioLanguages) ? chosen.audioLanguages.map(text) : [],
         ofServer: sources.filter(other => text(other.server) === text(chosen.server)) }
 }
@@ -221,10 +221,13 @@ function markOf(row: Row, source: Found, height: number, bandwidth: number, part
  * The loader's request for an episode, the names its files will have and the quality they have. The subtitles come first: they are small, and
  * the bar then runs with the picture's parts to its end.
  */
-export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number, host: string, direct: Direct, stream: Stream }> {
+export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, direct: Direct, stream: Stream }> {
     const { core, device } = s.environment
     const item = row.item
     const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0, spoken: [] } : chosenOf(s, row, await sourcesFor(s, row))
+    // noted before anything is asked of it: a playlist that fails must find the way to the next source too
+    row.host = hostOf(source.url)
+    row.source = { ...row.source, others: source.others || undefined }
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
@@ -267,8 +270,6 @@ export async function planOf(s: Service, row: Row): Promise<{ request: LoaderReq
         audioLanguage,
         quality: qualityName(height),
         mark,
-        others: source.others,
-        host: hostOf(source.url),
         direct: source,
         stream,
         request: { id: item.id, url: parts[0]!.url, headers: source.headers, path: `${folder}/${files.video}`, title, parts, continueParts: true },
@@ -303,8 +304,15 @@ function finalAnswer(error: CoreError): boolean {
 /**
  * A refusal that describes the moment is tried again (loader.ts). Any other refusal of an address the provider gave
  * gets one new try with a freshly asked source: such addresses run out. Refused again, it is the turn of the provider's
- * next source (queue.ts `failed`). The player's own address cannot be asked anew.
+ * next source (queue.ts `failed`). The player's own address cannot be asked anew; where the request named its
+ * provider, the next try asks that one instead.
  */
 export function refusedAgain(row: Row, status: number | null): boolean {
-    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (!row.source.direct && (row.tries === 0 || (row.source.others ?? 0) > 0))
+    if (worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status })) return true
+    if (row.source.direct) {
+        if (row.item.provider === "") return false
+        row.source = { ...row.source, direct: undefined }
+        return true
+    }
+    return row.tries === 0 || (row.source.others ?? 0) > 0
 }

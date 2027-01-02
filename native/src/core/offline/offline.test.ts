@@ -120,6 +120,8 @@ const direct = (more: Record<string, unknown> = {}) => ({
 const itemOf = async (id: string) => (await offlineSnapshot(environment())).items.find(item => item.id === id)
 const statusOf = async (id: string) => (await itemOf(id))?.status
 const reaches = (id: string, status: string) => vi.waitFor(async () => expect(await statusOf(id)).toBe(status))
+/** What the queue does on its own after an event has had its turn */
+const settled = () => new Promise(resolve => setTimeout(resolve, 30))
 /** A request that looks at the queue again, as any change of it does */
 const lookAgain = () => offlineBatch(environment(), batch([]))
 const failedEvent = (id: string, kind: "CONNECTION" | "STORAGE_FULL" | "SOURCE_REFUSED" | "CANCELLED" | "UNKNOWN", httpStatus: number | null = null): LoaderEvent => ({ type: "failed", id, kind, httpStatus, message: `${kind} happened` })
@@ -1045,10 +1047,16 @@ describe("several things at once", () => {
         events.length = 0
         const free = await fullStorage()
         t.send(failedEvent("105333-1-sub", "STORAGE_FULL"))
-        await vi.waitFor(async () => expect(await itemOf("105333-3-sub")).toMatchObject({ status: "failed", failure: "STORAGE_FULL" }))
-        expect(await itemOf("105333-1-sub")).toMatchObject({ status: "failed", failure: "STORAGE_FULL" })
+        await reaches("105333-1-sub", "failed")
+        expect(await itemOf("105333-1-sub")).toMatchObject({ failure: "STORAGE_FULL" })
+        // the next one is not burnt on a storage that is known to be full, and the one on its way goes on
+        await settled()
+        expect(await statusOf("105333-3-sub")).toBe("queued")
+        expect(await statusOf("105333-2-sub")).toBe("downloading")
         expect(events.some(event => event.type === OFFLINE_EVENT), "the screens hear of it").toBe(true)
         await free()
+        await offlineAction(environment(), { id: "105333-1-sub", action: "retry" })
+        await reaches("105333-1-sub", "downloading")
     })
 
     it("a playlist the phone's own fetch could not load counts as no connection and is asked for again", async () => {
@@ -1136,5 +1144,265 @@ describe("the quality", () => {
         const stored = (await db.select().from(offlineItems))[0]!
         await db.update(offlineItems).set({ item: { ...(stored.item as Record<string, unknown>), quality: "480p" }, source: {} })
         expect(await itemOf("105333-1-sub")).toMatchObject({ status: "ready", quality: "Auto" })
+    })
+})
+
+describe("a queue that lasts", () => {
+    const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1)
+    const idOfEpisode = (number: number) => `105333-${number}-sub`
+    const rowsOnDisk = async () => (await database!).select().from(offlineItems)
+    const run = async (statement: string) => (await openDatabaseSync("core.db").prepareAsync(statement)).executeForRawResultAsync([])
+    const notices = () => {
+        const told: string[] = []
+        t.device.notify = (item, outcome) => void told.push(`${outcome} ${item.id}`)
+        return told
+    }
+    const german = (name: string, more: Record<string, unknown> = {}) => ({ server: "German", audioLanguages: ["de"], headers: {}, url: `https://${name}.example/1.mp4`, quality: "1080p", type: "mp4", ...more })
+    const loaded = () => t.requests.at(-1)?.parts?.[0]?.url
+
+    it("counts the tries of sources that all rest, instead of asking them in a circle (1)", async () => {
+        answer = async () => ({ videoSources: [german("best"), german("spare")] })
+        await offlineBatch(environment(), batch([1], { server: "German", quality: "1080p" }))
+        const refuse = async () => {
+            await reaches(idOfEpisode(1), "downloading")
+            t.send({ ...failedEvent(idOfEpisode(1), "SOURCE_REFUSED", 429), retryAfterMs: 3_500_000 } as LoaderEvent)
+            await settled()
+        }
+        await refuse()
+        await refuse()
+        expect(await statusOf(idOfEpisode(1))).toBe("queued")
+        now += LONGEST_WAIT_MS + 1
+        await lookAgain()
+        // both still rest: one is asked all the same, and its refusal is a try
+        await refuse()
+        expect(t.requests).toHaveLength(3)
+        expect(await statusOf(idOfEpisode(1))).toBe("queued")
+        expect((await rowsOnDisk())[0]).toMatchObject({ tries: 2, retryAt: now + LONGEST_WAIT_MS })
+    })
+
+    it("goes to the next source when the playlist itself is refused (2)", async () => {
+        answer = async () => ({ videoSources: [german("best", { url: "https://best.example/1.m3u8", type: "m3u8" }), german("spare")] })
+        pages.set("https://best.example/1.m3u8", 403)
+        await offlineBatch(environment(), batch([1], { server: "German", quality: "1080p" }))
+        for (const pause of RETRY_PAUSES_MS.slice(0, 2)) {
+            await settled()
+            now += pause + 1
+            await lookAgain()
+        }
+        await reaches(idOfEpisode(1), "downloading")
+        expect(loaded()).toBe("https://spare.example/1.mp4")
+    })
+
+    /** Every episode on its way loses its connection, until the queue starts no more */
+    const breakAll = async () => {
+        for (let round = 0; round < 20; round++) {
+            await settled()
+            const items = (await offlineSnapshot(environment())).items.filter(item => item.status === "downloading")
+            if (items.length === 0) return
+            for (const item of items) t.send(failedEvent(item.id, "CONNECTION"))
+        }
+    }
+
+    it("waits as a whole when one episode after the other finds no connection, and says it once (3)", async () => {
+        const told = notices()
+        await offlineBatch(environment(), batch(numbers(8)))
+        for (let round = 0; round < 7; round++) {
+            await breakAll()
+            now += LONGEST_WAIT_MS + 1
+            await lookAgain()
+        }
+        await breakAll()
+        const { items } = await offlineSnapshot(environment())
+        expect(items.map(item => item.status)).toEqual(numbers(8).map(() => "queued"))
+        expect(told).toHaveLength(1)
+        // no more than three episodes of a round were asked for it
+        expect(t.requests.length).toBeLessThan(30)
+
+        // the same network told again changes nothing; another one wakes the queue at once
+        const before = t.requests.length
+        t.setNetwork({ ...WIFI })
+        await settled()
+        expect(t.requests).toHaveLength(before)
+        t.setNetwork(MOBILE)
+        await vi.waitFor(() => expect(t.requests).toHaveLength(before + AT_ONCE))
+    })
+
+    it("one dead episode between good ones fails alone (3)", async () => {
+        await offlineBatch(environment(), batch(numbers(2)))
+        for (let round = 0; round <= RETRY_PAUSES_MS.length; round++) {
+            await reaches(idOfEpisode(1), "downloading")
+            t.send({ type: "progress", id: idOfEpisode(2), bytes: 1000 * (round + 1), total: 1_000_000 } as LoaderEvent)
+            t.send(failedEvent(idOfEpisode(1), "CONNECTION"))
+            await settled()
+            now += LONGEST_WAIT_MS + 1
+            await lookAgain()
+        }
+        expect(await itemOf(idOfEpisode(1))).toMatchObject({ status: "failed", failure: "CONNECTION" })
+        expect(await statusOf(idOfEpisode(2))).toBe("downloading")
+    })
+
+    it("holds at a full storage with one notice, and goes on after Retry and at the next start (4)", async () => {
+        const told = notices()
+        await offlineBatch(environment(), batch(numbers(5)))
+        await reaches(idOfEpisode(2), "downloading")
+        t.send(failedEvent(idOfEpisode(1), "STORAGE_FULL"))
+        t.send(failedEvent(idOfEpisode(2), "STORAGE_FULL"))
+        await settled()
+        await lookAgain()
+        await settled()
+        expect((await offlineSnapshot(environment())).items.map(item => item.status).sort()).toEqual(["failed", "queued", "queued", "queued", "queued"])
+        expect(told).toEqual([`failed ${idOfEpisode(1)}`])
+        expect(t.requests).toHaveLength(2)
+        await offlineAction(environment(), { id: idOfEpisode(1), action: "retry" })
+        await vi.waitFor(() => expect(t.requests).toHaveLength(4))
+        t.send(failedEvent(idOfEpisode(1), "STORAGE_FULL"))
+        await reaches(idOfEpisode(1), "failed")
+        await forgetOfflineService()
+        await offlineSnapshot(environment())
+        await vi.waitFor(() => expect(t.requests.length).toBeGreaterThan(4))
+    })
+
+    it("goes on after something was removed from a full storage (4)", async () => {
+        await offlineBatch(environment(), batch(numbers(3)))
+        await reaches(idOfEpisode(2), "downloading")
+        t.send(failedEvent(idOfEpisode(1), "STORAGE_FULL"))
+        await reaches(idOfEpisode(1), "failed")
+        await settled()
+        expect(t.requests).toHaveLength(2)
+        await offlineAction(environment(), { id: idOfEpisode(1), action: "remove" })
+        await reaches(idOfEpisode(3), "downloading")
+    })
+
+    it("asks the provider when the player's own address has run out and the request named one (7)", async () => {
+        await offlineDownload(environment(), direct({ provider: "prov", server: "First" }))
+        await reaches("7-3-sub", "downloading")
+        t.send(failedEvent("7-3-sub", "SOURCE_REFUSED", 403))
+        await reaches("7-3-sub", "queued")
+        now += RETRY_PAUSES_MS[0]! + 1
+        await lookAgain()
+        await reaches("7-3-sub", "downloading")
+        expect(asked).toEqual([{ episodeNumber: 3, refresh: true }])
+        expect(t.requests.at(-1)?.parts?.map(part => part.url)).toContain("https://cdn.example/3.mp4")
+    })
+
+    it("puts hundreds of episodes in with a handful of statements, in their order (5)", async () => {
+        await offlineSnapshot(environment())
+        const db = await database!
+        const insert = vi.spyOn(db, "insert")
+        const select = vi.spyOn(db, "select")
+        t.setNetwork({ known: true, connected: false, metered: false })
+        expect(await offlineBatch(environment(), batch(numbers(700)))).toBe(700)
+        expect(insert.mock.calls.length).toBeLessThan(10)
+        expect(select.mock.calls.length).toBeLessThan(10)
+        insert.mockRestore()
+        select.mockRestore()
+        await forgetOfflineService()
+        expect((await offlineSnapshot(environment())).items.map(item => Number(item.episode))).toEqual(numbers(700))
+    })
+
+    it("a batch that cannot be written down leaves the queue as it was (5)", async () => {
+        await offlineBatch(environment(), batch([1]))
+        await reaches(idOfEpisode(1), "downloading")
+        await run("CREATE TRIGGER full_storage BEFORE INSERT ON offline_items WHEN NEW.id = '105333-3-sub' BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+        await expect(offlineBatch(environment(), batch([2, 3, 4]))).rejects.toThrow()
+        await run("DROP TRIGGER full_storage")
+        const shown = (await offlineSnapshot(environment())).items.map(item => item.id)
+        expect(shown).toEqual([idOfEpisode(1)])
+        expect((await rowsOnDisk()).map(row => row.id)).toEqual(shown)
+    })
+
+    it("a stream's measured size outlasts a restart (11)", async () => {
+        pages.set("https://cdn.example/1.m3u8", "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\na.ts\n#EXTINF:10,\nb.ts\n#EXT-X-ENDLIST\n")
+        for (const part of ["a", "b"]) pieces.set(`https://cdn.example/${part}.ts`, "bytes 0-0/5000000")
+        answer = async () => ({ videoSources: [{ server: "First", headers: {}, url: "https://cdn.example/1.m3u8", quality: "auto", type: "m3u8", subtitles: [] }] })
+        await offlineBatch(environment(), batch([1]))
+        await vi.waitFor(async () => expect((await itemOf(idOfEpisode(1)))?.size).toBeGreaterThan(0))
+        const size = (await itemOf(idOfEpisode(1)))!.size
+        await settled()
+        await forgetOfflineService()
+        t.statuses.set(idOfEpisode(1), { state: "running", bytes: 10, total: null } as unknown as LoaderStatus)
+        expect((await itemOf(idOfEpisode(1)))?.size).toBe(size)
+    })
+
+    const fullStorage = async () => {
+        await run("CREATE TRIGGER full_storage BEFORE INSERT ON offline_items BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+        return () => run("DROP TRIGGER full_storage")
+    }
+
+    it("pause and the Wi-Fi rule stop the loader also when the note finds no room (13)", async () => {
+        await offlineBatch(environment(), batch([1, 2]))
+        await reaches(idOfEpisode(2), "downloading")
+        const free = await fullStorage()
+        await offlineAction(environment(), { id: idOfEpisode(1), action: "pause" }).catch(() => undefined)
+        expect(t.calls).toContain(`cancel ${idOfEpisode(1)}`)
+        t.setNetwork({ known: true, connected: false, metered: false })
+        await vi.waitFor(() => expect(t.calls).toContain(`cancel ${idOfEpisode(2)}`))
+        await free()
+    })
+
+    it("starts with a full storage that refuses every note (a)", async () => {
+        await offlineBatch(environment(), batch([1, 2, 3]))
+        await reaches(idOfEpisode(2), "downloading")
+        await forgetOfflineService()
+        t.statuses.set(idOfEpisode(1), { state: "done", bytes: 10, total: 10 } as unknown as LoaderStatus)
+        const free = await fullStorage()
+        expect((await offlineSnapshot(environment())).items).toHaveLength(3)
+        await free()
+    })
+
+    it("an end told while the start still asks the loader is noticed once (b)", async () => {
+        const told = notices()
+        await offlineBatch(environment(), batch([1]))
+        await reaches(idOfEpisode(1), "downloading")
+        await forgetOfflineService()
+        t.device.loader.status = async id => {
+            t.send({ type: "done", id, bytes: 1000, resumedFrom: 0 } as LoaderEvent)
+            await settled()
+            return { state: "done", bytes: 1000, total: 1000 } as unknown as LoaderStatus
+        }
+        await reaches(idOfEpisode(1), "ready")
+        await settled()
+        expect(told).toEqual([`finished ${idOfEpisode(1)}`])
+    })
+
+    it("builds only the entries anew that changed (6)", async () => {
+        await offlineBatch(environment(), batch(numbers(5)))
+        await reaches(idOfEpisode(2), "downloading")
+        const before = (await offlineSnapshot(environment())).items
+        t.send({ type: "progress", id: idOfEpisode(1), bytes: 500, total: 1000 } as LoaderEvent)
+        const after = (await offlineSnapshot(environment())).items
+        expect(after[0]).not.toBe(before[0])
+        expect(after[0]?.bytes).toBe(500)
+        for (const index of [1, 2, 3, 4]) expect(after[index]).toBe(before[index])
+    })
+
+    it("one action goes to several episodes with one answer to the screens; those that are gone are passed over (ids)", async () => {
+        await offlineBatch(environment(), batch(numbers(5)))
+        await reaches(idOfEpisode(2), "downloading")
+        await settled()
+        const ids = [...numbers(5).map(idOfEpisode), "105333-77-sub"]
+        const told = () => events.filter(event => event.type === OFFLINE_EVENT).length
+        for (const [action, status] of [["pause", "paused"], ["remove", undefined]] as const) {
+            events.length = 0
+            expect(await offlineAction(environment(), { ids, action })).toBe(true)
+            for (const id of ids.slice(0, 5)) expect(await statusOf(id)).toBe(status)
+            await settled()
+            expect(told(), action).toBe(1)
+        }
+        expect(await rowsOnDisk()).toHaveLength(0)
+        expect(t.calls.filter(call => call.startsWith("cancel"))).toEqual(expect.arrayContaining([`cancel ${idOfEpisode(1)}`, `cancel ${idOfEpisode(2)}`]))
+        expect(t.requests, "nothing starts in between").toHaveLength(2)
+        expect(await offlineAction(environment(), { ids: ["105333-77-sub"], action: "resume" })).toBe(true)
+        await expect(offlineAction(environment(), { id: "105333-77-sub", action: "resume" })).rejects.toThrow("invalid id")
+    })
+
+    it("an episode whose removal failed can be queued again", async () => {
+        await offlineBatch(environment(), batch([1]))
+        await reaches(idOfEpisode(1), "downloading")
+        await run("CREATE TRIGGER no_delete BEFORE DELETE ON offline_items BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+        await expect(offlineAction(environment(), { id: idOfEpisode(1), action: "remove" })).rejects.toThrow()
+        expect(await statusOf(idOfEpisode(1))).toBe("downloading")
+        expect(await offlineBatch(environment(), batch([1, 2]))).toBe(1)
+        await run("DROP TRIGGER no_delete")
     })
 })

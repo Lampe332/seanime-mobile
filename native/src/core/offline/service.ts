@@ -5,7 +5,7 @@ import { inOrder } from "../database/database"
 import { offlineItems, offlineMoves, offlineSettings } from "../database/schema"
 import { oldEpisodes } from "./legacy"
 import type { OfflineEnvironment, OfflineItem, Row, Service } from "./types"
-import { change, finish, networkChanged, onLoaderEvent, pump, rowOf, store, tell, unasked, UNKNOWN_NETWORK } from "./queue"
+import { change, finish, networkChanged, onLoaderEvent, pump, rowOf, store, tell, unasked, UNKNOWN_NETWORK, wakeBroken } from "./queue"
 
 let service: Promise<Service> | null = null
 let filesRoot: string | null = null
@@ -56,6 +56,10 @@ async function start(environment: OfflineEnvironment): Promise<Service> {
         wifiOnly: (await database.select().from(offlineSettings))[0]?.wifiOnly ?? false,
         network: await environment.device.network().catch(() => UNKNOWN_NETWORK),
         active: new Set(), resting: new Map(),
+        broken: new Set(),
+        holdUntil: 0,
+        holds: 0,
+        full: false,
         turns: new Map(),
         leaving: new Map(),
         ends: [],
@@ -74,21 +78,26 @@ async function start(environment: OfflineEnvironment): Promise<Service> {
     // the wait before a new try is over, told by the device because the timer may have stood still
     if (environment.device.onWake) s.ends.push(environment.device.onWake(() => unasked(s, "wake", async () => pump(s))))
     s.ends.push(environment.device.onNetwork(network => unasked(s, "network", async () => {
+        // the device also reports what stays the same: only another network ends a wait for the connection
+        if (network.known !== s.network.known || network.connected !== s.network.connected || network.metered !== s.network.metered) wakeBroken(s)
         s.network = network
         await networkChanged(s)
     })))
     // what was on its way when the app ended: finished meanwhile, still held by the system, or to be continued
+    // (a full storage refuses the notes of it: the downloads begin all the same)
     for (const row of s.rows.values()) {
         if (row.item.status !== "resolving" && row.item.status !== "downloading") continue
         const status = row.item.status === "downloading" ? await environment.device.loader.status(row.item.id).catch(() => null) : null
+        // an event of the loader was quicker
+        if (row.item.status !== "resolving" && row.item.status !== "downloading") continue
         if (status?.state === "done") {
-            await finish(s, row, status.bytes)
+            await finish(s, row, status.bytes).catch(() => undefined)
         }
         else if (status?.state === "running" || status?.state === "queued") {
             s.active.add(row.item.id)
         }
         else {
-            await change(s, row, { status: "queued" })
+            await change(s, row, { status: "queued" }).catch(() => undefined)
         }
     }
     // the network may be another one than when the app ended: what the system still holds may not load on it any more

@@ -245,11 +245,12 @@ export function needsProxy(source: StreamVideo) {
  * plays (that one carries the app's token; the server downloads from the provider itself and never sends its token
  * there). Offline downloads only take whole episode numbers.
  */
-export function onlineDownloadRequest({ media, episode, source, dubbed }: {
+export function onlineDownloadRequest({ media, episode, source, dubbed, provider }: {
     media: AnilistAnime
     episode: OnlineEpisode
     source: StreamVideo
     dubbed: boolean
+    provider?: string | null
 }): OfflineDownloadInput | null {
     if (!Number.isInteger(episode.number) || !source.url?.trim()) return null
     return {
@@ -266,6 +267,8 @@ export function onlineDownloadRequest({ media, episode, source, dubbed }: {
         episode: String(episode.number),
         dubbed,
         quality: source.quality,
+        provider: provider ?? "",
+        server: source.server,
         title: media.title?.userPreferred || media.title?.romaji || "",
         coverUrl: media.coverImage?.extraLarge || media.coverImage?.large || "",
         bannerUrl: media.bannerImage || "",

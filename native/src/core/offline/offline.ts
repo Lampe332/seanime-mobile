@@ -1,6 +1,6 @@
 // geschrieben nach: Befund der Offline-Schnittstellen der App (Form von Snapshot, Item und Ereignis: native/src/api/types MobileOffline_*, Aufrufer und Felder der Anfragen in native/src/api/hooks/mobile-offline.hooks.ts, offline-library.ts, onlinestream-source.ts), docs/NATIVE-UMBAU.md (Verhalten: Warteschlange, „Nur WLAN“, Fehlerklassen, Ablage je Folge, Fortsetzen), docs/EIGENER-KERN.md §4m (Quelle über die Erweiterung) und §4o (Lader, Phase 4b-B; Hintergrund-Kette, Bremse, Bilder und Angaben, Phase 4b-C1; alte Downloads des Servers, Phase 4c), RFC 9110 §10.2.3 (Retry-After), React-Native-Doku „Headless JS“ (Zeitgeber, während die App nicht vorn ist); kein Server-Quelltext
 
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { inOrder } from "../database/database"
 import { anilistMedia, offlineItems, offlineSettings, watchPositions } from "../database/schema"
 import { CoreError, errorText } from "../errors"
@@ -10,7 +10,7 @@ import { storedEntry } from "../anilist/store"
 import { episodesToPrefetch, prefetchBlock, watchingEpisode } from "./prefetch"
 import { isRecord, type Json, recordOf, text, withoutUndefined } from "../values"
 import type { OfflineEnvironment, OfflineItem, OfflineSnapshot, Row, Service, Source } from "./types"
-import { change, networkChanged, pump, snapshotOf, store, tell, wantsToLoad } from "./queue"
+import { changeAll, networkChanged, pump, snapshotOf, store, tell, wakeBroken, wantsToLoad } from "./queue"
 import { assetsOf, handedOn, oldAssets, rememberOld, serviceOf } from "./service"
 import { headersOf, picturesOf, subtitlesOf } from "./plan"
 
@@ -67,49 +67,73 @@ async function detailsOf(s: Service, mediaId: number): Promise<Partial<OfflineIt
 }
 
 /**
- * Puts an episode at the end of the queue. One that is already there stays as it is, unless it has failed: then it is
- * queued anew with what the request says. Returns the row and whether it was put in now.
+ * Puts episodes of one anime at the end of the queue, written down together. One that is already there stays as it is,
+ * unless it has failed: then it is queued anew with what the request says. Returns the rows and whether each was put in now.
  */
-async function enqueue(s: Service, wanted: NewEpisode, source: Source): Promise<{ row: Row, added: boolean }> {
-    const id = idOf(wanted.mediaId, wanted.episode, wanted.dubbed)
+async function enqueue(s: Service, wanted: NewEpisode[], source: Source): Promise<{ row: Row, added: boolean }[]> {
+    if (wanted.length === 0) return []
+    const ids = wanted.map(one => idOf(one.mediaId, one.episode, one.dubbed))
     // everything waited for comes before the look at the queue: from there on no other request comes in between
-    const details = await detailsOf(s, wanted.mediaId)
-    while (s.leaving.has(id)) await s.leaving.get(id)
-    const known = s.rows.get(id)
-    if (known && known.item.status !== "failed") {
-        // queued ahead and now wanted by the user: it loads like every other episode
-        if (known.item.wifiOnly === true && wanted.wifiOnly !== true) await change(s, known, { wifiOnly: undefined })
-        return { row: known, added: false }
+    const details = await detailsOf(s, wanted[0]!.mediaId)
+    for (let id = ids.find(one => s.leaving.has(one)); id !== undefined; id = ids.find(one => s.leaving.has(one))) await s.leaving.get(id)
+    let last = [...s.rows.values()].reduce((highest, row) => Math.max(highest, row.item.order), 0)
+    const fresh: { row: Row, known: Row | undefined }[] = []
+    const widened: Row[] = []
+    const result = wanted.map((one, index) => {
+        const id = ids[index]!
+        const known = s.rows.get(id)
+        if (known && known.item.status !== "failed") {
+            // queued ahead and now wanted by the user: it loads like every other episode
+            if (known.item.wifiOnly === true && one.wifiOnly !== true) widened.push(known)
+            return { row: known, added: false }
+        }
+        const item: OfflineItem = {
+            ...details,
+            ...withoutUndefined(Object.fromEntries(Object.entries(one).map(([name, value]) => [name, value === "" ? undefined : value])) as Partial<NewEpisode>),
+            id,
+            key: one.key || id,
+            status: "queued",
+            ready: false,
+            mediaId: one.mediaId,
+            provider: one.provider,
+            episode: one.episode,
+            dubbed: one.dubbed,
+            quality: one.quality,
+            server: one.server,
+            // not known before the files are there; the screens compare by `dubbed` then
+            audioLanguage: "",
+            progress: 0,
+            bytes: 0,
+            position: known?.item.position ?? 0,
+            ...(known?.item.positionAt ? { positionAt: known.item.positionAt } : {}),
+            files: {},
+            order: known?.item.order ?? ++last,
+            metadataSaved: false,
+        }
+        // a failed run may have left parts; "": nothing says what they belong to
+        const row: Row = { item, source: known ? { ...source, kept: known.source.kept ?? "" } : source, tries: 0, retryAt: 0 }
+        s.rows.set(id, row)
+        fresh.push({ row, known })
+        return { row, added: true }
+    })
+    try {
+        await store(s, ...fresh.map(one => one.row))
     }
-    const order = known?.item.order ?? [...s.rows.values()].reduce((highest, row) => Math.max(highest, row.item.order), 0) + 1
-    const item: OfflineItem = {
-        ...details,
-        ...withoutUndefined(Object.fromEntries(Object.entries(wanted).map(([name, value]) => [name, value === "" ? undefined : value])) as Partial<NewEpisode>),
-        id,
-        key: wanted.key || id,
-        status: "queued",
-        ready: false,
-        mediaId: wanted.mediaId,
-        provider: wanted.provider,
-        episode: wanted.episode,
-        dubbed: wanted.dubbed,
-        quality: wanted.quality,
-        server: wanted.server,
-        // not known before the files are there; the screens compare by `dubbed` then
-        audioLanguage: "",
-        progress: 0,
-        bytes: 0,
-        position: known?.item.position ?? 0,
-        ...(known?.item.positionAt ? { positionAt: known.item.positionAt } : {}),
-        files: {},
-        order,
-        metadataSaved: false,
+    catch (error) {
+        // not written down, the request fails: the queue is what it was before it
+        for (const { row, known } of fresh) {
+            const id = row.item.id
+            if (s.rows.get(id) !== row) continue
+            s.active.delete(id)
+            if (known) s.rows.set(id, known)
+            else s.rows.delete(id)
+        }
+        tell(s)
+        pump(s)
+        throw error
     }
-    // a failed run may have left parts; "": nothing says what they belong to
-    const row: Row = { item, source: known ? { ...source, kept: known.source.kept ?? "" } : source, tries: 0, retryAt: 0 }
-    s.rows.set(id, row)
-    await store(s, row)
-    return { row, added: true }
+    if (widened.length > 0) await changeAll(s, widened, { wifiOnly: undefined })
+    return result
 }
 
 // ---- the answers ----
@@ -128,11 +152,10 @@ export async function offlineBatch(environment: OfflineEnvironment, body: unknow
     const provider = text(request.provider)
     if (provider === "") throw new CoreError("provider is required", 400)
     const s = await serviceOf(environment)
-    let added = 0
-    for (const episode of (Array.isArray(request.episodes) ? request.episodes : []).filter(isRecord)) {
+    const wanted = (Array.isArray(request.episodes) ? request.episodes : []).filter(isRecord)
         // downloads take whole episode numbers only
-        if (typeof episode.number !== "number" || !Number.isInteger(episode.number) || episode.number < 0) continue
-        const result = await enqueue(s, {
+        .filter(episode => typeof episode.number === "number" && Number.isInteger(episode.number) && episode.number >= 0)
+        .map((episode): NewEpisode => ({
             key: "",
             mediaId,
             provider,
@@ -146,10 +169,13 @@ export async function offlineBatch(environment: OfflineEnvironment, body: unknow
             episodeTitle: text(episode.title),
             episodeImageUrl: text(episode.image),
             episodeDescription: text(episode.description),
-        }, {})
-        if (result.added) added += 1
+        }))
+    const added = (await enqueue(s, wanted, {})).filter(result => result.added).length
+    if (added > 0) {
+        // wanted now: a storage that is still full says so again
+        s.full = false
+        tell(s)
     }
-    if (added > 0) tell(s)
     pump(s)
     return added
 }
@@ -163,93 +189,125 @@ export async function offlineDownload(environment: OfflineEnvironment, body: unk
     const episode = text(request.episode)
     if (!/^\d+$/.test(episode)) throw new CoreError("episode is required", 400)
     const s = await serviceOf(environment)
-    const { row, added } = await enqueue(s, {
+    const [result] = await enqueue(s, [{
         key: text(request.key),
         mediaId,
-        provider: "",
+        // where the address came from, when the request says so: asked once the address has run out
+        provider: text(request.provider),
         episode,
         dubbed: request.dubbed === true,
         quality: text(request.quality) || "Auto",
-        server: "",
+        server: text(request.server),
         title: text(request.title),
         coverUrl: text(request.coverUrl),
         bannerUrl: text(request.bannerUrl),
         episodeTitle: text(request.episodeTitle),
         episodeImageUrl: text(request.episodeImageUrl),
         episodeDescription: text(request.episodeDescription),
-    }, { direct: { url, type: text(request.type), headers: headersOf(request.headers), subtitles: subtitlesOf(request.subtitles) } })
-    if (added) tell(s)
+    }], { direct: { url, type: text(request.type), headers: headersOf(request.headers), subtitles: subtitlesOf(request.subtitles) } })
+    if (result!.added) {
+        s.full = false
+        tell(s)
+    }
     pump(s)
-    return withoutUndefined({ ...row.item })
+    return withoutUndefined({ ...result!.row.item })
 }
 
-/** POST /api/v1/mobile-offline/action: pause, resume, retry, remove */
+/**
+ * What an action makes of an episode it applies to; null: it stays as it is. The tries begin anew when it goes on,
+ * after a failure also with the provider's first source.
+ */
+const ACTIONS: Record<string, { applies: (row: Row) => boolean, fields: Partial<OfflineItem> }> = {
+    pause: { applies: wantsToLoad, fields: { status: "paused" } },
+    resume: { applies: row => row.item.status === "paused", fields: { status: "queued" } },
+    retry: { applies: row => row.item.status === "failed", fields: { status: "queued", failure: undefined, error: undefined } },
+}
+
+/**
+ * POST /api/v1/mobile-offline/action: pause, resume, retry, remove; for one episode (`id`) or several at once (`ids`,
+ * those that are not there any more are passed over)
+ */
 export async function offlineAction(environment: OfflineEnvironment, body: unknown): Promise<true> {
     const request = recordOf(body)
     const s = await serviceOf(environment)
-    const row = s.rows.get(text(request.id))
-    if (!row) throw new CoreError("invalid id")
-    const { loader } = s.environment.device
-    const id = row.item.id
-    switch (request.action) {
-        case "pause":
-            if (wantsToLoad(row)) {
-                await change(s, row, { status: "paused" })
+    const several = Array.isArray(request.ids) ? request.ids.map(text) : null
+    const rows = [...new Set([text(request.id), ...several ?? []])].map(id => s.rows.get(id)).filter(row => row !== undefined)
+    if (rows.length === 0 && !several) throw new CoreError("invalid id")
+    const action = Object.hasOwn(ACTIONS, text(request.action)) ? ACTIONS[text(request.action)]! : null
+    if (!action && request.action !== "remove") throw new CoreError("invalid action", 400)
+    try {
+        if (!action) {
+            await removeRows(s, rows)
+            return true
+        }
+        const changing = rows.filter(action.applies)
+        if (request.action === "pause") {
+            try {
+                await changeAll(s, changing, action.fields)
+            }
+            finally {
                 // the part on disk stays for the time it goes on
-                await loader.cancel(id).catch(() => undefined)
+                for (const row of changing) await s.environment.device.loader.cancel(row.item.id).catch(() => undefined)
             }
-            break
-        case "resume":
-            if (row.item.status === "paused") {
-                row.tries = 0
-                row.retryAt = 0
-                await change(s, row, { status: "queued" })
-            }
-            break
-        case "retry":
-            if (row.item.status === "failed") {
-                row.tries = 0
-                row.retryAt = 0
-                row.source = { ...row.source, spare: undefined, others: undefined }
-                await change(s, row, { status: "queued", failure: undefined, error: undefined })
-            }
-            break
-        case "remove":
-            await removeRow(s, row)
-            break
-        default:
-            throw new CoreError("invalid action", 400)
+            return true
+        }
+        for (const row of changing) {
+            row.tries = 0
+            row.retryAt = 0
+            if (request.action === "retry") row.source = { ...row.source, spare: undefined, others: undefined }
+        }
+        // the user wants to go on: what held the whole queue is tried anew
+        s.full = false
+        wakeBroken(s)
+        await changeAll(s, changing, action.fields)
+        return true
     }
-    pump(s)
-    return true
+    finally {
+        pump(s)
+    }
 }
 
-/** Removes an episode: its entry and its files, also those of an episode the server saved */
-async function removeRow(s: Service, row: Row): Promise<void> {
-    const id = row.item.id
+/** Removes episodes: their entries first, then their files, also those of an episode the server saved */
+async function removeRows(s: Service, wanted: Row[]): Promise<void> {
     // asked for twice at once: the first one does it
-    if (s.rows.get(id) !== row) return
-    let left = () => {}
-    s.leaving.set(id, new Promise(resolve => { left = resolve }))
-    s.rows.delete(id)
-    s.active.delete(id)
+    const rows = wanted.filter(row => s.rows.get(row.item.id) === row)
+    if (rows.length === 0) return
+    const left = new Map<string, () => void>()
+    for (const { item: { id } } of rows) {
+        s.leaving.set(id, new Promise(resolve => void left.set(id, resolve)))
+        s.rows.delete(id)
+        s.active.delete(id)
+        s.broken.delete(id)
+    }
+    const gone = (id: string) => {
+        s.leaving.delete(id)
+        left.get(id)?.()
+        left.delete(id)
+    }
     try {
         // the table first: a folder that cannot be deleted must not bring its episode back after a restart
         try {
             const database = await s.environment.core.database()
-            await inOrder(database, () => database.delete(offlineItems).where(eq(offlineItems.id, id)))
+            await inOrder(database, () => database.delete(offlineItems).where(inArray(offlineItems.id, rows.map(row => row.item.id))))
         }
         catch (error) {
-            s.rows.set(id, row)
-            if (row.item.status === "resolving" || row.item.status === "downloading") s.active.add(id)
+            for (const row of rows) {
+                s.rows.set(row.item.id, row)
+                if (row.item.status === "resolving" || row.item.status === "downloading") s.active.add(row.item.id)
+            }
             throw error
         }
         tell(s)
-        await removeFiles(s, row)
+        for (const row of rows) {
+            await removeFiles(s, row)
+            gone(row.item.id)
+        }
+        // there is room again
+        s.full = false
     }
     finally {
-        s.leaving.delete(id)
-        left()
+        // what could not be removed, for those who wait for it
+        for (const id of [...left.keys()]) gone(id)
     }
 }
 
@@ -278,10 +336,11 @@ async function removeFiles(s: Service, row: Row): Promise<void> {
 async function deleteWatched(s: Service, row: Row): Promise<void> {
     const mode = (await appSwitchesOf(s.environment.core)).deleteWatchedEpisodes
     const own = [...s.rows.values()].filter(other => !other.source.old)
-    for (const id of watchedToDelete(own.map(other => other.item), row.item, mode)) {
-        const other = s.rows.get(id)
-        if (other) await removeRow(s, other)
-    }
+    const rows = watchedToDelete(own.map(other => other.item), row.item, mode).map(id => s.rows.get(id)).filter(other => other !== undefined)
+    if (rows.length === 0) return
+    await removeRows(s, rows)
+    // the queue may have waited for the room
+    pump(s)
 }
 
 /** The app ended while a watched episode still played: what its player's stop would have deleted goes with the next start */
@@ -385,7 +444,7 @@ async function prefetch(s: Service, candidates: PrefetchCandidate[]): Promise<st
         for (const number of episodesToPrefetch(at, count, built.out, saved)) {
             const episode = built.episodes.find(other => other.episodeNumber === number) ?? {}
             const metadata = isRecord(episode.episodeMetadata) ? episode.episodeMetadata : {}
-            const result = await enqueue(s, {
+            const [result] = await enqueue(s, [{
                 key: "",
                 mediaId: candidate.mediaId,
                 provider: candidate.provider,
@@ -401,8 +460,8 @@ async function prefetch(s: Service, candidates: PrefetchCandidate[]): Promise<st
                 episodeDescription: text(metadata.summary) || text(metadata.overview),
                 // also after it is queued: never on mobile data, whatever the "Wi-Fi only" setting says
                 wifiOnly: true,
-            }, {})
-            if (result.added) added += 1
+            }], {})
+            if (result!.added) added += 1
         }
     }
     // an anime whose episodes can't be asked now does not hold up the others, nor what is queued already
@@ -451,6 +510,7 @@ export async function offlineNetwork(environment: OfflineEnvironment, body: unkn
     const s = await serviceOf(environment)
     const network = { known: true, connected: request.connected !== false, metered: request.metered === true }
     if (network.known !== s.network.known || network.connected !== s.network.connected || network.metered !== s.network.metered) {
+        wakeBroken(s)
         s.network = network
         await networkChanged(s)
     }

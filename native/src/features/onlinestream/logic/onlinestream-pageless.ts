@@ -75,7 +75,7 @@ function shownSource(online: OnlinePlayback, { list, episode }: StreamSources, s
     return {
         qualities: qualityNames(list.filter(entry => entry.server === source.server)),
         quality: source.quality,
-        download: episode && media ? onlineDownloadRequest({ media, episode, source, dubbed: online.params.dubbed }) : null,
+        download: episode && media ? onlineDownloadRequest({ media, episode, source, dubbed: online.params.dubbed, provider: online.params.provider }) : null,
     }
 }
 

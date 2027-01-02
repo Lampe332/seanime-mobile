@@ -1,5 +1,6 @@
 // geschrieben nach: docs/NATIVE-UMBAU.md (Warteschlange, „Nur WLAN“, Fehlerklassen, Fortsetzen), docs/EIGENER-KERN.md §4o (Hintergrund-Kette, Bremse), React-Native-Doku „Headless JS“ (Zeitgeber, während die App nicht vorn ist); kein Server-Quelltext
 
+import { sql } from "drizzle-orm"
 import { inOrder } from "../database/database"
 import { offlineItems } from "../database/schema"
 import { type LoaderEvent, worthAnotherTry } from "../download/loader"
@@ -23,6 +24,11 @@ const PROGRESS_EVERY_MS = 1_000
 export const LONGEST_WAIT_MS = 30 * 60_000
 /** A source that asks for more than this (some close for an hour after a few episodes) is left for another one */
 const LONG_WAIT_MS = 2 * 60_000
+
+/** So many episodes in a row without a connection: not one of them is at fault, the queue waits as a whole */
+const BROKEN_TOGETHER = 3
+/** The rows of one statement: SQLite takes 32766 values, a row has nine */
+const ROWS_AT_ONCE = 3_000
 
 export const UNKNOWN_NETWORK: OfflineNetwork = { known: false, connected: true, metered: false }
 
@@ -52,14 +58,24 @@ export const wantsToLoad = (row: Row) => row.item.status === "queued" || row.ite
 /** An episode saved before the loaded quality was noted knows only the wish: it claims none */
 const shownQuality = (row: Row): string => row.item.status === "ready" && row.source.wanted === undefined ? "Auto" : row.item.quality
 
+/** An entry as the screens get it, built anew only when it changed: of hundreds, mostly one moves */
+function shownItem(row: Row, now: number): OfflineItem {
+    const quality = shownQuality(row)
+    const retryAt = row.item.status === "queued" && row.retryAt > now ? row.retryAt : undefined
+    if (row.shown?.of !== row.item || row.shown.quality !== quality || row.shown.retryAt !== retryAt) {
+        row.shown = { of: row.item, quality, retryAt, item: withoutUndefined({ ...row.item, quality, files: { ...row.item.files }, retryAt }) }
+    }
+    return row.shown.item
+}
+
 export function snapshotOf(s: Service): OfflineSnapshot {
     const rows = [...s.rows.values()].sort((a, b) => a.item.order - b.item.order)
     const wanting = rows.filter(wantsToLoad)
     // waiting for Wi-Fi also when only episodes that load on Wi-Fi only are left to load
     const held = wanting.map(row => rowBlockOf(s, row))
+    const now = s.environment.core.now()
     return {
-        items: rows.map(row => withoutUndefined({ ...row.item, quality: shownQuality(row), files: { ...row.item.files },
-            retryAt: row.item.status === "queued" && row.retryAt > s.environment.core.now() ? row.retryAt : undefined })),
+        items: rows.map(row => shownItem(row, now)),
         wifiOnly: s.wifiOnly,
         network: { ...s.network },
         waiting: wanting.length === 0 ? "" : blockOf(s) || (held.every(block => block === "wifi") ? "wifi" : ""),
@@ -79,9 +95,21 @@ function tellSoon(s: Service): void {
     }, PROGRESS_EVERY_MS)
 }
 
-export async function store(s: Service, row: Row): Promise<void> {
+const WRITTEN = {
+    mediaId: sql`excluded.media_id`,
+    queueOrder: sql`excluded.queue_order`,
+    status: sql`excluded.status`,
+    item: sql`excluded.item`,
+    source: sql`excluded.source`,
+    tries: sql`excluded.tries`,
+    retryAt: sql`excluded.retry_at`,
+    changedAt: sql`excluded.changed_at`,
+}
+
+/** Writes episodes down, all of them with one statement */
+export async function store(s: Service, ...rows: Row[]): Promise<void> {
     const database = await s.environment.core.database()
-    const values = {
+    const valuesOf = (row: Row) => ({
         id: row.item.id,
         mediaId: row.item.mediaId,
         queueOrder: row.item.order,
@@ -91,19 +119,25 @@ export async function store(s: Service, row: Row): Promise<void> {
         tries: row.tries,
         retryAt: row.retryAt,
         changedAt: s.environment.core.now(),
+    })
+    for (let at = 0; at < rows.length; at += ROWS_AT_ONCE) {
+        const values = rows.slice(at, at + ROWS_AT_ONCE).map(valuesOf)
+        await inOrder(database, () => database.insert(offlineItems).values(values).onConflictDoUpdate({ target: offlineItems.id, set: WRITTEN }))
     }
-    await inOrder(database, () => database.insert(offlineItems).values(values).onConflictDoUpdate({ target: offlineItems.id, set: values }))
 }
 
-/** Changes an episode, writes it down and tells the screens. An episode that neither finds its source nor loads gives its place back. */
-export async function change(s: Service, row: Row, fields: Partial<OfflineItem>): Promise<void> {
-    row.item = { ...row.item, ...fields }
-    row.item.ready = row.item.status === "ready"
-    if (row.item.status !== "resolving" && row.item.status !== "downloading") s.active.delete(row.item.id)
+/** Changes episodes, writes them down and tells the screens once. An episode that neither finds its source nor loads gives its place back. */
+export async function changeAll(s: Service, rows: Row[], fields: Partial<OfflineItem>): Promise<void> {
+    for (const row of rows) {
+        row.item = { ...row.item, ...fields }
+        row.item.ready = row.item.status === "ready"
+        if (row.item.status !== "resolving" && row.item.status !== "downloading") s.active.delete(row.item.id)
+    }
     // removed in the meantime: nothing to write
-    if (s.rows.get(row.item.id) !== row) return
+    const there = rows.filter(row => s.rows.get(row.item.id) === row)
+    if (there.length === 0) return
     try {
-        await store(s, row)
+        await store(s, ...there)
     }
     finally {
         // a full storage refuses the note too: the screens hear of the change all the same
@@ -111,12 +145,59 @@ export async function change(s: Service, row: Row, fields: Partial<OfflineItem>)
     }
 }
 
+export const change = (s: Service, row: Row, fields: Partial<OfflineItem>): Promise<void> => changeAll(s, [row], fields)
+
+/** A source answered: the connection holds, the queue does not wait for it any more */
+function reached(s: Service): void {
+    s.broken.clear()
+    s.holdUntil = 0
+    s.holds = 0
+}
+
+/** Another network, or the user wants to go on: what waited only for the connection is tried at once */
+export function wakeBroken(s: Service): void {
+    for (const id of s.broken) {
+        const row = s.rows.get(id)
+        if (row?.item.status === "queued") row.retryAt = 0
+    }
+    reached(s)
+}
+
+/** One episode after the other found no connection: all wait together and none uses up its tries */
+async function holdBack(s: Service, row: Row, failure: OfflineFailure, error: string): Promise<void> {
+    const now = s.environment.core.now()
+    // one that was still on its way when the wait began adds nothing to it
+    if (now >= s.holdUntil) {
+        s.holdUntil = now + (RETRY_PAUSES_MS[s.holds] ?? LONGEST_WAIT_MS)
+        s.holds += 1
+        // said once for all of them, after as many tries as a single episode has
+        if (s.holds === RETRY_PAUSES_MS.length + 1) s.environment.device.notify?.({ ...row.item, failure, error }, "failed")
+    }
+    // its source may be the dead one: the next try takes the next one, after the last the first again
+    if (failure === "CONNECTION") {
+        const others = row.source.others ?? 0
+        row.source = { ...row.source, ...(others > 0 ? { spare: (row.source.spare ?? 0) + 1, others: others - 1 } : { spare: undefined, others: undefined }) }
+    }
+    row.retryAt = s.holdUntil
+    await change(s, row, { status: "queued" })
+}
+
 /** `wait`: what the source asked for with its refusal (Retry-After); the next try never comes sooner */
 async function failed(s: Service, row: Row, failure: OfflineFailure, error: string, again: boolean, wait = 0): Promise<void> {
+    // a provider that does not answer looks the same whether it or the internet is gone
+    if (again && (failure === "CONNECTION" || failure === "SOURCE_UNAVAILABLE")) s.broken.add(row.item.id)
+    else reached(s)
     try {
         if (wait > LONG_WAIT_MS && row.host) s.resting.set(row.host, s.environment.core.now() + wait)
         if (again && wait > LONG_WAIT_MS && (row.source.others ?? 0) > 0) {
             // no failed try: the next start takes the next source, this one rests. It is over once every source rests.
+            await change(s, row, { status: "queued" })
+        }
+        else if (s.broken.size >= BROKEN_TOGETHER) {
+            await holdBack(s, row, failure, error)
+        }
+        else if (failure === "STORAGE_FULL" && s.full) {
+            // one episode has told of it already: this one waits with the others
             await change(s, row, { status: "queued" })
         }
         else if (again && row.tries < RETRY_PAUSES_MS.length) {
@@ -129,6 +210,7 @@ async function failed(s: Service, row: Row, failure: OfflineFailure, error: stri
             await change(s, row, { status: "queued" })
         }
         else {
+            if (failure === "STORAGE_FULL") s.full = true
             await change(s, row, { status: "failed", failure, error })
             if (s.rows.get(row.item.id) === row) s.environment.device.notify?.(row.item, "failed")
         }
@@ -158,6 +240,18 @@ async function stopped(s: Service, row: Row): Promise<void> {
 }
 
 export async function finish(s: Service, row: Row, bytes: number): Promise<void> {
+    // told twice, by the loader's event and by its record at the app's start: once is enough
+    if (row.ending) return
+    row.ending = true
+    try {
+        await end(s, row, bytes)
+    }
+    finally {
+        row.ending = false
+    }
+}
+
+async function end(s: Service, row: Row, bytes: number): Promise<void> {
     const { core, device } = s.environment
     row.tries = 0
     row.retryAt = 0
@@ -207,8 +301,6 @@ async function begin(s: Service, row: Row): Promise<void> {
         await change(s, row, { status: "resolving", failure: undefined, error: undefined })
         const plan = await planOf(s, row)
         if (!mine()) return
-        row.host = plan.host
-        row.source = { ...row.source, others: plan.others || undefined }
         // handing some hundred parts to the loader is a piece of its own
         await s.environment.core.pause("offline: loader")
         if (!mine()) return
@@ -241,6 +333,8 @@ async function begin(s: Service, row: Row): Promise<void> {
             if (size <= 0 || !latest() || s.rows.get(id) !== row || row.item.status !== "downloading") return
             row.item = { ...row.item, size: Math.round(size) }
             tellSoon(s)
+            // a start that finds the run still going does not measure again
+            return store(s, row)
         }).catch(() => undefined)
     }
     catch (error) {
@@ -254,15 +348,18 @@ async function begin(s: Service, row: Row): Promise<void> {
 export function pump(s: Service): void {
     if (s.retryTimer) clearTimeout(s.retryTimer)
     s.retryTimer = null
-    if (blockOf(s) !== "") return
+    if (blockOf(s) !== "" || s.full) return
     const now = s.environment.core.now()
     let nextTry = Infinity
-    const waiting = [...s.rows.values()].filter(row => row.item.status === "queued" && !s.active.has(row.item.id)).sort((a, b) => a.item.order - b.item.order)
+    const waiting = [...s.rows.values()].filter(row => row.item.status === "queued" && !s.active.has(row.item.id))
+        // those that found no connection come last: an episode of a source that works must get its turn
+        .sort((a, b) => Number(s.broken.has(a.item.id)) - Number(s.broken.has(b.item.id)) || a.item.order - b.item.order)
     for (const row of waiting) {
         if (s.active.size >= AT_ONCE) break
         if (rowBlockOf(s, row) !== "") continue
-        if (row.retryAt > now) {
-            nextTry = Math.min(nextTry, row.retryAt)
+        const from = Math.max(row.retryAt, s.holdUntil)
+        if (from > now) {
+            nextTry = Math.min(nextTry, from)
             continue
         }
         s.active.add(row.item.id)
@@ -293,6 +390,11 @@ export async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<voi
         row.item = { ...row.item, progress: Math.min(1, Math.max(0, progress)), bytes: event.bytes }
         const now = s.environment.core.now()
         row.run ??= { since: now, bytes: event.bytes }
+        if (s.broken.size > 0 && event.bytes > row.run.bytes) {
+            const held = s.holdUntil > now
+            reached(s)
+            if (held) pump(s)
+        }
         if (row.tries > 0 && event.bytes > row.run.bytes && now - row.run.since >= GOOD_RUN_MS) {
             row.tries = 0
             await change(s, row, {})
@@ -302,6 +404,7 @@ export async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<voi
         }
     }
     else if (event.type === "done") {
+        reached(s)
         await finish(s, row, event.bytes)
     }
     else if (event.kind === "CANCELLED") {
@@ -319,7 +422,8 @@ export async function networkChanged(s: Service): Promise<void> {
     for (const row of s.rows.values()) {
         if (row.item.status !== "resolving" && row.item.status !== "downloading") continue
         if (rowBlockOf(s, row) === "") continue
-        await change(s, row, { status: "queued" })
+        // a note that finds no room must not keep the loader going
+        await change(s, row, { status: "queued" }).catch(() => undefined)
         await s.environment.device.loader.cancel(row.item.id).catch(() => undefined)
     }
     tell(s)

@@ -146,8 +146,12 @@ export type OfflineDownloadInput = SavedMedia
         dubbed: boolean
         headers: Record<string, string>
         subtitles: NonNullable<StreamVideo["subtitles"]>
+        /** where the address came from: asked for a new one once it has run out */
+        provider?: string
+        server?: string
     }
-export type OfflineActionInput = ById & { action: string }
+/** One saved episode (`id`) or several at once (`ids`) */
+export type OfflineActionInput = { id?: string; ids?: string[]; action: string }
 export type SaveOfflinePositionInput = ById & { positionMs: number }
 export type MobileOfflineNetworkInput = Flags<"connected" | "metered">
 export type SaveOfflineSettingsInput = { wifiOnly: boolean }

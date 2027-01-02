@@ -149,7 +149,7 @@ export type Source = { direct?: Direct, old?: true, wanted?: string, spare?: num
  * request, `early` the end it reported before the queue had noted the start,
  * `host` whose source the run loads.
  */
-export type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number, run?: { since: number, bytes: number }, handed?: boolean, early?: LoaderEvent, host?: string }
+export type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number, run?: { since: number, bytes: number }, handed?: boolean, early?: LoaderEvent, host?: string, ending?: boolean, shown?: { of: OfflineItem, quality: string, retryAt: number | undefined, item: OfflineItem } }
 
 export type Service = {
     environment: OfflineEnvironment
@@ -160,6 +160,14 @@ export type Service = {
     active: Set<string>
     /** The hosts that asked for a long wait, and until when: no episode takes a source there while it has another one */
     resting: Map<string, number>
+    /** The episodes whose source could not be reached, one after the other without any data in between */
+    broken: Set<string>
+    /** Too many of them: no episode starts before this time; 0: nothing holds the queue */
+    holdUntil: number
+    /** The waits of the whole queue so far, each one longer than the last */
+    holds: number
+    /** The storage is full: nothing starts until the user goes on or removes something, or the app starts anew */
+    full: boolean
     /** The latest start of each episode: an earlier one that is still on its way has nothing to say any more */
     turns: Map<string, number>
     /** The removals whose files are still being deleted: the same episode queued anew waits for them */

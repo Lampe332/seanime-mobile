@@ -235,10 +235,10 @@ describe("online stream sources", () => {
         const media = { id: 21, title: { userPreferred: "One Piece" }, coverImage: { large: "https://img/c.jpg" }, bannerImage: "https://img/b.jpg" } as AnilistAnime
         const episode: OnlineEpisode = { number: 7, title: "Seven", image: "https://img/e7.jpg", description: "…" }
         const source = src("1080p", { headers: { Referer: "https://site.example/" }, subtitles: [{ url: "https://cdn.example/en.vtt", language: "English", isDefault: true }] })
-        const request = onlineDownloadRequest({ media, episode, source, dubbed: true })
+        const request = onlineDownloadRequest({ media, episode, source, dubbed: true, provider: "medley" })
         expect(request).toMatchObject({
             url: "https://cdn.example/1080p.m3u8", type: "m3u8", headers: { Referer: "https://site.example/" }, mediaId: 21, episode: "7", dubbed: true,
-            quality: "1080p", title: "One Piece", coverUrl: "https://img/c.jpg", bannerUrl: "https://img/b.jpg", episodeTitle: "Seven",
+            quality: "1080p", provider: "medley", server: source.server, title: "One Piece", coverUrl: "https://img/c.jpg", bannerUrl: "https://img/b.jpg", episodeTitle: "Seven",
             episodeImageUrl: "https://img/e7.jpg", subtitles: [{ url: "https://cdn.example/en.vtt", language: "English", isDefault: true }],
         })
         expect(JSON.stringify(request)).not.toMatch(/token|\/api\/v1\/proxy|127\.0\.0\.1/)

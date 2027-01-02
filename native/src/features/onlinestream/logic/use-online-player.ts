@@ -65,8 +65,8 @@ export function useOnlinePlayer({ entry, active, events, episodes, choice, sourc
         episode: currentEpisode,
     } : undefined, [heard, languageSources, pin?.remember, pin?.switching, pin?.back, currentEpisode])
     // memoised: the player atom below is written whenever one of its values changes
-    const download = React.useMemo(() => currentEpisode && videoSource ? onlineDownloadRequest({ media, episode: currentEpisode, source: videoSource, dubbed: sourceDubbed }) : null,
-        [currentEpisode, videoSource, media, sourceDubbed])
+    const download = React.useMemo(() => currentEpisode && videoSource ? onlineDownloadRequest({ media, episode: currentEpisode, source: videoSource, dubbed: sourceDubbed, provider }) : null,
+        [currentEpisode, videoSource, media, sourceDubbed, provider])
     const hasPrevious = episodes.previousNumber !== null
     const hasNext = episodes.nextNumber !== null
 
