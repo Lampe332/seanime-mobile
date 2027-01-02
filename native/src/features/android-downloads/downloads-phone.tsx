@@ -143,9 +143,10 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const noManga = useNoMangaDownloads(kind === "manga")
     // nothing saved yet: one plain line instead of "0 Anime · 0 episodes · 0 MB" (S22 15.11.); the Manga tab the same
     const saved = savedSummary(items)
+    const pendingCount = episodeCounts(items).pending
     const facts = kind === "manga" && noManga ? t("No manga downloaded yet", "Noch keine Manga heruntergeladen")
         : kind === "anime" && snapshot
-        ? saved.episodes === 0 ? t("No anime downloaded yet", "Noch keine Anime heruntergeladen")
+        ? saved.episodes === 0 ? (pendingCount > 0 ? t(`${pendingCount} pending`, `${pendingCount} ausstehend`) : t("No anime downloaded yet", "Noch keine Anime heruntergeladen"))
             : `${t(`${saved.anime} anime`, `${saved.anime} Anime`)} · ${plural(t, saved.episodes, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(saved.bytes)}`
         : kind === "torrents" ? t("Saved to your library folder", "In deinem Bibliotheksordner gespeichert") : t("Saved on this device", "Auf diesem Gerät gespeichert")
 
