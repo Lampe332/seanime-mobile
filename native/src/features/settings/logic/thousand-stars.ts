@@ -10,8 +10,8 @@
  * The state on GitHub, the only place for both numbers: the lights, the digits, the crown, the counter, every text and
  * the tests follow. DOWNLOADS is rounded down to full hundreds, so it is still true a while later.
  */
-export const DOWNLOADS: number = 4800
-export const STARS: number = 43
+export const DOWNLOADS: number = 5200
+export const STARS: number = 44
 
 /** Milliseconds from fading in. */
 export const STARS_TIME = {

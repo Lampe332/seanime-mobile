@@ -145,10 +145,11 @@ function selectUpdate461(current: string, releases: Release[]) {
     return best
 }
 
-describe("4.6.4, seen by the 4.x updater (same updater as 3.0.0)", () => {
-    it("is offered over 4.6.3, 4.6.2, 4.6.1, 4.6.0, 4.5.1, 4.5.0, 4.4.0, 4.3.2, 4.3.1, 4.3.0, 4.2.0, 4.1.0, 4.0.1 and 4.0.0 and installs over versionCode 40603", () => {
-        expect(version).toBe("4.6.4")
-        expect(release.versionCode).toBe(40604)
+describe("4.6.5, seen by the 4.x updater (same updater as 3.0.0)", () => {
+    it("is offered over 4.6.4, 4.6.3, 4.6.2, 4.6.1, 4.6.0, 4.5.1, 4.5.0, 4.4.0, 4.3.2, 4.3.1, 4.3.0, 4.2.0, 4.1.0, 4.0.1 and 4.0.0 and installs over versionCode 40604", () => {
+        expect(version).toBe("4.6.5")
+        expect(release.versionCode).toBe(40605)
+        const v464Release = githubRelease("Seanime-Mobile-4.6.4.apk", {}, "v4.6.4")
         const v463Release = githubRelease("Seanime-Mobile-4.6.3.apk", {}, "v4.6.3")
         const v462Release = githubRelease("Seanime-Mobile-4.6.2.apk", {}, "v4.6.2")
         const v461Release = githubRelease("Seanime-Mobile-4.6.1.apk", {}, "v4.6.1")
@@ -163,32 +164,33 @@ describe("4.6.4, seen by the 4.x updater (same updater as 3.0.0)", () => {
         const v410Release = githubRelease("Seanime-Mobile-4.1.0.apk", {}, "v4.1.0")
         const v401Release = githubRelease("Seanime-Mobile-4.0.1.apk", {}, "v4.0.1")
         const v4Release = githubRelease("Seanime-Mobile-4.0.0.apk", {}, "v4.0.0")
-        const all = parseReleases([githubRelease(assetName), v463Release, v462Release, v461Release, v460Release, v451Release, v450Release, v440Release, v432Release, v431Release, v430Release, v420Release, v410Release, v401Release, v4Release, v3Release])
-        expect(selectUpdate("4.6.3", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.6.2", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.6.1", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.6.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.5.1", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.5.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.4.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.3.2", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.3.1", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.3.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.2.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.1.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.0.1", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("4.0.0", all)?.version).toBe("4.6.4")
-        expect(selectUpdate("3.0.0", all)?.version).toBe("4.6.4")
-        expect(androidInstalls(releaseApk, 40603)).toBe(true)
+        const all = parseReleases([githubRelease(assetName), v464Release, v463Release, v462Release, v461Release, v460Release, v451Release, v450Release, v440Release, v432Release, v431Release, v430Release, v420Release, v410Release, v401Release, v4Release, v3Release])
+        expect(selectUpdate("4.6.4", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.6.3", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.6.2", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.6.1", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.6.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.5.1", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.5.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.4.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.3.2", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.3.1", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.3.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.2.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.1.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.0.1", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("4.0.0", all)?.version).toBe("4.6.5")
+        expect(selectUpdate("3.0.0", all)?.version).toBe("4.6.5")
+        expect(androidInstalls(releaseApk, 40604)).toBe(true)
     })
     it("the updater as released in 4.6.1 offers it over every older version, whatever else the list holds", () => {
-        const older = ["4.6.3", "4.6.2", "4.6.1", "4.6.0", "4.5.1", "4.5.0", "4.4.0", "4.3.2", "4.0.0", "3.0.0", "2.0.33"]
+        const older = ["4.6.4", "4.6.3", "4.6.2", "4.6.1", "4.6.0", "4.5.1", "4.5.0", "4.4.0", "4.3.2", "4.0.0", "3.0.0", "2.0.33"]
         const all = parseReleases([githubRelease(assetName), ...older.map(v => githubRelease(`Seanime-Mobile-${v}.apk`, {}, `v${v}`))])
         for (const installed of older) {
-            expect(selectUpdate461(installed, all)).toEqual({ version: "4.6.4", release: all[0], asset: all[0].assets[0] })
+            expect(selectUpdate461(installed, all)).toEqual({ version: "4.6.5", release: all[0], asset: all[0].assets[0] })
             expect(selectUpdate(installed, all)).toEqual(selectUpdate461(installed, all))
         }
-        expect(selectUpdate461("4.6.4", all)).toBeNull()
+        expect(selectUpdate461("4.6.5", all)).toBeNull()
     })
 
     it("its notes show the new points and all of 4.6.1's", () => {
@@ -203,15 +205,15 @@ describe("4.6.4, seen by the 4.x updater (same updater as 3.0.0)", () => {
 
 describe("releases after it, seen by the native updater", () => {
     it("the next one is offered, the installed one and older are not", () => {
-        const next = githubRelease("Seanime-Mobile-4.6.5.apk", {}, "v4.6.5")
-        expect(selectUpdate(version, parseReleases([next, githubRelease(assetName)]))?.version).toBe("4.6.5")
+        const next = githubRelease("Seanime-Mobile-4.6.6.apk", {}, "v4.6.6")
+        expect(selectUpdate(version, parseReleases([next, githubRelease(assetName)]))?.version).toBe("4.6.6")
         expect(selectUpdate(version, parseReleases([githubRelease(assetName), v3Release]))).toBeNull()
     })
     it("the newest of several later releases wins", () => {
         const releases = parseReleases([
-            githubRelease("Seanime-Mobile-4.6.5.apk", {}, "v4.6.5"),
+            githubRelease("Seanime-Mobile-4.6.6.apk", {}, "v4.6.6"),
             githubRelease("Seanime-Mobile-4.7.0.apk", {}, "v4.7.0"),
-            githubRelease("Seanime-Mobile-4.6.50.apk", {}, "v4.6.50"),
+            githubRelease("Seanime-Mobile-4.6.50.apk", {}, "v4.6.60"),
         ])
         expect(selectUpdate(version, releases)?.version).toBe("4.7.0")
     })
