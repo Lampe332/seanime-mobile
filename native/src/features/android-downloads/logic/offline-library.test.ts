@@ -1,6 +1,6 @@
 import type { AnilistAnime, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
-import { audioLabel, batchRequest, canResume, choiceNote, clock, collapsedEpisodes, downloadLabel, downloadPercent, downloadPresets, downloadStart, episodeRange, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, inRows, isStarted, loadableEpisodes, markedChoice, nextEpisode, noticeName, offlineColumns, type OfflineItem, offlineNotices, pendingMeta, pickedBeside, pickerEpisodeTitle, plainText, qualityChoices, resumeAction, savedQuality, savedSummary, savedText, selectionName, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, typicalEpisode, watchedShare } from "./offline-library"
+import { audioLabel, batchRequest, canResume, choiceNote, clock, collapsedEpisodes, downloadLabel, downloadPercent, downloadPresets, downloadStart, episodeCounts, episodeRange, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, inRows, isStarted, loadableEpisodes, markedChoice, nextEpisode, noticeName, offlineColumns, type OfflineItem, offlineNotices, pendingMeta, pickedBeside, pickerEpisodeTitle, plainText, qualityChoices, resumeAction, savedQuality, savedSummary, savedText, selectionName, showsProgress, spaceNote, splitWaiting, startedItems, stateLabel, storedEpisodes, totalBytes, typicalEpisode, watchedShare } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -76,8 +76,8 @@ describe("offline library", () => {
     it("does not promise three times the size while the large picture of an episode loads before its small sound", () => {
         // One Piece 651 in 480p on 2 January 2027: 124 MB in all, 21 MB of them at 5 %; it said 424 MB
         const loading = item("1", { status: "downloading", ready: false, quality: "480p", size: 150 * 1024 ** 2 })
-        expect(pendingMeta({ ...loading, progress: 0.05, bytes: 21 * 1024 ** 2 }, en, "en")).toBe("21 of 164\u00A0MB · 480p")
-        expect(pendingMeta({ ...loading, progress: 0.8, bytes: 110 * 1024 ** 2 }, en, "en")).toBe("110 of 140\u00A0MB · 480p")
+        expect(pendingMeta({ ...loading, progress: 0.05, bytes: 21 * 1024 ** 2 }, en, "en")).toBe("21 of 150\u00A0MB · 480p")
+        expect(pendingMeta({ ...loading, progress: 0.8, bytes: 110 * 1024 ** 2 }, en, "en")).toBe("110 of 150\u00A0MB · 480p")
     })
 
     describe("the qualities before the download", () => {
@@ -118,12 +118,31 @@ describe("offline library", () => {
         })
 
         it("put the whole size on the button", () => {
-            expect(downloadLabel(1, 125 * MB, en, "en")).toBe("Download · about 125\u00A0MB")
-            expect(downloadLabel(6, 150 * MB, de, "de")).toBe("6 Folgen herunterladen · etwa 900\u00A0MB")
-            expect(downloadLabel(10, 306 * MB, en, "en")).toBe("Download 10 episodes · about 3\u00A0GB")
+            expect(downloadLabel(1, 125 * MB, en, "en")).toBe("Download · about\u00A0125\u00A0MB")
+            expect(downloadLabel(6, 150 * MB, de, "de")).toBe("6 Folgen laden · etwa\u00A0900\u00A0MB")
+            expect(downloadLabel(10, 306 * MB, en, "en")).toBe("Download 10 episodes · about\u00A03\u00A0GB")
             expect(downloadLabel(1, null, de, "de")).toBe("Herunterladen")
             expect(downloadLabel(3, null, en, "en")).toBe("Download 3 episodes")
             expect(downloadLabel(0, null, en, "en")).toBe("Pick an episode")
+            // the longest series there is: short, and the size moves to the next line as a whole
+            expect(downloadLabel(1180, 330.3 * MB, en, "en")).toBe("Download 1180 episodes · about\u00A0381\u00A0GB")
+            expect(downloadLabel(1180, 330.3 * MB, de, "de")).toBe("1180 Folgen laden · etwa\u00A0381\u00A0GB")
+            expect(downloadLabel(1180, null, de, "de")).toBe("1180 Folgen laden")
+        })
+
+        it("say before the tap that the choice does not fit on the phone", () => {
+            expect(spaceNote(1180, 330.3 * MB, 50 * 1024 * MB, en, "en")).toBe("Not enough space: 50\u00A0GB free")
+            expect(spaceNote(1180, 330.3 * MB, 50 * 1024 * MB, de, "de")).toBe("Nicht genug Platz: 50\u00A0GB frei")
+            expect(spaceNote(3, 330 * MB, 50 * 1024 * MB, en, "en")).toBe("")
+            // the loader stops with 256 MB left
+            expect(spaceNote(1, 800 * MB, 1000 * MB, en, "en")).toBe("Not enough space: 1,000\u00A0MB free")
+            expect(spaceNote(1, 700 * MB, 1000 * MB, en, "en")).toBe("")
+            // a full phone is known, not unknown
+            expect(spaceNote(1, 700 * MB, 0, en, "en")).toBe("Not enough space: 0\u00A0MB free")
+            // nothing is claimed without both numbers
+            expect(spaceNote(1180, null, 50 * 1024 * MB, en, "en")).toBe("")
+            expect(spaceNote(1180, 330 * MB, null, en, "en")).toBe("")
+            expect(spaceNote(0, 330 * MB, 0, en, "en")).toBe("")
         })
     })
 
@@ -164,7 +183,26 @@ describe("offline library", () => {
         expect(followingEpisode(items, items[2])).toBeUndefined()
     })
 
+    it("shows the next three of a long queue and everything that moves or stopped", () => {
+        const waiting = (id: number) => item(String(id), { status: "queued", ready: false })
+        const items = [item("1", { status: "downloading", ready: false }), ...Array.from({ length: 1177 }, (_, i) => waiting(i + 2)),
+            item("1179", { status: "paused", ready: false }), item("1180", { status: "resolving", ready: false })]
+        const { shown, hidden } = splitWaiting(items)
+        expect(shown.map(entry => entry.id)).toEqual(["1", "2", "3", "4", "1179", "1180"])
+        expect(hidden).toHaveLength(1174)
+        expect(hidden[0].id).toBe("5")
+        expect(splitWaiting([1, 2, 3].map(waiting))).toEqual({ shown: [1, 2, 3].map(waiting), hidden: [] })
+    })
+
+    it("counts saved, waiting and failed episodes of one anime apart", () => {
+        expect(episodeCounts([item("1"), item("2", { status: "queued", ready: false }), item("3", { status: "paused", ready: false }), item("4", { status: "failed", ready: false })]))
+            .toEqual({ saved: 1, pending: 2, failed: 1 })
+        expect(episodeCounts([item("1", { status: "queued", ready: false })])).toEqual({ saved: 0, pending: 1, failed: 0 })
+    })
+
     it("formats sizes and clock like the old page", () => {
+        expect(formatSize(99.4 * 1024 ** 3, "en")).toBe("99.4\u00A0GB")
+        expect(formatSize(380.6 * 1024 ** 3, "de")).toBe("381\u00A0GB")
         expect(formatSize(1.5 * 1024 ** 3, "en")).toBe("1.5 GB")
         expect(formatSize(300 * 1024 ** 2, "de")).toBe("300 MB")
         expect(clock(83000)).toBe("01:23")
@@ -354,5 +392,34 @@ describe("downloadPercent", () => {
         // "262 of 652 MB": the share of the bytes, as the text beside it
         expect(downloadPercent({ progress: 0.27, bytes: 262, size: 534 })).toBe(40)
         expect(downloadPercent({ progress: 1, bytes: 262, size: 534 })).toBe(100)
+    })
+
+    it("keeps one total while the picture and the sound come in different shares", () => {
+        // 138 MB in all; the projection went from 135 to 153
+        const MB = 1024 ** 2
+        for (const [progress, bytes] of [[0.1, 11], [0.3, 46], [0.5, 84], [0.9, 125]]) {
+            const loading = item("1", { status: "downloading", ready: false, quality: "480p", size: 138 * MB, progress, bytes: bytes * MB })
+            expect(pendingMeta(loading, en, "en")).toBe(`${bytes} of 138\u00A0MB · 480p`)
+            expect(downloadPercent({ progress, bytes: bytes * MB, size: 138 * MB })).toBe(Math.round(bytes / 138 * 100))
+        }
+        // never less than what came
+        expect(pendingMeta(item("1", { status: "downloading", ready: false, quality: "480p", size: 138 * MB, progress: 0.99, bytes: 145 * MB }), en, "en")).toBe("145 of 145\u00A0MB · 480p")
+        // the source was far off: what came counts
+        expect(pendingMeta(item("1", { status: "downloading", ready: false, quality: "480p", size: 138 * MB, progress: 0.5, bytes: 120 * MB }), en, "en")).toBe("120 of 189\u00A0MB · 480p")
+    })
+
+    it("never runs backwards, and starts over with a download that starts over", () => {
+        const at = (progress: number, bytes: number, id = "bar") => downloadPercent({ id, progress, bytes, size: 100 })
+        expect(at(0.3, 44)).toBe(44)
+        // 46 of 117: the bar waits for it
+        expect(at(0.29, 46)).toBe(44)
+        expect(at(0.5, 60)).toBe(60)
+        // a part that broke off is loaded again
+        expect(at(0.48, 58)).toBe(60)
+        expect(at(0.3, 44, "other")).toBe(44)
+        expect(at(0, 0)).toBe(0)
+        expect(at(0.1, 11)).toBe(11)
+        expect(at(1, 100)).toBe(100)
+        expect(at(0.1, 11)).toBe(11)
     })
 })

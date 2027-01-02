@@ -3968,5 +3968,8 @@
   "Download {0} episodes · about {1}": "ดาวน์โหลด {0} ตอน · ประมาณ {1}",
   "No subtitles": "ไม่มีคำบรรยาย",
   "Pick single episodes": "เลือกทีละตอน",
-  "Try all again": "ลองใหม่ทั้งหมด"
+  "Try all again": "ลองใหม่ทั้งหมด",
+  "Not enough space: {0} free": "พื้นที่ไม่พอ: ว่าง {0}",
+  "1 more waiting": "รออีก 1 ตอน",
+  "{0} more waiting": "รออีก {0} ตอน"
 }

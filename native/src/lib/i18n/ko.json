@@ -3968,5 +3968,8 @@
   "Download {0} episodes · about {1}": "에피소드 {0}개 다운로드 · 약 {1}",
   "No subtitles": "자막 없음",
   "Pick single episodes": "화를 하나씩 선택",
-  "Try all again": "모두 다시 시도"
+  "Try all again": "모두 다시 시도",
+  "Not enough space: {0} free": "공간이 부족해요: 남은 공간 {0}",
+  "1 more waiting": "1개 더 대기 중",
+  "{0} more waiting": "{0}개 더 대기 중"
 }

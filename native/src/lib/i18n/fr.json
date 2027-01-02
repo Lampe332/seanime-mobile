@@ -4179,5 +4179,11 @@
   },
   "No subtitles": "Sans sous-titres",
   "Pick single episodes": "Choisir des épisodes un par un",
-  "Try all again": "Tout réessayer"
+  "Try all again": "Tout réessayer",
+  "Not enough space: {0} free": "Pas assez d'espace : {0} libres",
+  "1 more waiting": "1 autre en attente",
+  "{0} more waiting": {
+    "one": "{0} autre en attente",
+    "other": "{0} autres en attente"
+  }
 }

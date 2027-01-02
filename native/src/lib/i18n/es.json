@@ -3999,5 +3999,8 @@
   "Download {0} episodes · about {1}": "Descargar {0} episodios · unos {1}",
   "No subtitles": "Sin subtítulos",
   "Pick single episodes": "Elegir episodios sueltos",
-  "Try all again": "Reintentar todo"
+  "Try all again": "Reintentar todo",
+  "Not enough space: {0} free": "No hay suficiente espacio: {0} libres",
+  "1 more waiting": "1 más en espera",
+  "{0} more waiting": "{0} más en espera"
 }

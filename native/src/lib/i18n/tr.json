@@ -3968,5 +3968,8 @@
   "Download {0} episodes · about {1}": "{0} bölüm indir · yaklaşık {1}",
   "No subtitles": "Altyazısız",
   "Pick single episodes": "Tek tek bölüm seç",
-  "Try all again": "Tümünü yeniden dene"
+  "Try all again": "Tümünü yeniden dene",
+  "Not enough space: {0} free": "Yeterli alan yok: {0} boş",
+  "1 more waiting": "1 tane daha bekliyor",
+  "{0} more waiting": "{0} tane daha bekliyor"
 }

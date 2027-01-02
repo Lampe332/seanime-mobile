@@ -4160,5 +4160,8 @@
   },
   "No subtitles": "Sem legendas",
   "Pick single episodes": "Escolher episódios avulsos",
-  "Try all again": "Tentar todos novamente"
+  "Try all again": "Tentar todos novamente",
+  "Not enough space: {0} free": "Espaço insuficiente: {0} livres",
+  "1 more waiting": "Mais 1 na espera",
+  "{0} more waiting": "Mais {0} na espera"
 }

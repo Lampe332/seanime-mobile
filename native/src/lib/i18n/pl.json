@@ -4527,5 +4527,13 @@
   },
   "No subtitles": "Bez napisów",
   "Pick single episodes": "Wybierz pojedyncze odcinki",
-  "Try all again": "Ponów wszystkie"
+  "Try all again": "Ponów wszystkie",
+  "Not enough space: {0} free": "Za mało miejsca: wolne {0}",
+  "1 more waiting": "Jeszcze 1 czeka",
+  "{0} more waiting": {
+    "one": "Jeszcze {0} czeka",
+    "few": "Jeszcze {0} czekają",
+    "many": "Jeszcze {0} czeka",
+    "other": "Jeszcze {0} czeka"
+  }
 }

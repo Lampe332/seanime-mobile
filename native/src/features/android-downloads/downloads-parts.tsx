@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react-native"
 import { offlineArtworkUrl } from "@/api/hooks/mobile-offline.helpers"
 import { cn } from "@/components/ui/core/styling"
 import { logger } from "@/lib/helpers/debug"
+import { Paths } from "expo-file-system"
 import { Image } from "expo-image"
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line"
 import Play from "lucide-react-native/icons/play"
@@ -17,6 +18,15 @@ import { View } from "react-native"
  * Small parts of the Downloads tab: offline artwork with a neutral tile when none is saved, the
  * thin accent line for download or watch progress, the round play mark over a picture, the empty state of each tab.
  */
+
+/** Free storage of the phone in bytes; null when it is not known */
+export function readFreeSpace(): number | null {
+    try {
+        return Paths.availableDiskSpace
+    } catch {
+        return null
+    }
+}
 
 /** Saved artwork (from the Go server, or the file itself with the core's downloads), else the online URL, else the download icon on the control surface. */
 export function Artwork({ asset, url, className, iconSize = 24 }: { asset?: string, url?: string, className?: string, iconSize?: number }) {

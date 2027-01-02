@@ -3972,5 +3972,8 @@
   "Download {0} episodes · about {1}": "{0}話をダウンロード · 約{1}",
   "No subtitles": "字幕なし",
   "Pick single episodes": "1話ずつ選ぶ",
-  "Try all again": "すべて再試行"
+  "Try all again": "すべて再試行",
+  "Not enough space: {0} free": "空き容量が足りません：空き{0}",
+  "1 more waiting": "ほか1件が待機中",
+  "{0} more waiting": "ほか{0}件が待機中"
 }

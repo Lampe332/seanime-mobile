@@ -3968,5 +3968,8 @@
   "Download {0} episodes · about {1}": "Tải {0} tập · khoảng {1}",
   "No subtitles": "Không có phụ đề",
   "Pick single episodes": "Chọn từng tập",
-  "Try all again": "Thử lại tất cả"
+  "Try all again": "Thử lại tất cả",
+  "Not enough space: {0} free": "Không đủ dung lượng: còn {0}",
+  "1 more waiting": "Còn 1 tập đang chờ",
+  "{0} more waiting": "Còn {0} tập đang chờ"
 }

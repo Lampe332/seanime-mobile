@@ -3968,5 +3968,8 @@
   "Download {0} episodes · about {1}": "Unduh {0} episode · sekitar {1}",
   "No subtitles": "Tanpa subtitle",
   "Pick single episodes": "Pilih episode satu per satu",
-  "Try all again": "Coba lagi semua"
+  "Try all again": "Coba lagi semua",
+  "Not enough space: {0} free": "Ruang tidak cukup: {0} kosong",
+  "1 more waiting": "1 lagi menunggu",
+  "{0} more waiting": "{0} lagi menunggu"
 }

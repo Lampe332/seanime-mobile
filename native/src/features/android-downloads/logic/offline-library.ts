@@ -48,14 +48,45 @@ export const resumeAction = (item: OfflineItem) => item.status === "failed" ? "r
 /** A download that loaded part of the file keeps showing how far it got, also while paused or failed. */
 export const showsProgress = (item: OfflineItem) => !item.ready && item.progress > 0
 
-/** The core counts a download from 0 to 1 (core/offline/offline.ts), the screens show percent */
-export function downloadPercent(item: Pick<OfflineItem, "progress" | "bytes" | "size">) {
-    // the loader's share counts the playing time; beside "262 of 652 MB" the bar says the same as the text
-    return Math.round((item.size && item.bytes > 0 && !(item.progress >= 1) ? item.bytes / wholeBytes(item, item.size) : item.progress) * 100)
+/** Everything that moves or stopped and the next few of those that wait (the queue loads in this order); the rest folds away */
+export function splitWaiting(items: OfflineItem[], limit = 3): { shown: OfflineItem[], hidden: OfflineItem[] } {
+    const hidden = items.filter(item => item.status === "queued").slice(limit)
+    const folded = new Set(hidden)
+    return { shown: items.filter(item => !folded.has(item)), hidden }
 }
 
-/** What came, and what the source says of the part that is still to come */
-const wholeBytes = (item: Pick<OfflineItem, "progress" | "bytes">, size: number) => item.bytes + size * (1 - Math.min(1, item.progress))
+/** One anime's episodes: on the phone, still to come (also loading and paused), failed */
+export function episodeCounts(items: OfflineItem[]): { saved: number, pending: number, failed: number } {
+    const saved = items.filter(item => item.ready).length
+    const failed = items.filter(item => item.status === "failed").length
+    return { saved, pending: items.length - saved - failed, failed }
+}
+
+/** How far the bar of a download got. When the whole turns out larger than the source said, it waits instead of going back */
+const reached = new Map<string, { percent: number, bytes: number }>()
+
+/** The core counts a download from 0 to 1 (core/offline/offline.ts), the screens show percent */
+export function downloadPercent(item: Pick<OfflineItem, "progress" | "bytes" | "size"> & { id?: string }) {
+    // the loader's share counts the playing time; beside "262 of 652 MB" the bar says the same as the text
+    const percent = Math.round((item.size && item.bytes > 0 && !(item.progress >= 1) ? item.bytes / wholeBytes(item, item.size) : item.progress) * 100)
+    if (!item.id) return percent
+    const before = reached.get(item.id)
+    // back at 0 or far fewer bytes than before: it was started over. A few less are a part that broke off and comes again
+    const held = before && item.progress > 0 && item.bytes >= before.bytes / 2 ? before : undefined
+    const now = { percent: Math.max(percent, held?.percent ?? 0), bytes: Math.max(item.bytes, held?.bytes ?? 0) }
+    if (item.progress >= 1) reached.delete(item.id)
+    else reached.set(item.id, now)
+    return now.percent
+}
+
+/**
+ * The whole episode. The source's number is right to a few percent and stays as long as what came does not speak against
+ * it; then what came counts, and the source only for the part that is still to come.
+ */
+function wholeBytes(item: Pick<OfflineItem, "progress" | "bytes">, size: number): number {
+    const projected = item.bytes + size * (1 - Math.min(1, item.progress))
+    return Math.abs(projected - size) <= size * 0.15 ? Math.max(size, item.bytes) : projected
+}
 
 export function stateLabel(item: OfflineItem, t: Translate, now = Date.now()): string {
     switch (item.status) {
@@ -145,7 +176,7 @@ export function followingEpisode(items: OfflineItem[], current: OfflineItem): Of
 // No-break space: a narrow card must not leave the unit alone on the next line ("1.4" / "GB")
 export function formatSize(bytes: number, language: string): string {
     return numberRun(bytes >= 1024 ** 3
-        ? `${formatNumber(bytes / 1024 ** 3, language, 1)} GB`
+        ? `${formatNumber(bytes / 1024 ** 3, language, bytes >= 100 * 1024 ** 3 ? 0 : 1)} GB`
         : `${formatNumber(bytes / 1024 ** 2, language)} MB`, language)
 }
 
@@ -336,12 +367,23 @@ export function choiceNote(choice: OfflineChoice, choices: OfflineChoice[], dubb
     ].filter(Boolean).join(" · ")
 }
 
-/** The download button: what a tap does and about how much it loads */
+/** The download button: what a tap does and about how much it loads. On a narrow phone the size takes the next line as a whole */
 export function downloadLabel(episodes: number, bytes: number | null, t: Translate, language: string): string {
     if (episodes === 0) return t("Pick an episode", "Wähle eine Folge")
     const size = bytes ? formatSize(bytes * episodes, language) : ""
-    if (episodes === 1) return size ? t(`Download · about ${size}`, `Herunterladen · etwa ${size}`) : t("Download", "Herunterladen")
-    return size ? t(`Download ${episodes} episodes · about ${size}`, `${episodes} Folgen herunterladen · etwa ${size}`) : t(`Download ${episodes} episodes`, `${episodes} Folgen herunterladen`)
+    if (!size) return episodes === 1 ? t("Download", "Herunterladen") : t(`Download ${episodes} episodes`, `${episodes} Folgen laden`)
+    const label = episodes === 1 ? t(`Download · about ${size}`, `Herunterladen · etwa ${size}`) : t(`Download ${episodes} episodes · about ${size}`, `${episodes} Folgen laden · etwa ${size}`)
+    const at = label.lastIndexOf(" · ") + 3
+    return at < 3 ? label : label.slice(0, at) + label.slice(at).replace(/ /g, "\u00A0")
+}
+
+/** Below this much free storage a download stops and waits for "Retry" */
+export const MIN_FREE = 256 * 1024 ** 2
+
+/** Said before the tap when the chosen episodes do not fit on the phone; "" when they do or when one of the numbers is not known */
+export function spaceNote(episodes: number, bytes: number | null, free: number | null, t: Translate, language: string): string {
+    if (!episodes || !bytes || free === null || episodes * bytes <= free - MIN_FREE) return ""
+    return t(`Not enough space: ${formatSize(free, language)} free`, `Nicht genug Platz: ${formatSize(free, language)} frei`)
 }
 
 export type OfflineNotice =

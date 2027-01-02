@@ -17,7 +17,8 @@ import { useRouter } from "@/lib/nav/navigation"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { askForDownloadNotices } from "@/features/android-downloads/logic/download-notifications"
-import { batchRequest, choiceNote, downloadLabel, downloadPresets, downloadStart, episodeRange, formatSize, loadableEpisodes, markedChoice, pickedBeside, pickerEpisodeTitle, qualityChoices, savedText, selectionName, storedEpisodes, typicalEpisode } from "@/features/android-downloads/logic/offline-library"
+import { batchRequest, choiceNote, downloadLabel, downloadPresets, downloadStart, episodeRange, formatSize, loadableEpisodes, markedChoice, pickedBeside, pickerEpisodeTitle, qualityChoices, savedText, selectionName, spaceNote, storedEpisodes, typicalEpisode } from "@/features/android-downloads/logic/offline-library"
+import { readFreeSpace } from "@/features/android-downloads/downloads-parts"
 import { ShowAllEpisodes } from "@/features/entry/episode-list/episode-pages"
 import { useStagedCount } from "@/features/entry/logic/staged-count"
 import { EPISODE_WINDOW, episodeWindow } from "@/features/onlinestream/logic/episode-window"
@@ -115,6 +116,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const looking = typical !== null && isPending && !isError
     const choices = qualityChoices(preview)
     const marked = markedChoice(choices, picked ?? quality ?? null)
+    const size = looking ? null : marked.bytes
+    const noRoom = spaceNote(selected.size, size, open ? readFreeSpace() : null, t, language)
     const only = selected.size === 1 ? all.find(episode => selected.has(episode.number)) : undefined
     const spoiler = useEpisodeSpoilerState(useThemeSettings(), { mediaId: media.id, episodeNumber: only?.number ?? 0, watchedProgress: progress })
     const onlyTitle = only ? pickerEpisodeTitle(only, spoiler.blurTitle, t).replaceAll("`", "'") : ""
@@ -196,9 +199,13 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
             {t("Download", "Download")}
         </Button>}
         <Sheet compact title={t("Download episodes", "Folgen herunterladen")} open={open} onOpenChange={setOpen}
-            footer={<Button wrapperClassName="flex-1" disabled={!selected.size || busy} loading={busy} onPress={submit}>
-                {busy ? t("Queuing…", "Wird hinzugefügt …") : downloadLabel(selected.size, looking ? null : marked.bytes, t, language)}
-            </Button>}>
+            footer={<View className="flex-1 gap-2">
+                {/* only said: the queue stops by itself on a full phone and goes on when there is room again */}
+                {!!noRoom && <Text accessibilityLiveRegion="polite" className="text-center text-[13px] text-sm-danger">{noRoom}</Text>}
+                <Button className="py-2" labelLines={3} disabled={!selected.size || busy} loading={busy} onPress={submit}>
+                    {busy ? t("Queuing…", "Wird hinzugefügt …") : downloadLabel(selected.size, size, t, language)}
+                </Button>
+            </View>}>
             <View className="gap-5">
                 <View className="flex-row items-center gap-3">
                     {!!cover && <Image source={cover} contentFit="cover" style={{ width: 48, height: 68, borderRadius: 8 }} accessibilityIgnoresInvertColors />}

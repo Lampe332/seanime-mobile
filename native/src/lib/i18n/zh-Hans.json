@@ -3972,5 +3972,8 @@
   "Download {0} episodes · about {1}": "下载 {0} 集 · 约 {1}",
   "No subtitles": "无字幕",
   "Pick single episodes": "逐集选择",
-  "Try all again": "全部重试"
+  "Try all again": "全部重试",
+  "Not enough space: {0} free": "空间不足：可用 {0}",
+  "1 more waiting": "还有 1 集在等待",
+  "{0} more waiting": "还有 {0} 集在等待"
 }

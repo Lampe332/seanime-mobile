@@ -28,6 +28,8 @@ import { useIsFocused } from "expo-router"
 import { useAtomValue } from "jotai"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import Check from "lucide-react-native/icons/check"
+import ChevronDown from "lucide-react-native/icons/chevron-down"
+import ChevronUp from "lucide-react-native/icons/chevron-up"
 import Pause from "lucide-react-native/icons/pause"
 import Play from "lucide-react-native/icons/play"
 import RefreshCw from "lucide-react-native/icons/refresh-cw"
@@ -36,12 +38,12 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import {
-    animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, inRows, isActive, isStarted, nextEpisode, offlineColumns, pendingMeta,
-    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, savedSummary, downloadPercent, showsProgress, startedItems, totalBytes, watchedShare,
+    animeKey, audioLabel, canResume, clock, type DownloadFilter, episodeCounts, filterGroups, folderBytes, formatSize, groupItems, inRows, isActive, isStarted, MIN_FREE, nextEpisode, offlineColumns, pendingMeta,
+    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, savedSummary, downloadPercent, showsProgress, splitWaiting, startedItems, totalBytes, watchedShare,
 } from "./logic/offline-library"
 import { usePlayOffline } from "./logic/use-offline"
 import { DownloadsList, type PageRow } from "./downloads-list"
-import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
+import { Artwork, DownloadsEmpty, PlayMark, ProgressLine, readFreeSpace } from "./downloads-parts"
 import { downloadsGrid, type DownloadsLook, downloadsLook } from "@/features/android-downloads/logic/downloads-look"
 import { newCoverRadius } from "@/components/shared/card-look"
 import { usePart } from "@/lib/theme/use-ui-settings"
@@ -65,8 +67,6 @@ import { TorrentDownloads } from "./torrent-downloads"
  */
 
 const PATH = "/android-downloads"
-// below this the storage line warns (the Go server's minFree, manager.go); a download that fills the storage fails and waits for "Retry"
-const MIN_FREE = 256 * 1024 ** 2
 
 // PhoneScreen's gap between blocks and PhoneSection's under its title, here as room above the list's rows
 const SECTION_GAP = 24
@@ -168,8 +168,8 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
         <ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your downloads…", "Deine Downloads werden geladen …")} />
     </View>
     else if (selected) {
-        body = <AnimeAbout group={selected} size={size} onBack={() => router.replace(PATH)} onPlay={playOffline} />
-        rows = width => episodeRows(width, selected, t, { size, onAction: act, onPlay: playOffline, onDelete: setDeleting, onDeleteAll: () => setDeletingAnime([selected.key]) })
+        body = <AnimeAbout group={selected} size={size} onBack={() => router.replace(PATH)} onPlay={playOffline} onDelete={() => setDeletingAnime([selected.key])} />
+        rows = width => episodeRows(width, selected, t, { size, onAction: act, onPlay: playOffline, onDelete: setDeleting })
     }
     else if (selectedKey) body = <View className="gap-4">
         <BackRow label={t("Back to anime overview", "Zur Anime-Übersicht")} onPress={() => router.replace(PATH)} />
@@ -267,6 +267,7 @@ function useOverviewRows({ look, items, groups, waiting, selecting, picked, setP
     const { rail } = useTabletLayout()
     const cardSize = cardSizeFactor(useAtomValue(cardSizeAtom))
     const [filter, setFilter] = React.useState<DownloadFilter>("all")
+    const [allWaiting, setAllWaiting] = React.useState(false)
     const active = items.filter(isActive)
     const failedItems = active.filter(item => item.status === "failed")
     // once nothing is pending the chips disappear; the filter does not jump back to "Active" when the next one starts
@@ -284,22 +285,32 @@ function useOverviewRows({ look, items, groups, waiting, selecting, picked, setP
         return next
     })
 
-    const queueRows = (name: string, list: OfflineItem[], heading: React.ReactNode): PageRow[] => list.length === 0 ? [] : [
-        { key: `section:${name}`, type: "section", space: SECTION_GAP, view: () => heading },
-        ...list.map((item, index): PageRow => ({
-            key: `item:${item.id}`, type: name, space: index ? 2 : TITLE_GAP,
-            view: () => <QueueRow item={item} first={index === 0} last={index === list.length - 1} onOpen={onOpen} onAction={onAction} onRemove={onRemove} />,
-        })),
-    ]
+    // `folded` stands behind a row that opens it: below that row, so the same place closes it again
+    const queueRows = (name: string, list: OfflineItem[], heading: React.ReactNode, folded: OfflineItem[] = []): PageRow[] => {
+        if (list.length === 0) return []
+        const row = (item: OfflineItem, first: boolean, last: boolean): PageRow => ({
+            key: `item:${item.id}`, type: name, space: first ? TITLE_GAP : 2,
+            view: () => <QueueRow item={item} first={first} last={last} onOpen={onOpen} onAction={onAction} onRemove={onRemove} />,
+        })
+        return [
+            { key: `section:${name}`, type: "section", space: SECTION_GAP, view: () => heading },
+            ...list.map((item, index) => row(item, index === 0, !folded.length && index === list.length - 1)),
+            ...(folded.length ? [{
+                key: `more:${name}`, type: "more", space: 2, view: () => <MoreWaiting count={folded.length} open={allWaiting} onPress={() => setAllWaiting(open => !open)} />,
+            }] : []),
+            ...(allWaiting ? folded.map((item, index) => row(item, false, index === folded.length - 1)) : []),
+        ]
+    }
     const loading = active.filter(item => item.status !== "failed")
+    const queue = splitWaiting(loading)
 
     return width => {
         // Covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %);
         // the tablet's are My lists'
         const { columns, gap, rowGap, width: cardWidth } = downloadsGrid(width, rail, zoom, cardSize)
         return [
-            ...queueRows("loading", loading, <PhoneSection title={t("Downloading", "Wird heruntergeladen")} count={loading.length} titleClassName={look.titleClass}
-                note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined} />),
+            ...queueRows("loading", queue.shown, <PhoneSection title={t("Downloading", "Wird heruntergeladen")} count={loading.length} titleClassName={look.titleClass}
+                note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined} />, queue.hidden),
             ...queueRows("failed", failedItems, <PhoneSection title={t("Failed", "Fehlgeschlagen")} count={failedItems.length} titleClassName={look.titleClass}
                 // a single one has its own retry button in the row
                 action={failedItems.length > 1 ? <Button intent="text" onPress={() => onRetryAll(failedItems.map(item => item.id))}>{t("Try all again", "Alle erneut versuchen")}</Button> : undefined} />),
@@ -336,6 +347,18 @@ function useOverviewRows({ look, items, groups, waiting, selecting, picked, setP
             ...(filtered.length === 0 ? [{ key: "empty", type: "empty", space: TITLE_GAP, view: () => <OverviewEmpty look={look} filtered={items.length > 0} onSearch={onSearch} /> }] : []),
         ]
     }
+}
+
+/** The end of a long queue: how many more wait, a tap shows them or folds them away */
+function MoreWaiting({ count, open, onPress }: { count: number, open: boolean, onPress: () => void }) {
+    const colors = useThemeColors()
+    const t = useTr()
+    const Chevron = open ? ChevronUp : ChevronDown
+    return <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress}
+        className={cn("min-h-12 flex-row items-center justify-between gap-3 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control", !open && "rounded-b-surface")}>
+        <Text className="min-w-0 flex-1 text-sm font-medium text-sm-text-muted">{plural(t, count, ["1 more waiting", "{0} more waiting"], ["1 weitere wartet", "{0} weitere warten"])}</Text>
+        <Chevron size={20} color={colors.smTextMuted} />
+    </Pressable>
 }
 
 /** An episode on its way or failed: a tap opens its anime. The rows of one section look like one RowGroup. */
@@ -414,9 +437,7 @@ function AnimeCover({ group, width, look, selecting, isPicked, onToggle, onOpen 
     const t = useTr()
     const language = useAppLanguage()
     const item = group.items.find(entry => entry.coverAsset) ?? group.items[0]
-    const ready = group.items.filter(entry => entry.ready).length
-    const failed = group.items.filter(entry => entry.status === "failed").length
-    const pending = group.items.length - ready - failed
+    const { saved: ready, pending, failed } = episodeCounts(group.items)
     return <Pressable style={{ width }} className="gap-1 active:opacity-85"
         accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
         accessibilityLabel={t(`${item.title}: open downloaded episodes`, `${item.title}: heruntergeladene Folgen öffnen`)}
@@ -449,14 +470,6 @@ function OverviewEmpty({ look, filtered, onSearch }: { look: DownloadsLook, filt
         {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
         {!filtered && <Button intent="secondary" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
     </DownloadsEmpty></View>
-}
-
-function readFreeSpace(): number | null {
-    try {
-        return Paths.availableDiskSpace
-    } catch {
-        return null
-    }
 }
 
 /**
@@ -522,15 +535,21 @@ function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOn
     </PhoneSection>
 }
 
-/** What stands above an anime's episodes: back, cover and facts, the next episode to play, what it is about. */
-function AnimeAbout({ group, size, onBack, onPlay }: { group: OfflineGroup, size: (bytes: number) => string, onBack: () => void, onPlay: (item: OfflineItem) => void }) {
+/** What stands above an anime's episodes: back, cover and facts, the next episode to play, delete all, what it is about. */
+function AnimeAbout({ group, size, onBack, onPlay, onDelete }: {
+    group: OfflineGroup
+    size: (bytes: number) => string
+    onBack: () => void
+    onPlay: (item: OfflineItem) => void
+    onDelete: () => void
+}) {
     const colors = useThemeColors()
     const t = useTr()
     const [about, setAbout] = React.useState(false)
     const items = group.items
     const media = items.find(item => item.coverAsset) ?? items[0]
     const next = nextEpisode(items)
-    const saved = savedSummary(items)
+    const { saved, pending, failed } = episodeCounts(items)
     const description = plainText(media.description)
     const facts = [media.year, media.format, media.duration ? t(`${media.duration} min`, `${media.duration} Min.`) : null, media.score ? `★ ${formatAverageScore(media.score, t("en", "de") === "de")}` : null].filter(Boolean).join(" · ")
 
@@ -546,16 +565,19 @@ function AnimeAbout({ group, size, onBack, onPlay }: { group: OfflineGroup, size
                 </View>
             </View>
             <View className="min-h-12 flex-row flex-wrap items-center justify-between gap-x-3 border-y border-sm-line py-2.5" style={{ alignContent: "center" }}>
-                <View className="flex-row items-center gap-1.5">
+                {saved > 0 && <View className="flex-row items-center gap-1.5">
                     <Check size={16} color={colors.smAccent} />
-                    <Text className="text-sm font-semibold">{plural(t, saved.episodes, ["1 episode saved", "{0} episodes saved"], ["1 Folge gespeichert", "{0} Folgen gespeichert"])}</Text>
-                </View>
-                <Muted className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{size(saved.bytes)}</Muted>
+                    <Text className="text-sm font-semibold">{plural(t, saved, ["1 episode saved", "{0} episodes saved"], ["1 Folge gespeichert", "{0} Folgen gespeichert"])}</Text>
+                </View>}
+                {pending > 0 && <Text className="text-sm text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
+                {failed > 0 && <Text className="text-sm text-sm-danger">{t(`${failed} failed`, `${failed} fehlgeschlagen`)}</Text>}
+                {saved > 0 && <Muted className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{size(savedSummary(items).bytes)}</Muted>}
             </View>
             {next && <Button size="lg" leftIcon={<Play size={18} color="#ffffff" fill="#ffffff" />} onPress={() => onPlay(next)}>
                 {isStarted(next) ? t(`Resume episode ${next.episode} at ${clock(next.position)}`, `Folge ${next.episode} bei ${clock(next.position)} fortsetzen`)
                     : t(`Watch episode ${next.episode}`, `Folge ${next.episode} ansehen`)}
             </Button>}
+            <DeleteAnimeButton onPress={onDelete} />
             {!!description && <Pressable accessibilityRole="button" accessibilityState={{ expanded: about }} onPress={() => setAbout(open => !open)} className="gap-2 py-1 active:opacity-70">
                 <Text className="text-[15px] font-semibold">{t("About this anime", "Über diesen Anime")}</Text>
                 <Muted numberOfLines={about ? undefined : 3} className="leading-[21px]">{description}</Muted>
@@ -564,26 +586,24 @@ function AnimeAbout({ group, size, onBack, onPlay }: { group: OfflineGroup, size
     </>
 }
 
-/** An anime's saved episodes as rows of the page's list: one column on phones, a grid from 600dp (tablets, landscape foldables). */
-function episodeRows(width: number, group: OfflineGroup, t: Translate, { size, onAction, onPlay, onDelete, onDeleteAll }: {
+/** An anime's episodes, saved and still to come, as rows of the page's list: one column on phones, a grid from 600dp (tablets, landscape foldables). */
+function episodeRows(width: number, group: OfflineGroup, t: Translate, { size, onAction, onPlay, onDelete }: {
     size: (bytes: number) => string
     onAction: Act
     onPlay: (item: OfflineItem) => void
     onDelete: (item: OfflineItem) => void
-    onDeleteAll: () => void
 }): PageRow[] {
     const columns = offlineColumns(width)
     const gap = 12
     const cellWidth = (width - gap * (columns - 1)) / columns
     return [
-        { key: "section", type: "section", space: SECTION_GAP, view: () => <PhoneSection title={t("Saved episodes", "Gespeicherte Folgen")} count={group.items.length} /> },
+        { key: "section", type: "section", space: SECTION_GAP, view: () => <PhoneSection title={group.items.every(item => item.ready) ? t("Saved episodes", "Gespeicherte Folgen") : t("Episodes", "Folgen")} count={group.items.length} /> },
         ...inRows(group.items, columns).map((row, index): PageRow => ({
             key: `item:${row[0].id}`, type: row.every(item => item.ready) ? "saved" : "pending", space: index ? 0 : TITLE_GAP,
             view: () => <View className="flex-row" style={{ columnGap: gap }}>
                 {row.map(item => <EpisodeRow key={item.id} item={item} width={cellWidth} size={size} onAction={onAction} onPlay={onPlay} onDelete={onDelete} />)}
             </View>,
         })),
-        { key: "delete", type: "delete", space: TITLE_GAP, view: () => <DeleteAnimeButton onPress={onDeleteAll} /> },
     ]
 }
 

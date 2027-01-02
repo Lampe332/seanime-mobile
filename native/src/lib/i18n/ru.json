@@ -4215,5 +4215,8 @@
   "Download {0} episodes · about {1}": "Скачать серии: {0} · около {1}",
   "No subtitles": "Без субтитров",
   "Pick single episodes": "Выбрать отдельные серии",
-  "Try all again": "Повторить все"
+  "Try all again": "Повторить все",
+  "Not enough space: {0} free": "Недостаточно места: свободно {0}",
+  "1 more waiting": "Ещё 1 в очереди",
+  "{0} more waiting": "Ещё {0} в очереди"
 }
