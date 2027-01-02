@@ -912,7 +912,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     // in picture in picture too: no bars are mounted there to redraw, but skipping by itself reads this time
                     timeStore.set(seekSettling(pendingSeek.current, p) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
                     if (d > 0 && d !== duration) setDuration(d)
-                    onlineEvents?.current?.time(p)
+                    onlineEvents?.current?.time(p, bars.get())
                     if (offline && Math.abs(p - savedAtRef.current) >= OFFLINE_SAVE_EVERY_S) saveOffline(p, false)
                     // progress only ticks while mpv plays; a missed state event is caught up here
                     if (!playingRef.current) syncPlaying()

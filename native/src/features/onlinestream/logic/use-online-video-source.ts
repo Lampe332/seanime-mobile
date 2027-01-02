@@ -127,7 +127,7 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
         const answer = withHeights(next)
         const first = audioSource(episodeServers(answer).flatMap(name => playableVideoSources(answer, name)),
             { server: nextServer, quality, wishes: heard?.language ? [heard.language] : wishes })
-        if (first) void streamAddress(first.source.url, first.source.headers, first.source.type, wantedHeightOf(first.source, quality))
+        if (first) void streamAddress(first.source.url, first.source.headers, first.source.type, wantedHeightOf(first.source, quality), Date.now(), true)
     }
 
     return { serverStatuses, selectedServerStatus, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest,

@@ -359,11 +359,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
 
     // ── What the player reports back ──
     const aheadRef = React.useRef<AheadWatch | null>(null)
-    const askNextAhead = (seconds: number) => {
+    const askNextAhead = (seconds: number, controls: boolean) => {
         if (!provider || nextNumber === null || !isOnline || stremio || cycler.isTrying) return
         const key = `${mediaId}/${provider}/${sourceDubbed}/${nextNumber}`
-        const { watch, due } = watchAhead(aheadRef.current, { key, seconds, minutes: media.duration })
-        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed, { ...prefer, server: source.nextServer }, source.readAhead) ? { ...watch, asked: true } : watch
+        const { watch, due } = watchAhead(aheadRef.current, { key, seconds, minutes: media.duration, controls, now: Date.now() })
+        aheadRef.current = due && fetchSourceAhead(mediaId, provider, nextNumber, sourceDubbed, { ...prefer, server: source.nextServer }, source.readAhead) ? { ...watch, askedAt: Date.now() } : watch
     }
     const eventsRef = React.useRef<OnlinePlayerEvents | null>(null)
     React.useLayoutEffect(() => {
@@ -379,10 +379,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
                 cycler.onLoadedMetadata()
             },
             playing: place.onPlaying,
-            time: seconds => {
+            time: (seconds, controls) => {
                 place.onTime(seconds)
                 cycler.onTimeUpdate(seconds)
-                askNextAhead(seconds)
+                askNextAhead(seconds, controls)
             },
             // a stream that played already shows its error; one that never started goes to the cycler (refresh, next).
             // The cycler knows which: the kept place is still that of the stream before a source or server switch

@@ -21,7 +21,8 @@ export type OnlinestreamParams = {
 /** What the player tells the online stream page; null once the page is gone (the stream then simply plays on). */
 export type OnlinePlayerEvents = {
     loaded: () => void
-    time: (seconds: number) => void
+    /** `controls`: they are on screen */
+    time: (seconds: number, controls: boolean) => void
     /** mpv started or paused */
     playing: (isPlaying: boolean) => void
     error: (reason: string) => void

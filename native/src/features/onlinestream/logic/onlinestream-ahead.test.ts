@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest"
 import { aheadFrom, type AheadWatch, createAheadLine, STEADY_SECONDS, watchAhead } from "./onlinestream-ahead"
 
-/** The seconds at which the next episode is asked for, one time report a second */
-function asksOf(key: string, from: number, to: number, before: AheadWatch | null = null) {
+/** The seconds at which the next episode is asked for, one time report a second; the controls are up at `controls` */
+function asksOf(key: string, from: number, to: number, before: AheadWatch | null = null, controls: number[] = []) {
     const asks: number[] = []
     let last = before
     for (let seconds = from; seconds <= to; seconds++) {
-        const { watch, due } = watchAhead(last, { key, seconds, minutes: 24 })
+        const { watch, due } = watchAhead(last, { key, seconds, minutes: 24, controls: controls.includes(seconds), now: seconds * 1000 })
         if (due) asks.push(seconds)
-        last = { ...watch, asked: watch.asked || due }
+        last = due ? { ...watch, askedAt: seconds * 1000 } : watch
     }
     return { asks, last }
 }
@@ -29,6 +29,16 @@ describe("asking for the next episode", () => {
     it("waits for steady play again after a jump", () => {
         const { last } = asksOf("e2", 0, 100)
         expect(asksOf("e2", 1000, 1100, last).asks).toEqual([1000 + STEADY_SECONDS])
+    })
+
+    it("happens early with the controls open, and again only once that answer is gone", () => {
+        expect(asksOf("e2", 0, 24 * 60, null, [5, 300, 500]).asks).toEqual([300, 930])
+        // an answer that lives until the end is not asked for twice
+        expect(asksOf("e2", 0, 24 * 60, null, [840, 1000]).asks).toEqual([840])
+    })
+
+    it("leaves a stream that just started alone, controls or not", () => {
+        expect(asksOf("e2", 0, STEADY_SECONDS - 1, null, [0, 1, 2, 3, 10]).asks).toEqual([])
     })
 })
 
