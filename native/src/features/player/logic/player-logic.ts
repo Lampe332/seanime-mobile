@@ -81,6 +81,14 @@ export function seekSettling(pending: PendingSeek, position: number, now = Date.
     return !!pending && now - pending.at >= 0 && now - pending.at < SEEK_SETTLE_MS && Math.abs(position - pending.time) >= 1
 }
 
+/** mpv gives up a seek without data long before this */
+const SEEK_OVER_MS = 60_000
+
+/** The seek landed, or beside its target long ago */
+export function seekOver(pending: PendingSeek, position: number, now = Date.now()): boolean {
+    return !!pending && (Math.abs(position - pending.time) < 1 || now - pending.at > SEEK_OVER_MS)
+}
+
 /** A stored seek step, or the fallback when it is not one of SEEK_STEP_OPTIONS (old or broken value). */
 export function seekStep(value: unknown, fallback: number): number {
     return SEEK_STEP_OPTIONS.includes(value as typeof SEEK_STEP_OPTIONS[number]) ? value as number : fallback
@@ -182,6 +190,17 @@ export function endedEarly(played: number, duration: number) {
     if (!(duration > 0)) return false
     const margin = Math.min(EARLY_END_S, Math.max(MAX_PLAYED_STEP_S, duration / 4))
     return duration - played > margin
+}
+
+/** mpv reports the very end, or a frame before it */
+const AT_END_S = 2
+
+/**
+ * mpv stands at the end without having got there: it gives up a stream it gets no data for, also in the middle of a
+ * seek (`target`, null without one of ours under way), and reports the end as the place. `from`: the place before.
+ */
+export function strayedToEnd(position: number, duration: number, from: number, target: number | null): boolean {
+    return duration > 0 && position >= duration - AT_END_S && endedEarly(target ?? from, duration)
 }
 
 /* ── Auto next and sleep timer ──────────────────────────────────────────── */

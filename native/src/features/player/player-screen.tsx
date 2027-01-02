@@ -73,7 +73,7 @@ import {
     seekBase,
     seekSettling,
     endAction,
-    endedEarly,
+    endedEarly, seekOver, strayedToEnd,
     playedPosition,
     stillEnded,
     type PendingSeek,
@@ -907,6 +907,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     else syncPlaying()
                     setDuration(nativeEvent.duration)
                     timeRef.current = { ...timeRef.current, currentTime: opensAt, duration: nativeEvent.duration }
+                    playedRef.current = { ...playedRef.current, previous: opensAt }
                     if (online?.audio && info) keepStreamPlace(info.id, timeRef)
                     loadEvents.opened()
                     onlineEvents?.current?.loaded()
@@ -925,9 +926,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     // a late one of the last file does not count
                     if (!ofOpenEpisode(openedId.current, info?.id)) return
                     const { position: p, duration: d, bufferedPosition } = nativeEvent
+                    const track = playedRef.current
+                    // the seek landed, or beside its target long ago: from here mpv's own time counts again
+                    if (seekOver(pendingSeek.current, p)) pendingSeek.current = null
+                    const target = pendingSeek.current?.time ?? null
+                    // not a place anybody watched: saved, the episode counted as watched and started at its end
+                    if ((target !== null || !track.seeking) && strayedToEnd(p, d, track.previous, target)) return
                     timeRef.current = { ...timeRef.current, currentTime: p, duration: d }
-                    // the seek landed: from here mpv's own time counts again
-                    if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
                     // in picture in picture too: no bars are mounted there to redraw, but skipping by itself reads this time
                     timeStore.set(seekSettling(pendingSeek.current, p) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
                     if (d > 0 && d !== duration) setDuration(d)
@@ -936,8 +941,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     // progress only ticks while mpv plays; a missed state event is caught up here
                     if (!playingRef.current) syncPlaying()
                     // a seek (also from the lock screen, which bypasses seekTo) lands where it lands
-                    const track = playedRef.current
-                    const played = track.seeking ? p : playedPosition(track.played, track.previous, p)
+                    const played = track.seeking ? target ?? p : playedPosition(track.played, track.previous, p)
                     playedRef.current = { played, previous: p, seeking: false }
                     if (shouldSendCompleted(completedRef.current, played, d)) {
                         completedRef.current = true

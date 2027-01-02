@@ -23,6 +23,8 @@ import {
     episodesAround,
     runningQuality,
     endedEarly,
+    strayedToEnd,
+    seekOver,
     formatTime,
     isPlayingState,
     languageList,
@@ -787,5 +789,28 @@ describe("holding the extension host while a stream plays", () => {
         expect(isHostProvider("aniyomi-123")).toBe(true)
         expect(isHostProvider("hianime")).toBe(false)
         expect(isHostProvider("aniyomi-")).toBe(false)
+    })
+})
+
+describe("seekOver", () => {
+    it("is a seek that landed, or one beside its target after a minute", () => {
+        expect(seekOver({ time: 702, at: 0 }, 702.4, 500)).toBe(true)
+        expect(seekOver({ time: 702, at: 0 }, 698, 500)).toBe(false)
+        expect(seekOver({ time: 702, at: 0 }, 760, 61_000)).toBe(true)
+        expect(seekOver(null, 1, 2)).toBe(false)
+    })
+})
+
+describe("strayedToEnd", () => {
+    it("is the end of a stream that gave up, also in the middle of a seek", () => {
+        expect(strayedToEnd(1560, 1560, 424, 702)).toBe(true)
+        expect(strayedToEnd(1559.2, 1560, 424, null)).toBe(true)
+    })
+
+    it("is no end that was watched or asked for, and no other place", () => {
+        expect(strayedToEnd(1560, 1560, 1559.5, null)).toBe(false)
+        expect(strayedToEnd(1560, 1560, 424, 1558)).toBe(false)
+        expect(strayedToEnd(702, 1560, 424, 702)).toBe(false)
+        expect(strayedToEnd(10, 0, 5, null)).toBe(false)
     })
 })
