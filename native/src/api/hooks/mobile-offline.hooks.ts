@@ -50,8 +50,8 @@ function useInvalidateSnapshot() {
 const PREVIEW_KEPT_MS = 5 * 60_000
 
 /**
- * What an episode would be saved as, before it is queued; null asks for nothing. A failure stays silent: the download
- * works without it. While another quality of the same episode is looked up, the last answer stays as a placeholder.
+ * In which qualities an episode can be saved and how big it then is, before it is queued; null asks for nothing. A
+ * failure stays silent: the download works without it.
  */
 export function useOfflinePreview(input: OfflinePreviewInput | null) {
     const { key, endpoint, methods } = API_ENDPOINTS.MOBILE_OFFLINE.MobileOfflinePreview
@@ -67,10 +67,6 @@ export function useOfflinePreview(input: OfflinePreviewInput | null) {
         // 504: the sources took too long, the core keeps them once they are there
         retry: (count, error) => count < 2 && error.response?.status === 504,
         retryDelay: 1500,
-        placeholderData: (last, query) => {
-            const before = query?.queryKey[1] as OfflinePreviewInput | null | undefined
-            return before && input && JSON.stringify({ ...before, quality: "" }) === JSON.stringify({ ...input, quality: "" }) ? last : undefined
-        },
     })
 }
 

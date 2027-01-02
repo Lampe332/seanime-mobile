@@ -766,10 +766,15 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     const played = `${provider.id}|${mediaId}|${dub}|source|${number}`
     const there = kept.get(played)
     const preferred = preferredOf(request.prefer)
-    // a download takes what the player has found, if the wanted height is there; else it asks for its own server alone and leaves the player's work alone
-    if (saves && request.refresh !== true && there?.settled && there.until > environment.core.now()) {
-        const found = await there.value as SourceAnswer
-        if (hasHeight(found.videoSources, preferred)) return found
+    // a download takes what was found for it in another height (its size was shown from there), then what the player has found,
+    // if the wanted height is there; else it asks for its own server alone and leaves the player's work alone
+    if (saves && request.refresh !== true) {
+        const shown = [...kept].filter(([name]) => name.startsWith(`${played}|saves|${preferred.server ?? ""}|`)).map(([, entry]) => entry)
+        for (const entry of [...shown, there]) {
+            if (!entry?.settled || entry.until <= environment.core.now()) continue
+            const found = await entry.value as SourceAnswer
+            if (hasHeight(found.videoSources, preferred)) return found
+        }
     }
     const key = saves ? `${played}|saves|${preferred.server ?? ""}|${heightOf(preferred.quality ?? "")}` : played
     if (request.refresh === true) kept.delete(key)

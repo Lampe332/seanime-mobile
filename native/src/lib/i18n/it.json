@@ -1705,7 +1705,6 @@
   "Preparing source": "Preparazione fonte",
   "Dub": "Dub",
   "Sub": "Sub",
-  "{0} preferred": "Preferito: {0}",
   "Anime episode": "Episodio anime",
   "Pause download": "Metti in pausa download",
   "Keeps going when you leave the app. Parts you already have are shared with others.": "Continua anche se esci dall'app. Le parti che hai già vengono condivise con altri.",
@@ -2958,27 +2957,13 @@
     "other": "{0} episodi in coda"
   },
   "All selected episodes are already queued or saved": "Tutti gli episodi scelti sono già in coda o salvati",
-  "From ep. {0}": "Dall'ep. {0}",
-  "This episode": "Questo episodio",
   "Download season or episodes": "Scarica stagione o episodi",
   "Download episodes": "Scarica episodi",
   "Queuing…": "Aggiunta alla coda…",
-  "Download 1 episode": "Scarica 1 episodio",
   "Download {0} episodes": {
     "one": "Scarica {0} episodio",
     "other": "Scarica {0} episodi"
   },
-  "Original audio": "Audio originale",
-  "If the source doesn't have this quality, the nearest available one is loaded.": "Se la fonte non ha questa qualità, viene scaricata la più vicina disponibile.",
-  "Not available from this source": "Non disponibile su questa fonte",
-  "About {0} in total.": "Circa {0} in totale.",
-  "About {0} per episode. The source doesn't name the quality.": "Circa {0} per episodio. La fonte non indica la qualità.",
-  "{0}, about {1} per episode.": "{0}, circa {1} per episodio.",
-  "{0} is loaded. The source doesn't say how big it is.": "Viene scaricato {0}. La fonte non indica la dimensione.",
-  "{0} isn't available here. {1} is loaded, about {2} per episode.": "{0} non è disponibile qui. Viene scaricato {1}, circa {2} per episodio.",
-  "{0} isn't available here. {1} is loaded.": "{0} non è disponibile qui. Viene scaricato {1}.",
-  "Quick selection": "Selezione rapida",
-  "Saved episodes are skipped. The queue keeps running in the background.": "Gli episodi salvati vengono saltati. La coda continua in background.",
   "Pick the matching title on {0}.": "Scegli il titolo corrispondente su {0}.",
   "Search dubs": "Cerca doppiaggi",
   "Only if the source lists dubs separately": "Solo se la fonte elenca i doppiaggi a parte",
@@ -4224,5 +4209,30 @@
   "{0} finished titles have no completion date and are not counted.": {
     "one": "{0} titolo finito non ha una data di completamento e non viene contato.",
     "other": "{0} titoli finiti non hanno una data di completamento e non vengono contati."
-  }
+  },
+  "No episode picked": "Nessun episodio scelto",
+  "Episodes {0} to {1}": "Episodi da {0} a {1}",
+  "Best picture and smallest file": "Immagine migliore e file più piccolo",
+  "Best picture": "Immagine migliore",
+  "Smallest file": "File più piccolo",
+  "Pick an episode": "Scegli un episodio",
+  "about {0}": "circa {0}",
+  "Next {0}": "Prossimi {0}",
+  "All {0}": "Tutti ({0})",
+  "Choose": "Scegli",
+  "From episode": "Dall'episodio",
+  "To episode": "All'episodio",
+  "Quality and size per episode": "Qualità e dimensione per episodio",
+  "Looking up qualities and sizes…": "Ricerca di qualità e dimensioni…",
+  "Best available": "La migliore disponibile",
+  "Size unknown": "Dimensione sconosciuta",
+  "The source didn't say what it has. If it lacks a quality, the nearest one is loaded.": "La fonte non ha detto cosa offre. Se manca una qualità, viene scaricata la più vicina.",
+  "If an episode lacks this quality, the nearest one is loaded.": "Se a un episodio manca questa qualità, viene scaricata la più vicina.",
+  "Download · about {0}": "Scarica · circa {0}",
+  "Download {0} episodes · about {1}": {
+    "one": "Scarica {0} episodio · circa {1}",
+    "other": "Scarica {0} episodi · circa {1}"
+  },
+  "No subtitles": "Senza sottotitoli",
+  "Pick single episodes": "Scegli singoli episodi"
 }

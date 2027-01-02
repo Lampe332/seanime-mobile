@@ -1,12 +1,14 @@
 // geschrieben nach: preview.ts (von dort herausgelöst), plan.ts und hls.ts, RFC 9110 §8.6 (Content-Length) und §14.4 (Content-Range); kein Server-Quelltext
 
 import type { LoaderPart } from "../download/loader"
-import type { HlsMedia } from "./hls"
+import { type HlsMedia, secondsOf } from "./hls"
 import { answerOf, sizeInPieces, type Stream, type StreamCore } from "./plan"
 import type { Direct } from "./types"
 
 /** So many segments stand for the picture, and for the sound, whose data rate hardly changes */
 const PICTURE_SAMPLES = 10
+/** Ten can be a fifth off where an opening is larger than the rest. Without a data rate to go by it takes more. */
+const LONE_PICTURE_SAMPLES = 24
 const SOUND_SAMPLES = 2
 
 /** The length of an address in bytes without loading it; 0: it does not say */
@@ -34,9 +36,12 @@ async function bytesOf(core: StreamCore, media: HlsMedia, headers: Record<string
 /** About how many bytes an episode has, its own sound included, without loading it; 0: its source does not say */
 export async function sizeOfStream(core: StreamCore, source: Direct, stream: Stream): Promise<number> {
     if (!stream.picture) return stream.length || sizeInPieces(core, source.url, source.headers)
+    const byRate = stream.average * secondsOf(stream.playlist) / 8
     const [picture, sound] = await Promise.all([
-        bytesOf(core, stream.picture, source.headers, PICTURE_SAMPLES),
+        bytesOf(core, stream.picture, source.headers, byRate ? PICTURE_SAMPLES : LONE_PICTURE_SAMPLES),
         stream.sound ? bytesOf(core, stream.sound.media, source.headers, SOUND_SAMPLES) : 0,
     ])
-    return picture > 0 ? picture + sound : 0
+    const measured = picture > 0 ? picture + sound : 0
+    // a true average is exact, but some playlists name one that is far too low: only the segments tell
+    return byRate > 0 && (measured === 0 || Math.abs(byRate - measured) < 0.35 * measured) && !stream.picture.parts.every(part => part.range) ? byRate : measured
 }

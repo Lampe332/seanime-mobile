@@ -597,7 +597,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: AnimeEntry, 
         audio={!stremio && !!provider && (canSwitchAudio || !noEpisodes)
             && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
         buttons={<>
-            {!noEpisodes && <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} providerName={extension?.name || provider} server={server} quality={quality} sureQuality={source.downloadQuality} dubbed={sourceDubbed} progress={progress}
+            {!noEpisodes && <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} providerName={extension?.name || provider} server={server} quality={quality} dubbed={sourceDubbed} progress={progress}
                 languages={saveLanguages} heardLanguage={heard?.language} canSwitchAudio={canSwitchAudio}
                 currentEpisode={currentEpisodeNumber} />}
             <RoundButton size={48} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>

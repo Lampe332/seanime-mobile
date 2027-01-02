@@ -61,14 +61,3 @@ export function sourcesInOrder<T extends Labelled & { audioLanguages?: unknown }
     }
     return ordered
 }
-
-/**
- * The quality a download of these sources will have, as far as their labels tell it for sure; null: only the files will
- * show it. An HLS address may hold several streams, its label is sure only where it names the wanted height.
- */
-export function sureQuality(sources: Labelled[], server: string, quality: string): string | null {
-    const source = chooseSource(sources, server, quality)
-    const height = heightOf(text(source?.quality))
-    if (!source || height === 0 || (isHls(source) && height !== heightOf(quality))) return null
-    return qualityName(height)
-}

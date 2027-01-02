@@ -124,8 +124,8 @@ export const wantedQuality = (row: Row): string => row.source.wanted ?? row.item
 /** spoken: the languages the provider names for the source; several only where it does not say which one is meant */
 type Found = Direct & { label: string, server: string, others: number, spoken: string[] }
 
-/** The provider's source for the episode (quality.ts chooseSource), the label of its quality, and all sources of its server */
-export async function providerSource(s: Service, row: Row): Promise<Found & { ofServer: Json[] }> {
+/** What the provider has for the episode, asked for its server and quality */
+export async function sourcesFor(s: Service, row: Row): Promise<Json[]> {
     const item = row.item
     const answer = await s.environment.sources({
         mediaId: item.mediaId,
@@ -137,7 +137,12 @@ export async function providerSource(s: Service, row: Row): Promise<Found & { of
         // after a failure the addresses the core kept may be the reason
         refresh: row.tries > 0,
     })
-    const sources = (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord)
+    return (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord)
+}
+
+/** The one of them a download takes (quality.ts chooseSource), the label of its quality, and all sources of its server */
+export function chosenOf(s: Service, row: Row, sources: Json[]): Found & { ofServer: Json[] } {
+    const item = row.item
     const named = sourcesInOrder(sources, item.server, wantedQuality(row))
     const awake = named.filter(source => (s.resting.get(hostOf(text(source.url))) ?? 0) <= s.environment.core.now())
     const usable = awake.length > 0 ? awake : named
@@ -219,7 +224,7 @@ function markOf(row: Row, source: Found, height: number, bandwidth: number, part
 export async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string, others: number, host: string, direct: Direct, stream: Stream }> {
     const { core, device } = s.environment
     const item = row.item
-    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0, spoken: [] } : await providerSource(s, row)
+    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "", others: 0, spoken: [] } : chosenOf(s, row, await sourcesFor(s, row))
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}

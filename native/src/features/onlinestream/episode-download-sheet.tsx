@@ -2,49 +2,49 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { RoundButton } from "@/components/shared/floating-head"
 import type { AnilistAnime, OnlineEpisode } from "@/api/types"
 import { useOfflineBatch, useOfflinePreview, useOfflineSnapshot } from "@/api/hooks/mobile-offline.hooks"
-import { PickRow, RowGroup } from "@/components/shared/phone-kit"
+import { PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
+import { accentInput } from "@/lib/theme/tokens"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useDebounce } from "@/hooks/use-debounce"
-import { plural, useAppLanguage, useTr } from "@/lib/language/app-language"
+import { useAppLanguage, useTr } from "@/lib/language/app-language"
 import { successFeedback } from "@/lib/device/feedback"
 import { useRouter } from "@/lib/nav/navigation"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { askForDownloadNotices } from "@/features/android-downloads/logic/download-notifications"
-import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, isHeightMissing, pickerEpisodeTitle, previewText, savedText, sheetQuality, storedEpisodes, wishedHeight } from "@/features/android-downloads/logic/offline-library"
+import { batchRequest, choiceNote, downloadLabel, downloadPresets, downloadStart, episodeRange, formatSize, markedChoice, pickerEpisodeTitle, qualityChoices, savedText, selectionName, storedEpisodes, typicalEpisode } from "@/features/android-downloads/logic/offline-library"
 import { ShowAllEpisodes } from "@/features/entry/episode-list/episode-pages"
 import { useStagedCount } from "@/features/entry/logic/staged-count"
-import { episodeWindow } from "@/features/onlinestream/logic/episode-window"
+import { EPISODE_WINDOW, episodeWindow } from "@/features/onlinestream/logic/episode-window"
 import { onlinestreamDownloadQualityAtom } from "@/features/onlinestream/logic/onlinestream.atoms"
 import { Image } from "expo-image"
 import { useAtom } from "jotai"
 import Download from "lucide-react-native/icons/download"
 import React from "react"
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native"
 import { type DownloadLanguage, sameLanguage } from "@/features/onlinestream/logic/onlinestream-languages"
 import { trackLanguageName } from "@/features/player/logic/track-names"
 
 /*
- * "Download" on the online stream page (onlinestream-page.tsx): a button and a sheet
- * to save one episode, the season or the missing ones on the phone. Quick selections Season / From ep. N / This episode,
- * every episode as a check row, saved or queued ones are skipped (shown as "Saved"). Queued on the server
- * (POST /mobile-offline/batch), which resolves each source only once a slot is free and keeps running in the background.
- * Before that the sheet asks the source what it has (POST /mobile-offline/preview): the real quality and about the size.
- * Mounted by the online stream screen with the provider, server, quality and audio it plays with.
+ * "Download" on the online stream page (onlinestream-page.tsx): a button and a sheet with three questions, all on one
+ * screen: which episodes, in which language, in which quality. Answered from the start (the episode of the page, the
+ * language that plays, the last quality), so one tap on the button is enough.
+ *
+ * The qualities are those the source really has, each with its size (POST /mobile-offline/preview), and the button says
+ * how much a tap loads. With "Choose" a range can be typed or single episodes be picked.
+ * Queued on the server (POST /mobile-offline/batch), which resolves each source only once a slot is free and keeps
+ * running in the background. Mounted by the online stream screen with the provider, server, quality and audio it plays with.
  */
-
-/** The sentence under the qualities keeps the room of two lines, so nothing below it moves when the answer comes */
-const MUTED_LINE = 19
 
 /** What is no dub, by the anime's country; Japanese everywhere else */
 const ORIGINAL_LANGUAGES: Record<string, string> = { CN: "zh", TW: "zh", KR: "ko" }
 
-export function EpisodeDownloadButton({ media, episodes, provider, providerName, server: pageServer, quality, sureQuality, dubbed: pageDubbed, languages = [], heardLanguage, canSwitchAudio, progress, currentEpisode, compact }: {
+export function EpisodeDownloadButton({ media, episodes, provider, providerName, server: pageServer, quality, dubbed: pageDubbed, languages = [], heardLanguage, canSwitchAudio, progress, currentEpisode, compact }: {
     media: AnilistAnime
     episodes?: OnlineEpisode[]
     provider?: string | null
@@ -52,8 +52,6 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     providerName?: string | null
     server?: string | null
     quality?: string | null
-    /** What the current episode will be loaded in, when its source tells; `quality` is only the wish */
-    sureQuality?: string | null
     dubbed: boolean
     /** The languages to choose from, where the source gives each one a server of its own */
     languages?: DownloadLanguage[]
@@ -71,16 +69,20 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const glass = useGlassParts()
     const t = useTr()
     const language = useAppLanguage()
-    const { fontScale } = useWindowDimensions()
     const router = useRouter()
     const [open, setOpen] = React.useState(false)
     const [selected, setSelected] = React.useState<Set<number>>(new Set())
     const [picked, setPicked] = useAtom(onlinestreamDownloadQualityAtom)
-    const wish = downloadWish(picked, quality ?? null)
+    // "Choose" is open: the list and the two fields
+    const [choosing, setChoosing] = React.useState(false)
+    // a long show starts with the fields alone, so the quality stays in sight
+    const [listing, setListing] = React.useState(false)
+    const [from, setFrom] = React.useState("")
+    const [to, setTo] = React.useState("")
     // the page plays on in its own language
     const [pickedLanguage, setPickedLanguage] = React.useState<string | null>(null)
     const spoken = languages.find(option => !!pickedLanguage && sameLanguage(option.language, pickedLanguage))
-    const marked = spoken ?? languages.find(option => !!heardLanguage && sameLanguage(option.language, heardLanguage))
+    const heard = spoken ?? languages.find(option => !!heardLanguage && sameLanguage(option.language, heardLanguage))
     const original = ORIGINAL_LANGUAGES[media.countryOfOrigin ?? ""] ?? "ja"
     const dubbedIn = (option: DownloadLanguage | undefined) => option && canSwitchAudio ? !sameLanguage(option.language, original) : pageDubbed
     const server = spoken?.server ?? pageServer
@@ -90,28 +92,41 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const { mutate: queue, isPending: busy } = useOfflineBatch()
     const all = React.useMemo(() => [...(episodes ?? [])].sort((a, b) => a.number - b.number), [episodes])
     const [showAll, setShowAll] = React.useState(false)
-    const windowed = React.useMemo(() => episodeWindow(all, progress), [all, progress])
+    const long = all.length > EPISODE_WINDOW + 2
+    // from the typed episode on, else from the next one to watch
+    const typed = Number.parseInt(from, 10)
+    const windowed = React.useMemo(() => episodeWindow(all, Number.isFinite(typed) ? typed - 1 : progress), [all, typed, progress])
     // a long season's rows come in steps, not all in the tap's frame
-    const rows = useStagedCount(all.length, { first: windowed.length + 6, step: 10, active: open && showAll, key: `${media.id}|${showAll}` })
+    const rows = useStagedCount(all.length, { first: windowed.length + 6, step: 10, active: open && choosing && showAll, key: `${media.id}|${showAll}` })
     const listed = showAll ? all.slice(0, rows) : windowed
-    const available = all.filter(episode => !existing.has(episode.number)).map(episode => episode.number)
-    const presets = downloadPresets(available, currentEpisode)
-    // the first picked episode stands for all; asked once the taps on the list are over
-    const first = selected.size ? Math.min(...selected) : null
-    const settledFirst = useDebounce(first, 400)
-    const { data: preview, isPlaceholderData: otherQuality } = useOfflinePreview(open && provider && first !== null && first === settledFirst
-        ? { mediaId: media.id, provider, server: server ?? "", quality: wish || "Auto", dubbed, episodeNumber: first }
+    const availableBeside = (stored: Set<number>) => all.filter(episode => !stored.has(episode.number)).map(episode => episode.number)
+    const available = availableBeside(existing)
+    const start = downloadStart(available, currentEpisode, progress)
+    const presets = downloadPresets(available, start)
+    // one of the picked episodes stands for all; asked once the taps on the list are over
+    const typical = typicalEpisode(selected)
+    const settled = useDebounce(typical, 400)
+    const { data: preview, isPending, isError } = useOfflinePreview(open && provider && typical !== null && typical === settled
+        ? { mediaId: media.id, provider, server: server ?? "", dubbed, episodeNumber: typical }
         : null)
-    const known = preview && !otherQuality ? previewText(preview, wish, selected.size, t, language) : null
+    const looking = typical !== null && isPending && !isError
+    const choices = qualityChoices(preview)
+    const marked = markedChoice(choices, picked ?? quality ?? null)
+    const only = selected.size === 1 ? all.find(episode => selected.has(episode.number)) : undefined
+    const spoiler = useEpisodeSpoilerState(useThemeSettings(), { mediaId: media.id, episodeNumber: only?.number ?? 0, watchedProgress: progress })
+    const onlyTitle = only ? pickerEpisodeTitle(only, spoiler.blurTitle, t).replaceAll("`", "'") : ""
 
     const show = () => {
         // what is saved or queued when the sheet opens; the server deduplicates submissions anyway
         const stored = storedEpisodes(snapshot?.items, media.id, dubbed)
         setExisting(stored)
-        // one tap must not queue a whole season; "Select all" is one tap away
-        const next = all.find(episode => episode.number > progress && !stored.has(episode.number))
-        setSelected(new Set(next ? [next.number] : []))
+        // one tap must not queue a whole season; "All" is one tap away
+        const first = downloadStart(availableBeside(stored), currentEpisode, progress)
+        setSelected(new Set(first === null ? [] : [first]))
         setShowAll(false)
+        setChoosing(false)
+        setFrom("")
+        setTo("")
         setOpen(true)
     }
 
@@ -125,7 +140,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
 
     const submit = () => {
         if (!provider || !selected.size) return
-        queue(batchRequest(media, all, selected, { provider, server: server ?? null, quality: wish, dubbed }), {
+        queue(batchRequest(media, all, selected, { provider, server: server ?? null, quality: marked.height ? `${marked.height}p` : null, dubbed }), {
             onSuccess: added => {
                 if (added) successFeedback()
                 toast.success(added
@@ -145,14 +160,24 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
         else next.add(number)
         return next
     })
-    const from = currentEpisode || 1
-    const chips = [
-        { id: "season", label: t("Select all", "Alle auswählen"), numbers: presets.season },
-        { id: "from", label: t(`From ep. ${from}`, `Ab Folge ${from}`), numbers: presets.from },
-        ...(currentEpisode !== null ? [{ id: "this", label: t("This episode", "Diese Folge"), numbers: presets.this }] : []),
-    ]
-    const active = activePreset(selected, chips)
-    const cover =media.coverImage?.large || media.coverImage?.medium
+    const take = (numbers: number[]) => {
+        setChoosing(false)
+        setSelected(new Set(numbers))
+    }
+    const choose = () => {
+        setListing(!long)
+        setFrom("")
+        setTo("")
+        setChoosing(true)
+    }
+    const typeRange = (first: string, last: string) => {
+        setFrom(first)
+        setTo(last)
+        setShowAll(false)
+        setSelected(new Set(episodeRange(available, first, last)))
+    }
+    const isOn = (numbers: number[]) => !choosing && numbers.length === selected.size && numbers.every(number => selected.has(number))
+    const cover = media.coverImage?.large || media.coverImage?.medium
 
     return <>
         {/* a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
@@ -168,65 +193,87 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
         </Button>}
         <Sheet compact title={t("Download episodes", "Folgen herunterladen")} open={open} onOpenChange={setOpen}
             footer={<Button wrapperClassName="flex-1" disabled={!selected.size || busy} loading={busy} onPress={submit}>
-                {busy ? t("Queuing…", "Wird hinzugefügt …")
-                    : (selected.size === 1 ? t("Download 1 episode", "1 Folge herunterladen") : t(`Download ${selected.size} episodes`, `${selected.size} Folgen herunterladen`))}
+                {busy ? t("Queuing…", "Wird hinzugefügt …") : downloadLabel(selected.size, looking ? null : marked.bytes, t, language)}
             </Button>}>
-            <View className="gap-4">
+            <View className="gap-5">
                 <View className="flex-row items-center gap-3">
                     {!!cover && <Image source={cover} contentFit="cover" style={{ width: 48, height: 68, borderRadius: 8 }} accessibilityIgnoresInvertColors />}
                     <View className="min-w-0 flex-1 gap-0.5">
-                        <Text numberOfLines={2} className="text-[15px] font-semibold">{media.title?.userPreferred || media.title?.romaji}</Text>
-                        <Muted className="text-[13px]">{[plural(t, all.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]), (marked && trackLanguageName(marked.language, t)) || (dubbed ? "Dub" : t("Original audio", "Originalton")), providerName ?? provider, known && preview ? preview.quality : sheetQuality(selected, currentEpisode, !spoken && wish === (quality ?? null) ? sureQuality ?? null : null, wish, t)].filter(Boolean).join(" · ")}</Muted>
+                        <Muted numberOfLines={1} className="text-[13px]">{[media.title?.userPreferred || media.title?.romaji, providerName ?? provider].filter(Boolean).join(" · ")}</Muted>
+                        <Text accessibilityLiveRegion="polite" className="text-[17px] font-semibold">{selectionName(selected, t)}</Text>
+                        {!!onlyTitle && onlyTitle !== selectionName(selected, t) && <Muted numberOfLines={1} className="text-[13px]">{onlyTitle}</Muted>}
                     </View>
                 </View>
-                {languages.length > 1 && <View className="gap-2">
-                    <Text className="text-[15px] font-semibold">{t("Language", "Sprache")}</Text>
-                    {/* a source may have twenty of them: one row to swipe, the episodes stay in sight */}
+
+                <Question title={t("Episodes", "Folgen")}>
+                    <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Episodes", "Folgen")}>
+                        {start !== null && <ChoiceChip wide label={t(`Episode ${start}`, `Folge ${start}`)} checked={isOn(presets.one)} disabled={busy} onPress={() => take(presets.one)} />}
+                        {presets.next.length > 0 && <ChoiceChip wide label={t(`Next ${presets.next.length}`, `Nächste ${presets.next.length}`)} checked={isOn(presets.next)} disabled={busy} onPress={() => take(presets.next)} />}
+                        {presets.all.length > 0 && <ChoiceChip wide label={t(`All ${presets.all.length}`, `Alle ${presets.all.length}`)} checked={isOn(presets.all)} disabled={busy} onPress={() => take(presets.all)} />}
+                        {all.length > 1 && <ChoiceChip wide label={t("Choose", "Selbst wählen")} checked={choosing} disabled={busy} onPress={choose} />}
+                    </View>
+                    {choosing && <>
+                        {long && <View className="flex-row gap-3">
+                            <NumberField label={t("From episode", "Von Folge")} value={from} placeholder={String(start ?? 1)} onChange={value => typeRange(value, to)} />
+                            <NumberField label={t("To episode", "Bis Folge")} value={to} placeholder={from || String(all.at(-1)?.number ?? "")} onChange={value => typeRange(from, value)} />
+                        </View>}
+                        {!listing ? <View className="-ml-2 self-start"><TextAction label={t("Pick single episodes", "Einzelne Folgen auswählen")} onPress={() => setListing(true)} /></View> : <RowGroup>
+                            {listed.map(episode => <EpisodePickRow key={episode.number} mediaId={media.id} episode={episode} progress={progress}
+                                saved={existing.has(episode.number) ? savedText(snapshot?.items, media.id, episode.number, dubbed, t) : ""} checked={selected.has(episode.number)} onPress={() => toggle(episode.number)} />)}
+                        </RowGroup>}
+                        {listing && !showAll && windowed.length < all.length && <ShowAllEpisodes count={all.length} onPress={() => setShowAll(true)} />}
+                    </>}
+                </Question>
+
+                {languages.length > 1 && <Question title={t("Language", "Sprache")}>
+                    {/* a source may have twenty of them: one row to swipe */}
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("Language", "Sprache")}>
-                        {languages.map(option => <ChoiceChip key={option.language} label={trackLanguageName(option.language, t) || option.server} checked={option === marked} disabled={busy} onPress={() => speak(option)} />)}
+                        {languages.map(option => <ChoiceChip key={option.language} label={trackLanguageName(option.language, t) || option.server} checked={option === heard} disabled={busy} onPress={() => speak(option)} />)}
                     </ScrollView>
-                </View>}
-                <View className="gap-2">
-                    <Text className="text-[15px] font-semibold">{t("Quality", "Qualität")}</Text>
-                    <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Quality", "Qualität")}>
-                        {DOWNLOAD_HEIGHTS.map(height => <ChoiceChip key={height} label={`${height}p`} checked={height === wishedHeight(wish)} disabled={busy} onPress={() => setPicked(`${height}p`)}
-                            hint={isHeightMissing(height, preview) ? t("Not available from this source", "Bei dieser Quelle nicht verfügbar") : undefined} />)}
-                    </View>
-                    <Muted accessibilityLiveRegion="polite" className="text-[13px]" style={{ minHeight: 2 * MUTED_LINE * fontScale }}>{known ?? t("If the source doesn't have this quality, the nearest available one is loaded.", "Gibt es die Qualität bei der Quelle nicht, wird die nächstliegende verfügbare geladen.")}</Muted>
-                </View>
-                <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Quick selection", "Schnellauswahl")}>
-                    {chips.map(chip => {
-                        const on = chip.id === active
-                        return <Pressable key={chip.id} accessibilityRole="togglebutton" accessibilityState={{ checked: on, disabled: busy || !chip.numbers.length }}
-                            disabled={busy || !chip.numbers.length} onPress={() => setSelected(new Set(chip.numbers))}
-                            className={cn("min-h-12 justify-center rounded-full px-4", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control", !chip.numbers.length && "opacity-45")}>
-                            <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{chip.label}</Text>
-                        </Pressable>
-                    })}
-                </View>
-                <View className="flex-row items-center justify-between">
-                    <Text className="text-[15px] font-semibold">{t("Episodes", "Folgen")}</Text>
-                    <Button intent="text" disabled={busy || !selected.size} onPress={() => setSelected(new Set())}>{t("Clear selection", "Auswahl aufheben")}</Button>
-                </View>
-                <RowGroup>
-                    {listed.map(episode => <EpisodePickRow key={episode.number} mediaId={media.id} episode={episode} progress={progress}
-                        saved={existing.has(episode.number) ? savedText(snapshot?.items, media.id, episode.number, dubbed, t) : ""} checked={selected.has(episode.number)} onPress={() => toggle(episode.number)} />)}
-                </RowGroup>
-                {!showAll && windowed.length < all.length && <ShowAllEpisodes count={all.length} onPress={() => setShowAll(true)} />}
-                <Muted accessibilityLiveRegion="polite" className="text-[13px]">
-                    {selected.size} {t("selected", "ausgewählt")} · {t("Saved episodes are skipped. The queue keeps running in the background.", "Gespeicherte Folgen werden übersprungen. Die Warteschlange läuft im Hintergrund weiter.")}
-                </Muted>
+                </Question>}
+
+                <Question title={t("Quality and size per episode", "Qualität und Größe pro Folge")}>
+                    {/* the room of two rows, so that little moves when they come */}
+                    {looking ? <View accessibilityRole="progressbar" className="min-h-[106px] flex-row items-center justify-center gap-3 rounded-surface-sm bg-sm-surface-raised px-4">
+                        <ActivityIndicator size="small" color={colors.smTextMuted} />
+                        <Muted className="text-[13px]">{t("Looking up qualities and sizes…", "Qualitäten und Größen werden ermittelt …")}</Muted>
+                    </View> : <RowGroup>
+                        {choices.map(choice => <PickRow key={choice.height} radio checked={choice === marked} onPress={() => setPicked(`${choice.height}p`)}
+                            label={choice.height ? `${choice.height}p` : t("Best available", "Beste verfügbare")} note={choiceNote(choice, choices, dubbed, t)}
+                            value={choice.bytes ? t(`about ${formatSize(choice.bytes, language)}`, `etwa ${formatSize(choice.bytes, language)}`) : preview ? t("Size unknown", "Größe unbekannt") : undefined} />)}
+                    </RowGroup>}
+                    {isError ? <Muted className="text-[13px]">{t("The source didn't say what it has. If it lacks a quality, the nearest one is loaded.", "Die Quelle hat nicht gesagt, was sie hat. Fehlt eine Qualität, wird die nächstliegende geladen.")}</Muted>
+                        : selected.size > 1 && <Muted className="text-[13px]">{t("If an episode lacks this quality, the nearest one is loaded.", "Fehlt diese Qualität bei einer Folge, wird die nächstliegende geladen.")}</Muted>}
+                </Question>
             </View>
         </Sheet>
     </>
 }
 
-/** One of several to choose from: a language or a quality. `hint` = it is there to pick, but the source lacks it */
-function ChoiceChip({ label, checked, disabled, hint, onPress }: { label: string, checked: boolean, disabled: boolean, hint?: string, onPress: () => void }) {
-    return <Pressable accessibilityRole="radio" accessibilityState={{ checked, disabled }} accessibilityHint={hint} disabled={disabled} onPress={onPress}
-        className={cn("min-h-12 justify-center rounded-full px-4", checked ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control", hint && "opacity-60")}>
+function Question({ title, children }: { title: string, children: React.ReactNode }) {
+    return <View className="gap-2.5">
+        <Text accessibilityRole="header" className="text-[15px] font-semibold">{title}</Text>
+        {children}
+    </View>
+}
+
+/** One of several to choose from: a group of episodes (`wide`: two in a row) or a language */
+function ChoiceChip({ label, checked, disabled, wide, onPress }: { label: string, checked: boolean, disabled: boolean, wide?: boolean, onPress: () => void }) {
+    return <Pressable accessibilityRole="radio" accessibilityState={{ checked, disabled }} disabled={disabled} onPress={onPress}
+        className={cn("min-h-12 justify-center rounded-full px-4", wide && "min-w-[45%] flex-1 items-center", checked ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
         <Text className={cn("text-sm", checked ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{label}</Text>
     </Pressable>
+}
+
+/** An episode's number to type: the way to episode 651 of 1180 without scrolling */
+function NumberField({ label, value, placeholder, onChange }: { label: string, value: string, placeholder: string, onChange: (value: string) => void }) {
+    const colors = useThemeColors()
+    return <View className="min-w-0 flex-1 gap-1.5">
+        <Muted className="text-[13px]">{label}</Muted>
+        <TextInput {...accentInput} value={value} onChangeText={next => onChange(next.replace(/\D/g, ""))} placeholder={placeholder} placeholderTextColor={colors.smTextSubtle}
+            accessibilityLabel={label} keyboardType="number-pad" returnKeyType="done" maxLength={5} selectTextOnFocus
+            className="min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text" />
+    </View>
 }
 
 /** One episode to pick. Its title follows the spoiler setting, by the episode list's own rule. */

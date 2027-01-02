@@ -1,9 +1,9 @@
 import { trackLanguageName } from "@/features/player/logic/track-names"
 import { inAudio } from "./offline-playback"
 import type { OfflineBatchInput } from "@/api/types/variables"
-import type { AnilistAnime, OfflinePreview, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
+import type { AnilistAnime, OfflineChoice, OfflinePreview, SavedMediaItem, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import type { Translate } from "@/lib/language/app-language"
-import { heightOf, qualityName } from "@/core/offline/quality"
+import { heightOf } from "@/core/offline/quality"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
 
 /*
@@ -104,13 +104,14 @@ function loadedOfAll(item: OfflineItem, t: Translate, language: string): string 
 }
 
 /**
- * The line under a download that is not finished. A moving one says how far it is, in which quality it comes and how big
- * it gets: its bar and the heading above already say "Downloading". There only a dub is named, for one line on a phone.
+ * The line under a download that is not finished. A moving one says how much of how much is there and in which quality:
+ * its bar shows the share, which is said in numbers only as long as no size is known. There only a dub is named, for one
+ * line on a phone.
  */
 export function pendingMeta(item: OfflineItem, t: Translate, language: string): string {
     const moving = item.status === "downloading"
     if (moving && KNOWN_QUALITY.test(item.quality)) {
-        return [t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`), item.quality, loadedOfAll(item, t, language), item.dubbed ? audioLabel(item, t) : ""].filter(Boolean).join(" · ")
+        return [loadedOfAll(item, t, language) || t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`), item.quality, item.dubbed ? audioLabel(item, t) : ""].filter(Boolean).join(" · ")
     }
     const percent = moving || showsProgress(item) ? t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`) : ""
     return [moving ? "" : stateLabel(item, t), percent, audioLabel(item, t)].filter(Boolean).join(" · ")
@@ -197,23 +198,45 @@ export function savedText(items: OfflineItem[] | undefined, mediaId: number, num
     return [t("Saved", "Gespeichert"), item?.audioLanguage ? label : ""].filter(Boolean).join(" · ")
 }
 
-/** The picker's quick selections: the whole season, from the current episode on, only the current one. */
-export function downloadPresets(available: number[], current: number | null) {
-    const from = current || 1
+/** How many episodes "Next 5" takes */
+const NEXT_EPISODES = 5
+
+/** The episode a download starts with: the one on the page, else the next one to watch, else the first that is not saved */
+export const downloadStart = (available: number[], current: number | null, progress: number): number | null =>
+    (current !== null && available.includes(current) ? current : available.find(number => number > progress) ?? available[0]) ?? null
+
+/** The sheet's quick selections. Two that hold the same episodes are one: "next" and "all" are empty when they add nothing. */
+export function downloadPresets(available: number[], start: number | null) {
+    const next = start === null ? [] : available.filter(number => number >= start).slice(0, NEXT_EPISODES)
     return {
-        season: available,
-        from: available.filter(number => number >= from),
-        this: current !== null && available.includes(current) ? [current] : [],
+        one: start === null ? [] : [start],
+        next: next.length > 1 && next.length < available.length ? next : [],
+        all: available.length > 1 ? available : [],
     }
 }
 
-/**
- * The one quick selection that is on: the first whose episodes are exactly the selected ones. Two can hold the same
- * episodes (Season and "From ep. 1"), then only the first is on.
- */
-export function activePreset(selected: Set<number>, presets: { id: string, numbers: number[] }[]): string | null {
-    const match = presets.find(preset => preset.numbers.length > 0 && preset.numbers.length === selected.size && preset.numbers.every(n => selected.has(n)))
-    return match?.id ?? null
+/** The available episodes between two numbers, in whichever order they were typed; without the second only the first */
+export function episodeRange(available: number[], from: string, to: string): number[] {
+    const first = Number.parseInt(from, 10)
+    if (!Number.isFinite(first)) return []
+    const typed = Number.parseInt(to, 10)
+    const last = Number.isFinite(typed) ? typed : first
+    return available.filter(number => number >= Math.min(first, last) && number <= Math.max(first, last))
+}
+
+/** The picked episode that stands for all of them: the middle one, as a show's first one is often a special version */
+export function typicalEpisode(selected: Set<number>): number | null {
+    const sorted = [...selected].sort((a, b) => a - b)
+    return sorted[Math.floor((sorted.length - 1) / 2)] ?? null
+}
+
+/** "Episode 651", "Episodes 651 to 656" or "3 episodes" */
+export function selectionName(selected: Set<number>, t: Translate): string {
+    const sorted = [...selected].sort((a, b) => a - b)
+    const [first] = sorted, last = sorted.at(-1)
+    if (first === undefined || last === undefined) return t("No episode picked", "Keine Folge gewählt")
+    if (sorted.length === 1) return t(`Episode ${first}`, `Folge ${first}`)
+    return last - first === sorted.length - 1 ? t(`Episodes ${first} to ${last}`, `Folgen ${first} bis ${last}`) : t(`${sorted.length} episodes`, `${sorted.length} Folgen`)
 }
 
 /**
@@ -247,55 +270,47 @@ export function savedQuality(item: OfflineItem): string | null {
     return item.ready && KNOWN_QUALITY.test(item.quality) ? item.quality : null
 }
 
-/**
- * The quality the download sheet names: `sure` is what the source of the episode on the page will bring (core
- * offline/quality.ts), said only when just this episode is picked. For the others the stored quality is a wish.
- */
-export function sheetQuality(selected: Set<number>, currentEpisode: number | null, sure: string | null, wish: string | null, t: Translate): string {
-    if (sure && currentEpisode !== null && selected.size === 1 && selected.has(currentEpisode)) return sure
-    const height = heightOf(wish ?? "")
-    return height > 0 ? t(`${qualityName(height)} preferred`, `${qualityName(height)} bevorzugt`) : "Auto"
-}
-
-/** The heights the download sheet offers; each means "up to": the source may only have a smaller one (core offline/hls.ts) */
-export const DOWNLOAD_HEIGHTS = [1080, 720, 480, 360] as const
-
-/** The quality to ask for: the one picked in the sheet, which stays for the next downloads, else the player's */
-export function downloadWish(picked: string | undefined, player: string | null): string | null {
-    const height = heightOf(picked ?? "")
-    // the player's own label finds the very stream it plays (core offline/quality.ts chooseSource)
-    return !height || height === heightOf(player ?? "") ? player : qualityName(height)
-}
-
-/** The height the sheet marks as chosen; a wish without one is loaded up to 1080p */
-export const wishedHeight = (wish: string | null): number => heightOf(wish ?? "") || DOWNLOAD_HEIGHTS[0]
+/** What the sheet offers while nobody knows what the source has; each means "up to" */
+const USUAL_HEIGHTS = [1080, 720, 480, 360]
 
 /** The same step of the ladder: many videos are some lines off (1072 for 1080) */
-const sameHeight = (one: number, other: number) => Math.abs(one - other) <= Math.max(one, other) * 0.05
+const isSameStep = (one: number, other: number) => Math.abs(one - other) <= Math.max(one, other) * 0.05
 
-/** Whether the source surely lacks a height the sheet offers; without an answer none is called missing */
-export const isHeightMissing = (height: number, preview: OfflinePreview | undefined): boolean =>
-    !!preview?.heights.length && !preview.heights.some(other => sameHeight(other, height))
+/** The qualities to choose from: what the source really has, else (`preview` missing) the usual ones without a size */
+export const qualityChoices = (preview: OfflinePreview | undefined): OfflineChoice[] =>
+    preview?.choices.length ? preview.choices : USUAL_HEIGHTS.map(height => ({ height, bytes: null, subtitled: true }))
+
+const smallest = (choices: OfflineChoice[]) => choices.filter(choice => choice.bytes).sort((a, b) => a.bytes! - b.bytes!)[0]
 
 /**
- * What the sheet says about the picked quality once the source was asked: what is really loaded, about how big an
- * episode is, and all of them together when several are picked. null: nothing is known, the general sentence stays.
+ * The quality that is on: the wanted one (the last pick in the sheet, else the player's, else up to 1080p) or the best
+ * below it. Is everything higher, the smallest file: who asks for 360p wants to save data, and 720p can be larger than 1080p.
  */
-export function previewText(preview: OfflinePreview, wish: string | null, episodes: number, t: Translate, language: string): string | null {
-    const { quality, bytes } = preview
-    const size = bytes ? formatSize(bytes, language) : ""
-    const loaded = heightOf(quality)
-    const wanted = wishedHeight(wish)
-    const all = bytes && episodes > 1 ? formatSize(bytes * episodes, language) : ""
-    const sum = all ? ` ${t(`About ${all} in total.`, `Zusammen etwa ${all}.`)}` : ""
-    if (!loaded) return size ? t(`About ${size} per episode. The source doesn't name the quality.`, `Etwa ${size} pro Folge. Die Quelle nennt die Qualität nicht.`) + sum : null
-    if (sameHeight(loaded, wanted)) {
-        return size ? t(`${quality}, about ${size} per episode.`, `${quality}, etwa ${size} pro Folge.`) + sum
-            : t(`${quality} is loaded. The source doesn't say how big it is.`, `${quality} wird geladen. Die Quelle sagt nicht, wie groß es ist.`)
-    }
-    const missing = qualityName(wanted)
-    return size ? t(`${missing} isn't available here. ${quality} is loaded, about ${size} per episode.`, `${missing} gibt es hier nicht. Geladen wird ${quality}, etwa ${size} pro Folge.`) + sum
-        : t(`${missing} isn't available here. ${quality} is loaded.`, `${missing} gibt es hier nicht. Geladen wird ${quality}.`)
+export function markedChoice(choices: OfflineChoice[], wish: string | null): OfflineChoice {
+    const wanted = heightOf(wish ?? "") || USUAL_HEIGHTS[0]!
+    return choices.find(choice => isSameStep(choice.height, wanted)) ?? choices.find(choice => choice.height < wanted) ?? smallest(choices) ?? choices.at(-1)!
+}
+
+/**
+ * What sets one quality apart from the others; "" for those in between and where there is nothing to choose. That a dub
+ * lacks the subtitles the others have is said too; the original sound may have them in its picture, nobody knows there.
+ */
+export function choiceNote(choice: OfflineChoice, choices: OfflineChoice[], dubbed: boolean, t: Translate): string {
+    if (choices.length < 2) return ""
+    const measured = choices.every(other => other.bytes)
+    const best = measured && choice === choices[0], small = measured && choice === smallest(choices)
+    return [
+        best && small ? t("Best picture and smallest file", "Bestes Bild und kleinste Datei") : best ? t("Best picture", "Bestes Bild") : small ? t("Smallest file", "Kleinste Datei") : "",
+        dubbed && !choice.subtitled && choices.some(other => other.subtitled) ? t("No subtitles", "Ohne Untertitel") : "",
+    ].filter(Boolean).join(" · ")
+}
+
+/** The download button: what a tap does and about how much it loads */
+export function downloadLabel(episodes: number, bytes: number | null, t: Translate, language: string): string {
+    if (episodes === 0) return t("Pick an episode", "Wähle eine Folge")
+    const size = bytes ? formatSize(bytes * episodes, language) : ""
+    if (episodes === 1) return size ? t(`Download · about ${size}`, `Herunterladen · etwa ${size}`) : t("Download", "Herunterladen")
+    return size ? t(`Download ${episodes} episodes · about ${size}`, `${episodes} Folgen herunterladen · etwa ${size}`) : t(`Download ${episodes} episodes`, `${episodes} Folgen herunterladen`)
 }
 
 export type OfflineNotice =

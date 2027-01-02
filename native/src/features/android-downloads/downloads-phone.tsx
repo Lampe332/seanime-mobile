@@ -282,7 +282,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                             <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{item.title}</Text>
                             <Text className="text-[15px] font-semibold">{t("Episode", "Folge")} {item.episode}</Text>
                             {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
-                            {item.status !== "downloading" && <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>
+                            {item.status === "failed" && <Text className="text-[13px] text-sm-danger" style={{ fontVariant: ["tabular-nums"] }}>
                                 {pendingMeta(item, t, language)}
                             </Text>}
                         </View>
@@ -292,7 +292,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         <X size={20} color={colors.smTextMuted} />
                     </Button>
                 </View>
-                {item.status === "downloading" && <LoadingLine className="pl-[122px]">{pendingMeta(item, t, language)}</LoadingLine>}
+                {item.status !== "failed" && <LoadingLine className="pl-[122px]">{pendingMeta(item, t, language)}</LoadingLine>}
                 {/* under the row: between the picture and the two buttons it broke into seven lines */}
                 {item.status === "failed" && <Muted className="px-3 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
                 </View>)}

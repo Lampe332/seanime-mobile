@@ -27,8 +27,9 @@ export type SavedMediaItem = SavedMediaDetails
         }
     }
 
-/** What a download would bring now: its quality ("Auto": not named), the heights to choose from (empty: not known), about how many bytes */
-export type OfflinePreview = { quality: string; heights: number[]; bytes: number | null }
+/** The heights an episode can be saved in, the highest first (0: the source does not name it), about how many bytes it then has, and whether subtitles come with it */
+export type OfflineChoice = { height: number; bytes: number | null; subtitled: boolean }
+export type OfflinePreview = { choices: OfflineChoice[] }
 
 export type SavedMediaOverview = {
     items?: SavedMediaItem[]

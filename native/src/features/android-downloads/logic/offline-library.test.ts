@@ -1,6 +1,6 @@
-import type { AnilistAnime, OfflinePreview, SavedMediaOverview, OnlineEpisode } from "@/api/types"
+import type { AnilistAnime, SavedMediaOverview, OnlineEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
-import { activePreset, audioLabel, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isHeightMissing, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, previewText, resumeAction, savedQuality, savedText, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
+import { audioLabel, batchRequest, canResume, choiceNote, clock, collapsedEpisodes, downloadLabel, downloadPercent, downloadPresets, downloadStart, episodeRange, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, markedChoice, nextEpisode, noticeName, offlineColumns, type OfflineItem, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, qualityChoices, resumeAction, savedQuality, savedSummary, savedText, selectionName, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, typicalEpisode, watchedShare } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -64,51 +64,66 @@ describe("offline library", () => {
 
     it("says in which quality a moving download comes and how big it gets", () => {
         const loading = item("1", { status: "downloading", ready: false, progress: 0.12, bytes: 36.7 * 1024 ** 2, size: 306 * 1024 ** 2 })
-        expect(pendingMeta(loading, en, "en")).toBe("12% · 1080p · 37 of 306\u00A0MB")
-        expect(pendingMeta({ ...loading, dubbed: true }, de, "de")).toBe("12\u00A0% · 1080p · 37 von 306\u00A0MB · Dub")
+        expect(pendingMeta(loading, en, "en")).toBe("37 of 306\u00A0MB · 1080p")
+        expect(pendingMeta({ ...loading, dubbed: true }, de, "de")).toBe("37 von 306\u00A0MB · 1080p · Dub")
         // both numbers in the unit of the whole
-        expect(pendingMeta({ ...loading, progress: 0.25, bytes: 0.5 * 1024 ** 3, size: 2 * 1024 ** 3 }, de, "de")).toBe("25\u00A0% · 1080p · 0,5 von 2\u00A0GB")
+        expect(pendingMeta({ ...loading, progress: 0.25, bytes: 0.5 * 1024 ** 3, size: 2 * 1024 ** 3 }, de, "de")).toBe("0,5 von 2\u00A0GB · 1080p")
         // the source did not say how big it is: no guess
-        expect(pendingMeta({ ...loading, progress: 0.01, bytes: 2 * 1024 ** 2, size: undefined }, en, "en")).toBe("1% · 1080p · 2\u00A0MB")
+        expect(pendingMeta({ ...loading, progress: 0.01, bytes: 2 * 1024 ** 2, size: undefined }, en, "en")).toBe("2\u00A0MB · 1080p")
         expect(pendingMeta({ ...loading, progress: 0.5, bytes: 0 }, en, "en")).toBe("50% · 1080p")
     })
 
     it("does not promise three times the size while the large picture of an episode loads before its small sound", () => {
         // One Piece 651 in 480p on 2 January 2027: 124 MB in all, 21 MB of them at 5 %; it said 424 MB
         const loading = item("1", { status: "downloading", ready: false, quality: "480p", size: 150 * 1024 ** 2 })
-        expect(pendingMeta({ ...loading, progress: 0.05, bytes: 21 * 1024 ** 2 }, en, "en")).toBe("5% · 480p · 21 of 164\u00A0MB")
-        expect(pendingMeta({ ...loading, progress: 0.8, bytes: 110 * 1024 ** 2 }, en, "en")).toBe("80% · 480p · 110 of 140\u00A0MB")
+        expect(pendingMeta({ ...loading, progress: 0.05, bytes: 21 * 1024 ** 2 }, en, "en")).toBe("21 of 164\u00A0MB · 480p")
+        expect(pendingMeta({ ...loading, progress: 0.8, bytes: 110 * 1024 ** 2 }, en, "en")).toBe("110 of 140\u00A0MB · 480p")
     })
 
-    describe("the picked quality before the download", () => {
+    describe("the qualities before the download", () => {
         const MB = 1024 ** 2
-        const only = (more: Partial<OfflinePreview> = {}): OfflinePreview => ({ quality: "1080p", heights: [1080], bytes: 306 * MB, ...more })
+        const choice = (height: number, size: number | null, subtitled = true) => ({ height, bytes: size && size * MB, subtitled })
+        // One Piece 651 and 1, English, as Medley had them on 2 January 2027
+        const usual = [choice(1080, 453), choice(480, 125)]
+        const odd = [choice(1080, 342), choice(720, 458)]
 
-        it("is named with the size of an episode, and of all picked ones", () => {
-            expect(previewText(only(), "1080p", 1, en, "en")).toBe("1080p, about 306\u00A0MB per episode.")
-            expect(previewText(only(), null, 1, de, "de")).toBe("1080p, etwa 306\u00A0MB pro Folge.")
-            expect(previewText(only(), "1080p", 10, en, "en")).toBe("1080p, about 306\u00A0MB per episode. About 3\u00A0GB in total.")
-            // 1072 lines are the source's 1080p
-            expect(previewText(only({ quality: "1072p" }), "1080p", 1, en, "en")).toBe("1072p, about 306\u00A0MB per episode.")
+        it("are those the source has, the usual ones without a size while nobody knows", () => {
+            expect(qualityChoices({ choices: usual })).toBe(usual)
+            expect(qualityChoices(undefined).map(({ height, bytes }) => [height, bytes])).toEqual([[1080, null], [720, null], [480, null], [360, null]])
         })
 
-        it("says which one comes instead when the source lacks it", () => {
-            expect(previewText(only({ quality: "480p", bytes: 190 * MB }), "360p", 1, en, "en")).toBe("360p isn't available here. 480p is loaded, about 190\u00A0MB per episode.")
-            expect(previewText(only(), "360p", 2, de, "de")).toBe("360p gibt es hier nicht. Geladen wird 1080p, etwa 306\u00A0MB pro Folge. Zusammen etwa 612\u00A0MB.")
-            expect(previewText(only({ bytes: null }), "360p", 3, en, "en")).toBe("360p isn't available here. 1080p is loaded.")
+        it("start with the wanted one, else the best below it, else the smallest file", () => {
+            expect(markedChoice(usual, "480p")).toBe(usual[1])
+            expect(markedChoice(usual, "VidMoly - 1072p")).toBe(usual[0])
+            expect(markedChoice(usual, "720p")).toBe(usual[1])
+            expect(markedChoice(usual, null)).toBe(usual[0])
+            expect(markedChoice(usual, "360p")).toBe(usual[1])
+            // 720p is the larger file here
+            expect(markedChoice(odd, "480p")).toBe(odd[0])
+            expect(markedChoice([choice(1080, null), choice(720, null)], "480p").height).toBe(720)
+            expect(markedChoice([choice(0, 300)], "480p").height).toBe(0)
         })
 
-        it("promises nothing the source does not say", () => {
-            expect(previewText(only({ bytes: null }), "1080p", 3, en, "en")).toBe("1080p is loaded. The source doesn't say how big it is.")
-            expect(previewText(only({ quality: "Auto", heights: [] }), "360p", 1, en, "en")).toBe("About 306\u00A0MB per episode. The source doesn't name the quality.")
-            expect(previewText(only({ quality: "Auto", heights: [], bytes: null }), "360p", 1, en, "en")).toBeNull()
+        it("say what sets them apart, only when all sizes are known", () => {
+            expect(usual.map(one => choiceNote(one, usual, true, en))).toEqual(["Best picture", "Smallest file"])
+            expect(odd.map(one => choiceNote(one, odd, true, de))).toEqual(["Bestes Bild und kleinste Datei", ""])
+            const open = [choice(1080, null), choice(480, 125)]
+            expect(open.map(one => choiceNote(one, open, true, en))).toEqual(["", ""])
+            expect(choiceNote(usual[0], [usual[0]], true, en)).toBe("")
+            // a dub without the subtitles the other has
+            const bare = [choice(1080, 767), choice(360, 99, false)]
+            expect(bare.map(one => choiceNote(one, bare, true, de))).toEqual(["Bestes Bild", "Kleinste Datei · Ohne Untertitel"])
+            expect(choiceNote(bare[1], bare, false, de)).toBe("Kleinste Datei")
+            expect(choiceNote(choice(480, 1, false), [choice(1080, 2, false), choice(480, 1, false)], true, en)).not.toContain("subtitles")
         })
 
-        it("calls a height missing only when the source's heights are known", () => {
-            expect(isHeightMissing(360, only())).toBe(true)
-            expect(isHeightMissing(1080, only({ heights: [1072, 480] }))).toBe(false)
-            expect(isHeightMissing(360, only({ heights: [] }))).toBe(false)
-            expect(isHeightMissing(360, undefined)).toBe(false)
+        it("put the whole size on the button", () => {
+            expect(downloadLabel(1, 125 * MB, en, "en")).toBe("Download · about 125\u00A0MB")
+            expect(downloadLabel(6, 150 * MB, de, "de")).toBe("6 Folgen herunterladen · etwa 900\u00A0MB")
+            expect(downloadLabel(10, 306 * MB, en, "en")).toBe("Download 10 episodes · about 3\u00A0GB")
+            expect(downloadLabel(1, null, de, "de")).toBe("Herunterladen")
+            expect(downloadLabel(3, null, en, "en")).toBe("Download 3 episodes")
+            expect(downloadLabel(0, null, en, "en")).toBe("Pick an episode")
         })
     })
 
@@ -203,19 +218,36 @@ describe("episode picker", () => {
         expect(pickerEpisodeTitle({ number: 3 }, false, en)).toBe("Episode 3")
     })
 
-    it("offers season, from the current episode and this episode", () => {
-        expect(downloadPresets([1, 2, 3, 5], 3)).toEqual({ season: [1, 2, 3, 5], from: [3, 5], this: [3] })
-        expect(downloadPresets([1, 2], 4).this).toEqual([])
-        expect(downloadPresets([1, 2], null).from).toEqual([1, 2])
+    it("starts with the page's episode, else the next one to watch, else the first that is left", () => {
+        expect(downloadStart([1, 2, 3], 2, 0)).toBe(2)
+        expect(downloadStart([1, 3, 4], 2, 2)).toBe(3)
+        expect(downloadStart([1, 2], null, 5)).toBe(1)
+        expect(downloadStart([], 1, 0)).toBeNull()
     })
 
-    it("turns on one quick selection, the first, when two hold the same episodes", () => {
-        const presets = downloadPresets([1, 2, 3], 1)
-        const chips = [{ id: "season", numbers: presets.season }, { id: "from", numbers: presets.from }, { id: "this", numbers: presets.this }]
-        expect(activePreset(new Set([1, 2, 3]), chips)).toBe("season")
-        expect(activePreset(new Set([1]), chips)).toBe("this")
-        expect(activePreset(new Set([2, 3]), chips)).toBeNull()
-        expect(activePreset(new Set(), [{ id: "this", numbers: [] }])).toBeNull()
+    it("offers one episode, the next five and all, and nothing twice", () => {
+        expect(downloadPresets([1, 2, 3, 5, 6, 7, 8], 3)).toEqual({ one: [3], next: [3, 5, 6, 7, 8], all: [1, 2, 3, 5, 6, 7, 8] })
+        expect(downloadPresets([1, 2, 3], 1)).toEqual({ one: [1], next: [], all: [1, 2, 3] })
+        expect(downloadPresets([1, 2, 3], 3).next).toEqual([])
+        expect(downloadPresets([4], 4)).toEqual({ one: [4], next: [], all: [] })
+        expect(downloadPresets([], null)).toEqual({ one: [], next: [], all: [] })
+    })
+
+    it("takes typed numbers as a range, in either order, without the saved ones", () => {
+        const available = [649, 650, 652, 653, 654]
+        expect(episodeRange(available, "650", "653")).toEqual([650, 652, 653])
+        expect(episodeRange(available, "653", "650")).toEqual([650, 652, 653])
+        expect(episodeRange(available, "652", "")).toEqual([652])
+        expect(episodeRange(available, "", "653")).toEqual([])
+        expect(episodeRange(available, "9999", "")).toEqual([])
+    })
+
+    it("names what is picked, and lets the middle one stand for all", () => {
+        expect(selectionName(new Set([651]), de)).toBe("Folge 651")
+        expect(selectionName(new Set([653, 651, 652]), en)).toBe("Episodes 651 to 653")
+        expect(selectionName(new Set([1, 5]), de)).toBe("2 Folgen")
+        expect(selectionName(new Set(), en)).toBe("No episode picked")
+        expect([typicalEpisode(new Set([5, 1, 3])), typicalEpisode(new Set([1, 2])), typicalEpisode(new Set())]).toEqual([3, 1, null])
     })
 
     it("builds the batch request with Auto quality and short descriptions", () => {
@@ -230,21 +262,6 @@ describe("episode picker", () => {
         expect(request.episodes.map(episode => episode.number)).toEqual([1, 2])
         expect(request.episodes[0]).toMatchObject({ title: "One", image: "img", description: "" })
         expect(request.episodes[1].description).toHaveLength(400)
-    })
-
-    it("names a quality as a fact only for the current episode alone, else as a wish", () => {
-        expect(sheetQuality(new Set([3]), 3, "1080p", "480p", en)).toBe("1080p")
-        expect(sheetQuality(new Set([3, 4]), 3, "1080p", "480p", en)).toBe("480p preferred")
-        expect(sheetQuality(new Set([4]), 3, "1080p", "480p", de)).toBe("480p bevorzugt")
-        // the pick of the sheet wins over the player's; the same height keeps the label of the stream that plays
-        expect(downloadWish("720p", "VidMoly - 480p")).toBe("720p")
-        expect(downloadWish("480p", "VidMoly - 480p")).toBe("VidMoly - 480p")
-        expect(downloadWish(undefined, "480p")).toBe("480p")
-        expect(downloadWish("1080p", null)).toBe("1080p")
-        expect([wishedHeight("VidMoly - 480p"), wishedHeight(null), wishedHeight("Auto")]).toEqual([480, 1080, 1080])
-        expect(sheetQuality(new Set([3]), 3, null, "480p", en)).toBe("480p preferred")
-        expect(sheetQuality(new Set([3]), 3, null, "auto", en)).toBe("Auto")
-        expect(sheetQuality(new Set(), null, null, null, en)).toBe("Auto")
     })
 
     it("names the height of a saved episode only when it is known", () => {

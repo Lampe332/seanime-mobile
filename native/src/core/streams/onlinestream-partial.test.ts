@@ -296,6 +296,16 @@ describe("the source of a download", () => {
         expect(asked("server")[0]).toBe("server - 480p")
     })
 
+    it("is what was found for another height, when the wanted one was among it: its size was shown from there", async () => {
+        const wish = (quality: string) => source("steps", 2, { saves: true, prefer: { server: "two", quality } })
+        const shown = await wish("480p")
+        calls.length = 0
+        await source("steps", 2)
+        calls.length = 0
+        expect(urls(await wish("1080p"))).toEqual(urls(shown))
+        expect(asked("server")).toEqual([])
+    })
+
     it("does not take away what the player asks for", async () => {
         await source("servers", 2, SAVES)
         expect(urls(await source("servers", 2))).toEqual(["slow", "quick"])

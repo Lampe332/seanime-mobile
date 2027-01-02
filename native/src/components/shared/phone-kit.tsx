@@ -71,11 +71,13 @@ export function ActionRow({ icon: Icon, label, note, value, chevron, trailing, t
     )
 }
 
-export function PickRow({ checked, radio, label, note, media, onPress }: {
+export function PickRow({ checked, radio, label, note, value, media, onPress }: {
     checked: boolean
     radio?: boolean
     label: string
     note?: string
+    /** at the end of the row, such as a size */
+    value?: string
     /** a small cover in front of the text */
     media?: React.ReactNode
     onPress: () => void
@@ -84,7 +86,7 @@ export function PickRow({ checked, radio, label, note, media, onPress }: {
         <Pressable
             accessibilityRole={radio ? "radio" : "checkbox"}
             accessibilityState={{ checked }}
-            accessibilityLabel={note ? `${label}, ${note}` : label}
+            accessibilityLabel={[label, value, note].filter(Boolean).join(", ")}
             onPress={onPress}
             className="min-h-[52px] w-full flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control"
         >
@@ -101,6 +103,7 @@ export function PickRow({ checked, radio, label, note, media, onPress }: {
                 <Text className="text-[15px]">{label}</Text>
                 {!!note && <Muted className="leading-[19px]">{note}</Muted>}
             </View>
+            {!!value && <Text className={cn("text-[15px]", checked ? "font-semibold" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>{value}</Text>}
         </Pressable>
     )
 }

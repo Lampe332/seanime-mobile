@@ -1,5 +1,4 @@
 import { playerTrackMemoryAtom } from "@/features/player/logic/player.atoms"
-import { sureQuality } from "@/core/offline/quality"
 import { isStremioProvider, type StremioTorrent } from "@/api/hooks/stremio.hooks"
 import { episodeServers, pickedVideoSource, splitByHeight, wantedHeightOf, carriedStreamPick, type StreamPick, playableVideoSources, streamChoices } from "@/features/onlinestream/logic/onlinestream-source"
 import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, sourceLanguages } from "@/features/onlinestream/logic/onlinestream-languages"
@@ -114,7 +113,6 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
         setHeld({ request: sourceRequest, server, quality, source: videoSource, language: heard?.language ?? null })
     }
     // what the core's download of this episode will take, which need not be what the player plays
-    const downloadQuality = React.useMemo(() => sureQuality(episodeSource?.videoSources ?? [], server ?? "", quality || "Auto"), [episodeSource, server, quality])
 
     // A server the sources do not have gives way to the first one, for this episode
     const preferred = useAtomValue(onlinestreamSelectedServerAtom)
@@ -133,7 +131,7 @@ export function useOnlineVideoSource({ mediaId, active, episodeNumber, episodeSo
     }
 
     return { serverStatuses, selectedServerStatus, videoSources, torrents, servers, stremio, choices, rememberPick, sourceRequest,
-        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, height, downloadQuality,
+        languageSources, languages, pin, setAudioPin, isFreshDub, setFreshDub, wishes, heard, playingOn, videoSource, height,
         /** what the next episode is asked for with */
         nextServer, readAhead }
 }
